@@ -1,0 +1,2171 @@
+# Моды для mc-rust: руководство автора
+
+Мод для mc-rust — это папка или файл `.mcrmod` с манифестом `mod.toml`, кодом (WebAssembly-компонент) и данными (`data/` в формате дата-пака); код и данные необязательны. Код пишется на любом языке, который собирается в компонент `wasm32-wasip2`; для Rust есть SDK. Интерфейс между модом и игрой описан на WIT: [wit/api.wit](../wit/api.wit), пакет `mcr:api@0.4.0`, мир `game-mod` (с машинами — `machine-mod`, со своими мобами — `mob-mod`, с тем и другим — `machine-and-mob-mod`, с интерфейсом над меню — `client-mod`, с предметами, которые что-то делают, — `item-mod`, с `happenings` — `happening-mod`, с другими обработчиками — см. «Несколько обработчиков»). Что нового в 0.3 и 0.4 и почему API устроено так — [MODDING.md](MODDING.md); справочник всех функций, созданный из WIT, — [MOD_API.md](MOD_API.md); как перенести мод с Minecraft, самому или с ИИ-помощником, — [PORTING.md](PORTING.md).
+
+Готовые примеры лежат в [examples](../examples):
+
+| Папка | Что показывает |
+|---|---|
+| `welcome` | событие `player-join`, сообщение и титр, конфиг |
+| `homes` | команды с аргументами, `reply`, хранилище, телепорт |
+| `protect` | отмена событий `block-break` и `block-place`, уровень прав команды, конфиг |
+| `recipes-datapack` | мод без кода: рецепт, функция и тег `#minecraft:load` |
+| `tour` | обзор API: замена и отмена чата, урон от падения, смерти, отмена предмета, планировщик, поиск игрока, строка на HUD клиента |
+| `hello-wasm` | старый мод на API 0.1; движок запускает его через адаптер |
+| `gems` | API 0.3: предмет и блок из `mod.toml` с моделью из `assets/`, права, `replace-block`, `replace-command`, повторяющаяся задача, сообщение модов |
+| `clock` | API 0.3, клиент: слой HUD, привязки клавиш, экран с кнопками |
+| `waypoints` | API 0.3, обе стороны: канал между клиентской и серверной половиной мода |
+| `lumber` | API 0.4: подписка с фильтром `#minecraft:logs`, чтение и ломание блоков, звук и частицы, ответ на `mods.call` |
+| `minerals` | API 0.4.1, без кода: руда, блок, лампа и кирка со своими id (`like`), рецепты, генерация руды через `biome_modifier`, переводы |
+| `factory` | API 0.4.13, на SDK: генератор и дробилка — машины со слотами, энергией, меню и своим типом рецептов; на дробилке двигается пресс и видны предметы |
+| `works` | API 0.4.13, на SDK: генератор, кабель, насос, бак без кода и трубы — сети энергии, жидкостей и предметов |
+| `gear` | API 0.4.8, на SDK: жезл с удержанием и зарядом, рюкзак со слотами и кнопкой, жилет, который тратит заряд на защиту, кольца и свои слоты экипировки |
+| `snails` | API 0.4.3: моб со своим id, моделью, анимациями и поведением из кода |
+| `selftest` | API 0.4.8: `/selftest` проверяет почти каждый вызов 0.4 в том измерении, где её выполнили; нужен мод `lumber`. Он меняет мир вокруг, не пускает зомби, отнимает опыт и пишет в чат о каждом событии, поэтому это мод для проверки, а не для игры |
+| `scout` | API 0.4.5, клиент, на SDK: чтение мира, рисование в мире и своя текстура, строки в подсказках предметов, настройки из `mod.toml` |
+
+Ещё семь модов приходят с игрой: «Каталог» (API 0.4.7, клиент) — список всех предметов с поиском рядом с меню, окно рецептов и план изготовления, см. «Интерфейс над меню»; Mouse Tweaks (API 0.4.9, клиент, на SDK) — протягивание и колесо мыши над слотами, см. «`slot-handler` — мышь над слотами»; AppleSkin (API 0.4.10, клиент, на SDK) — свойства еды в подсказках и на шкалах, см. «`overlays` — шкалы, подсказки еды и F3»; Litematica (API 0.4.11, клиент, на SDK) — схемы построек, см. «`schematics` — схемы построек»; Zoomify (API 0.4.12, клиент, на SDK) — приближение по клавише, см. «`lenses` — приближение»; JourneyMap (API 0.4.15, клиент, на SDK) — миникарта, большая карта и точки, см. «`maps` — карты»; Applied Energistics 2 (API 0.4.16, сервер, без кода) — порт на машинах движка, приходит выключенным, см. «Машины движка». Исходники Mouse Tweaks, AppleSkin и Zoomify показывает `read_example` ([PORTING.md](PORTING.md), «Помощник с ИИ»).
+
+`welcome`, `homes`, `protect` и `tour` собраны для API 0.2 (`wit/v0.2`), `gems`, `clock` и `waypoints` — для 0.3 (`wit/v0.3`); они работают через переходники — так движок держит обещание, что старые моды не ломаются.
+
+## Быстрый старт
+
+Цель сборки ставится один раз:
+
+```powershell
+rustup target add wasm32-wasip2
+```
+
+Инструмент автора модов — `cargo mcr`. Это программа `cargo-mcr.exe` из набора разработчика ([PORTING.md](PORTING.md), «Что понадобится»): положите её в папку из `PATH`, и cargo найдёт её сам. Без неё мод тоже можно собрать, см. «Без `cargo mcr`».
+
+```powershell
+cargo mcr new greeter --server
+```
+
+Появится папка `greeter`: манифест `mod.toml`, код в `src/lib.rs`, копия SDK в `sdk/`, описание API в `wit/` и `AGENTS.md` с правилами для ИИ-помощников. Мод собирается сам по себе. `--client` делает мод клиента, `--both` (и без флага) — мод для обеих сторон.
+
+```powershell
+cargo mcr build greeter --install server/mods
+```
+
+Это собирает компонент, пакует мод в `greeter/dist/greeter-0.1.0.mcrmod` и кладёт его в папку модов игры (здесь — `server/mods`) как `greeter.mcrmod`.
+
+| Команда | Что делает |
+|---|---|
+| `cargo mcr new <id> [--client \| --server \| --both] [--dir <папка>]` | новый мод из шаблона |
+| `cargo mcr build [<папка мода>] [--install <mods>]` | собрать и упаковать; с `--install` — ещё и положить в игру |
+| `cargo mcr dev [<папка мода>] --install <mods>` | собирать и класть в игру после каждого изменения файлов; сервер и клиент с `--dev-mods` сразу подхватывают новое |
+| `cargo mcr update [<папка мода>]` | заменить копию SDK и WIT в моде на те, что у этой версии движка |
+| `cargo mcr inspect <jar>` | разобрать мод Minecraft: лицензия, что он добавляет, чем это заменить здесь |
+| `cargo mcr mcp` | сервер MCP для ИИ-помощников: документы, примеры, сборка и проверка в игре без окна ([PORTING.md](PORTING.md)) |
+| `cargo mcr tool <инструмент> [<JSON>]` | запустить один из инструментов этого сервера из терминала |
+
+Мод без `Cargo.toml` (только данные или компонент, собранный иначе) `build` пакует как есть.
+
+Сервер ищет моды в `./mods` (другая папка — `--mods <папка>`), конфиги — в `./config` (`--mod-config <папка>`). После запуска `/mods` показывает, что загрузилось.
+
+### Без `cargo mcr`
+
+Мод собирает и обычный cargo:
+
+```powershell
+cargo build --release --target wasm32-wasip2
+```
+
+В папку `mods/<id>` игры кладут то же, что лежит в `.mcrmod` (см. «Мод одним файлом»): `mod.toml`, `assets/`, `data/` и компонент из `target/wasm32-wasip2/release` под именем, которое стоит в `entry`. Как выглядят `Cargo.toml` и код такого мода — в README открытого репозитория <https://gitlab.com/invasion-mc/sdk>.
+
+### SDK
+
+Крейт `mcr-mod` ([sdk](../sdk)) — тонкий слой над WIT для модов на Rust. Мод — это тип с трейтом `Mod`, компонент из него делает `run!`:
+
+```rust
+use mcr_mod::prelude::*;
+
+struct Greeter {
+    greeting: String,
+}
+
+impl Mod for Greeter {
+    fn start(config: Config) -> Result<Self, String> {
+        subscribe(&[EventKind::PlayerJoin]);
+        Command::new("greet", "Здоровается с игроком")
+            .then(argument("who", ArgumentKind::Player).runs())
+            .register()?;
+        Ok(Self { greeting: config.text("greeting", "Привет!") })
+    }
+
+    fn event(&mut self, event: Event) -> Outcome {
+        if let Event::PlayerJoin(player) = event {
+            game::send_message(&player.uuid, &self.greeting.as_str().into());
+        }
+        Outcome::Pass
+    }
+
+    fn command(&mut self, call: Invocation) -> Result<i32, String> {
+        let who = call.player_at("who").ok_or("нет такого игрока")?;
+        game::send_message(&who.uuid, &Styled::new(&self.greeting).color("gold").into());
+        Ok(1)
+    }
+}
+
+mcr_mod::run!(Greeter);
+```
+
+- Другие обработчики — трейты того же типа, их перечисляют в `run!`: `run!(Factory, machines)`. `machines` — `Machines`, `mobs` — `Mobs`, `items` — `Items`, `happenings` — `Happenings`, `gui` — `Gui`, `slots` — `Slots`, `settings` — `Settings`, `tooltips` — `Tooltips`. Мод экспортирует только то, что перечислил.
+- Интерфейсы API — модули с теми же именами, что в [MOD_API.md](MOD_API.md): `game`, `world`, `inventory` и так далее; почти всё есть в `prelude`, остальное в `mcr_mod::api`.
+- `Config` даёт значения по ключу со значением по умолчанию: `text`, `integer`, `number`, `flag`, `color`, `texts`. `Command`, `literal` и `argument` описывают команду деревом, аргументы берутся по имени (`call.integer_at("count")`). `Styled` — цветной текст с подсказкой и действием по щелчку, `Drawing` — рисование в мире (`scene`), `info!`, `warn!`, `error!` и `debug!` пишут в лог.
+- `run!` делает компонент только для `wasm32`. Для своего компьютера тот же крейт собирается как обычная библиотека, и логику, которая не зовёт игру, проверяют тесты: `cargo test --target host-tuple`. Без `--target` тест в моде из шаблона не запустится: `.cargo/config.toml` велит собирать всё для WebAssembly.
+- Примеры на SDK — `scout`, `factory`, `works` и `gear`; остальные примеры пользуются `wit-bindgen` напрямую, и так тоже можно.
+
+Чего в SDK нет: построителя списков для `gui` и `hud`. На crates.io крейта нет, поэтому шаблон кладёт его копию в мод.
+
+Без шаблона крейт берут из открытого репозитория <https://gitlab.com/invasion-mc/sdk>, где лежат ещё описание API, примеры и эти руководства: `mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v<версия SDK>" }`. Папки `sdk/` в таком моде нет, поэтому текст MIT кладут рядом с `mod.toml` сами, под именем `LICENSE-mcr-mod`.
+
+SDK, описание API, заготовка `cargo mcr new` и примеры из `examples` — под лицензией MIT. Лицензию своего мода выбираете вы; файлы `LICENSE` в `sdk/` и `wit/` остаются.
+
+### Манифест
+
+`mod.toml` лежит рядом с `Cargo.toml`:
+
+```toml
+[mod]
+id = "greeter"           # [a-z][a-z0-9_]{1,63}; minecraft и mcr заняты
+name = "Greeter"
+version = "0.1.0"        # semver
+api = "^0.4"             # версии API, с которыми мод работает
+environment = "server"   # client | server | both (по умолчанию both)
+entry = "greeter.wasm"   # путь к компоненту внутри мода
+description = "Здоровается с игроками"
+authors = ["я"]
+
+[dependencies]           # необязательно: другие моды и их версии
+# homes = "^0.1"
+```
+
+### Мод одним файлом
+
+`.mcrmod` — обычный zip с тем же, что лежит в папке мода: `mod.toml` в корне, компонент, `assets/`, `data/` и папки руководств (`[[guides]]`). `cargo mcr build` берёт ещё `README*`, `LICENSE*`, `CREDITS*` и `*.example.toml`, а `sdk/LICENSE` кладёт как `LICENSE-mcr-mod`: в компоненте есть код SDK. Исходники в файл не попадают. Игра принимает и папки, и такие файлы; если мод с одним id лежит дважды, загрузка сообщает об этом.
+
+Файл распаковывается один раз в `mods/.unpacked/<SHA-256 файла>`, и только если мод включён и работает на этой стороне (клиент распаковывает ещё мод, чьё руководство нужно в этой игре); папки, которыми неделю никто не пользовался, удаляются. Пределы: 128 МиБ файл, 512 МиБ и 20 000 файлов после распаковки; сжатие — deflate или никакого. Файл с именами вроде `../x` или `con` не загружается.
+
+### Без SDK
+
+Мод — компонент `wasm32-wasip2` для мира из `api.wit`, поэтому SDK не обязателен, а язык может быть любым. На Rust без него — библиотека с `crate-type = ["cdylib"]` и `wit-bindgen = "0.63"`, с файлом `wit/api.wit` в своей папке `wit/`:
+
+```rust
+wit_bindgen::generate!({ path: "wit", world: "game-mod" });
+
+use exports::mcr::api::handler::Guest;
+use mcr::api::commands::Invocation;
+use mcr::api::events::{subscribe, Event, EventKind, Outcome};
+use mcr::api::game::send_message;
+use mcr::api::types::{ConfigEntry, Text};
+
+struct Greeter;
+
+impl Guest for Greeter {
+    fn init(_config: Vec<ConfigEntry>) -> Result<(), String> {
+        subscribe(&[EventKind::PlayerJoin]);
+        Ok(())
+    }
+
+    fn handle(event: Event) -> Outcome {
+        if let Event::PlayerJoin(player) = event {
+            send_message(&player.uuid, &Text::Plain(format!("Привет, {}!", player.name)));
+        }
+        Outcome::Pass
+    }
+
+    fn command(_: Invocation) -> Result<i32, String> {
+        Err("у этого мода нет команд".into())
+    }
+}
+
+export!(Greeter);
+```
+
+`cargo mcr build` собирает и пакует и такой мод. Примеры кода ниже написаны в терминах WIT (`init`, `handle`, `command`); в SDK это `start`, `event` и `command` трейта `Mod`.
+
+## Как мод живёт
+
+- **`init(config)`** вызывается один раз после загрузки. Здесь мод регистрирует команды (`commands.register`) и подписывается на события (`events.subscribe`, `events.subscribe-filtered`): позже это запрещено. Мира в `init` ещё нет: запросы ничего не находят, изменения не выполняются. `Err(текст)` из `init` значит «мод не запустился»; причина попадает в лог и в `/mods`.
+- **`handle(event)`** получает события, на которые мод подписан, и задачи планировщика (`scheduled`, приходят без подписки). Ответ — `Outcome`.
+- **`command(invocation)`** вызывается, когда игрок или консоль выполняет команду мода. `Ok(n)` — результат команды (его видит `execute store result`), `Err(текст)` показывается красным тому, кто выполнял.
+
+Вызовы мода идут на игровом потоке по очереди, в порядке загрузки модов (зависимости раньше зависящих, дальше по id). Вызовы API 0.4 действуют сразу: запрос видит мир таким, какой он сейчас, со всеми изменениями, которые мод уже сделал, а изменение к возврату из функции выполнено или отклонено. События, которые оно вызвало, другие моды получают до возврата; сам мод своих событий не получает. Исключение — переход игрока в другое измерение: он случится после текущего события.
+
+У модов 0.3, 0.2 и 0.1 всё как раньше: запросы видят мир на начало вызова, а изменения копятся и применяются по порядку после возврата из обработчика.
+
+Состояние держите в хранилище движка (`storage`), а не в памяти экземпляра: хранилище сохраняется вместе с миром, память — нет. Это же переносит состояние через перезагрузку мода.
+
+### Перезагрузка во время игры
+
+`/mods reload` (уровень прав 3) ищет изменения в папке модов: запускает заново моды, у которых изменились `mod.toml` или компонент, запускает новые и те, что не работают, останавливает убранные, перечитывает изменённые `data/` и `assets/`. `/mods reload <мод>` запускает этот мод заново, даже если его файлы те же. Сервер с флагом `--dev-mods` делает это сам, когда файлы изменились и перестали меняться; итог видят лог и игроки с уровнем 3. Вместе с `cargo mcr dev` изменённый код попадает в игру сразу после сборки.
+
+Папка читается и код компилируется в отдельном потоке, игра в это время идёт; новый мод встаёт между двумя тиками. Для мода это перезапуск:
+
+- старый получает `ServerStopping`, новый — `init` и `ServerStarted` (если подписаны). `PlayerJoin` для тех, кто уже в игре, не повторяется: их список — `game::players()`;
+- остаются хранилище, конфиг, данные у сущностей и машин. Пропадают память, задачи планировщика, строки HUD; команды, подписки и права новый мод регистрирует сам;
+- о мобах своих видов новый мод узнаёт из `appeared` заново, машины получают ход;
+- если новый не запустился (ошибка в `init`, компонент не собран для нужной версии API), дальше работает старый.
+
+Что ждёт перезапуска сервера: другие `[[items]]`, `[[blocks]]`, `[[entities]]`, `[[machines]]`, `[[recipe_types]]`, `[[equipment_slots]]` и `[[tabs]]`. Мод с ними до перезапуска работает прежний, новый не запускается, а убранный остаётся. Данные перечитываются как при `/reload`: рецепты, лут, функции, теги; биомы и другие реестры — нет.
+
+На клиенте то же самое делает флаг `--dev-mods` (в одиночной игре он действует и на моды мира), а без флага — выход из списка «Моды»: включённые там, новые и изменённые моды запускаются, выключенные останавливаются. Итог пишется в чат. Отличия от сервера:
+
+- старый мод получает `Disconnected`, новый — `init`, `Connected`, а с `gui-handler` — ещё `catalog-ready`, если каталог уже собран, и раскладку открытого меню;
+- хранилище переходит к новому, если мод изменился; у мода, который выключили и включили, оно пустое, как после нового входа в мир. Слои, окна и картинки старого пропадают, клавиши новый регистрирует сам;
+- если изменились `assets/`, клиент перечитывает ресурсы, как при смене ресурс-пака;
+- моды, которые дал сервер, не меняются до нового входа, а мод игрока с тем же id ждёт выхода с сервера.
+
+Выход из списка «Моды» так же запускает и останавливает моды мира одиночной игры, как `/mods reload`: когда игра снимается с паузы. Выключенный мод, чьи предметы или блоки есть в реестрах, работает до выхода из мира, а включённый с новыми предметами ждёт нового входа. Итог видит и владелец мира без прав на команды.
+
+## Конфиг мода
+
+Файл `config/<id>.toml` читается при запуске и передаётся в `init` списком `ConfigEntry { key, value }`. Вложенные таблицы превращаются в ключи через точку, элементы массивов получают номер: `[region] min = [1, 2, 3]` даёт `region.min.0 = 1`, `region.min.1 = 2`, `region.min.2 = 3`. Значения — `ConfigValue::Text`, `Integer`, `Number`, `Boolean` (даты приходят текстом). Нет файла — пустой список; файл с ошибкой TOML — мод не запускается, ошибка в логе.
+
+```rust
+fn number(config: &[ConfigEntry], key: &str) -> Option<i64> {
+    config.iter().find(|e| e.key == key).and_then(|e| match e.value {
+        ConfigValue::Integer(n) => Some(n),
+        _ => None,
+    })
+}
+```
+
+### Настройки в `mod.toml`
+
+С API 0.4.5 мод объявляет в `mod.toml`, что игрок может настроить (`[[settings]]`). Клиент сам делает из этого экран: «Моды» → «Настройки...». Значения лежат в том же `config/<id>.toml`, под `id` настройки.
+
+```toml
+[[settings]]
+id = "map.size"          # ключ в конфиге: size в таблице [map]
+default = 96             # значение по умолчанию; по нему видно и вид настройки
+min = 32
+max = 256
+step = 16
+name = "Map size"        # подпись без перевода; без name — «Size» из id
+description = "How many blocks the map shows"
+group = "Map"            # заголовок, под которым стоит настройка
+restart = true           # подействует со следующего запуска мода
+
+[[settings]]
+id = "map.corner"
+default = "top_right"
+choices = ["top_left", "top_right"]
+group = "Map"
+
+[[settings]]
+id = "frame_color"
+default = "#80ff0000"    # #rrggbb или #aarrggbb
+color = true
+```
+
+| `default` | Что ещё можно указать | На экране |
+|---|---|---|
+| `true` или `false` | — | кнопка «Вкл»/«Выкл» |
+| целое число | целые `min`, `max`, `step` | ползунок, если есть и `min`, и `max`; иначе поле |
+| число с точкой | `min`, `max`, `step` | то же; шаг ползунка без `step` — сотая часть диапазона |
+| текст | `max_length`, 1–4096 знаков, без него 256 | поле |
+| текст | `choices` — до 64 слов из `a-z`, `0-9`, `_`, `-` | кнопка, которая перебирает слова (с Shift — назад) |
+| текст | `color = true` | поле и образец цвета рядом |
+
+- `id` — до 64 знаков, слова из `a-z`, `0-9`, `_`, `-` через точку. `permissions` занято правами; `map` и `map.size` вместе быть не могут. Настроек у мода — до 256.
+- `name` и `group` — до 64 знаков, `description` — до 256. Настройки показываются в порядке файла, заголовок ставится там, где начинается другая группа; поэтому настройки одной группы пишут подряд, а те, что без группы, — первыми.
+- Ошибка в `[[settings]]` — мод не загружается, причина видна в логе и на экране «Моды».
+- Переводы берутся из `assets/<мод>/lang/<язык>.json`: `settings.<мод>.<id>` — подпись, `settings.<мод>.<id>.tip` — описание, `settings.<мод>.group.<group>` — заголовок, `settings.<мод>.<id>.<слово>` — слово из `choices`. Без перевода показывается то, что в `mod.toml`; слово `top_left` — как «Top left».
+- Подсказка настройки — описание, значение по умолчанию и, с `restart`, предупреждение, что нужен новый вход в мир.
+- Число из файла за пределами `min` и `max` экран показывает как ближайший предел, другое неподходящее значение — как значение по умолчанию.
+
+Экран пишет файл, когда его закрывают («Готово» или Escape), и только изменённые ключи: остальные строки и комментарии остаются. Текст, который не подходит, краснеет и не сохраняется — остаётся прежнее значение. «Сбросить» возвращает все значения по умолчанию. Файл с ошибкой TOML экран не трогает, а показывает ошибку. Если записать не удалось, экран остаётся открытым и называет причину; второй выход отказывается от изменений.
+
+В `init` мод получает значения файла вместе со значениями по умолчанию, то есть все свои настройки, даже если файла нет. Число за пределами `min` и `max` приходит ближайшим пределом, другое неподходящее значение — значением по умолчанию, с предупреждением в логе.
+
+### `settings` — конфиг во время игры
+
+С API 0.4.5, на обеих сторонах. Раз в секунду движок смотрит, не изменился ли `config/<id>.toml`, поэтому правка файла владельцем сервера действует без перезапуска, а то, что игрок выбрал на экране, — сразу.
+
+| Функция | Что делает |
+|---|---|
+| `all()`, `get(key)` | то же, что получил `init`, с изменениями с тех пор; `[permissions]` тоже действует сразу |
+| `set(key, &value)` | изменить значение; в файл оно попадает в течение секунды и при остановке, а из `settings_changed` — сразу; комментарии и остальные строки остаются. Ошибка — если объявленная настройка такого значения иметь не может |
+
+О чужих изменениях мод узнаёт, если экспортирует `settings-handler` (мир `settings-mod`): `settings_changed(changed)` приходит со списком изменённых значений, уже действующих. О своих `set` он не сообщает. Настройки с `restart = true` ждут следующего запуска.
+
+## События
+
+Подписка: `subscribe(&[EventKind::Chat, EventKind::BlockBreak])` в `init`; с отбором — `subscribe_filtered`, см. ниже. Отменяемые события останавливает `Outcome::Cancel`; после отмены следующие моды событие уже не видят. Замены (`ReplaceMessage`, `SetDamage`) передаются дальше: следующий мод видит изменённое событие. Для неотменяемых событий ответ игнорируется.
+
+| Событие (`Event::…`) | Данные | Когда | Ответ |
+|---|---|---|---|
+| `ServerStarted` | — | мир загружен, до первого тика | — |
+| `ServerStopping` | — | сервер останавливается, игроки ещё в игре | — |
+| `Tick(u64)` | номер тика | в начале каждого тика сервера (на клиенте — каждого тика клиента) | — |
+| `PlayerJoin(Player)` | игрок | после сообщения о входе | — |
+| `PlayerLeave(LeaveEvent)` | `player`, `reason` | игрок уходит, он ещё в списке | — |
+| `Chat(ChatEvent)` | `player`, `message` | перед рассылкой сообщения | `Cancel`, `ReplaceMessage(text)` |
+| `BlockBreak(BlockEvent)` | `player`, `dimension`, `pos`, `block` (состояние, `minecraft:oak_log[axis=y]`) | перед тем как блок сломан | `Cancel`: блок остаётся |
+| `BlockPlace(BlockEvent)` | `player`, `dimension`, `pos`, `block` (что встанет) | перед установкой | `Cancel`: блок не ставится, предмет не тратится; `ReplaceBlock(state)` |
+| `BlockInteract(InteractEvent)` | `player`, `dimension`, `pos`, `block`, `hand`, `item`, `face` (сторона), `point` (точка клика) | правый клик по блоку, до реакции блока и установки | `Cancel` |
+| `EntityDamage(DamageEvent)` | `victim`, `amount`, `cause` (`minecraft:fall`), `attacker` | до нанесения урона | `Cancel`, `SetDamage(f32)` |
+| `EntityDeath(DeathEvent)` | `victim`, `cause`, `attacker` | сущность умерла | — |
+| `ItemUse(ItemUseEvent)` | `player`, `hand`, `item` | правый клик предметом в воздух | `Cancel` |
+| `EntityInteract(EntityInteractEvent)` | `player`, `target`, `hand`, `item` | правый клик по сущности, до её реакции (0.4) | `Cancel` |
+| `EntitySpawn(SpawnEvent)` | `entity`, `reason`: `natural`, `chunk-generation`, `spawn-egg`, `command`, `mod`, `spawner`, `breeding`, `other` | появляется моб или то, что призвала команда либо мод; сущности, загруженные с чанком, не считаются | `Cancel` |
+| `PlayerCommand(CommandEvent)` | `player`, `command` | до разбора команды | `Cancel`, `ReplaceCommand(text)` |
+| `InventoryClick(ClickEvent)` | `player`, `container`, `slot`, `button`, `mode`, `item` (что лежало в слоте) | до клика в окне; `mode` `arrange` (0.4.6) — до раскладки рецепта, для каждого слота, который она изменит | `Cancel` |
+| `PlayerRespawn(Player)` | игрок | игрок возродился после смерти (0.4) | — |
+| `PlayerChangeDimension(DimensionEvent)` | `player`, `from` | игрок прибыл в другое измерение; приходит и тем, кто вышел из игры вне верхнего мира и вошёл снова (0.4) | — |
+| `Scheduled(String)` | тег задачи | пришло время задачи из `scheduler.schedule` или `repeat` | — |
+| `ModMessage(ModMessage)` | `sender`, `kind`, `payload` | сообщение `mods.send` | — |
+| `ModCall(ModMessage)` | `sender`, `kind`, `payload` | другой мод ждёт ответа на `mods.call` (0.4) | `Answer(bytes)`, `Refuse(text)` |
+
+`Player` — снимок игрока: `uuid` (строка с дефисами), `network_id`, `name`, `position`, `rotation` (`yaw`, `pitch`), `dimension`, `game_mode`, `health`, `food`, `experience_level`, `sneaking`, `selected_slot`, `permission` (0–4). `Entity` — `uuid`, `network_id`, `kind` (`minecraft:zombie`), `name`, `player` (для игроков), `dimension`, `position`, `rotation`, `velocity`, `health` (у живых). `ItemStack` — `item`, `count` и `components`: компоненты стака как SNBT (`{"minecraft:damage":5}`), пустая строка без них.
+
+Пример: чат без ругательства и с заменой.
+
+```rust
+fn handle(event: Event) -> Outcome {
+    match event {
+        Event::Chat(chat) if chat.message.contains("редиска") => Outcome::Cancel,
+        Event::Chat(chat) if chat.message.starts_with('!') => {
+            Outcome::ReplaceMessage(chat.message.to_uppercase())
+        }
+        Event::EntityDamage(d) if d.cause == "minecraft:fall" => Outcome::SetDamage(d.amount / 2.0),
+        _ => Outcome::Pass,
+    }
+}
+```
+
+С API 0.4.8 `EntityDamage` приходит для любого урона игрокам, мобам и стойкам для брони: удары, огонь, стрелы, взрывы, зелья, падение. Моды более ранних версий 0.4 получают его так же. Отмена убирает только урон: стрела всё равно тратится, а её эффект, поджог и отбрасывание остаются. Пока хоть один мод подписан на это событие, несколько мобов, убитых одной пронзающей стрелой, не засчитываются вместе в достижении. Снаряды по эндерменам не приходят: они им не вредят.
+
+### `happenings` — ещё события
+
+С API 0.4.8, для отдельного обработчика `happening-handler` (мир `happening-mod`, в SDK — трейт `Happenings`): список `Event` менять нельзя, не сломав собранные моды. Подписка — `happenings::watch(&[HappeningKind::…])` в `init`, с отбором — `watch_filtered(kind, &filter)`: `items` — предмет (у экипировки — прежний или новый), `entities` — кто носит, что взорвалось или чем попали; `blocks` не совпадает никогда.
+
+| Событие (`Happening::…`) | Данные | Когда | Ответ (`Verdict::…`) |
+|---|---|---|---|
+| `ItemCrafted` | `player`, `item` (сколько сделано за щелчок) | игрок забрал результат верстака, печи, камнереза, стола кузнеца или торговли | — |
+| `ItemPickedUp` | `player`, `item`, `entity` | перед тем как игрок подберёт предмет, стрелу или трезубец | `Cancel`: остаётся лежать |
+| `ItemDropped` | `player`, `item` | игрок выбрасывает предмет из руки или инвентаря; выпавшее при смерти не считается | `Cancel`: возвращается в инвентарь |
+| `ItemConsumed` | `player`, `item` (каким был до того) | игрок доел или допил | — |
+| `EquipmentChanged` | `wearer`, `slot` (`armor.head`, `worn.gear:ring.0`), `before`, `after` | игрок или моб держит или носит другой предмет; другое число, износ или заряд не считаются | — |
+| `Explosion` | `dimension`, `center`, `power`, `fire`, `breaks`, `source` | перед взрывом | `Cancel`, `Amount(сила)` |
+| `Blast` | `explosion`, `blocks` | взрыв нашёл блоки, которые сломает | `Cancel`: блоки целы, `Spare(блоки)`: целы эти |
+| `ProjectileHit` | `projectile`, `owner`, `point`, `block` или `target` | стрела, снежок или другой снаряд попал | — |
+| `ExperienceGained` | `player`, `amount` (очки) | перед тем как игрок получит опыт от сферы | `Cancel`, `Amount(очки)` |
+| `AdvancementDone` | `player`, `advancement` | игрок получил достижение | — |
+
+```rust
+impl Happenings for Guard {
+    /// Взрывы не ломают сундуки.
+    fn happened(&mut self, happening: Happening) -> Verdict {
+        let Happening::Blast(blast) = happening else {
+            return Verdict::Pass;
+        };
+        let dimension = blast.explosion.dimension.as_str();
+        let chest = |pos: &BlockPos| {
+            world::get_block(dimension, *pos).is_some_and(|b| b.starts_with("minecraft:chest"))
+        };
+        Verdict::Spare(blast.blocks.into_iter().filter(chest).collect())
+    }
+}
+```
+
+Порывы зарядов ветра сюда не попадают. Предмет, подбор которого отменён, спрашивается снова каждый тик, пока игрок стоит на нём.
+
+### Подписка с фильтром
+
+`subscribe_filtered(kind, &filter)` просит событие только для нужных блоков, предметов или сущностей; для остальных мод даже не вызывается, и топливо не тратится. В списках — id и `#теги`, все непустые списки должны совпасть, несколько фильтров одного вида складываются.
+
+```rust
+subscribe_filtered(EventKind::BlockBreak, &Filter {
+    blocks: vec!["#minecraft:logs".into()],
+    items: vec![],
+    entities: vec![],
+});
+```
+
+`blocks` действует на `BlockBreak`, `BlockPlace`, `BlockInteract`; `items` — на `BlockInteract`, `EntityInteract`, `ItemUse`, `InventoryClick`; `entities` — на `EntityDamage`, `EntityDeath`, `EntitySpawn`, `EntityInteract`. Фильтр по тому, чего у события нет, не совпадает никогда. Предметы и блоки модов с `base` совпадают только по своему id: в теги они не входят; с `like` — и по тегам.
+
+## Команды
+
+Команда описывается узлами в духе Brigadier: литералы и типизированные аргументы. Узлы идут плоским списком, родитель — индекс более раннего узла; первый узел — имя команды.
+
+```rust
+use mcr::api::commands::{register, ArgumentKind, CommandNode, CommandSpec};
+
+fn node(parent: Option<u32>, name: &str, argument: Option<ArgumentKind>, executes: bool) -> CommandNode {
+    CommandNode { parent, name: name.into(), argument, executes, permission: 0, suggestions: vec![] }
+}
+
+// /warp            — список
+// /warp <name>     — перейти
+// /warp set <name> — запомнить (только операторы)
+register(&CommandSpec {
+    nodes: vec![
+        node(None, "warp", None, true),                                   // 0
+        CommandNode { suggestions: vec!["spawn".into()], ..node(Some(0), "name", Some(ArgumentKind::Word), true) }, // 1
+        CommandNode { permission: 2, ..node(Some(0), "set", None, false) }, // 2
+        node(Some(2), "name", Some(ArgumentKind::Word), true),            // 3
+    ],
+    description: "Точки телепорта".into(),
+})?;
+```
+
+- `executes` — можно ли закончить команду на этом узле.
+- `permission` — уровень прав (0–4), нужный, чтобы видеть и выполнять узел и всё под ним. Операторы получают 4.
+- `suggestions` — слова, которые клиент подскажет по Tab для аргумента. Они заменяют подсказки самого типа (у `player` это ники, у `item` — предметы), поэтому у таких аргументов их лучше не задавать.
+- Имя команды не может совпадать с командой игры или другого мода: `register` вернёт ошибку.
+
+Типы аргументов (`ArgumentKind`) и что приходит в `Invocation.arguments` (`ArgumentValue`):
+
+| `ArgumentKind` | Ввод | `ArgumentValue` |
+|---|---|---|
+| `Boolean` | `true` | `Boolean(bool)` |
+| `Integer` | `5` | `Integer(i32)` |
+| `Number` | `2.5` | `Number(f64)` |
+| `Word` | `abc_1` | `Text` |
+| `Text` | `abc` или `"с пробелами"` | `Text` |
+| `GreedyText` | всё до конца строки | `Text` |
+| `Player` | ник, UUID, `@p` | `Players` (один) |
+| `Players` | `@a`, ники | `Players` (не пусто) |
+| `BlockPosition` | `~ ~1 ~` | `BlockPosition(BlockPos)` (уже абсолютные) |
+| `Position` | `0.5 64 0.5` | `Position(Vec3)` |
+| `Item` | `minecraft:diamond_sword[damage=5]` | `Item(ItemStack)`, количество 1 |
+| `Block` | `oak_stairs[facing=east]` | `Block(String)` |
+| `Entity` | ник, UUID, `@n` (0.4) | `Entities` (одна) |
+| `Entities` | `@e[type=pig]` (0.4) | `Entities` (не пусто) |
+
+`Invocation` содержит ещё `command` (имя), `path` (имена пройденных узлов, например `["warp", "set", "name"]`), `player` (кто выполнил; `None` у консоли и функций), `entity` (UUID того, от чьего имени она идёт), `dimension`, `position`, `permission` и `input` (строка без `/`). Ответ тому, кто выполнил команду, — `commands::reply(text)`.
+
+```rust
+fn command(inv: Invocation) -> Result<i32, String> {
+    let player = inv.player.ok_or("только для игроков")?;
+    if inv.path.get(1).map(String::as_str) == Some("set") {
+        // ...
+        reply(&Text::Plain("Точка сохранена".into()));
+    }
+    Ok(1)
+}
+```
+
+Встроенная команда `/mods` есть на сервере, который запускает или раздаёт моды, или с `--dev-mods`. Если сервер запущен без модов, первый мод подхватит перезапуск. Она показывает моды, их версии, API, число вызовов и топливо на вызов, отключённые моды с причиной и ошибки загрузки. `/mods reload [<мод>]` загружает изменённые моды, см. «Перезагрузка во время игры».
+
+## Вызовы движка
+
+Текст для игроков — `Text::Plain("…")` (коды `§` работают как в игре) или `Text::Formatted("…")`: текстовый компонент в SNBT или JSON, `{"text":"Привет","color":"gold"}`. Измерение задаётся id (`minecraft:the_nether`), сущности и игроки — UUID, NBT и компоненты предметов — SNBT. Полные подписи и мелкие правила — в [MOD_API.md](MOD_API.md).
+
+### `game` — игроки и сервер
+
+| Функция | Что делает |
+|---|---|
+| `players()`, `get_player(uuid)`, `player_by_name(name)` | игроки онлайн во всех измерениях (ник — без учёта регистра) |
+| `send_message(uuid, &Text)`, `broadcast(&Text)` | строка в чат игроку; всем и в лог |
+| `send_title(uuid, &Title { title, subtitle, fade_in, stay, fade_out })` | титр; времена в тиках (в игре 10, 70, 20) |
+| `send_action_bar(uuid, &Text)` | надпись над хотбаром |
+| `give_item(uuid, &ItemStack)` | предметы с компонентами в инвентарь; что не влезло, падает под ноги |
+| `set_game_mode(uuid, mode)`, `add_experience(uuid, amount, levels)` | режим игры, опыт очками или уровнями |
+| `run_command(command, source)` | выполнить команду; `CommandResult` — успех, число и вывод. Без `source` — от имени сервера с уровнем 4 |
+
+### `world` — блоки и места
+
+| Функция | Что делает |
+|---|---|
+| `dimensions()`, `game_time()`, `day_time(dim)` | измерения и время |
+| `is_loaded(dim, pos)` | загружен ли чанк: блоки читаются и меняются только в загруженных |
+| `get_block(dim, pos)`, `get_blocks(dim, from, to)` | состояние блока или id блока мода; область до 32 768 блоков с палитрой |
+| `set_block(dim, pos, block)`, `set_blocks(dim, &changes)` | поставить блок; можно с данными, как в `/setblock` |
+| `break_block(dim, pos, drops)` | сломать с эффектами и, если нужно, с лутом |
+| `block_data(dim, pos, path)`, `merge_block_data(dim, pos, snbt)` | NBT блок-сущности |
+| `biome`, `light`, `height` | биом, свет блоков и неба, высота столбца |
+| `raycast(dim, from, to, fluids)` | первый блок на отрезке до 256 блоков: позиция, сторона, точка |
+| `play_sound`, `spawn_particles`, `drop_item` | звук, частицы (пишутся как в `/particle`), выпавший предмет |
+
+Мод не загружает измерение сам: пока в нём никто не был, чтение ничего не находит, а изменения отклоняются.
+
+### `entities` — сущности
+
+| Функция | Что делает |
+|---|---|
+| `get(uuid)`, `in_box(dim, min, max, &kinds)` | сущность; все в области, с отбором по id и `#тегам` |
+| `spawn(dim, kind, pos, data)`, `remove(uuid)`, `kill(uuid)` | призвать как `/summon`, убрать без смерти (не игроков), убить |
+| `teleport(uuid, dim, pos, rotation)`, `set_velocity(uuid, v)` | переместить (в другое измерение — только игроков), задать скорость |
+| `damage(uuid, amount, cause, attacker)` | урон с типом, `minecraft:magic` |
+| `data(uuid, path)`, `merge_data(uuid, snbt)` | NBT; у игроков только чтение |
+| `attribute`, `set_attribute_base`, `add_attribute_modifier`, `remove_attribute_modifier` | атрибуты и модификаторы |
+| `add_effect`, `remove_effect` | эффекты |
+| `add_tag`, `remove_tag`, `has_tag` | метки `/tag` |
+
+### `mobs` — мобы модов
+
+С API 0.4.3, в мире `mob-mod`. Вызовы действуют на любого моба, и на мобов игры тоже; мобы задаются UUID.
+
+| Функция | Что делает |
+|---|---|
+| `get(uuid)`, `loaded(kind)` | `Mob`: вид, место, здоровье, возраст, детёныш ли, на земле ли, в воде ли, идёт ли, на кого нападает; все загруженные мобы вида |
+| `nearest_player(uuid, distance, seen)`, `can_see(uuid, other)` | ближайший игрок в выживании или приключении; видят ли друг друга |
+| `walk_to`, `walk_to_entity`, `head_for`, `stop` | путь к месту или сущности (`false`, если пути нет); прямо к месту без пути, на один тик; забыть путь |
+| `look_at`, `look_at_entity`, `jump` | взгляд и прыжок |
+| `set_target(uuid, target)`, `attack(uuid, target)` | на кого нападают цели моба; один удар сразу |
+| `set_goals(uuid, on)` | выключить и включить собственное поведение моба; сохраняется с мобом |
+| `play(uuid, name)`, `stop_playing(uuid, name)` | анимация для всех, кто видит моба |
+| `set_variable(uuid, name, value)`, `variable(uuid, name)` | число для сценария модели; сохраняется с мобом |
+| `get_data`, `set_data`, `remove_data` | данные мода у сущности, байты по ключам; сохраняются с ней. У игроков их нет: для игроков есть `storage` |
+
+### `inventory` — слоты
+
+Владелец — `Owner::Entity(uuid)` или `Owner::Block(BlockRef { dimension, pos })`; слоты нумеруются как в `/item` (`slot_index("armor.head")` даёт номер). С 0.4.8 здесь есть и слоты экипировки модов: `worn.<мод>:<слот>.<номер>`, номера считаются с 0.
+
+| Функция | Что делает |
+|---|---|
+| `size(container)`, `contents(owner)` | число слотов контейнера; занятые слоты |
+| `get(owner, index)`, `set(owner, index, &stack)` | прочитать и заменить слот |
+| `insert(owner, &stack)` | доложить; возвращает, сколько не влезло |
+| `take(owner, item, count)` | забрать до `count` предметов по id или `#тегу`; возвращает, сколько забрал |
+
+### `items` — заряд, инвентарь в предмете, удержание
+
+С API 0.4.8, в мире `item-mod`. Что предметы умеют, пишется в `mod.toml`, см. «Предметы, которые что-то делают». Владелец и номер слота — как в `inventory`; вызовы действуют на предметы всех модов.
+
+| Функция | Что делает |
+|---|---|
+| `charge(owner, index)`, `set_charge(owner, index, n)` | заряд предмета; задать его, не больше `max` |
+| `add_charge(owner, index, n)` | прибавить или отнять, сколько можно; возвращает, на сколько заряд изменился |
+| `contents(owner, index)`, `set_content(owner, index, slot, &stack)`, `insert(owner, index, &stack)` | что лежит внутри предмета; заменить слот; доложить — возвращает, сколько не влезло |
+| `open(uuid, index)` | открыть игроку инвентарь предмета из его слота |
+| `worn(uuid)` | что надето в слоты экипировки модов |
+| `cooldown(uuid, item)`, `set_cooldown(uuid, item, ticks)` | сколько тиков предмет ещё не работает; задать ожидание, до часа, как у жемчуга Края |
+| `using(uuid)`, `stop_using(uuid)` | что игрок сейчас держит в деле (лук, еда, предмет с `hold`) и сколько тиков; прервать |
+
+### `food` — еда и голод
+
+С API 0.4.10, на сервере и на клиенте.
+
+| Функция | Что делает |
+|---|---|
+| `value_of(&stack)` | что даёт один предмет: сытость, насыщение, можно ли есть сытым, бывает ли от него вредный эффект (`harmful`), сколько здоровья вернёт его эффект регенерации; `None` для несъедобного |
+| `hunger_of(uuid)` | сытость, насыщение, истощение игрока и восстанавливается ли здоровье само (правило `natural_health_regeneration`); на клиенте — только о своём игроке |
+
+Сытость и насыщение берутся из компонентов стака. Эффекты еды сервер берёт у предмета, даже если у стака свой `consumable`; клиент смотрит на стак. Истощение и правило клиент знает, только если какой-нибудь мод что-то показывает через `overlays`, а сервер их присылает; иначе приходят 0 и `true`.
+
+### `registries` — реестры и теги
+
+`exists`, `ids`, `tag`, `in_tag` по имени реестра (`minecraft:item`, `minecraft:worldgen/biome`), вместе с дата-паками. Предметы и блоки модов есть в реестрах; с `like` они и в тегах, с `base` — ни в одном.
+
+```rust
+use mcr::api::{entities, world};
+use mcr::api::types::{BlockPos, Text};
+
+// Погасить огонь под игроком и вылечить его.
+let dim = &player.dimension;
+let feet = BlockPos { x: player.position.x.floor() as i32, y: player.position.y.floor() as i32, z: player.position.z.floor() as i32 };
+if world::get_block(dim, feet).is_some_and(|b| b.starts_with("minecraft:fire")) {
+    let _ = world::set_block(dim, feet, "minecraft:air");
+    entities::add_effect(&player.uuid, "minecraft:regeneration", 100, 0, true);
+    send_action_bar(&player.uuid, &Text::Formatted(r#"{"text":"Потушено","color":"aqua"}"#.into()));
+}
+```
+
+### `machines` — машины
+
+Блоки с `[[machines]]` в `mod.toml` (0.4.2), см. «Машины в `mod.toml`». Слоты машины — это слоты контейнера, их меняет и `inventory`.
+
+| Функция | Что делает |
+|---|---|
+| `get(&block)`, `in_box(dim, min, max)` | машина любого мода: вид, состояние, числа, слоты, сигнал редстоуна; все в области до 4096 чанков |
+| `set_value(&block, name, value)` | изменить число и разбудить машину |
+| `data(&block)`, `set_data(&block, &bytes)` | до 64 КиБ данных мода в самой машине; пропадают вместе с блоком |
+| `wake(&block, ticks)` | дать ход не позже чем через `ticks` |
+| `open(uuid, &block)` | открыть меню игроку в том же измерении, на любом расстоянии |
+
+### `recipes` — рецепты
+
+Файлы `data/*/recipe` всех типов, игры и модов (0.4.2); `/reload` читает их заново.
+
+| Функция | Что делает |
+|---|---|
+| `get(id)`, `of_kind(kind)` | рецепт или все рецепты типа: id, тип (`minecraft:smelting`, `factory:crushing`) и весь файл как JSON — в нём свои поля мода |
+| `find(kind, &inputs)` | рецепт, которому хватает этих стаков: что откуда взять (`taken`) и что получится (`results`) |
+| `craft(width, height, &grid)` | крафт в сетке, как на верстаке: результат и то, что остаётся в слотах |
+
+`find` понимает такие файлы:
+
+```json
+{
+  "type": "factory:crushing",
+  "ingredients": [{ "tag": "minecraft:stone_crafting_materials", "count": 2 }, "minecraft:flint"],
+  "results": [{ "id": "minecraft:gravel", "count": 3 }]
+}
+```
+
+Вместо списков можно `ingredient` и `result`. Ингредиент — id, `#тег`, список или объект с `item`, `tag` или `ingredient` и `count`; результат — id или объект с `id` (или `item`), `count` и `components`. Каждый ингредиент берётся из одного входа, лишние входы не мешают; если подходят несколько рецептов, побеждает тот, где ингредиентов больше, затем первый по id. Рецепты в другой форме (узор верстака, жидкости) `find` не находит, но `get` и `of_kind` их отдают. Тип объявляется в `mod.toml` (`[[recipe_types]]`); файл с необъявленным типом не загружается, сервер пишет об этом в лог. В книгу рецептов рецепты своих типов не попадают.
+
+### `mods` — другие моды
+
+- `version(id)`, `running()` — какие моды запущены.
+- `send(target, kind, &payload)` — сообщение без ответа: `Event::ModMessage` придёт после возврата из текущего вызова, в том же тике.
+- `call(target, kind, &payload) -> Result<Vec<u8>, String>` — вопрос с ответом. Мод получает `Event::ModCall` и возвращает `Outcome::Answer(bytes)` или `Outcome::Refuse(text)`. Ошибка — если мод не запущен, собран для API до 0.4, отказал, не ответил или сам ждёт конца этого вызова. До 64 КиБ в каждую сторону.
+
+```rust
+// Сколько брёвен срубил игрок: отвечает пример lumber.
+let bytes = mods::call("lumber", "count", player.uuid.as_bytes())?;
+let felled = u32::from_le_bytes(bytes.try_into().map_err(|_| "не те байты")?);
+```
+
+### `storage` — данные мода
+
+Хранилище — байты по строковым ключам; сервер сохраняет его вместе с миром в `data/mcr/mods/<id>.dat` (gzip NBT, как данные самой игры).
+
+| Функция | |
+|---|---|
+| `get(key) -> Option<Vec<u8>>`, `set(key, &[u8])`, `remove(key)` | значения мода |
+| `keys(prefix) -> Vec<String>` | ключи с префиксом, по порядку |
+| `block_get(dimension, pos, key)`, `block_set(dimension, pos, key, &[u8])`, `block_remove(dimension, pos, key)` | значения, привязанные к месту в измерении; смена блока их не стирает. У модов до 0.4 это всегда верхний мир |
+
+```rust
+let key = format!("home:{}:{}", player.uuid, name);
+storage::set(&key, format!("{} {} {}", p.x, p.y, p.z).as_bytes());
+let homes = storage::keys(&format!("home:{}:", player.uuid));
+```
+
+### `scheduler` — отложенные задачи
+
+`schedule(ticks, tag)` присылает моду `Event::Scheduled(tag)` через `ticks` тиков (0 считается за 1), `repeat(ticks, tag)` — каждые `ticks` тиков; `cancel(tag)` отменяет задачи с этим тегом и возвращает их число. Задачи живут в движке.
+
+```rust
+scheduler::schedule(20 * 60, "reminder");
+// ...
+Event::Scheduled(tag) if tag == "reminder" => { broadcast(&Text::Plain("Минута прошла".into())); Outcome::Pass }
+```
+
+### `log`, `host`, `hud`
+
+- `log::write(Level::Info, "текст")` — строка в лог сервера с id мода.
+- `host::current_side()`, `host::api_version()` (`"0.4.16"`), `host::mod_id()`, `host::current_tick()`.
+- `hud::set_text(text)` — строка мода в левом верхнем углу экрана клиента (только у клиентских модов; на сервере ничего не делает). Пустая строка убирает её.
+
+## Блоки и предметы в `mod.toml`
+
+У мода есть два способа объявить блок или предмет:
+
+| | `base` | `like` |
+|---|---|---|
+| Что это | состояние или стак игры с отметкой мода | запись реестра со своим id, состояниями и тегами |
+| Кто заходит на сервер | любой клиент 26.3 | только клиент mc-rust; остальным сервер отказывает с объяснением |
+| `/setblock`, `/give`, рецепты, лут, генерация мира | нет: свой id знают только вызовы и события API | как у блоков и предметов игры |
+| С какой версии | API 0.3 | API 0.4.1 (`api = "^0.4.1"`) |
+
+`base` описан в [MODDING.md](MODDING.md). Для переноса модов с Minecraft обычно нужен `like`:
+
+```toml
+[[items]]
+id = "ruby_pickaxe"                 # minerals:ruby_pickaxe
+like = "minecraft:iron_pickaxe"     # компоненты и поведение железной кирки
+name = "Ruby Pickaxe"               # имя, если нет перевода
+components = { max_damage = 900, rarity = "uncommon" }  # поверх компонентов like; "!id" = true убирает компонент
+
+[[blocks]]
+id = "ruby_lamp"
+like = "minecraft:glowstone"        # форма, звук, поведение и состояния светящегося камня
+name = "Ruby Lamp"
+drops = "ruby_lamp"                 # без таблицы лута: предмет мода, id игры или "none"
+properties = { dim = ["false", "true"] }  # свойства сверх тех, что у like; первое значение — по умолчанию
+light = 15
+[[blocks.when]]                     # что отличается в части состояний
+state = "dim=true"
+light = 5
+```
+
+**`like` — блок или предмет игры, на который похожа запись.** Правила игры, которые действуют по имени, берутся у него: блок `like = "minecraft:oak_log"` ставится по оси и обтёсывается, `like = "minecraft:wheat"` растёт. Остальные поля блока меняют свойства:
+
+| Поле | Что задаёт |
+|---|---|
+| `hardness`, `resistance` | время ломания (камень 1.5, −1 — не ломается) и стойкость к взрывам |
+| `light` | свет, 0–15 |
+| `shape`, `collision` | коробки `[x0, y0, z0, x1, y1, z1]` в пикселях модели (16 на блок); `collision = false` пропускает сущностей |
+| `transparent` | свет проходит, грани соседей видны |
+| `friction`, `speed_factor`, `jump_factor` | скольжение, скорость ходьбы и прыжок |
+| `sound` | тип звука игры: `metal`, `wood`, `glass` |
+| `requires_tool` | без подходящего инструмента ничего не выпадает |
+| `replaceable` | на место блока можно поставить другой, как в траву |
+| `map_color` | номер цвета карты |
+| `item` | чем ставится блок, если не предметом со своим id (семена), или `"none"` |
+| `wall` | блок, который предмет ставит на стену (факелы) |
+| `drops` | что выпадает без таблицы лута |
+| `inherit_tags` | `false` — не вступать в теги `like` |
+| `turns` (0.4.16) | как блок поворачивается, когда его ставят: `"full"` — лицом к игроку и с поворотом вокруг лица (`facing` и `spin`), `"click"` — от стороны, по которой щёлкнули (`facing`), `"player"` — лицом к игроку по сторонам света, `"held"` — блок держится за середину стороны соседа, как рычаг (`facing` — от неё, в том числе вверх и вниз), и без опоры ломается |
+| `checker` (0.4.16) | имя свойства `true`/`false`: блоки стоят шахматной доской |
+| `joins` (0.4.16) | список блоков: у блока появляются свойства `north`, `south`, `east`, `west`, `up`, `down`, и каждое `true`, когда с той стороны стоит один из них |
+| `bus` (0.4.16) | `true`: в блоке стоят кабель и части на его сторонах, для машины с `runs = "cable_bus"`. Форму, свет и вид такого блока движок берёт из того, что в нём стоит |
+| `bays` (0.4.16) | `"drive"`: на передней стороне блока видны ячейки хранения и их огоньки, для машины с `runs = "drive"`; `"chest"`: то же для одной ячейки, для машины с `runs = "me_chest"` |
+| `push` (0.4.16) | что делает с блоком поршень: `"normal"` — двигает, `"destroy"` — ломает, `"block"` — не может сдвинуть |
+| `light_signal` (0.4.16) | блок меряет свет: `{ less = 6, every = 31 }` — каждые 31 тик сигнал редстоуна становится равен свету минус 6. Сигнал слабый, на все стороны, и лежит в свойстве `power`, которое блок получает сам |
+
+Блок со своим свойством `waterlogged = ["false", "true"]` может стоять в воде, как лестница (с 0.4.16).
+
+В `[[blocks.when]]` бывают `hardness`, `light`, `shape`, `collision` и `transparent`.
+
+**Кристаллы на блоке** (0.4.16). Блок с `[blocks.buds]` растит на своих сторонах почки, как цветущий аметист:
+
+```toml
+[blocks.buds]                       # относится к последнему [[blocks]] выше
+stages = ["small_bud", "medium_bud", "large_bud", "cluster"]  # блоки мода со свойством facing
+chance = 5                          # одна случайная попытка из стольких растит почку
+decays_to = "chipped_budding"       # во что блок превращается после роста
+decay_chance = 12                   # один раз из стольких; без decays_to — никогда
+```
+
+Правила из этих полей работают в симуляции, и на сервере, и там, где клиент предсказывает постановку; код мода для них не вызывается.
+
+**Предмет блока** создаётся сам. Если у `like` предмета нет (посевы), он похож на камень; свой предмет можно объявить в `[[items]]` с тем же id, тогда его имя — тоже перевод `block.<мод>.<id>`.
+
+**Свои чары** (0.4.16). `intrinsic = { "minecraft:fortune" = 1 }` в `[[items]]`: предмет ведёт себя так, будто на нём есть эти чары, пока в самом стаке нет своих такого же вида. Компонент `enchantments` не меняется, поэтому предмет зачаровывается как обычно, а блеска от этого нет. В подсказке — строка «Всегда не хуже, чем Удача I» (ключ `item.mcr.intrinsic`).
+
+**Теги.** Запись вступает в теги игры, где есть `like`: кирка — в `#minecraft:pickaxes`, руда — в `#minecraft:mineable/pickaxe`. Теги о материале не наследуются (`*_ores`, `*_logs`, `*_tool_materials`, `repairs_*`, `trim_materials`, `beacon_payment_items`, `crimson_stems`, `warped_stems`, `bamboo_blocks`): бревно мода не даёт дубовых досок, но остаётся в `#minecraft:logs`. Свои теги и добавления к тегам игры лежат в `data/`, как обычно.
+
+**Лут.** Таблица `data/<мод>/loot_table/blocks/<блок>.json` важнее всего, затем `drops`, затем таблица `like`, где сам блок заменён на блок мода. Урожай, который собирают кликом (ягоды), берётся из `<мод>:harvest/<блок>`.
+
+**Вид.** Клиент получает `assets/` мода от сервера. Чего в них нет, клиент делает сам:
+
+- Блок: `blockstates/<id>.json`; иначе модель `models/block/<id>.json`; иначе, если у `like` нет свойств, — куб из `textures/block/<id>.png`; иначе вид `like`.
+- Предмет: `items/<id>.json`; иначе `models/item/<id>.json`; иначе плоская иконка из `textures/item/<id>.png` (инструмент держится как инструмент); иначе модель блока; иначе вид `like`.
+- Имя: переводы `lang/*.json` мода по ключам `block.<мод>.<id>` и `item.<мод>.<id>`, иначе `name`.
+
+В творческом инвентаре предмет стоит в конце первой вкладки, где есть его `like`, а если такой нет — в «Ингредиентах». У мода может быть и своя вкладка.
+
+**Вкладки творческого инвентаря** (0.4.16):
+
+```toml
+[[tabs]]
+id = "main"                         # ключ перевода — itemGroup.<мод>.<id>
+name = "Камни"                      # если перевода нет
+icon = "ruby"                       # предмет на вкладке
+items = ["ruby", "ruby_pickaxe", "minecraft:diamond"]
+shared = ["ruby_pickaxe"]           # из items: остаются и во вкладках игры
+hidden = ["ruby_dummy"]             # не показывать ни в одной вкладке и в поиске
+```
+
+Предметы стоят в том порядке, в каком перечислены. Id без пространства имён — свои; предметы, которых нет, пропускаются, а вкладка без единого предмета не показывается. Из вкладок игры перечисленные предметы модов уходят, кроме `shared`; кто не перечислен, стоит по своему `like`. Предмет с зарядом, который не полон с самого начала, стоит дважды: как есть и полный.
+
+Вкладки модов идут после вкладок игры на отдельных страницах, по десять на странице. Страницы листают кнопки `<` и `>` над окном; без таких вкладок кнопок нет. Сохранённые хотбары, поиск, операторская вкладка и инвентарь выживания есть на каждой странице.
+
+**Руководство** (0.4.16) — книга из страниц Markdown, которую показывает клиент. Кода для неё не нужно:
+
+```toml
+[[guides]]
+id = "guide"
+folder = "guide"                    # папка страниц в моде, не в assets/ и не в data/
+start = "index.md"                  # первая страница; так и по умолчанию
+item = "guide"                      # необязательно: предмет, который открывает книгу в руке
+```
+
+Сервер страницы не рассылает: клиент читает их из своей копии мода, поэтому вход в мир дольше не становится. Нужна копия и тогда, когда мод работает только на сервере (`environment = "server"`), причём выключенная тоже годится. Книга есть в игре, если её мод работает на клиенте или у сервера есть предметы этого мода.
+
+В начале страницы между двумя строками `---` написано, где она стоит:
+
+```markdown
+---
+navigation:
+  title: Накопитель                 # без navigation страницы нет в оглавлении, но ссылки на неё работают
+  parent: items/index.md            # страница выше, путь от папки руководства
+  position: 10                      # меньшие выше, равные — по названию
+  icon: drive                       # предмет
+categories:
+- storage
+item_ids:                           # о чём страница: сюда ведут <ItemLink> и клавиша над предметом
+- drive
+---
+
+# Накопитель
+
+Вмещает десять <ItemLink id="cell" />, см. [энергию](../energy.md#расход).
+```
+
+Id без пространства имён — предметы мода. Предмет, которого в игре нет, ничего не ломает: вместо ссылки стоит его имя из id, картинки и рецепты с ним не показываются. О ссылках и файлах, которых нет, клиент пишет в лог, когда читает книгу.
+
+Из Markdown понимаются заголовки, абзацы, списки, таблицы, цитаты, код, линии, ссылки, картинки PNG, `**жирный**`, `*курсив*`, `~~зачёркнутый~~`. Теги:
+
+| Тег | Что показывает |
+|---|---|
+| `<ItemLink id="" />` | имя предмета, ссылка на его страницу |
+| `<ItemImage id="" scale="2" />`, `<ItemIcon id="" />` | предмет |
+| `<ItemGrid>` с `<ItemIcon>` внутри | предметы в слотах |
+| `<BlockImage id="" scale="4" p:facing="north" />` | блок с его моделью; `p:` — свойства состояния |
+| `<Recipe id="" />`, `<RecipeFor id="" />`, `<RecipesFor id="" />` | рецепт по id, первый рецепт предмета (сначала верстак), все его рецепты |
+| `<Row gap="5">`, `<Column gap="5">` | содержимое в ряд или столбиком |
+| `<SubPages />`, `<CategoryIndex category="" />` | ссылки на страницы ниже этой или на страницы категории |
+| `<GameScene zoom="4" interactive={true}>` | постройка; с `interactive` её крутят мышью |
+
+Внутри `GameScene`: `<ImportStructure src="drive.snbt" />` (структура игры текстом NBT), `<Block id="" x="0" y="0" z="0" />`, `<RemoveBlocks id="" />`, `<IsometricCamera yaw="195" pitch="30" />` и пометки `<BoxAnnotation min="0 0 0" max="1 1 1" color="#ff0000">`, `<BlockAnnotation>`, `<LineAnnotation from="" to="">`, `<DiamondAnnotation pos="">`; текст внутри пометки виден под мышью. Незнакомый тег показывает то, что в нём написано.
+
+Перевод страницы лежит по тому же пути в папке языка: `guide/_ru_ru/items/drive.md` вместо `guide/items/drive.md`. Картинки и ссылки в нём пишутся так же, как в исходной странице. Чего на языке игрока нет, то показывается из исходных.
+
+Формат — тот, в котором пишут руководства для мода GuideME, поэтому готовые страницы обычно подходят как есть. Не поддержаны поиск по тексту, обтекание картинок (`float`), звуки и теги, которые добавляют сами моды.
+
+Игрок открывает книгу предметом или держит клавишу `G` («Руководства» в «Управлении») над предметом, о котором есть страница: об этом говорит строка в его подсказке. Снимок без окна: `--join … --snapshot … --client-mods <папка модов> --screen guide:items/drive`.
+
+**Мир.** Блоки сохраняются по имени. Если убрать мод, мир откроется, на месте его блоков будет воздух, а в сохранении они останутся: с модом блоки вернутся.
+
+Что не работает:
+
+- `like` с блок-сущностью (сундук, печь, табличка), воздух и жидкости: такой блок сервер не создаёт и пишет причину в лог и в `/mods`. Блок со своим инвентарём — машина, см. ниже.
+- Клики по блокам, похожим на котёл, цветочный горшок, торт со свечой и статую медного голема, ничего не делают.
+- Костная мука не действует на блок, если его `like` от неё становится другим блоком (низкая трава, факелоцвет, морская трава).
+- Бревно обтёсывается в `<мод>:stripped_<имя>`, только если такой блок есть.
+- Блоки модов не бывают рабочими местами и кроватями жителей (точками интереса).
+- Все моды вместе добавляют не больше 28 000 состояний, один блок — не больше 4096.
+
+Пример — `examples/minerals`.
+
+## Предметы, которые что-то делают
+
+С API 0.4.8 предмет мода с `like` (не `base`) может то, чего нет у предмета игры. Что именно — пишется в `mod.toml`, и ведёт это движок; код нужен там, где надо решать.
+
+```toml
+[mod]
+api = "^0.4.8"
+
+[[items]]
+id = "wand"
+like = "minecraft:stick"
+name = "Wand"
+
+[items.use]                         # правую кнопку держат
+hold = 72000                        # тиков до конца; 72000 — пока игрок не отпустит
+animation = "bow"                   # none | eat | drink | block | bow | trident | crossbow | spyglass | toot_horn | brush | spear
+tick = 5                            # каждые столько тиков вызывать held; 0 — никогда
+
+[items.charge]                      # число в стаке и полоска на значке
+max = 100
+start = 100                         # у нового предмета; по умолчанию 0
+color = "#b070ff"
+# bar = false                       # без полоски на значке (0.4.16)
+# stacks = true                     # предметы с равным зарядом складываются в стопку (0.4.16)
+
+[items.carried]                     # ход, пока предмет у игрока
+tick = 10
+in = ["hands"]                      # hands | worn | inventory; без него — везде
+
+[[items]]
+id = "backpack"
+like = "minecraft:leather"
+name = "Backpack"
+[items.inventory]                   # слоты внутри; открываются щелчком
+[[items.inventory.slots]]           # как у машин, но без sides
+x = 8
+y = 18
+grid = [9, 3]
+# [items.inventory.menu]            # как у машин; без него — простая панель по размеру слотов
+# terminal = true                   # в [items.inventory]: меню — терминал портативной ячейки или беспроводного терминала ME (0.4.16)
+
+[[equipment_slots]]                 # слот рядом с бронёй
+id = "ring"
+name = "Ring"                       # подсказка пустого слота; перевод — equipment_slot.<мод>.<id>
+count = 2                           # одинаковых подряд, до 9
+# accepts = ["gear:speed_ring"]     # id и теги; по умолчанию тег предметов #gear:ring
+icon = "gear:container/slot/ring"   # assets/gear/textures/gui/sprites/container/slot/ring.png
+```
+
+**Удержание.** Игрок держит предмет, как лук или еду: рука, замедление и анимация те же, их видят и другие. Кончается оно тем, что игрок отпустил кнопку, время вышло или удержание прервали: другой предмет в руке, смерть, выход, мод.
+
+**Заряд** лежит в самом стаке (`custom_data`, ключ `mcr_charge`), поэтому сохраняется и переходит из рук в руки вместе с ним. Полоска видна всегда (если нет `bar = false`), в подсказке есть строка «Заряд: 90 / 100» (ключ `item.mcr.charge`). Выдать предмет с зарядом можно командой: `/give @s gear:wand[custom_data={mcr_charge:5}]`. Модель предмета в `items/<id>.json` может зависеть от заряда: `range_dispatch` со свойством `mcr:charge` получает долю от 0 до 1 (с 0.4.16). Ключ `mcr_charge_max` в `custom_data` (с 0.4.16) задаёт предел этого стака вместо `max`: так карты энергии увеличивают заряд портативной ячейки.
+
+**Инвентарь внутри.** Содержимое лежит в компоненте `container`, как у шалкера. Щелчок с предметом в руке открывает меню; `items::open` открывает его из любого слота игрока. Пока меню открыто, сам предмет нельзя сдвинуть, а если он всё же пропал из слота, меню закрывается. Предметы с инвентарём и шалкеры друг в друга не кладутся. Если новая версия мода уменьшила инвентарь, лишнее остаётся в предмете и вернётся вместе со слотами. Название меню — имя предмета. В полосах и текстах меню доступно одно число — `charge`, если у предмета есть заряд. С `terminal = true` (0.4.16, нужен `charge`) к нему добавляются `sort_by`, `view`, `direction` и `types`, и их переключают кнопки; так описаны портативные ячейки и беспроводные терминалы ME, у других предметов терминал пуст.
+
+Предметы с зарядом или инвентарём не складываются в стопку. С `stacks = true` складываются те, у кого заряд одинаковый; изменить заряд мод может только у одного предмета, у стопки — нет.
+
+**Слоты экипировки** всех модов собраны в одном меню «Экипировка». Его открывает кнопка в инвентаре (в творческом — на вкладке выживания), которая есть, только если слоты есть хоть у одного мода. В слот входит один предмет. Что надето, сохраняется с игроком, а при смерти выпадает, как остальной инвентарь. Модификаторы атрибутов (`attribute_modifiers`) действуют, если их `slot` — `armor` или `any`, поэтому кольцу скорости код не нужен; два одинаковых кольца считаются оба. По умолчанию в слот `gear:ring` входит всё из тега `#gear:ring`, и другой мод добавляет туда своё обычным файлом тега. Если мод убрать, надетое в его слоты останется в файле игрока и вернётся вместе с модом.
+
+### `item-handler` — что предмет делает
+
+Мод, который решает сам, собирается для мира `item-mod` или в SDK пишет трейт `Items`:
+
+```rust
+impl Items for Gear {
+    /// Пустой жезл не поднять.
+    fn item_used(&mut self, item: ItemUse) -> ItemReaction {
+        match item.charge {
+            0..10 => ItemReaction::Refuse,
+            _ => ItemReaction::Pass,
+        }
+    }
+
+    fn item_ended(&mut self, item: ItemUse, ending: Ending) {
+        if ending == Ending::Released && item.ticks >= 10 {
+            let owner = Owner::Entity(item.player.uuid.clone());
+            items::add_charge(&owner, item.index, -10);
+            self.shoot(&item);
+        }
+    }
+}
+
+mcr_mod::run!(Gear, items);
+```
+
+| WIT | SDK | Когда |
+|---|---|---|
+| `used(item)` | `item_used` | правый щелчок, в воздух или по блоку, который не ответил; после события `ItemUse`. `Pass` — движок продолжает: держит предмет, открывает инвентарь или делает то же, что `like`; `Done` — щелчок потрачен, рука взмахнула; `Refuse` — ничего не происходит |
+| `held(item)` | `item_held` | каждые `tick` тиков удержания; `false` прерывает |
+| `ended(item, ending)` | `item_ended` | удержание кончилось: `Released` — отпустил, `Finished` — прошло всё `hold`, `Interrupted` — прервано |
+| `hit(strike)` | `item_hit` | игрок бьёт предметом живое, до `EntityDamage`. Ответ — урон до брони, 0 и меньше — удара нет |
+| `tick(items)` | `tick_items` | каждые `tick` тиков из `[items.carried]`: все такие предметы всех живых игроков одним вызовом, до 1024 за раз |
+| `pressed(press)` | `item_pressed` | кнопка меню предмета |
+
+Зовут только мод, который объявил предмет. Сколько предмет держат, сколько в нём заряда и в каком он слоте, приходит сразу, без отдельных вопросов. `hit` спрашивают о каждом ударе, и о том, который не пройдёт, потому что жертву только что били.
+
+Что не работает:
+
+- Чары предметов в слотах экипировки модов не действуют, и проклятие несъёмности тоже.
+- Надетое в эти слоты не рисуется на игроке, звука надевания нет: мод играет его сам по `EquipmentChanged`, как `gear`.
+- `/item` и `/clear` этих слотов по имени не знают.
+- Предмет с инвентарём открывают из руки; правый щелчок по нему в меню его не открывает.
+
+Пример — `examples/gear`.
+
+## Машины в `mod.toml`
+
+С API 0.4.2 блок мода (`like`, не `base`) может быть машиной: у него есть слоты, числа, ходы и меню. Всё это ведёт движок: сохраняет с чанком, двигает предметы воронками, показывает меню, отвечает компаратору и `/data`. Код мода решает только, что машина делает в свой ход.
+
+```toml
+[mod]
+api = "^0.4.2"
+
+[[recipe_types]]                    # рецепты с "type": "factory:crushing"
+id = "crushing"
+
+[[machines]]
+id = "crusher"                      # блок с тем же id; другие — blocks = ["crusher", "big_crusher"]
+values = ["progress", "total", "energy"]  # числа i32, до 64
+tick = 1                            # ход каждые столько тиков; 0 — только когда меняются слоты или мод разбудит
+recipes = ["crushing"]              # с 0.4.6: типы рецептов, которые она делает; каталог показывает их на её блоке
+
+[[machines.slots]]
+kind = "input"                      # input | output | shown | config | storage (по умолчанию)
+x = 56                              # где предмет в меню
+y = 35
+accepts = ["#minecraft:coals"]      # id и теги; без него — любые предметы
+sides = ["up", "side"]              # откуда достают воронки: up, down, side, сторона света, а с 0.4.13 front, back, left, right
+# limit = 1                         # сколько предметов влезает
+# grid = [3, 3]                     # сетка: столбцы и строки
+
+[machines.menu]                     # без него клик меню не открывает
+# texture = "factory:textures/gui/crusher.png"  # картинка 256×256; без неё движок рисует панель сам
+# width = 176, height = 166, title = [8, 6], inventory = [8, 84]
+# alone = true                      # с 0.4.16: без инвентаря игрока
+
+[[machines.menu.bars]]              # полоса: value из max
+value = "energy"
+max = 10000                         # число или имя числа машины
+toward = "up"                       # right (по умолчанию) | left | up | down
+x = 10
+y = 18
+width = 12
+height = 50
+color = "#d03030"                   # или sprite = [176, 0]: угол полной полосы на картинке
+tooltip = "{energy} / 10000"        # под курсором; {имя} — число машины, {имя~} — см. ниже
+
+[[machines.menu.texts]]
+text = "{energy} / 10000"
+x = 104
+y = 48
+# centered = true                   # x — середина строки, а не начало (0.4.16)
+
+[[machines.menu.buttons]]
+id = "clear"                        # приходит моду
+text = "gui.factory.reset"          # ключ перевода или сам текст
+x = 128
+y = 60
+width = 40
+height = 16
+```
+
+С 0.4.16 кнопка может переключать число сама и быть картинкой, а в меню бывают картинки:
+
+```toml
+[[machines.menu.buttons]]
+id = "sides"
+x = -17                             # меньше нуля — слева от панели
+y = 4
+width = 16
+height = 16
+value = "sides"                     # щелчок ставит следующий шаг, другая кнопка мыши — прошлый
+steps = 2                           # 0, 1 и снова 0
+tooltips = ["gui.factory.together", "gui.factory.apart"]  # одна на все шаги или по одной на шаг
+icon = { texture = "factory:textures/gui/icons.png", at = [[0, 0], [16, 0]], frame = [0, 32], frame_over = [18, 32] }
+
+[[machines.menu.pictures]]
+texture = "factory:textures/gui/side.png"  # или sprite = "factory:frame"
+x = 178
+y = 0
+width = 28
+height = 86
+from = [0, 0]                       # угол на картинке
+size = [128, 128]                   # её размер; по умолчанию 256×256
+# value = "mode", is = 1            # видна, только пока число такое
+```
+
+Большие и дробные числа (0.4.16) пишутся как `{energy~}`: в числе машины лежат биты `f32` (`f32::to_bits`), а показывается оно с двумя знаками после точки и приставкой: `"{energy~}AE"` даёт `500 AE` или `1.25 MAE`.
+
+Число переключает движок; машина просыпается, и мод слышит о нажатии, как о любом другом. Рамка `frame` на пиксель шире картинки с каждой стороны и на 4 пикселя выше. Подсказка бывает из нескольких строк (`\n`), и каждая строка — текст или ключ перевода.
+
+**Условия, страницы и числа в меню** (0.4.16). Только у машин: меню предметов этого не знают.
+
+```toml
+[[machines.slots]]                  # слоты 0..17
+kind = "config"
+grid = [9, 2]
+x = 8
+y = 29
+amounts = true                      # картинка говорит и сколько: предметов до стака и limit
+max_fluid = 4000                    # жидкости до стольких mB; без него жидкость задать нельзя
+
+[[machines.slots]]                  # слоты 18..26
+kind = "config"
+grid = [9, 1]
+x = 8
+y = 65
+when = { slots = [27, 5], item = "factory:big_card", least = 1 }
+frame = { texture = "factory:textures/gui/icons.png", at = [192, 192] }  # 18×18 под слотом; бледная, пока слота нет
+
+[[machines.slots]]                  # слоты 27..31
+grid = [1, 5]
+x = 180
+y = 8
+limit = 1
+most = { "factory:big_card" = 5, "factory:fuzzy_card" = 1 }  # сколько одинаковых влезает в эту сетку; нужен limit = 1
+
+[machines.menu]
+toolbar = { x = 3, y = 1, sprite = "factory:column" }  # столбик кнопок: его правый верхний угол и фон
+
+[[machines.menu.buttons]]
+id = "fuzzy"
+value = "fuzzy"
+steps = 5
+toolbar = true                      # стоит в столбике; x и y не нужны
+width = 16
+height = 16
+when = { slots = [27, 5], item = "factory:fuzzy_card" }
+icon = { texture = "factory:textures/gui/icons.png", at = [[0, 0]] }
+
+[[machines.menu.buttons]]
+id = "open_priority"
+opens = "priority"                  # открывает страницу; "main" — само окно
+x = 152
+y = -5
+width = 20
+height = 20
+icon = { texture = "factory:textures/gui/icons.png", at = [[16, 0]], tab = [160, 192] }  # закладка размером с кнопку, значок 16×16
+
+[[machines.menu.pages]]
+id = "priority"
+name = "gui.factory.priority"       # заголовок
+texture = "factory:textures/gui/priority.png"
+height = 125                        # width = 176, title = [8, 6]
+# inventory = [8, 43]               # без него инвентаря игрока на странице нет
+# picked = [23, 53]                 # где нарисовать слот, о котором страница (picks)
+
+[[machines.menu.numbers]]
+value = "priority"
+min = -1000                         # без них — любые i32
+max = 1000
+x = 60
+y = 55
+width = 61
+plus = [20, 30]                     # левый верхний угол ряда кнопок «+» и ряда «−»
+minus = [20, 72]
+# steps = [1, 10, 100, 1000], shift_steps = [1, 16, 32, 64]  # до 4; вторые — с Shift или Ctrl
+# sprite = "factory:button"         # и factory:button_highlighted под курсором
+done = "main"                       # куда ведёт Enter
+page = "priority"
+
+[[machines.menu.places]]            # жидкость порта размером со слот, с количеством
+value = "water"
+x = 8
+y = 20
+```
+
+- `when` есть у слотов, кнопок, текстов и картинок. `{ value = "mode", from = 1, to = 2 }` — пока число в этих пределах (оба конца входят, любой можно опустить). `{ slots = [первый, сколько], item = "...", least = 2 }` — пока в этих слотах столько таких предметов; без `item` считаются любые, а `most` говорит, сколько их может быть (`least = 0, most = 0` — пока нет ни одного). Слоты нумеруются подряд, сетки — по строкам. Скрытый слот не берёт и не отдаёт ничего ни из меню, ни воронке; картинку из скрытого слота `config` первый же щелчок в меню стирает. Скрытую кнопку сервер не нажимает.
+- `page` есть у слотов, полос, текстов, кнопок, картинок, чисел и мест: часть видна только на этой странице. Страниц до 16. Меню при этом одно, предмет на курсоре остаётся, и сервер о страницах не знает.
+- Слоты `config` игрок заполняет так: левая кнопка ставит то, что в руке, пустая рука стирает; правая с ведром ставит его жидкость, а по занятому слоту — убавляет или стирает. С `amounts` левая кнопка ставит весь стак и прибавляет такой же. Вещи в руке не тратятся. Мышью можно провести по нескольким слотам, а Shift+щелчок по своей вещи, которую не берёт ни один слот машины, ставит её в первый пустой. В меню с такими слотами Shift+щелчок не переносит вещи между рюкзаком и панелью.
+- Поле числа принимает ввод с клавиатуры, кнопки и колесо мыши. Число уходит серверу сразу, как только подходит под `min` и `max`; сервер обрезает его сам. Поле без `value` задаёт количество в слоте `config` с `amounts`, который выбрала кнопка: `opens = "amount"`, `picks = 3`.
+- Кнопка без `value` и `opens` у машины движка делает то, что движок знает под её `id`: у `storage_bus` это `clear` (стереть фильтр) и `partition` (заполнить тем, что лежит перед шиной).
+
+**Машины движка** (0.4.16). `runs = "inscriber"` в `[[machines]]` значит, что ходы машины, её кнопки, щелчки по блоку и правила слотов для воронок и труб ведёт сам движок, а мод описывает только блок, меню и вид. Код мода о такой машине ничего не слышит, WASM не вызывается. Это машины сетей ME из Applied Energistics 2, и каждая ждёт свои числа в `values` (именно в этом порядке) и своё количество слотов; с другими она не заработает, а в журнале будет сказано, чего не хватает:
+
+| `runs` | `values` | слоты |
+|---|---|---|
+| `inscriber` | `energy`, `fe`, `room`, `progress`, `press`, `separate`, `export`, `capacity` | верхняя и нижняя пластины, вещь, результат, 4 карты |
+| `charger` | `energy`, `fe`, `room`, `working` | 1 |
+| `growth_accelerator`, `controller`, `energy_acceptor` | `energy`, `fe`, `room` | — |
+| `crank` | `rotation`, `charge`, `hits` | — |
+| `vibration_chamber` | `burns`, `burnt`, `speed` | топливо, 3 карты |
+| `energy_cell`, `dense_energy_cell` | `energy` | — |
+| `creative_energy_cell` | — | — |
+| `cable_bus` | — | — |
+| `drive` | `priority` | 10 ячеек хранения |
+| `terminal` | `sort_by`, `view`, `direction`, `types` | 5 ячеек просмотра |
+| `crafting_terminal` | те же | сетка 3×3, результат (`kind = "shown"`), 5 ячеек просмотра |
+| `import_bus` | `redstone`, `fuzzy`, `pulse`, `types` | 63 `config`, 5 карт |
+| `export_bus` | `redstone`, `fuzzy`, `pulse`, `craft_only`, `order`, `next` | 63 `config`, 5 карт |
+| `storage_bus` | `priority`, `access`, `fuzzy`, `show_all`, `take_all` | 63 `config`, 5 карт |
+| `interface` | `priority`, `fuzzy`, затем для каждого из 9 слотов `fluid_0`, `amount_0`, `room_0` | 9 `config`, 9 для вещей, карта |
+| `level_emitter` | `amount`, `low`, `fuzzy`, `craft` | `config`, карта |
+| `energy_level_emitter` | `amount`, `low` | — |
+| `annihilation_plane` | `dust` | — |
+| `formation_plane` | `priority`, `fuzzy`, `drops` | 63 `config`, 5 карт |
+| `storage_monitor`, `conversion_monitor` | — | `config` |
+| `item_tunnel`, `light_tunnel` | — | — |
+| `energy_tunnel` | `came`, `room`, `leaves` | — |
+| `fluid_tunnel` | `came`, `room`, `leaves`, `fluid`, `gives` | — |
+| `me_chest` | `energy`, `fe`, `room`, `priority`, `amount`, `fluid`, `tank`, `sort_by`, `view`, `direction`, `types` | ячейка хранения, вход для воронок и труб |
+| `io_port` | `redstone`, `fullness`, `fills` | 6 входов, 6 выходов, 3 карты |
+| `cell_workbench` | `keep`, `fuzzy`, `cards`, `partition`, `clear` | ячейка, 63 `config`, 8 карт |
+| `condenser` | `power`, `spill`, `capacity`, `mode`, `needed`, `amount`, `fluid` | вход, компонент хранения, результат |
+| `pattern_provider` | `priority`, `blocking`, `lock`, `hidden`, `locked`, `next`, `shows` | 9 шаблонов, 9 для того, что машины вернули |
+| `molecular_assembler` | `progress`, `speed` | сетка 3×3, результат, шаблон, 5 карт, 1 `shown` |
+| `crafting_unit` | `serves` | — |
+| `crafting_monitor` | `serves` | 1 `shown` |
+| `pattern_encoding_terminal` | `sort_by`, `view`, `direction`, `types`, `mode`, `substitute`, `no_fluids` | 81 `config` для ингредиентов, 27 `config` для результатов, чистый шаблон, готовый шаблон, 1 `shown`, 5 ячеек просмотра |
+| `pattern_access_terminal` | `shown` | — |
+| `quantum_ring` | — | — |
+| `quantum_link` | — | сингулярность |
+| `wireless_access_point` | `range`, `range_tenths`, `draw`, `draw_tenths` | усилители, терминал для привязки, привязанный терминал |
+| `crystal_resonance_generator` | — | — |
+| `spatial_pylon` | — | — |
+| `spatial_io_port` | `signal`, `stored`, `max`, `needed`, `efficiency`, `x`, `y`, `z` | вход и выход для пространственной ячейки |
+| `spatial_anchor` | `draw`, `chunks`, `loaded`, `loading_worlds`, `spanned`, `worlds` | — |
+
+`energy` — запас в AE, `fe` — пришедшая снаружи энергия, которую машина ещё не взяла, `room` — сколько её ещё влезет: порт энергии пишется как `value = "fe"`, `max = "room"`, `flow = "in"`. Рецепты — файлы типов `ae2:inscriber`, `ae2:charger`, `ae2:transform` (вещи, которые вместе лежат в воде, а с `"circumstance": {"type": "explosion"}` — которые задел взрыв) и `ae2:storage_cell_disassembly` (на что разбирается пустая ячейка) в формате мода-оригинала. Файлы типов `ae2:storage_cell_upgrade`, `ae2:add_item_upgrade` и `ae2:remove_item_upgrade` включают в сетке крафта замену компонента ячейки, установку и снятие карт, а файл типа `ae2:facade` — фасады: четыре `ae2:cable_anchor` вокруг блока дают четыре `ae2:facade`. Рабочий пример — `mod.toml` мода Applied Energistics 2, который приходит с игрой: он внутри `mods/ae2.mcrmod`, а это обычный zip.
+
+`cable_bus` — блок кабелей ME (`bus = true` в `[[blocks]]`): один кабель и до шести частей, по одной на сторону. Своего предмета у блока нет. Его ставят предметы мода с именами кабелей и частей оригинала:
+
+- кабели — `<цвет>_<вид>`, например `red_smart_dense_cable`. Вид — `glass_cable`, `covered_cable`, `smart_cable`, `covered_dense_cable` или `smart_dense_cable`, цвет — один из 16 цветов красителей игры или `fluix`, который соединяется со всеми;
+- шины, датчики и плоскости — `import_bus`, `export_bus`, `storage_bus`, `toggle_bus`, `inverted_toggle_bus`, `level_emitter`, `energy_level_emitter`, `annihilation_plane`, `formation_plane`;
+- экраны — `terminal`, `crafting_terminal`, `pattern_encoding_terminal`, `pattern_access_terminal`, `storage_monitor`, `conversion_monitor`, `monitor`, `semi_dark_monitor`, `dark_monitor`;
+- туннели — `me_p2p_tunnel`, `redstone_p2p_tunnel`, `item_p2p_tunnel`, `fluid_p2p_tunnel`, `fe_p2p_tunnel`, `light_p2p_tunnel`;
+- остальное — `cable_interface`, `cable_pattern_provider`, `cable_energy_acceptor`, `quartz_fiber`, `cable_anchor`.
+
+Модели частей движок ищет в `models/part/` того же мода. В данных блока кабель лежит под ключом `cable`, части — под именами сторон: `/setblock ~ ~ ~ ae2:cable_bus{cable:{id:"ae2:fluix_smart_cable"},north:{id:"ae2:terminal"}}`.
+
+**Фасады.** Предмет `ae2:facade` показывает блок, предмет которого назван в его `custom_data`: `/give @s ae2:facade[custom_data={"ae2:facade_item":"minecraft:stone"}]`. Имя такому предмету пишет рецепт. Фасадами бывают полные кубы без блок-сущности и блоки из тега `#ae2:whitelisted/facades`. В данных шины фасады — состояния блоков под ключами `facadeDown`, `facadeUp`, `facadeNorth`, `facadeSouth`, `facadeWest`, `facadeEast`. В руке и слотах предмет рисует тип модели `mcr:facade` (с 0.4.16): `{"type": "mcr:facade", "base": "ae2:item/facade_base", "stilt": "ae2:part/cable_anchor_short"}` — две модели, которые видны всегда, и пластина с видом блока; положение в руке и слоте берётся из `base`.
+
+**Части-машины.** `part = "terminal"` в `[[machines]]` вместо `blocks` значит, что машина — это часть на стороне кабеля, поставленная предметом мода с таким именем. `runs` ей обязателен. Щелчок по части открывает её меню, а её числа и слоты лежат в данных блока под именем стороны (`Values`, `Items`). Название меню — имя, данное предмету на наковальне, иначе имя предмета.
+
+`drive` — накопитель ME. Блоку с ячейками на передней стороне нужен `bays = "drive"`: по ячейкам и их огонькам клиент достраивает модель сам. Пока ячейка стоит в накопителе, её содержимое знает сеть; в предмет оно записывается, когда ячейку вынимают, ломают блок или сохраняют мир. Терминалы показывают содержимое сети: его движок шлёт своему клиенту по каналу `mcr:me`, каждый вид вещей один раз, а дальше только изменившиеся числа.
+
+**Окно терминала** (0.4.16). Список вещей сети, поиск и полосу прокрутки рисует клиент, а меню говорит, где они:
+
+```toml
+[machines.menu]
+texture = "ae2:textures/guis/crafting.png"  # обязательна; на ней нарисованы три ряда вещей
+width = 195
+height = 251
+
+[machines.menu.terminal]            # только у машин с runs
+title = "gui.ae2.Terminal"          # ключ перевода или текст; без него — название меню
+at = [8, 18]                        # первая вещь первого ряда
+columns = 9                         # столбцов, от 1 до 32; по умолчанию 9
+# rows = 3                          # рядов не больше стольких, от 2 до 64
+scroll = [175, 18]                  # полоса прокрутки
+search = [80, 4, 89, 12]            # поле поиска: место, ширина, высота
+style = [-15, 91]                   # кнопка высоты окна; можно без неё
+status = [171, -5]                  # кнопка хода создания; можно без неё
+clear = [ [81, 92], [91, 92] ]      # убрать сетку в сеть и убрать её игроку; можно без них
+```
+
+Рядов на экране столько, сколько позволяют высота окна и выбранный игроком вид: средний ряд картинки повторяется, а слоты, кнопки, тексты и картинки меню, которые на ней ниже третьего ряда, сдвигаются. То, что стоит сбоку от окна, остаётся на месте. Машине нужны числа `sort_by` (0 — по имени, 1 — по количеству, 2 — по моду), `view` (0 — всё, 1 — что лежит в сети, 2 — что можно создать), `direction` (0 — по возрастанию, 1 — по убыванию) и `types` (0 — всё, 1 — предметы, 2 — жидкости); их переключают обычные кнопки с `value` и `steps`. Поле поиска, ползунок и значки берутся из картинок мода `ae2`.
+
+В поиске должны найтись все слова через пробел, `|` разделяет варианты. `@` ищет по моду, `#` — по тегам, `*` — по id, `$` — по подсказке, остальное — по имени.
+
+**Окно сети** (0.4.16). Меню контроллера (`runs = "controller"`) показывает, как дела у всей сети: энергию, каналы и машины с их числом и расходом. Его рисует клиент, а движок шлёт данные по каналу `mcr:me`: сразу при открытии и дальше раз в 16 тиков, пока окно открыто.
+
+```toml
+[machines.menu]
+texture = "ae2:textures/guis/networkstatus.png"
+width = 195
+height = 157
+
+[machines.menu.status]
+at = [14, 41]                       # первая машина
+columns = 5                         # по умолчанию 5
+rows = 4                            # видно рядов; по умолчанию 4
+scroll = [175, 39, 78]              # полоса прокрутки: место и высота
+# запас, каналы, доход, расход, расход на каналы
+lines = [ [13, 16], [13, 26], [13, 123], [13, 133], [13, 143] ]
+```
+
+Слотов игрока в таком окне нет.
+
+**Сетевой инструмент** — предмет мода `network_tool` с девятью слотами карт в `[items.inventory]`. Щелчок им по блоку сети открывает окно сети (меню контроллера со `status`), по другому блоку и в воздухе — его слоты. Пока он лежит в инвентаре, его карты видны справа от окна любой машины, у которой есть слоты с картами в `accepts`, и от терминала: объявлять для этого ничего не нужно.
+
+**Кварцевые ножи** — предметы `certus_quartz_cutting_knife` и `nether_quartz_cutting_knife` с двумя слотами: слиток и результат (`kind = "output"`). `name` в `[items.inventory.menu]` — место и размер поля для имени: `name = [21, 25, 90, 12]`. Поле понимают только ножи; в меню машин его нет. Рецепты `ae2:quartz_cutting` (`ingredients`, `result`) режут в сетке крафта: вещь из `#ae2:knife` остаётся и изнашивается на единицу.
+
+**Аппликатор цвета** — предмет мода `color_applicator` с `charge`. Он берёт шарики краски, снежки, красители игры и всё из тегов `#c:dyes/<цвет>`; карты к нему подходят как к ячейке. Цвет трёх полос его модели — `minecraft:custom_model_data` с номерами 0, 1, 2. **Пятна краски** ведёт машина с `runs = "paint"`: её блоку нужно свойство `light_level` от 0 до 2, рисует их клиент.
+
+**Пушка материи, заряженный посох, манипулятор энтропии** — предметы мода `matter_cannon`, `charged_staff` и `entropy_manipulator` с `charge`. Снаряды пушки — рецепты `ae2:matter_cannon`: `ammo` — предмет или тег, `weight` — вес. Рецепты `ae2:entropy`: `mode` — `heat` или `cool`; `input` — `block` (`id` и, если нужно, `properties` со значением или списком) и/или `fluid` (`minecraft:water`, `flowing_water`, `lava`, `flowing_lava`); `output` — `block`, `fluid` или ничего, и `drops`.
+
+**Метеоритный компас** — предмет мода `meteorite_compass`. Он показывает на ближайший блок `ae2:mysterious_cube`. Стрелку в `items/<id>.json` рисует узел `{"type": "mcr:needle", "model": "<модель>"}` (0.4.16): модель поворачивается вокруг середины по вертикали, а за стрелкой всегда стоит этот компас, другой цели ей не задать.
+
+`me_chest` — ME-сундук: одна ячейка для сети, а со своим запасом энергии он работает и без неё. Блоку нужен `bays = "chest"`. Щелчок по верху открывает терминал этой ячейки, по другим сторонам — меню со слотом. Терминал описан в `[machines.terminal]`, таблице того же вида, что `[machines.menu]`; его меню получает id машины с `_terminal` на конце, а из чисел в нём есть только `sort_by`, `view`, `direction` и `types`. Предметы из второго слота и жидкость из бака (`fluid`, `amount`, предел `tank`) сундук сам перекладывает в ячейку.
+
+`io_port` за ход переносит 256 предметов (или столько же восьмых долей ведра) между ячейками во входах и сетью; каждая карта скорости удваивает это число. `fills`: 0 — из ячеек в сеть, 1 — из сети в ячейки. `fullness` говорит, когда ячейка переходит в выход: 0 — когда пуста, 1 — когда переносить больше нечего, 2 — когда полна. `redstone` действует с картой редстоуна.
+
+`cell_workbench` настраивает ячейку в первом слоте: слоты `config` — её список, слоты карт — её карты, `fuzzy` — нечёткий поиск. И список, и карты лежат в самом предмете. `cards` — сколько карт берёт ячейка. С `keep = 1` список остаётся в верстаке, когда ячейку вынули, и переходит к следующей. `partition` и `clear` — кнопки: машина видит в них 1, записывает в список содержимое ячейки или очищает его и ставит 0.
+
+`condenser` уничтожает всё, что в него попало, и копит `power`, но не больше `capacity`: это 8 на байт компонента хранения. `mode`: 0 — только уничтожать, 1 — шарики материи (256), 2 — сингулярности (256 000); цена лежит в `needed`.
+
+`spatial_pylon` стоит рядами от двух блоков; ряды одной сети охватывают область, и блоки показывают это свойствами `form` (`none`, `x_start`, `x_middle`, `x_end` и так же для `y` и `z`) и `state` (`off`, `powered`, `online`). `spatial_io_port` по сигналу редстоуна меняет область местами с участком ячейки (`spatial_storage_cell_2`, `_16`, `_128`) в измерении `ae2:spatial_storage`; `stored`, `max`, `needed` и `efficiency` показывают через `{имя~}`. Блоки из тега `ae2:blacklisted/spatial` не переезжают. `spatial_anchor` держит загруженными чанки, где стоит его сеть: `chunks` — сколько держит сам, `loaded` и `loading_worlds` — сколько чанков и измерений держат якоря сети, `spanned` и `worlds` — сколько занимает сеть, `draw` — расход, тоже для `{draw~}`. У порта и якоря свойство `powered` говорит, что они работают.
+
+Портативные ячейки — предметы мода с именами оригинала (`portable_item_cell_1k` … `portable_fluid_cell_256k`), зарядом и `terminal = true`. Содержимое лежит в предмете: его читают и записывают при каждом действии, поэтому выброшенная или переложенная ячейка ничего не теряет, а меню закрывается.
+
+`quantum_link` и восемь `quantum_ring` вокруг него в одной плоскости — квантовый мост. Блоку кольца нужны свойства `formed` (`none`, `edge` и углы по именам двух сторон: `down_north` … `south_east`) и `powered`, камере — `formed` (`none`, `x`, `y`, `z`) и `powered`; их ставит движок. Связывают два моста предметы `ae2:quantum_entangled_singularity` с одним номером (`ae2:entangled` в `custom_data`), а номер получает пара, сделанная рецептом `ae2:transform`.
+
+`crystal_resonance_generator` даёт сети 20 AE за тик и присоединяется к ней стороной, противоположной `facing`. Из нескольких генераторов одной сети (и сетей, которые делят энергию через кварцевое волокно) работает один.
+
+`wireless_access_point` присоединяется к сети стороной, противоположной `facing`, и показывает в свойстве `state`, работает ли (`off`, `on`, `has_channel`). Дальность с `n` усилителями (`ae2:wireless_booster`) — 16 + n^1,5 блока, расход — 8 + n^(1 + n/64) AE за тик; числа машины — те же величины для текста меню, целая часть и десятые. Терминал, положенный во второй слот, выходит из третьего привязанным.
+
+Беспроводные терминалы — предметы `wireless_terminal` и `wireless_crafting_terminal` с `charge = { max = 1600000 }` и `terminal = true`. Слоты первого — 2 карты энергии, второго — 2 карты, сетка 3×3 и её итог (`kind = "shown"`).
+
+Шины ввода, вывода и хранения (`import_bus`, `export_bus`, `storage_bus`) работают с тем, что стоит перед ними: слоты любых контейнеров и машин (по правилам их сторон, как у воронки), жидкости в портах машин и котлы. Числа-настройки — номера вариантов оригинала в его порядке: `redstone` — не смотреть, без сигнала, при сигнале, по импульсу; `fuzzy` — без учёта износа, 99, 75, 50 и 25 %; `types` — всё, предметы, жидкости; `order` — по порядку, по кругу, случайно; `access` — читать и писать, только читать, только писать. `pulse` и `next` ведёт сама шина. Карты — предметы мода `speed_card`, `capacity_card`, `redstone_card`, `fuzzy_card`, `inverter_card`, `void_card`, `crafting_card`. Без карт вместимости действуют первые 18 слотов `config`, каждая карта добавляет 9.
+
+Автокрафт. `pattern_provider` — поставщик шаблонов, блок или часть; блок со свойством `push_direction` отдаёт ингредиенты в одну сторону, без направления — во все. Числа: `blocking` — 1 ждёт, пока машина израсходует прошлое; `lock` — не запираться, до импульса, при сигнале, без сигнала, до результата; `hidden` — 1 не показывает его в терминале доступа. `locked`, `next` и `shows` ведёт сам поставщик; `shows` — для окна: 0 — замка нет, 1 — открыт, 2–5 — заперт, по видам `lock`. `molecular_assembler` — молекулярный сборщик; свойство блока `powered` движок ставит сам. `crafting_unit` и `crafting_monitor` — блоки процессора: сплошной параллелепипед из них, в котором есть хотя бы одно хранилище, становится одним устройством сети. Ёмкость движок узнаёт по имени блока (`4k_crafting_storage` — 4096 байт), сопроцессор — это `ae2:crafting_accelerator`. Свойства `formed` и `powered` движок ставит тем блокам, у которых они есть. `serves` — чьи заказы берёт процессор: любые, игроков, машин. Один блок процессора превращает в другой рецепт типа `ae2:crafting_unit_transform`: `upgrade_item` — предмет в руке, `upgraded_block` — что получится.
+
+У терминала кодирования `mode` — верстак, обработка, кузнечный стол, камнерез; `substitute` — 1 разрешает замены; `no_fluids` — 1 запрещает брать жидкость вместо ведра с ней. `shown` терминала доступа — видимые поставщики, видимые с местом, все. Готовый шаблон — предмет `crafting_pattern`, `processing_pattern`, `smithing_table_pattern` или `stonecutting_pattern`, а то, что в нём записано, лежит в `minecraft:custom_data` под ключом `ae2:pattern`:
+
+```
+{in: [{slot: 1, item: {id: "minecraft:oak_planks"}, amount: 1L}, {slot: 4, item: {id: "minecraft:oak_planks"}, amount: 1L}],
+ out: [{slot: 0, item: {id: "minecraft:stick"}, amount: 4L}],
+ recipe: "minecraft:stick", substitute: 0b, fluids: 0b}
+```
+
+Вместо `item` бывает `fluid: "minecraft:water"`, тогда `amount` — в тысячных ведра. У обработки `recipe` пуст, ингредиентов до 81, результатов до 27. У остальных сетка 3×3: кузнечный стол занимает слоты 3, 4 и 5, камнерез — 4. Заказы, планы, состояние процессоров и списки поставщиков идут по тому же каналу `mcr:me`.
+
+Окна заказа и хода создания, панель терминала кодирования, ряды терминала доступа и окно процессора рисует клиент картинками мода `ae2`, по `runs` машины. От меню им нужно немного. У `crafting_unit` и `crafting_monitor` — картинка окна и кнопка `serves`. У `pattern_access_terminal` — картинка и кнопка `shown`. У `pattern_encoding_terminal` — `[machines.menu.terminal]` и поля `[[machines.menu.numbers]]` для `mode`, `substitute`, `no_fluids` и одно без `value`, для количества в слоте: через них клиент меняет эти числа, а сами поля можно убрать за край окна. Места слотов терминала кодирования, кроме шаблонов и ячеек просмотра, клиент ставит сам.
+
+`interface` бывает блоком и частью кабеля. Слоты вещей держат то, что записано в слотах `config` над ними; жидкость слота лежит в тройке его чисел: какая, сколько и сколько влезет. Порты на эти числа пишет мод (`flow = "both"`, `bucket = false`, `wakes = true`). Датчики (`level_emitter`, `energy_level_emitter`) дают сигнал 15, пока в сети не меньше `amount` вещей или AE, а с `low = 1` — пока меньше. Туннели P2P передают вещи между частями одной частоты. Через туннели энергии и жидкостей трубы модов работают портами: `came` принимает (`max = "room"`), `leaves` отдаёт. Туннели ME и редстоуна машинами не бывают, для них хватает предметов `me_p2p_tunnel` и `redstone_p2p_tunnel`. Частоты раздаёт предмет `ae2:memory_card`, а вид туннеля меняет щелчок предметом из тега `ae2:p2p_attunements/<предмет туннеля>`.
+
+Слоты и порты частей открыты только с той стороны, куда смотрит часть: воронка, труба или провод мода встаёт перед ней. Порт жидкости с `kind`, у которого количество 0, а жидкость названа, принимает только её.
+
+В слот `input` воронка только кладёт, из `output` только берёт, и положить в `output` может только сам мод. Слоты `shown` и `config` (0.4.16) бывают только у машин с `runs`, и настоящих вещей в них нет: взять оттуда или положить туда нельзя, ничего не выпадает. `shown` показывает, что выйдет, и не сохраняется; `config` хранит, что машине искать, и заполняет его игрок. `front`, `back`, `left` и `right` (с 0.4.13) поворачиваются вместе с `facing` блока: перед там, куда он смотрит, лево — слева от того, кто стоит перед ним и смотрит на него. У блока, который смотрит вверх или вниз, лево — запад; без `facing` он считается смотрящим на север. `around` (с 0.4.16) — все стороны, кроме передней, как бы блок ни стоял. Остальные стороны не поворачиваются. В `accepts` слота можно написать `fuel` (с 0.4.16): всё, что горит в печи. Название меню — имя блока, а если у машины есть `name`, то перевод `container.<мод>.<id>` или `name`.
+
+**Крышка и заряд** (0.4.16). Движок может сам вести ещё два числа машины:
+
+```toml
+[[machines]]
+id = "strongbox"
+values = ["open", "energy"]
+charge = "energy"                   # это число остаётся в предмете сломанного блока как его заряд и возвращается, когда блок поставят
+[machines.lid]
+value = "open"                      # 1, пока меню открыто хотя бы у одного игрока (не наблюдателя), иначе 0
+open = "minecraft:block.chest.open"    # звуки первого, кто открыл, и последнего, кто закрыл; можно без них
+close = "minecraft:block.chest.close"
+```
+
+Для `charge` у мода должен быть предмет с id блока и `[items.charge]`. Число пишется в те предметы таблицы лута, чей id равен id блока. Вместе с `paces` число крышки открывает её в модели плавно. Скалк слышит крышку, как сундук. После загрузки чанка крышка закрыта.
+
+### Как машина выглядит
+
+Блок машины рисуется по своим `blockstates`, как любой другой. С API 0.4.5 к нему можно добавить `[machines.look]`: модель, которая двигается по числам машины, и предметы из её слотов. Кода для этого не нужно, всё рисует клиент.
+
+```toml
+[machines.look]                     # относится к последней [[machines]] выше
+model = "crusher"                   # модель из assets/<мод>/models/entity/*.mdl; без неё — только предметы
+# texture = "crusher"               # textures/entity/crusher.png; по умолчанию — имя модели
+values = ["progress", "total"]      # числа машины, которые читает сценарий модели
+
+[[machines.look.items]]             # предмет слота, до 32
+slot = 0                            # номер слота с сетками по порядку, как container.0 в /item
+at = [0.5, 1.02, 0.5]               # середина предмета в блоках от нижнего северо-западного угла; по умолчанию — середина блока
+rotation = [90, 0, 0]               # градусы вокруг x, y и z
+scale = 0.4                         # по умолчанию 0.5
+
+[[machines.look.items]]
+slot = 1
+at = [0.5, 2.1, 0.5]
+spin = 3                            # градусов за тик вокруг y
+bob = true                          # плавает вверх и вниз
+# part = "plate"                    # едет на части модели; at тогда — от её опорной точки, y вверх
+```
+
+С 0.4.16 вид показывает ещё модели блоков и жидкости, а вещи и модели бывают видны не всегда:
+
+```toml
+[machines.look]
+model = "mill"
+values = ["angle"]
+rounds = { angle = 18 }             # после 17 снова 0: число идёт дальше по кругу, а не назад и не скачком
+# paces = { open = 10 }             # число идёт к новому значению по 10 тиков на единицу, вверх и вниз одинаково
+
+[[machines.look.models]]            # модель models/block/wheel.json мода, до 32
+model = "block/wheel"
+part = "axle"                       # едет на части, как предмет; at, rotation и scale (по умолчанию 1) — как у предметов
+
+[[machines.look.items]]
+slot = 0
+display = "ground"                  # как лежит на земле; "shelf" — как на полке, по умолчанию "fixed" — как в рамке
+sway = [0.02, 125]                  # ходит вверх и вниз на столько блоков, раз в столько тиков
+when = { value = "press", from = 1, to = 8 }  # видно, пока число машины от 1 до 8; можно задать один конец
+empty = [1, 2]                      # и пока пусто в этих слотах, которые вид тоже показывает
+
+[[machines.look.fluids]]            # жидкость порта
+value = "amount"                    # число порта с carries = "fluid"; сколько влезает и какая жидкость, берётся из порта
+box = [1, 1, 1, 15, 15, 15]         # что занимает полный бак, в пикселях, как shape; наполняется снизу
+```
+
+- Формат моделей — в разделе [«Формат `.mdl`»](#формат-mdl). Низ блока — на `y = 24`, верх — на `y = 8`, середина — на `x = 0`, `z = 0`, перед смотрит в `-z`. Картинка `<texture>_eyes.png` рядом с текстурой светится в темноте. Модели без единой коробки (`box`), которая только двигает предметы и модели блоков, картинка не нужна.
+- Модель и предметы поворачиваются со свойством блока `facing`: всё в `mod.toml` и `.mdl` задаётся для `facing=north`. Вид блока с `turns = "full"` или `"click"` и любого блока со свойством `spin` поворачивается за ним весь, во все стороны (с 0.4.16). Остальные блоки без `facing` и те, что смотрят вверх или вниз, рисуются как смотрящие на север.
+- Сценарий `anim` читает числа из `values` под их именами, свойства блока (`lit` — 0 или 1, `level` — само число; слова, как у `facing`, не читаются) и `age` — время мира в тиках, у соседних машин со сдвигом. Если у числа и свойства одно имя, берётся число. Число `age` в `values` не примут. Остальные имена свободны: `invisible` или `scale` у машины ничего не значат, пока их не прочтёт сценарий.
+- Числа клиент рисует плавно: от прошлого значения к новому за время между двумя последними изменениями, но не дольше секунды. Если число росло и вдруг уменьшилось (работа началась заново), оно меняется сразу; то, что убывает раз за разом, убывает плавно.
+- Числа из `when` и `fluids` называть в `values` не нужно: там только то, что читает сценарий. `when` смотрит на число, каким оно нарисовано сейчас, округлённое до целого.
+- Предметы рисуются как в рамке (если `display` не говорит другого): плоский предмет при `scale = 1` занимает блок, блок — половину. Компоненты и блеск чар видны, количество — нет: сервер его не сообщает.
+- Сервер шлёт только то, что названо в `look`: другие числа и слоты и данные мода (`set-data`) остаются у него. Сообщение приходит после чанка и затем при изменениях, не чаще раза в 2 тика на машину, тем, у кого есть этот чанк. Предмет, который занимает больше 16 КиБ, приходит без компонентов.
+- Вид рисуется ближе 64 блоков. Свет — самый яркий у блока и его соседей. Жидкость в виде не течёт: от её картинки берётся первый кадр.
+
+Мод с машинами собирается для мира `machine-mod` вместо `game-mod` и, кроме `handler`, экспортирует `machine-handler`:
+
+```rust
+wit_bindgen::generate!({ path: "wit", world: "machine-mod" });
+
+impl exports::mcr::api::machine_handler::Guest for Factory {
+    fn tick(machines: Vec<Ticking>) -> Vec<Update> {
+        (0..).zip(&machines).map(|(index, turn)| {
+            let energy = turn.machine.values[2] + turn.elapsed as i32;
+            Update { index, values: vec![0, 0, energy], slots: vec![], state: String::new(), next: None }
+        }).collect()
+    }
+
+    fn on_machine(event: MachineEvent) -> bool { false }
+}
+```
+
+- **`tick`** получает все машины мода, чей ход настал, одним вызовом: до 1024, все из одного измерения. У каждой — место, вид, состояние блока, числа, занятые слоты, сигнал редстоуна и `elapsed`, сколько тиков прошло с прошлого хода. Ответ — что изменить: числа, слоты, свойства блока (`lit=true`) и `next`, через сколько тиков следующий ход. `next = 0` усыпляет машину, пока не изменятся её слоты, кто-нибудь не вызовет `set_value` или `wake` или чанк не загрузится заново. С 0.4.13 её будят и другой сигнал редстоуна, и то, что пришло через порт. Спящая машина ничего не стоит: усыпляйте тех, кому нечего делать.
+- Если в том же вызове другая машина добавила этой энергии через `set_value`, оба изменения складываются. Слоты из ответа заменяют то, что в них лежит.
+- **`on_machine`** сообщает о машине: `Placed` (игрок, команда или мод поставили), `Removed` (блока больше нет), `Used` (клик; `true` — меню не открывать), `Pressed` (кнопка меню). `Used` спрашивают сразу, остальные приходят в начале хода машин.
+- Если моду не хватило топлива на тик, ходы и события ждут следующего тика, а `elapsed` растёт.
+- Машины работают там же, где тикают печи: в загруженных чанках рядом с игроками.
+- Новая версия мода может менять машину: числа сохраняются по именам, слоты — по номерам, а содержимое слотов, которых больше нет, выпадает у блока. Смена `id` машины числа и данные мода теряет, предметы остаются.
+- Свойство или значение в ответе `tick`, которого у блока нет, не применяется; в журнал сервера идёт предупреждение.
+
+Что не работает:
+
+- Сломанная машина роняет содержимое, но её предмет не хранит ни слотов, ни чисел, кроме одного — `charge`.
+- Машина, которую поставила генерация мира без блок-сущности, начинает работать, только когда её коснутся: клик, воронка, вызов мода. До этого не виден и её `look`.
+- Пока игра остановлена `/tick freeze`, изменения `look` клиентам не уходят. Своей тени на земле у него нет, а вне блока модель ни с чем не сталкивается: коробку задаёт `shape` блока.
+- Клиент не предсказывает, что слот не примет предмет: он кладётся и сразу возвращается.
+
+Пример — `examples/factory`: генератор жжёт уголь и раздаёт энергию, дробилка превращает руду в пыль по рецептам `factory:crushing`, а пресс на ней двигается вместе с работой.
+
+## Сети: энергия, жидкости, предметы
+
+С API 0.4.13 (`api = "^0.4.13"`) машины обмениваются энергией и жидкостями, а трубы и провода соединяют их на расстоянии. Мод описывает это в `mod.toml`; считает и двигает движок, и код мода для этого не вызывается. Машины и трубы разных модов работают вместе, если несут одно и то же.
+
+### Порты машин
+
+Порт — вход или выход для числа из `values`. Само количество так и остаётся числом машины: мод читает и меняет его в свой ход.
+
+```toml
+[[machines]]
+id = "boiler"
+values = ["energy", "amount", "fluid"]
+
+[[machines.ports]]
+value = "energy"                    # какое число
+carries = "energy"                  # energy | fluid | своё с namespace: "magic:mana"
+flow = "in"                         # in — машина тратит, out — делает, both — хранит
+max = 1000                          # сколько влезает: число или имя числа машины
+# rate = 30                         # сколько проходит за тик в каждую сторону; без него — сколько есть
+# sides = ["back", "down"]          # с каких сторон, слова те же, что у слотов; без него — со всех
+# wakes = false                     # будит ли спящую машину; по умолчанию да, кроме both
+
+[[machines.ports]]
+value = "amount"                    # в тысячных долях ведра
+carries = "fluid"
+fluids = ["minecraft:water", "minecraft:lava"]  # какие жидкости; без него — любые
+kind = "fluid"                      # число, в котором стоит номер жидкости; не нужно, если она в fluids одна
+flow = "both"
+max = 16000
+# bucket = false                    # не наполнять и не опустошать ведром из руки
+```
+
+- Каждый тик сначала получают те, кто тратит (`in`): из тех, кто делает (`out`), а чего не хватило — из хранилищ (`both`). Излишек `out` идёт в хранилища. Из хранилища в хранилище ничего не течёт. Если на всех не хватает, делится поровну.
+- Машины, которые касаются друг друга портами, обходятся без труб.
+- У одного числа может быть один порт `in` и один `out`, например с разных сторон, или один порт `both`.
+- Спящую машину будит то, что пришло через её порт, а ту, что спала полной, — освободившееся место.
+- Номер жидкости 0 — пусто; последняя капля обнуляет его сама. Номера зависят от набора модов: их даёт `networks::fluids()`. В мире движок хранит id жидкости, а если её мода больше нет, порт остаётся пустым.
+- Полоса меню, у которой `value` — количество жидкости и нет ни `color`, ни `sprite`, заполняется картинкой этой жидкости. `{fluid}` в тексте, если `fluid` — число из `kind`, становится её названием.
+- Ведро в руке наполняет порт, в который можно налить, и забирает из того, из которого можно взять, по 1000. До этого мод получает `Used` и может ответить `true`.
+
+### Жидкости
+
+```toml
+[[fluids]]
+id = "steam"
+name = "Steam"                      # перевод — fluid.<мод>.steam
+# texture = "steam"                 # textures/block/steam.png мода; по умолчанию вода игры
+# color = "#e0e0e0"                 # цвет поверх картинки
+# bucket = "steam_bucket"           # предмет, который служит её ведром
+```
+
+Вода и лава есть всегда. Жидкость мода живёт только в баках и трубах: блока в мире у неё нет.
+
+### Трубы и провода
+
+```toml
+[[blocks]]
+id = "cable"
+like = "minecraft:stone"
+name = "Cable"
+
+[[pipes]]
+id = "cable"                        # блок с тем же id; другие — blocks = ["cable", "red_cable"]
+carries = "energy"                  # energy | fluid | items | своё
+rate = 200                          # сколько проходит через одно соединение с машиной за тик
+width = 4                           # толщина в пикселях, чётная от 2 до 14; по умолчанию 6
+# joins = false                     # соединяться только с такими же; по умолчанию — со всеми, кто несёт то же
+
+[[pipes]]
+id = "extractor"
+carries = "items"
+pulls = true                        # забирает из всего, чего касается, и ничего туда не кладёт
+rate = 8                            # предметов за раз, до 64; по умолчанию 1
+interval = 2                        # раз в столько тиков; по умолчанию 8
+```
+
+- Блок трубы сам получает свойства `down`, `up`, `north`, `south`, `west`, `east` (`true` — с этой стороны что-то присоединено) и форму по `width`. Движок ставит их сам.
+- Вид делается из картинки `textures/block/<id>.png`: видна её середина, как на блоке, обрезанном до трубы. Мод может дать свой `blockstates`.
+- Через трубы всё проходит за тот же тик, как бы длинны они ни были. В самих трубах ничего не лежит, поэтому со сломанной трубой ничего не пропадает.
+- Длина сети почти ничего не стоит, стоят машины на ней: 8000 проводов между 160 машинами — около 16 мкс за тик, 2160 машин в одной сети — около 0,2 мс.
+- Предметы идут из слота сразу в слот по правилам воронок: `accepts`, стороны, `input` и `output`. Трубы с `pulls` забирают из сундуков, печей и машин, обычные — только из слотов `output` машин модов. Кладут обычные: сначала в машины, потом в остальное, по очереди. За раз идёт меньшее из `rate` двух концов. Источник, из которого нечего взять, проверяется всё реже, но не реже раза в 40 тиков (или в `interval`, если он больше).
+- Сеть работает там, где тикают печи: концы в других чанках ждут. Труба на краю загруженных чанков остаётся с виду соединённой.
+
+### Что видит код
+
+`networks::fluids()` — все жидкости с номерами, `networks::at(&block)` — сети трубы, машины или сундука: что несут, сколько в них труб и концов и сколько прошло за последний тик. Количества меняют, как и раньше, ответом `tick` и `machines::set_value`.
+
+Что не работает:
+
+- Вёдра и бутылки в слотах машины сами не наполняются и не выливаются: это делает мод. Котлы и раздатчики с портами не работают.
+- Закрыть одну сторону трубы нельзя: она соединяется со всем, что подходит.
+- Фильтров и приоритетов у труб для предметов нет.
+- Содержимое баков в предмете сломанной машины не остаётся; у батареи остаётся число, названное в `charge`.
+
+Пример — `examples/works`: генератор, кабель, насос, который поднимает воду или лаву под собой и останавливается от редстоуна, бак без единой строки кода, трубы для жидкостей и предметов.
+
+## Мобы в `mod.toml`
+
+С API 0.4.3 (`api = "^0.4.3"`) мод объявляет свои виды мобов. Это записи реестра `minecraft:entity_type`: их знают `/summon`, селекторы, теги, лут и спавн, а зайти на сервер с ними может только клиент mc-rust.
+
+```toml
+[[entities]]
+id = "snail"                        # snails:snail
+like = "minecraft:pig"              # тело, поведение, лут и вид свиньи, если не сказано иное
+name = "Snail"                      # имя, если нет перевода entity.snails.snail
+size = [0.6, 0.6]                   # ширина и высота взрослого в блоках
+attributes = { max_health = 8, movement_speed = 0.12 }
+sounds = { ambient = "none", hurt = "entity.slime.hurt_small" }
+drops = "minecraft:slime_ball"
+food = ["minecraft:brown_mushroom"]
+goals = [
+    { do = "float" },
+    { do = "tempt", speed = 1.2 },
+    { do = "wander" },
+]
+tick = 10                           # код мода получает этих мобов раз в 10 тиков
+
+[[entities.spawns]]
+biomes = ["#minecraft:is_forest", "minecraft:swamp"]
+weight = 10
+count = [1, 3]
+```
+
+**`like` — моб игры, на которого похож вид**, любой, кроме дракона Края. Всё, что не переопределено, работает как у него: моб, похожий на волка, приручается, похожий на зомби — горит на солнце.
+
+| Поле | Что задаёт |
+|---|---|
+| `size`, `eye_height` | коробка и высота глаз; без `eye_height` глаза на 85 % высоты из `size`. Детёныш уменьшается в той же пропорции, что у `like` |
+| `attributes` | базовые значения атрибутов |
+| `category` | группа спавна и её лимит: `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature`, `water_ambient`, `misc` |
+| `fire_immune`, `fall_damage_immune`, `breathes_underwater`, `burns_in_daylight` | что ему вредит |
+| `allowed_in_peaceful` | `false` — исчезает на мирной сложности |
+| `persistent` | `true` — не исчезает вдали от игроков, `false` — исчезает |
+| `experience` | опыт за убийство игроком |
+| `sounds` | `ambient`, `hurt`, `death`, `step`: id звука игры или мода, `none` — тишина |
+| `drops` | предмет, который выпадает, или `none`. Таблица `data/<мод>/loot_table/entities/<id>.json` важнее |
+| `food` | чем его приманивают, разводят и растят |
+| `egg`, `egg_name` | `egg = false` — без предмета `<id>_spawn_egg`; имя яйца, до 64 знаков, как и `name` |
+| `spawns`, `spawn_like` | где появляется сам; чьи правила света и опоры при этом действуют (по умолчанию `like`) |
+| `goals`, `tick` | см. ниже |
+| `inherit_tags` | `false` — не вступать в теги `like` |
+
+Id без пространства имён: в `drops` и `food` это предмет мода, в остальных полях — запись игры.
+
+**Поведение без кода.** `goals` заменяет цели `like`; первая в списке важнее. Без `goals` моб ведёт себя как `like`, с пустым списком всё решает код мода.
+
+| `do` | Что делает | Поля |
+|---|---|---|
+| `float` | держит голову над водой | |
+| `panic` | убегает от боли и огня | `speed` (1.25) |
+| `melee` | подходит к цели и бьёт | `speed` |
+| `tempt` | идёт за игроком с едой из `food` | `speed` (1.1) |
+| `breed` | разводится | `speed` |
+| `follow_parent` | детёныш держится взрослых | `speed` (1.1) |
+| `avoid` | убегает от игроков или от вида `of` (только вид игры) | `of`, `distance` (6), `speed` |
+| `wander` | гуляет | `speed` |
+| `look_at_player`, `look_around` | смотрит на игроков; по сторонам | `distance` (6) у первой |
+| `hurt_by` | нападает на обидчика; с `together = true` — вместе со своими | `together` |
+| `hunt` | выбирает целью игроков или вид `of`, в том числе вид мода | `of` |
+
+`hurt_by` и `hunt` только выбирают цель, бьёт её `melee`. `speed` — множитель к обычной скорости, по умолчанию 1.
+
+**Появление.** `weight` сравнивается с весами остальных в биоме (корова — 8, зомби — 95), `count` — размер группы. То же делает `add_spawns` из `biome_modifier`. На новой земле сразу появляются те, чей `spawn_like` (или `like`) — одно из животных, которых игра селит при генерации; остальные — только во время игры.
+
+**Яйцо** — обычный предмет мода. Вид: `textures/item/<id>_spawn_egg.png` или модель, без них — яйцо `like`.
+
+### `mob-handler` — поведение из кода
+
+Мод, который сам управляет своими мобами, собирается для мира `mob-mod`: это `game-mod`, вызовы `mobs` и обработчик `mob-handler`. Если у мода есть и машины, берите мир `machine-and-mob-mod`: в нём оба обработчика.
+
+```rust
+wit_bindgen::generate!({ path: "wit", world: "mob-mod" });
+
+use exports::mcr::api::mob_handler::{Arrival, Click, Death, Guest as MobGuest, Hit, Mob, Reaction};
+use mcr::api::mobs;
+
+impl MobGuest for Snails {
+    fn appeared(_: Vec<Arrival>) {}
+    fn tick(snails: Vec<Mob>) {
+        for snail in &snails {
+            if let Some(player) = mobs::nearest_player(&snail.uuid, 8.0, true) {
+                mobs::walk_to_entity(&snail.uuid, &player.uuid, 1.5);
+            }
+        }
+    }
+    fn hurt(hit: Hit) -> f32 {
+        mobs::play(&hit.mob.uuid, "hide");
+        hit.amount / 2.0
+    }
+    fn interact(_: Click) -> Reaction { Reaction::Pass }
+    fn died(_: Death) {}
+}
+```
+
+| Функция | Когда |
+|---|---|
+| `appeared(mobs)` | мобы появились или загрузились, до первого `tick` с ними. `fresh` — мод видит моба впервые; после загрузки чанка, перезапуска или портала — `false` |
+| `tick(mobs)` | раз в `tick` тиков из `mod.toml`: все загруженные мобы вида одним вызовом; `0` — никогда |
+| `hurt(hit) -> f32` | перед любым уроном, после события `EntityDamage`. Ответ — урон до брони, 0 и меньше — удара нет |
+| `interact(click)` | правый клик, после `EntityInteract`. `Done` — клик потрачен, `Pass` — моб делает то же, что `like` |
+| `died(death)` | моб умер, но ещё на месте |
+
+Обработчик зовут только у мода, который объявил вид. Топливо, лимиты и отключение при сбое — как у остальных вызовов; если мод отключён, его мобы живут по своим `goals`, кроме тех, кому он их выключил. Что мод сделал со своими мобами сам, к нему не возвращается.
+
+### Как моб выглядит
+
+Клиент получает файлы из `assets/<мод>/` от сервера:
+
+- `textures/entity/<id>.png` — текстура на теле `like`, с той же развёрткой. Рядом могут лежать `<id>_baby.png` для детёныша и `<id>_eyes.png` — слой, который светится в темноте.
+- `models/entity/*.mdl` — свои модели. Берётся модель с именем `<id>` (`/` в id пишется точкой), для детёныша — `<id>_baby`, а без неё он рисуется вдвое меньше взрослого.
+
+`.mdl` — текстовый формат моделей самого движка, весь он описан в разделе [«Формат `.mdl`»](#формат-mdl):
+
+```text
+model snail 64 32                  # имя и размер текстуры
+part foot at 0 24 0                # 16 единиц — блок, y вниз, земля на 24, перед смотрит в -z
+  box 0 0  -2 -2 -6  4 2 12        # место на текстуре, угол, размер
+part head at 0 22 -5
+  box 0 14  -2 -3 -3  4 4 3
+anim
+  head.ry = yaw * 0.5
+  when hide
+    play tuck at hide
+  end
+end
+
+motion tuck 8 at 20                # 8 кадров, 20 в секунду
+  head shift: 0 0 | 8 y-1 z6
+end
+```
+
+Сценарий `anim` читает входы клиента (`walk`, `speed`, `yaw`, `pitch`, `age` и другие) и то, что задал код: переменная из `set_variable` — само число, анимация из `play` — секунды с её начала и 0, когда она не идёт. Повтор и конец решает сценарий. Имена у каждого мода свои, а модели, сценарии и движения игры можно копировать и вызывать.
+
+Моб со своей моделью рисуется одним слоем, без брони и накладок `like`; предметы в руках видны, если у модели есть части `right_arm` и `left_arm`. Тень — по ширине из `size`. Само изображение `size` не меняет: оно того размера, какого нарисована модель; атрибут `scale` меняет картинку и коробку, по которой целится клиент, а коробка моба на сервере пока остаётся прежней.
+
+### Формат `.mdl`
+
+Целые файлы — `snail.mdl` в примере `snails` и `crusher.mdl` в `factory`. В строке одна запись, `#` начинает комментарий. 16 единиц — блок, `y` смотрит вниз, перед — в `-z`, ноги стоят на `y = 24`. Имена — из `a-z`, `0-9`, `_` и `.`. Углы — в радианах, но понятны и `30deg`, `pi/2`, `-3pi/4`.
+
+**Модель:**
+
+| Запись | Что делает |
+|---|---|
+| `model <имя> <ширина> <высота>` | новая модель и размер её текстуры |
+| `model <имя> = <модель> [tex <ширина> <высота>] [deform <g>]` | копия другой модели; чего не названо, то остаётся от неё, вместе со сценарием |
+| `part <путь> [at <x> <y> <z>] [rot <rx> <ry> <rz>] [scale <s>]` | часть. Путь идёт от корня через `/` (`head/left_eye`), родитель описан раньше. `at` — место оси относительно родителя; поворот — сначала по X, потом по Y и Z. Та же часть ещё раз — новые коробки и положение, её дочерние части остаются |
+| `box <u> <v> <x> <y> <z> <ширина> <высота> <глубина>` | коробка последней части: место развёртки на текстуре (целые числа), меньший угол, размер |
+| `copy <путь>` | добавляет последней части коробки другой |
+| `root [at …] [rot …] [scale …]` | положение всей модели |
+| `clear <путь>`, `clear_tree <путь>` | убирает коробки части; вместе с дочерними |
+| `keep <имена>`, `keep_tree <имена>` | оставляет коробки только этим частям; им и дочерним |
+| `scale_mesh <f>`, `scale_root <f>` | меняет размер всей модели: ноги остаются на земле; вокруг начала координат |
+| `baby_mesh <0 или 1> <y> <z> <делитель головы> <делитель тела> <y тела> <части головы>` | пропорции детёныша у частей верхнего уровня: голова сдвигается на `y` и `z`, а с `1` ещё и умножается на 1,5 / делитель; остальные части сдвигаются на `y тела` и делятся на свой делитель |
+
+После чисел `box` можно написать `mirror` (отразить развёртку), `grow <a>` (раздуть коробку, не меняя развёртки), `g` (раздуть ещё на `deform` модели), `faces <буквы>` (только эти грани: `d`, `u`, `n`, `s`, `w`, `e` — низ, верх и стороны света), `texscale <su> <sv>` (для этой коробки размер текстуры умножается на эти числа). У `scale`, `grow` и `deform` вместо одного числа бывает три, по осям.
+
+**Сценарий** стоит в модели между `anim` и `end` и заменяет сценарий скопированной модели. Каждый кадр он начинает с исходного положения частей.
+
+| Запись | Что делает |
+|---|---|
+| `<часть>.<канал> = <выражение>`, а ещё `+=`, `-=`, `*=` | меняет часть. Каналы: `x`, `y`, `z` — место оси, `rx`, `ry`, `rz` — поворот, `sx`, `sy`, `sz` — размер, `visible` — видна ли (0 — нет). Часть называют последним именем или целым путём |
+| `let <имя> = <выражение>` | своя переменная |
+| `when <выражение>` … `else` … `end` | условие: «да» — всё, кроме нуля; `else` не обязателен |
+| `use <имя>` | выполняет общий сценарий; он описан вне моделей между `script <имя>` и `end` |
+| `inherit` | выполняет сценарий скопированной модели |
+| `play <движение> at <секунды>` | движение на этой секунде; секунды — выражение |
+| `play <движение> loop [<скорость>]` | движение идёт с появления моба |
+| `play <движение> walk <скорость> <размах>` | движение в такт шагам, тем слабее, чем медленнее идёт моб |
+| `play <движение> static` | начало движения |
+
+В выражениях есть `+ - * / %`, сравнения, `&&`, `||`, `!`, скобки, `pi`, чтение `<часть>.<канал>` и функции `sin`, `cos`, `tan`, `abs`, `min`, `max`, `sqrt`, `floor`, `pow`, `clamp(x, от, до)`, `lerp(t, a, b)`, `rotlerp(t, a, b)` (по короткой дуге), `triangle(x, период)` (волна от -1 до 1), `if(условие, a, b)`, `rad(градусы)`. `sin` и `cos` берут значения из таблицы, как игра; точные — `exact_sin` и `exact_cos`.
+
+Остальные имена — входы. Клиент даёт мобу `walk` (пройденный путь), `speed` (от 0 до 1), `age` (тики с долями), `yaw` и `pitch` (поворот головы относительно тела), `baby`, `in_water` и `riding`; остальное задаёт код мода. Вход, которого никто не задал, равен 0.
+
+**Движение** описано вне моделей:
+
+```text
+motion <имя> <кадров> at <кадров в секунду> [loop]
+  <часть> turn: <кадр> <значения> | <кадр> <значения> | …
+end
+```
+
+`turn` — поворот в градусах, `shift` — сдвиг в единицах модели, здесь `y` смотрит вверх, `size` — во сколько раз меняется размер. Значение называет ось (`x22.5 z-7.5`), число без оси ставит все три, неназванные оси стоят в покое. Кадры идут по порядку. Между ними всё меняется равномерно; `~` после номера кадра (`8~`) делает подход к нему плавным, `~` после `turn`, `shift` или `size` — всю строку, а `=` после номера возвращает этому кадру равномерный подход. Значения прибавляются к положению части. С `loop` движение повторяется, без него останавливается на последнем кадре.
+
+Свои имена важнее имён игры. Модели игры называются по мобам (`pig`, `cow`, `wolf`, детёныш — `pig_baby`), среди общих сценариев есть `look`, `quadruped` и `humanoid`, среди движений — `frog.croak` и `frog.walk`. Модель с ошибкой пропускается, а клиент пишет в лог файл, строку и причину.
+
+### Сохранение и пределы
+
+Мобы сохраняются со своим id, переменными, данными и выключенными целями; идущая анимация не сохраняется. Если убрать мод, мир откроется без его мобов, а в сохранении они останутся: с модом вернутся.
+
+Новая версия мода действует и на мобов, которые уже есть в мире: размер, звуки, цели и атрибуты берутся из нового `mod.toml`, кроме атрибутов, изменённых у отдельного моба. Если сменить `id` вида, прежние мобы останутся только в сохранении. Выключенные `set_goals` цели сами не включаются, даже если мод больше не запускается: такой моб стоит на месте. Если новая версия больше не ведёт мобов сама, включите им цели в `appeared`.
+
+Что не работает:
+
+- Виды, похожие не на мобов: снаряды, лодки, вагонетки, предметы, стойки для брони.
+- С `goals` или после `set_goals(false)` не выполняется и собственный шаг `like` (например, особые умения); пути, взгляд и прыжки работают.
+- Детёныши от черепах, лягушек и нюхачей и превращения (зомби в утопленника) дают моба игры.
+- `persistent` мобы всё равно считаются в лимите спавна.
+- Громкость в настройках, дальность слежения, сон рядом с монстрами и меню верхового моба определяет `like`, а не `category`.
+- Если `hurt` отказал в ударе не от игрока, отбрасывание от него остаётся.
+
+Пример — `examples/snails`.
+
+## Моды-данные
+
+Если в папке мода есть `data/`, сервер загружает её как дата-пак поверх данных игры, в порядке загрузки модов. Правила как у дата-паков игры:
+
+- файл более позднего пака заменяет такой же файл более раннего (мод может заменить рецепт игры, положив `data/minecraft/recipe/stick.json`);
+- теги объединяются по всем пакам, а `"replace": true` отбрасывает то, что было ниже;
+- в теге функций отсутствующий обязательный элемент ломает весь тег (ошибка в логе), а `{"id": "...", "required": false}` просто пропускается.
+
+Что подхватывается сейчас:
+
+| Папка | Как используется |
+|---|---|
+| `recipe/` | верстак, печи, камнерез (вместе с тегами предметов из паков); рецепты типов из `[[recipe_types]]` — для `recipes.find` |
+| `loot_table/` | лут блоков и мобов |
+| `function/*.mcfunction` | команда `/function`; теги `#minecraft:load` (один раз, на первом тике) и `#minecraft:tick` (каждый тик) выполняются с уровнем прав 2 без вывода, как в игре |
+| `tags/function/` | теги функций |
+| `tags/item/`, `tags/block/` и теги других реестров | селекторы и предикаты команд, рецепты, механики предметов, фильтры и `registries` модов |
+| `advancement/` | достижения: критерии, награды и объявления на сервере (`progress`), рецепты открываются наградами |
+| `worldgen/` и другие реестры игры | заменяют или дополняют файлы игры до запуска сервера; изменённые записи реестров, которые знает клиент (биомы), уходят всем игрокам, и ванильным тоже |
+| `dimension/`, `dimension_type/` (0.4.16) | новые измерения, см. ниже |
+| `neoforge/biome_modifier/`, `forge/biome_modifier/` | `add_features` и `remove_features`: добавляют и убирают генерацию в существующих биомах (id, список, `#тег` или все), не заменяя файл биома; `add_spawns` и `remove_spawns`: то же со спавном мобов |
+
+То же относится к дата-пакам мира. Теги блоков из паков видят и симуляция, и мобы. Всё, кроме рецептов, лута, функций и их тегов, читается один раз при запуске: если отключить пак командой `/datapack`, его биомы и теги останутся до перезапуска. Другие виды `biome_modifier` не работают, сервер пишет о них в лог. Фильтр `filter` из `pack.mcmeta` пока не поддерживается. Мод может состоять только из данных: тогда `entry` в манифесте не нужен (см. `examples/recipes-datapack`).
+
+**Своё измерение** (0.4.16) — файл `data/<мод>/dimension/<имя>.json` в формате игры:
+
+```json
+{
+  "type": "factory:cellar",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": { "biome": "factory:cellar", "layers": [{ "block": "minecraft:stone", "height": 64 }] }
+  }
+}
+```
+
+Из генераторов работает только `minecraft:flat`, без `features`, `lakes` и структур. Тип измерения (`dimension_type/cellar.json`) и биом — обычные файлы того же пака: из типа берутся высота, `has_skylight`, `coordinate_scale`, пределы света для монстров и цвета неба и тумана. Измерение, в файле которого ошибка, пропускается с предупреждением в логе. Команды (`/execute in factory:cellar`, `/tp`) и `world::dimensions()` знают его сразу, а создаётся оно, когда туда кто-то попал. В сейве остаются только изменённые чанки. Граница мира и `/forceload` в нём не сохраняются, дальнего рельефа нет.
+
+## Песочница и лимиты
+
+- Нет файлов, сети, переменных окружения и аргументов: WASI выдаётся пустым. Всё общение с миром — через API.
+- Один вызов мода может выполнить не больше 200 млн инструкций (топливо wasmtime), память экземпляра — не больше 64 МиБ.
+- За один тик мод может потратить до 1 млрд инструкций; дальше его вызовы в этом тике пропускаются (события проходят без него, команды отвечают «занят»), в лог пишется предупреждение.
+- Хранилище — до 16 МиБ на мод, ключ — до 256 байт; не больше 10 000 ожидающих задач. Мод 0.4 может обратиться к игре не больше 100 000 раз за вызов, каждое обращение считается за 1000 инструкций в бюджете тика; у модов до 0.4 — не больше 10 000 изменений за вызов.
+- Данные мода у одной сущности — до 64 КиБ; переменных и анимаций у моба — до 32. Файл `.mdl` — до 256 КиБ, строка в нём — до 512 байт, в модели до 4096 коробок, у мода до 256 моделей.
+- Слои `scene` — 64 на мод, вместе до 262 144 чисел. Картинки `textures` — до 512×512, до 256 штук и 1 048 576 пикселей на мод. Карта `view::land_map` — до 65 536 столбцов. В подсказку мод добавляет до 32 строк.
+- `overlays` — до 64 слоёв шкал, 16 рядов подсказки и 16 строк F3 на мод; шагов у значка и условий — до 16.
+- `lenses` — до 8 линз на мод; все линзы вместе приближают не больше чем в 500 раз.
+- `maps` — до 8 карт в окнах и 4096 меток на мод, у метки до 16 мест; вокруг миникарты до 8 строк и 8 колец рамки.
+- Слой `gui` — до 65 536 чисел и 1 МиБ текста, полей ввода — до 32. Раскладка `menus::arrange` — до 128 слотов.
+- Ловушка (паника в Rust, `unreachable`), исчерпание топлива или нарушение лимита отключает мод до перезапуска сервера или `/mods reload`, а на клиенте — до нового входа в мир или выхода из списка «Моды»: в логе `mod <id> disabled: <причина>`, в `/mods` — красная строка. Игра продолжает работать.
+- Строки, которые мод передаёт в команды (предметы, блоки, сущности), проверяются: пробелы и переводы строк запрещены, игроки задаются только UUID.
+
+## Версии API
+
+- Пакет WIT версионируется по semver: `mcr:api@0.4.0`. В манифесте `api = "^0.4"` значит «работает с 0.4.x». Подходит любое требование, совпадающее с одной из версий, которые движок поддерживает (сейчас 0.1.0, 0.2.0, 0.3.0 и 0.4.16). 0.4.1 добавила `like` в `mod.toml`, 0.4.2 — `[[machines]]`, `[[recipe_types]]`, интерфейсы `machines` и `recipes` и мир `machine-mod`, 0.4.3 — `[[entities]]`, интерфейсы `mobs` и `mob-handler` и миры `mob-mod` и `machine-and-mob-mod`, 0.4.5 — `[machines.look]`, `[[settings]]`, интерфейсы `settings`, `view`, `textures` и `scene`, обработчики `settings-handler` и `tooltip-handler` и чтение мира на клиенте, 0.4.6 — интерфейсы `catalog`, `gui`, `menus` и `files`, обработчик `gui-handler`, мир `client-mod` и `recipes` у `[[machines]]`, 0.4.7 — `details` и `views` в `catalog` и файлы `assets/<namespace>/catalog`, 0.4.8 — `use`, `charge`, `inventory` и `carried` у `[[items]]`, `[[equipment_slots]]`, интерфейсы `items` и `happenings`, обработчики `item-handler` и `happening-handler` и миры `item-mod` и `happening-mod`, 0.4.9 — обработчик `slot-handler` и мир `slot-mod`, 0.4.10 — интерфейсы `food` и `overlays`, 0.4.11 — интерфейс `schematics`, обработчики `schematic-handler` и `input-handler` и мир `schematic-mod`, 0.4.12 — интерфейс `lenses`, 0.4.13 — порты машин, `[[fluids]]`, `[[pipes]]`, стороны по `facing` и интерфейс `networks`, 0.4.14 — интерфейс `maps`, обработчик `map-handler`, мир `map-mod`, операция 16 у `gui::draw` и `gui::open_chat`, 0.4.15 — вид карт с картинками, точки с лучами маяка, автокарта и другие функции `maps`, операция 17 у `gui::draw`, 0.4.16 — `turns`, `checker`, `joins`, `buds`, `push` и `light_signal` у `[[blocks]]`, `intrinsic` у `[[items]]`, `bar` и `stacks` у заряда, `lid` и `charge` у `[[machines]]`, картинки и кнопки-переключатели в меню машин, модели блоков, жидкости и условия в `[machines.look]`, машины движка (`runs`), кабели с частями (`bus`, `part`), терминал в меню машин и предметов (`terminal`), свой предел заряда у стака, слоты `shown` и `config`, меню без инвентаря (`alone`), числа `{имя~}` и измерения модов. Пакет WIT остался `mcr:api@0.4.0`, поэтому моды, собранные для 0.4, работают без переходника; мод, которому нужно новое, пишет версию, где оно появилось: `api = "^0.4.16"`. Версии 0.4.4 не было.
+- Движок узнаёт версию по экспорту компонента (`mcr:api/handler@0.4.0`, `@0.3.0`, `@0.2.0` или `@0.1.0`). Моды API 0.3 и 0.2 (`wit/v0.3/api.wit`, `v0.2/api.wit`) получают события своей версии и не видят новых; их `set-block`, `spawn-entity` и данные блоков относятся к верхнему миру. Моды API 0.1 (`wit/v0.1/api.wit`) работают через адаптер: получают `server-tick`, `block-broken` и свои команды (`register-command` даёт команду с хвостом аргументов `args`), их хранилище — то же хранилище движка.
+- Новые функции добавляются в младших версиях и в исправлениях (0.4.2, 0.4.3, 0.4.5, 0.4.6, 0.4.7, 0.4.8, 0.4.9, 0.4.10, 0.4.11, 0.4.12, 0.4.13, 0.4.14, 0.4.15, 0.4.16); ломающие изменения меняют версию пакета, а старая версия продолжает работать через адаптер.
+
+## Клиентские моды
+
+Клиент загружает моды с `environment = "client"` или `"both"` из своей папки `mods`, пишет их список в лог и запускает компоненты вместе с игровой сессией. Им приходит `Tick` (тики клиента, если мод подписан), `hud::set_text` показывает строку на экране, а в API 0.3 — ещё слой HUD (`hud::draw`), привязки клавиш (`keys::register`, событие `key-pressed`), экраны (`screens::open`, событие `screen-action`), строки чата (`chat-received`, можно скрыть), `connected` и `disconnected` и канал к серверной половине мода (`channel::to-server`, событие `channel-message`). С API 0.4.5 мод клиента ещё читает мир, рисует в нём и дополняет подсказки предметов, с 0.4.6 рисует поверх меню и раскладывает в них предметы, с 0.4.10 добавляет значки на шкалы здоровья и голода, с 0.4.11 получает клавиши и мышь в мире и работает со схемами построек, с 0.4.12 приближает мир, а с 0.4.14 показывает карты; об этом ниже. Клавишу мода игрок может назначить и на кнопку мыши: `key-pressed` придёт и от неё.
+
+Кнопка «Моды» на титульном экране и в настройках (туда можно попасть и из мира) открывает список модов: имя, версия, описание, путь к конфигу, «Настройки...» у модов с `[[settings]]` и включение или выключение (`config/mcr-mods.toml`). Из мира это действует сразу после выхода из списка, см. «Перезагрузка во время игры». Моды, которые не загрузились, стоят первыми, с причиной. Мод, чей код не запустился, отличить в списке нельзя: причина в логе.
+
+Моды с `environment = "server"` тоже в списке, с пометкой «серверный»: встроенный сервер одиночной игры берёт их из той же папки `mods`. Выключенный мод для него как неустановленный: мод, которому он нужен, не загрузится, а его блоки и предметы ведут себя так, будто папку мода убрали. На чужом сервере эти моды не работают, там свой набор.
+
+Моды, которые поставляются с игрой, лежат рядом с exe в `bundled-mods`, и при запуске с окном клиент кладёт их в `mods` — дальше это обычные моды. Что положено, записано в `config/mcr-shipped-mods.toml`. Новая версия игры обновляет их файлы; если игрок изменил хоть один из них или мод с таким id у него свой, всё остаётся как есть. Мод из тысяч мелких файлов приходит одним файлом (`packed/<id>.mcrmod` там же). Applied Energistics 2 приходит выключенным: с ним меняется сама игра, а ванильные клиенты не войдут в открытый мир. Включается он на экране модов. Удалённый мод сам не возвращается: чтобы вернуть, скопируйте его папку из `bundled-mods` или удалите его раздел из `mcr-shipped-mods.toml`. «Атлас» заменён модом JourneyMap: клиент убирает его, а точки и то, был ли он выключен, передаёт новому моду. Если файлы «Атласа» изменены игроком, он остаётся, и JourneyMap рядом не появляется, пока его не удалят.
+
+Скомпилированный код модов клиент хранит в `config/.compiled-mods`, поэтому со второго запуска мод стартует быстро; папку можно удалить.
+
+Ресурсы (`assets/`) включённых модов клиент читает при запуске, поэтому текстуры и переводы клиентского мода видны и без сервера, даже на титульном экране. Они лежат под ресурсами модов сервера и под паками игрока, вместе до 64 МиБ. После включения или выключения мода с `assets/` ресурсы перечитываются при выходе из списка.
+
+### Моды с сервера
+
+Наш сервер предлагает клиенту моды из своей папки, которые работают на клиенте: с кодом и `environment = "both"` или `"client"`, клиентские с одними `assets/` и зависимости тех и других. Автору мода ничего делать не нужно. Владелец сервера выключает это строкой `offer-mods=false` в `server.properties`; подробности — в `SERVER.md`, который приходит с игрой, раздел «Моды для игроков».
+
+- Мод, который у игрока уже есть (тот же id и версия или тот же файл в `mods`), не нужен. Об остальных клиент спрашивает: имя, версия, размер и хосты из `permissions.network`; ответы — «Скачать и войти», «Войти без модов», «Отмена».
+- Согласие запоминается по SHA-256 файла (`server-mods/approved.txt` в папке игры): об этом файле больше не спросят ни на каком сервере, о новой версии — спросят. «Войти без модов» не запоминается.
+- Файл должен совпасть с предложением: размер, SHA-256, а в `mod.toml` — id, версия, имя и хосты. Иначе мод не запускается, и об этом пишется в чат.
+- Моды лежат распакованными в `server-mods/<SHA-256>` и работают только на этом сервере, вместе с модами игрока. Если id тот же, а версия другая, работает мод сервера, а мод игрока ждёт выхода; ждут и моды игрока, которым новая версия не подходит. Моды, которыми 30 дней не пользовались, удаляются.
+- Конфиг и файлы такого мода — в `server-mods/config/server-<адрес>`, у каждого сервера свои: настроек мода игрока с тем же id он не видит.
+
+Чего пока нет: экран «Моды» не показывает моды, скачанные с сервера, их настройки меняются только в файле. Мир, открытый для сети, модов не предлагает. Мод `both` предлагается, даже если его код на клиенте ничего не делает; если клиенту он не нужен, ставьте `environment = "server"`.
+
+### Что клиент знает о мире
+
+Запросы `game`, `world`, `entities`, `inventory` и `registries` на клиенте отвечают тем, что он получил от сервера. Изменить мир они не могут: это делает серверная половина мода, просят её по каналу.
+
+- Мир — только измерение игрока и загруженные вокруг него чанки. `block_data` — то, что сервер прислал о блок-сущности: содержимого сундуков там нет, и `inventory` контейнеров на клиенте не видит.
+- Сущности — те, что сейчас отслеживаются, `game::players()` — сам игрок и игроки среди них. У других игроков нет сытости, уровня, прав и выбранного слота (приходят 20, 0, 0 и 0), а режим — только «наблюдатель» или «выживание».
+- Слоты — свой инвентарь целиком, с компонентами; у остальных — руки и броня, только id и количество.
+- Теги и реестры предметов, блоков и других встроенных видов берутся из данных игры клиента, вместе с модами сервера (`like`); биомы и другие реестры, которые сервер присылает при входе, — от него.
+- `world::play_sound` и `spawn_particles` слышит и видит только этот игрок. Из параметров частиц действуют `color`, `from_color`, `to_color`, `scale`, `power`, `roll`, `delay` и `block_state`.
+
+### `view` — что видит игрок
+
+| Функция | Что делает |
+|---|---|
+| `own_player()` | сам игрок; `None`, пока мира нет |
+| `get_camera()` | место, поворот и поле зрения камеры, первое ли лицо |
+| `looked_at()` | блок или сущность под прицелом, докуда достаёт рука |
+| `land_map(x, z, width, depth, below)` | карта сверху: для каждого столбца цвет верхнего блока, как на картах игры, его высота и глубина воды или лавы над дном. С `below` поиск начинается под этой высотой — так рисуют карту пещеры |
+
+### `textures` — свои картинки
+
+`put(name, width, height, &pixels)` создаёт или заменяет картинку, `update` меняет её часть, `remove` убирает. Пиксели — `0xAARRGGBB`, строками сверху. Картинка `map` мода `scout` зовётся `scout:map`; она важнее файла с таким именем и пропадает, когда игрок выходит из мира. Меняйте содержимое, а не размер: место от картинок разного размера используется снова только для таких же.
+
+### `scene` — рисование в мире
+
+`draw(layer, dimension, origin, &ops, text)` заменяет один из 64 слоёв мода. Нарисованное остаётся, пока мод не нарисует в этом слое другое (пустой список очищает его) или игрок не выйдет из мира, поэтому вызывать `draw` каждый тик не нужно.
+
+`ops` — операции подряд: номер и его числа. Место — три числа, биты `f32` в блоках от `origin` (возьмите `origin` рядом); размеры — тоже `f32`. Строки лежат в `text`, в операции — номер первого байта и длина. Цвета — `0xAARRGGBB`. Готовый построитель таких списков — `Drawing` в SDK.
+
+| № | Что | Числа | Флаги |
+|---|---|---|---|
+| 1 | линия | начало, конец, цвет, толщина в пикселях, флаги | 1 |
+| 2 | рёбра коробки | нижний угол, верхний угол, цвет, толщина, флаги | 1 |
+| 3 | коробка | нижний угол, верхний угол, цвет, флаги | 1, 2 |
+| 4 | четырёхугольник, виден с двух сторон | четыре угла от левого верхнего против часовой стрелки, `u v` левого верхнего, `u v` правого нижнего, цвет, флаги, текстура | 1, 2 |
+| 5 | картинка лицом к камере | середина, ширина, высота, цвет, флаги, текстура | 1, 2, 4 |
+| 6 | надпись лицом к камере | середина, масштаб (1 — как имя над игроком), цвет, цвет фона, флаги, текст | 1, 2, 4 |
+| 7 | предмет | середина, размер, поворот в градусах, флаги, id | 2, 8 |
+| 8 | блок | нижний угол, размер, флаги, состояние | 2 |
+
+Флаги складываются: 1 — видно и сквозь всё, что впереди; 2 — освещено как место, где стоит, иначе полная яркость; 4 — дальше 8 блоков не уменьшается; 8 — медленно вращается. Текстура — id без `textures/` и `.png` (`minecraft:block/stone`) или картинка из `textures`; с пустой строкой остаётся один цвет.
+
+```rust
+// Рамка вокруг блока под прицелом, видна сквозь стены.
+if let Some(Target::Block(hit)) = looked_at() {
+    let origin = Vec3 { x: hit.pos.x.into(), y: hit.pos.y.into(), z: hit.pos.z.into() };
+    let mut d = Drawing::new();
+    d.edges([0.0; 3], [1.0; 3], 0xFF00_FFFF, 2.0, flags::THROUGH);
+    d.show(0, &player.dimension, origin)?;
+}
+```
+
+Чего нет: предметы и блоки сквозь стены не видны; очень прозрачный цвет с флагом 1 рисуется чуть плотнее (не меньше 26 из 255); из текстур игры моды могут назвать не больше 2048 разных за сеанс.
+
+### `tooltip-handler` — подсказки предметов
+
+Необязательный экспорт (мир `tooltip-mod`). `tooltip_lines(of)` получает стак с компонентами, зажат ли Shift и включены ли подробные подсказки, и возвращает строки, которые встанут под строками игры. Клиент спрашивает мод после кадра, в котором подсказка появилась, помнит ответ, пока она видна, и спрашивает снова, когда изменились стак или Shift, а иначе раз в секунду. Предметы в чате строк модов не получают.
+
+### `overlays` — шкалы, подсказки еды и F3
+
+С API 0.4.10 мод добавляет значки на шкалы здоровья и голода, ряды значков в подсказки еды и строки на экран F3. Он описывает их один раз, в `init` или когда изменились настройки; числа подставляет и рисует сам клиент. Каждый вызов заменяет всё, что мод задал им раньше, пустой список убирает. Список с незнакомым именем или числом вне границ не принимается целиком, причина — в ошибке. На сервере вызовы ничего не делают.
+
+| Функция | Что задаёт |
+|---|---|
+| `set_bar_layers(&layers)` | до 64 слоёв на шкалах `health` и `food`, в порядке рисования |
+| `set_tooltip_rows(&rows)` | до 16 рядов под строками подсказки, сверху вниз; только у еды, которая даёт сытость |
+| `set_debug_lines(&lines)` | до 16 строк F3; игрок включает их в F3+F6, где они зовутся `<мод>:<id>` |
+
+Слой шкалы — это `Icons` (значки 9×9 на местах значков игры, по два очка на значок) от числа `start` до числа `end` или `Strip` — картинка, которая открывается от начала шкалы по мере роста `end`. `steps` у значков говорят, как выглядит заполненный до `up_to`: берётся первый шаг, которого хватает. Картинка — спрайт интерфейса (`minecraft:hud/food_full`) или, с `part`, место в файле текстуры (`appleskin:textures/icons.png`). `behind` рисует под значками игры, `shakes` — дрожит вместе с ними, `pulse` — плавно мигает раз в 32 тика, пока в руке есть еда.
+
+Числа слоёв и строк F3:
+
+- `health`, `max-health`, `food`, `saturation`, `exhaustion`. Здоровье округлено вверх, как на шкале;
+- `health-after`, `food-after`, `saturation-after` — то же после еды в основной руке или, если там нет того, что сейчас можно съесть, во второй. Без еды они равны обычным. `health-after` считает, сколько здоровья вернётся само, пока хватает еды, и эффект регенерации от неё.
+
+Условия слоёв (`when`, должны выполняться все; `!` спереди — наоборот): `hardcore`, `peaceful`, `main-hand-food` и `off-hand-food` (считается еда из этой руки), `harmful-food`, `well-fed` (сытость от 18), `effect:<id>` (эффекты игры). У рядов подсказки числа `nutrition` и `saturation`, условия `shift`, `harmful-food` и `negative`. Если значков больше `most`, рисуется один и число рядом. В тексте строки F3 `{food}` — число, `{exhaustion:2}` — с двумя знаками после точки.
+
+```rust
+use mcr_mod::api::overlays::{self, BarLayer, Icons, Picture, Shape, Step};
+
+// Сытость, которую вернёт еда в руке, мигает на шкале голода.
+let icon = |up_to: f32, name: &str| Step {
+    up_to,
+    picture: Picture { id: format!("minecraft:hud/{name}"), part: None, color: 0xFFFF_FFFF },
+};
+overlays::set_bar_layers(&[BarLayer {
+    bar: "food".into(),
+    behind: false,
+    start: Some("food".into()),
+    end: "food-after".into(),
+    shape: Shape::Icons(Icons { back: None, steps: vec![icon(0.5, "food_half"), icon(1.0, "food_full")] }),
+    when: vec!["!harmful-food".into()],
+    opacity: 0.65,
+    pulse: true,
+    shakes: true,
+}])?;
+```
+
+Сколько это стоит. Мод между изменениями настроек не вызывается. Каждый кадр клиент сравнивает десяток чисел игрока с прошлыми и рисует по спрайту на значок; слои собираются заново, только когда что-то из этого изменилось, а что даёт еда, читается, когда в руке другой стак. Ряды подсказки считаются, пока подсказка еды на экране. Если ни один мод ничего не показывает, этой работы нет и серверу ничего не уходит.
+
+Насыщение между пакетами здоровья, истощение и правило о восстановлении приходят по каналам мода AppleSkin: `appleskin:saturation`, `appleskin:exhaustion`, `appleskin:natural_regeneration`. Клиент просит их (`minecraft:register`) один раз за вход, если моды что-то показывают. Наш сервер шлёт их только тем, кто попросил, и только изменения: истощение — от 0,01, не чаще раза в тик. Клиентам Minecraft с AppleSkin он отвечает так же. На сервере без них истощение — 0, насыщение — то, что было в последнем пакете здоровья.
+
+Строки модов на F3 идут после групп игры, каждая своей группой. Полный пример — AppleSkin, его исходники показывает `read_example`.
+
+### Интерфейс над меню
+
+С API 0.4.6 мод клиента рисует поверх инвентаря, сундуков и других меню, открывает своё окно и работает со слотами. Для этого он собирается для мира `client-mod`: в нём есть интерфейсы `catalog`, `gui`, `menus` и `files` и обработчик `gui-handler`. На сервере эти вызовы ничего не делают.
+
+Нарисованное остаётся, пока мод не нарисует другое, а наведение, подсказки предметов и смену предметов в группе показывает сам клиент. Поэтому мод вызывается, только когда что-то случилось, а не каждый кадр. Что так можно сделать, видно по моду «Каталог», который идёт с игрой.
+
+#### `gui-handler` — что происходит
+
+`on_gui(event)` получает события; `true` в ответ на кнопку мыши, колесо или клавишу значит, что меню игры их не увидит.
+
+| Событие | Когда |
+|---|---|
+| `CatalogReady` | каталог готов или стал другим: новый мир, другой язык |
+| `Layout(layout)` | меню открылось, закрылось или сдвинулось, изменился размер экрана или язык; приходит и без меню |
+| `Contents` | изменились слоты или стак на курсоре, не чаще раза в тик |
+| `MouseDown`, `MouseUp`, `Drag` | кнопка мыши; `MouseUp` и `Drag` — только если мод забрал нажатие себе |
+| `Scroll` | колесо |
+| `Key` | клавиша: её имя, привязки этого мода, набирает ли игрок текст в поле мода |
+| `Typed` | изменился текст поля |
+| `WindowClosed` | окно мода закрыто |
+
+С мышью и клавишами приходит `pointer`: где курсор, над какой он областью мода или слотом меню, какой там предмет и зажаты ли Shift, Ctrl и Alt. Клавиши и мышь приходят, только пока открыто меню или окно мода; клавиши в мире — событие `key-pressed`. Нажатие, которое открыло окно, в это окно уже не приходит, и повторы удерживаемой клавиши, открывшей или закрывшей его, тоже: одна и та же клавиша может открывать окно и закрывать. На какой клавише привязка стоит у игрока, говорит `keys::bound` (API 0.4.15).
+
+#### `gui` — рисование
+
+`draw(layer, &ops, text)` заменяет один из трёх слоёв мода: `hud` (виден и без меню, щёлкнуть по нему нельзя), `menu` (над открытым меню) и `window` (своё окно, `open_window()` и `close_window()`). `ops` — операции подряд: номер и его числа, как в `scene`; строки лежат в `text`. Все операции с их числами описаны у `gui.draw` в [MOD_API.md](MOD_API.md): заливка, градиент, рамка, текст, спрайт, предмет, группа предметов, обрезка, область, подсказка, кнопка, поле ввода, полоса хода и часть текстуры.
+
+Области, предметы и кнопки получают номер (`area`), который возвращается в `pointer`. Поля ввода ведёт клиент: курсор, выделение, копирование и вставка работают сами, мод узнаёт новый текст из `Typed`. Ещё есть ширина текста (`text_width`), перенос по строкам (`wrap`), перевод ключа (`translate`, работает и в `init`), буфер обмена (`copy`, только запись) и звук кнопки.
+
+#### `catalog` — все предметы и рецепты
+
+Каталог клиент собирает в фоне после входа в мир, если хоть один мод экспортирует `gui-handler`. Стаки пронумерованы с нуля: сначала те, что есть в творческом инвентаре, в его порядке, потом те, что встречаются только в рецептах. Большие ответы — несколько длинных строк и списков чисел, чтобы переход в мод был один.
+
+- `lines(field)`, `names()`, `numbers()`, `mods()` — поля всех стаков сразу: название на языке игрока и по-английски, id, мод, теги, подсказка, вкладки;
+- `find(field, text, comparison)` — какие стаки подходят, по биту на стак; сравнение ищет подстроку, начало слова или слово с одной опечаткой. Это быстрее поиска в моде;
+- `get(number)`, `number_of(&stack)` — стак с компонентами по номеру и обратно;
+- `recipes()` — таблица рецептов всех типов: верстак, печи, костёр, камнерез, кузнечный стол, варка, типы модов и то, для чего у игры нет файлов, — топливо, топливо варки, компостер, починка на наковальне и точило. Как её читать — в описании `recipe-table` в [MOD_API.md](MOD_API.md). С 0.4.7 в ней и источники предметов: `mcr:ores` (руда в земле), `mcr:digging` (из блоков), `mcr:hunting` (с мобов), `mcr:finding` (сундуки, рыбалка и прочие таблицы добычи), `mcr:trading` (жители) — и описания модов, `mcr:info`;
+- `details()` (0.4.7) — чего нет в числах таблицы: названия типов, строка-пояснение к рецепту (чей это лут, высоты руды и биомы, текст описания), а для каждого результата — шанс, наименьшее и наибольшее количество и особые условия;
+- `views()` (0.4.7) — где в меню машины мода слоты и полоса хода для её рецептов: так мод рисует рецепт похожим на меню и знает, в какие слоты раскладывать.
+
+Шансы посчитаны по файлам таблиц добычи без зачарований. Условия, которые по файлу не посчитать (место, состояние моба), только отмечены; если предмет выпадает двумя путями, показан тот, что требует меньше. У торговли — наименьшая цена из файла, без спроса и репутации. Пещеры, вода и воздух рядом с рудой в высотах не учтены.
+
+Рецепты берутся из данных игры с модами и включёнными при запуске паками мира: наш сервер присылает их клиенту при входе, а вместе с ними изменённые таблицы добычи, предикаты, торговлю и размещение руд. Чего не видно: рецепты и таблицы добычи паков сверх 16 МиБ или 20 000 файлов; рецепты, изменённые `/reload` и `/datapack` после запуска; рецепты дата-паков чужого (не mc-rust) сервера. Рецепты, результат которых зависит от положенного (окраска, фейерверки, отделка брони, копии), показаны с теми предметами, которые они берут.
+
+Тип рецептов мода показывается на машине, которая его называет: `recipes = ["crushing"]` в `[[machines]]`.
+
+#### Файлы для каталога
+
+С 0.4.7 любой мод, и без кода, и пакет ресурсов дополняют каталог файлами `assets/<namespace>/catalog/<имя>.json`. Все поля необязательны:
+
+```json
+{
+  "info": [
+    { "items": ["factory:crusher"], "text": "catalog.factory.crusher" }
+  ],
+  "aliases": [
+    { "items": ["factory:crusher"], "names": ["мацератор", "измельчитель"] }
+  ],
+  "hidden": ["factory:debug_tool"],
+  "kinds": {
+    "factory:crushing": { "name": "catalog.factory.crushing", "stations": ["factory:big_crusher"] }
+  },
+  "recipes": [
+    {
+      "kind": "factory:crushing",
+      "inputs": ["minecraft:gravel", { "items": "#minecraft:coals", "count": 2 }],
+      "outputs": [{ "items": "minecraft:flint", "chance": 0.25 }],
+      "ticks": 100
+    }
+  ]
+}
+```
+
+- `info` — описание предметов; список в `text` — страницы одна за другой;
+- `aliases` — другие названия для поиска, они попадают в поле `english-name`;
+- `hidden` — чего не показывать в списке предметов;
+- `kinds` — название типа рецептов и ещё блоки, в которых их делают. Без названия тип называется как машина, которая его делает;
+- `recipes` — рецепты только для показа: то, что мод делает кодом. `inputs` — предмет, список предметов, из которых подходит любой, объект с `items` и `count` или `null` для пустой ячейки; у `outputs` ещё `chance`. `width` — столбцов в сетке, `note` — пояснение.
+
+Тексты — сам текст или ключ перевода из `lang`. Вместо предмета можно написать `#тег`. Файл с ошибкой или незнакомым полем пропускается целиком, причина в логе клиента. Файлы мода с `environment = "server"` клиент получает от сервера вместе с остальными его `assets`. Примеры — `factory` и `minerals`.
+
+#### `menus` — слоты
+
+- `slots()` — слоты открытого меню или инвентаря: номер, место на экране, предмет, количество, свой ли это слот; `carried()` — стак на курсоре; `looked_at()` — предмет блока или моба под прицелом;
+- `click(slot, button, kind)` — щелчок по слоту, как у игрока;
+- `arrange(&wishes, times, clicks)` — разложить предметы из инвентаря по слотам меню. `wish` называет слот, подходящие предметы и количество. Сервер mc-rust делает всё сразу или ничего: что лежало в слотах, возвращается в инвентарь, а если предметов или места не хватает, ничего не сдвигается, и мод узнаёт, чего нет (`Refusal`). Другим серверам клиент шлёт обычные щелчки, до 96, и только если мод поставил `clicks`: на некоторых серверах это против правил;
+- `can_give()`, `give(number, count, carry)` — выдать предмет: в творческом режиме или с правом на `/give`.
+
+Сервер проверяет раскладку так же, как щелчки, и спрашивает моды: `InventoryClick` с `mode` `arrange` приходит для каждого слота, который изменится; отмена любого из них отменяет всю раскладку.
+
+#### `files` — файлы мода
+
+До 256 файлов по 1 МиБ в `config/<id>/` папки игры: `read`, `write`, `remove`, `list`. `current_world()` — имя мира или сервера, годное для имени файла.
+
+#### `slot-handler` — мышь над слотами
+
+Мир `slot-mod`, в SDK — трейт `Slots` и `run!(Мод, slots)`; с 0.4.9. Один вызов `on-slot` приносит жест и всё о слотах, ответ — щелчки:
+
+```rust
+impl Slots for Sweep {
+    /// Shift и левая кнопка переносят всё, по чему провели мышью.
+    fn on_slot(&mut self, event: SlotEvent, slots: Vec<MenuSlot>) -> SlotAnswer {
+        let under = slots.iter().find(|s| Some(s.index) == event.slot);
+        match under {
+            Some(slot) if event.gesture == Gesture::Enter && event.shift && !slot.is_empty() => {
+                SlotAnswer::clicks(vec![SlotClick::quick_move(slot.index)])
+            }
+            _ => SlotAnswer::pass(),
+        }
+    }
+}
+```
+
+- Жесты: `press`, `release`, `scroll` (только над слотом) и `enter` — под зажатой мышью другой слот или уже никакого. Слоты, которые быстрая мышь перескочила, приходят тоже, по порядку. Ничего другого не вызывается: открытое меню не стоит моду ни одного вызова.
+- О слоте известны номер в меню, место на экране, номер стопки (одинаковый у одинаковых предметов с одинаковыми компонентами, только в пределах вызова), количество, сколько влезает, и признаки: слот игрока, результат, примет ли стопку на мыши, примет ли стопку из-под мыши, отдаст ли свою, поменяет ли её щелчок. Всё это по правилам меню: в слот топлива печи камень не предложат.
+- `taken` в ответе не пускает жест к игре: нажатие вместе с его отпусканием, колесо, а у `enter` — её собственное протягивание. Щелчки выполняются по порядку и сразу видны, как щелчки игрока, последнее слово за сервером. Больше 1024 за ответ нельзя.
+- `more` просит вызвать ещё раз (`gesture` — `more`), когда щелчки выполнены: так мод узнаёт, что верстак сделал следующим. Не больше 64 раз на жест.
+- Моды с `gui-handler` получают мышь раньше. Колесо над непустым мешочком выбирает предмет в нём и сюда не доходит. Первый мод, который взял жест или ответил щелчками, — последний, кого спросили.
+- На творческом экране видны только слоты игрока. Пока клиент читает правила меню (первые мгновения в мире) и в меню, правил которых он не знает, обработчик не вызывается.
+
+Полный пример — мод Mouse Tweaks, который идёт с игрой, его исходники показывает `read_example`. Он повторяет Mouse Tweaks 2.31 (лицензия BSD, текст в `LICENSE`), код написан заново. Отличия от оригинала: слоты между положениями мыши не пропускаются; там, где исход тот же, вместо ряда правых щелчков идёт один левый; стопка, остаток которой нельзя вернуть в слот, не разбирается; колесо над непустым мешочком остаётся игре; настройки — из `[[settings]]`, режима Debug нет.
+
+### `input-handler` — клавиши и мышь в мире
+
+С API 0.4.11 мод клиента получает клавиши, кнопки мыши и колесо, пока игрок играет, а меню и чат закрыты. Нужно это инструментам, которым мало одной клавиши: для неё проще `keys`. В SDK — трейт `Input` и `run!(Мод, input)`, без него — экспорт `input-handler`.
+
+- `press` и `release` называют клавишу как в «Управлении»: `key.keyboard.m`, `key.mouse.left`. Удержание не повторяется. `wheel` — на сколько повернулось колесо, больше 0 — от игрока.
+- `held` — всё, что зажато, в порядке нажатия.
+- Ответ `true` забирает нажатие вместе с отпусканием или поворот колеса: ни игра, ни следующие моды его не увидят.
+- Клавиша считается с нажатия в мире. Если открылся экран, мод сразу получает отпускание всего, что было зажато.
+
+```rust
+impl Input for Ruler {
+    fn world_input(&mut self, input: WorldInput, held: Vec<String>) -> bool {
+        let alt = held.iter().any(|k| k == "key.keyboard.left.alt");
+        match input {
+            WorldInput::Wheel(amount) if alt => {
+                self.grow(amount > 0.0);
+                true
+            }
+            _ => false,
+        }
+    }
+}
+```
+
+### `schematics` — схемы построек
+
+С API 0.4.11, на клиенте. Тяжёлое делает движок в своих потоках: читает и пишет файлы, рисует призрак, сравнивает его с миром, считает материалы, строит. Мод только говорит, что и где. На этом интерфейсе написан мод Litematica, который идёт с игрой.
+
+| Функции | Что делают |
+|---|---|
+| `files`, `make-folder`, `rename-file`, `remove-file` | папка `schematics` в папке игры; за её пределы и к файлам других видов доступа нет |
+| `load`, `save`, `capture`, `unload` | прочитать файл, записать его, сделать схему из коробок мира, забыть. Пишутся `.litematic`, `.schem` (Sponge) и `.nbt`, старые `.schematic` только читаются |
+| `get-details`, `set-details`, `rename-region` | название, автор, размеры, регионы |
+| `place`, `boxes` | все размещения мода разом (до 1024); заново считается только то, что изменилось |
+| `set-look` | вид призрака: непрозрачность, цвета граней и рёбер, слои, что считать ошибкой, что главнее там, где схемы перекрываются |
+| `cell-at`, `aimed-at` | что схема хочет в этом месте и что там есть; то же для блока под прицелом |
+| `hold`, `place-aimed`, `guard` | взять блок в руку, поставить недостающий блок одним щелчком, не давать игроку ошибаться |
+| `edit` | изменить саму схему: один блок, все такие же, все, кроме таких |
+| `count` и `materials`, `compare` и `get-report`, `carried` | материалы, ошибки постройки, сколько предметов у игрока |
+| `get-builder`, `paste`, `fill`, `move-areas` | строить в мире |
+| `stop` | прервать работу или забыть её итог |
+
+`load`, `capture`, `save`, `count`, `compare`, `paste`, `fill` и `move-areas` возвращают номер работы сразу, а как она идёт, говорит `schematic-handler` (в SDK — трейт `Schematics`, `run!(Мод, schematics)`): `progress` не чаще четырёх раз в секунду, потом `done` или `failed`. Номер, который вернули `load` и `capture`, — ещё и номер схемы; в `place` его можно назвать, не дожидаясь конца чтения. Одновременно у мода идёт не больше 16 работ.
+
+Строить можно, если `get-builder` ответил `server` или `commands`. Первое — наш сервер и права на `/fill`: блоки ставятся точно, с содержимым и сущностями, соседи на них не откликаются. Второе — чужой сервер: те же права, но команды `/setblock` и `/fill` с `strict`, без содержимого сундуков, без сущностей и без `move-areas`. Чанки, которые ещё не загружены, ждут, пока игрок подойдёт.
+
+```rust
+fn started(&mut self) -> Result<(), String> {
+    let castle = schematics::load("castle.litematic")?;
+    schematics::place(&[schematics::Placement {
+        id: 1,
+        schematic: castle,
+        dimension: "minecraft:overworld".into(),
+        origin: BlockPos { x: 0, y: 64, z: 0 },
+        rotation: schematics::Turn::Clockwise,
+        mirror: schematics::Flip::None,
+        shown: true,
+        regions: Vec::new(),
+    }])
+}
+```
+
+Готовый мир без SDK — `schematic-mod`: в нём `schematics` и оба обработчика.
+
+### `lenses` — приближение
+
+С API 0.4.12 мод приближает мир, как подзорная труба. Он описывает линзы один раз, в `init` или когда изменились настройки: `lenses::set_lenses(&lenses)`. Каждый вызов заменяет прошлый список, пустой убирает. Клиент сам слышит клавиши и колесо, каждый кадр ведёт поле зрения и всё, что с ним связано; мод при этом не вызывается. На сервере вызов ничего не делает.
+
+| Поле `Lens` | Что значит |
+|---|---|
+| `key`, `toggle` | клавиша, которую мод зарегистрировал раньше: держать или нажать раз, чтобы включить, и ещё раз, чтобы выключить |
+| `on` | включена и без клавиши: так линзу включает сам мод |
+| `closer` | во сколько раз ближе, от 1 до 100 |
+| `into`, `back` | время до 60 с и кривая (`Curve`) туда и обратно |
+| `steps` | ступени: сколько их, во сколько раз ближе каждая, плавность, колесо, клавиши «ближе» и «дальше», помнить ли ступень до следующего раза |
+| `hand` | рука приближается тоже |
+| `mouse` | насколько мышь медленнее: 0 — прежняя, 1 — во столько же раз, во сколько ближе мир |
+| `bob` | насколько слабее качание от шагов, от 0 до 1 |
+| `glide` | плавная камера: 0 — нет, 1 — как у игры, больше — плавнее |
+| `hide_hud` | без интерфейса, пока линза включена |
+| `spyglass` | что делать с подзорной трубой: правило, круглый обзор, звуки; без него труба работает как обычно |
+
+Числа вне границ берутся ближайшие допустимые; `NaN` и клавиша, которой мод не регистрировал, — ошибка, и тогда остаётся прошлый список. Линзы складываются: две по 4 раза приближают в 16. Если список изменился, пока линза включена, она плавно переходит к новым числам. Пока включена линза с колесом, хотбар его не получает. Экран или меню отпускают клавиши; линза с `toggle` остаётся включённой.
+
+Правила трубы (`SpyglassRule`): `Apart` — труба и линза сами по себе, `Instead` — поднятая труба включает линзу вместо своего приближения, `Held` и `Carried` — то же, и клавиша действует, только когда труба в руке или в инвентаре.
+
+```rust
+use mcr_mod::api::lenses::{self, Curve, Lens, Travel};
+
+keys::register("zoom", "key.keyboard.c", "Zoom")?;
+lenses::set_lenses(&[Lens {
+    key: Some("zoom".into()),
+    toggle: false,
+    on: false,
+    closer: 4.0,
+    into: Travel { seconds: 1.0, curve: Curve::ExpoOut },
+    back: Travel { seconds: 0.5, curve: Curve::ExpoOut },
+    steps: None,
+    hand: true,
+    mouse: 1.0,
+    bob: 0.2,
+    glide: 0.0,
+    hide_hud: false,
+    spyglass: None,
+}])?;
+```
+
+Мод между изменениями настроек не вызывается, а расчёт линз занимает у клиента доли микросекунды за кадр. Поле зрения, которое линзы дают сейчас, возвращает `view::get_camera`. Полный пример с настройками и наборами — Zoomify, его исходники показывает `read_example`.
+
+### `maps` — карты
+
+С API 0.4.14 мод показывает карты местности, которую видел игрок. Он описывает их один раз, в `init` или когда что-то изменилось. Клиент в своём потоке снимает чанки, когда они приходят и меняются, хранит снятое в файлах для каждого мира, красит и рисует карты каждый кадр вместе с мобами и метками. На сервере вызовы ничего не делают.
+
+| Вызов | Что делает |
+|---|---|
+| `set_survey` | что снимать: поверхность, пещеры, на сколько чанков вокруг, закрывают ли землю трава и посевы. `None` — ничего; снятое остаётся |
+| `set_look` | рельеф, прозрачность воды, темнота пещер, шаг линий высот. Уже снятое перекрашивается |
+| `set_minimap` | миникарта: вид, угол и отступы, размер, круглая ли, поворачивается ли, масштаб, рамка, стороны света, строки вокруг |
+| `set_words` | слова для строк: фазы луны, погода, буквы сторон света |
+| `set_markers`, `set_signs` | метки с местом в каждом измерении и то, как они видны в мире: значок, текст, луч |
+| `set_sheet`, `sheet_state_of` | карта для окна и то, куда её увёл игрок |
+| `mapped`, `land_at` | какие измерения сняты; высота, глубина воды и биом в столбце |
+| `save_picture`, `forget` | вся карта измерения в PNG в папку `screenshots`; стереть карты |
+
+С API 0.4.15 ещё:
+
+| Вызов | Что делает |
+|---|---|
+| `set_survey_details`, `set_shading` | картография JourneyMap: дно под водой, смешение цветов биомов, свет луны и ламп, склоны, цвета высот |
+| `set_minimap_style`, `set_sheet_style` | вид с картинками: рамка, компас, прицел, сетка и фильтр для каждого вида карты, мобы точками или лицами. Размеры — в пикселях экрана |
+| `set_waypoints`, `set_sign_style` | вместо `set_markers`: свой цвет подписи и луча, метка на полосе-локаторе; лучи как у маяка, подписи над значками |
+| `set_phases`, `flash` | слова для частей дня; картинка или текст посреди миникарты на время |
+| `auto_map`, `stop_auto_map`, `auto_mapped` | снять измерение своего мира по его файлам |
+| `forget_region`, `heights_of`, `in_cave` | стереть область 512×512; нижний и верхний блок измерения; под крышей ли игрок |
+| `pointed_at`, `minimap_place` | блок под мышью на карте окна; где миникарта на экране, в пикселях `gui.layout` |
+
+Виды (`Kind`): день, ночь, день и ночь по солнцу, высоты, биомы, слой пещер с данным номером секции, слой, в котором стоит игрок, и `Automatic` — пещера под крышей и в измерениях с потолком, иначе по солнцу. Пещеры снимаются не дальше 8 чанков от игрока и только в его слое; с `set_survey_details` радиус задаёт мод, до 64 чанков.
+
+Строки (`Info`) — текст с подстановками: `{x}`, `{biome}`, `{time}`, `{fps}` и другие, полный список в [MOD_API.md](MOD_API.md). Числа подставляет клиент.
+
+Карту в окне рисует операция 16 у `gui::draw` с номером из `set_sheet`. Левой кнопкой игрок двигает её, колесом приближает, мод при этом не нужен. Кнопки, области и поля ввода закрывают её от мыши, где бы в списке они ни стояли. Щелчок, двойной щелчок, перемещение (не чаще раза в тик) и конец `save_picture` приходят в `map-handler`: в SDK это трейт `Maps` и `run!(MyMod, gui, maps)`.
+
+```rust
+maps::set_survey(Some(Survey { surface: true, caves: true, radius: 16, plants: false, crops: true }));
+maps::set_markers(&[Marker {
+    id: 1,
+    name: "Home".into(),
+    spots: vec![Spot { dimension: "minecraft:overworld".into(), position: Vec3 { x: 0.5, y: 64.0, z: 0.5 } }],
+    color: 0xFFFF5050,
+    picture: None,
+    in_world: true,
+    beam: true,
+    at_edge: true,
+}])?;
+
+impl Maps for MyMod {
+    fn map_event(&mut self, event: MapEvent) {
+        if let MapEvent::Click(click) = event {
+            info!("{} {}: marker {:?}", click.x, click.z, click.marker);
+        }
+    }
+}
+```
+
+Если карты показывают несколько модов, снимается всё, что просит хоть один, а вид местности (`set_look`) берётся у первого. Файлы карт общие для всех модов и лежат в `maps` папки игры. Отправить сообщение или команду за игрока мод не может: `gui::open_chat("/tp @s 0 64 0")` закрывает окно мода и открывает чат с этой строкой, а отправляет её игрок. На этом интерфейсе написан мод JourneyMap, который идёт с игрой.
+
+### Несколько обработчиков
+
+В SDK обработчики перечисляют в `run!`: `run!(Scout, settings, tooltips)`. Без него готовые миры дают по одному обработчику, а мод, которому нужны несколько, пишет свой мир прямо в `generate!`:
+
+```rust
+wit_bindgen::generate!({
+    path: "wit/api.wit",
+    inline: "
+        package mcr:scout;
+        world scout {
+            include mcr:api/game-mod@0.4.0;
+            export mcr:api/settings-handler@0.4.0;
+            export mcr:api/tooltip-handler@0.4.0;
+        }
+    ",
+    world: "mcr:scout/scout",
+    generate_all,
+});
+```
+
+Движок ищет каждый обработчик отдельно, так что набор может быть любым.
+
+### Проверка без окна
+
+`mcr-client --join <адрес> --snapshot <png> --client-mods <папка>` запускает моды клиента из папки, даёт им три секунды и снимает кадр; `assets/` этих модов тоже загружаются, а конфиги берутся из `config` рядом с папкой. Мигающие слои `overlays` на снимке видны в самый яркий миг. `--screen inventory:<x>,<y>` открывает инвентарь и ставит курсор на эту точку интерфейса, чтобы увидеть подсказку; в меню, открытом через `--use`, курсор ставит `--screen cursor:<x>,<y>`, а в терминале ME, открытом так же, — `--screen terminal[:<x>,<y>[:<поиск>]]`, который заодно пишет в поле поиска; `--screen craft` открывает над ним заказ первой вещи, которую сеть умеет создать, `--screen craft:<количество>` — план такого заказа, `--screen jobs` — ход создания; `--screen equipment[:<x>,<y>]` открывает слоты экипировки модов. `--mod-key <мод>:<клавиша>` нажимает клавишу, которую мод зарегистрировал (`scout:map`); параметр можно повторить.
+
+`--accept-server-mods` отвечает серверу «Скачать и войти»: его моды скачиваются в `server-mods` папки игры (`--game-dir`) и запускаются так же, с `--client-mods` или без него. Без этого флага клиент без окна входит без модов сервера. С `--dev-mods` моды, чьи файлы изменились за это время, загружаются заново, строки об этом попадают в вывод и в чат.
+
+`--mod-input "<шаги>"` потом играет за мышь и клавиатуру над открытым меню. Шаги разделены `;`: `move:x,y` (точка интерфейса), `click[:кнопка]`, `press`, `release`, `scroll:n`, `hold:[ctrl+][shift+][alt]` (что зажато, пока работает мышь; пустой отпускает), `key:[ctrl+][shift+][alt+]имя`, `type:текст`, `wait:тики`. Для модов с `input-handler` и для линз есть шаги в самом мире: `down:имя` и `up:имя` (`m`, `left.control`, `mouse.left`), `wheel:n`, `look:рыскание,наклон`. То, чего моды не взяли, достаётся слотам меню, как у настоящей мыши. В вывод клиент пишет, за сколько моды запустились, сколько строился каталог, какой вызов был самым долгим и сколько моды рисовались, а со схемами — за сколько готов призрак и какой кадр был самым долгим. Карты рисуются после каждого шага, поэтому щелчки по ним работают; к снимку они уже сняты и нарисованы, но ждёт их клиент не дольше 10 секунд. Время до этого и самый долгий кадр карт тоже в выводе. С `--bench <секунд>` замер кадров идёт после модов, вместе с призраком. `--lang <код>` и `--gui-scale <n>` задают язык и масштаб интерфейса на снимке:
+
+```powershell
+mcr-client --join localhost --name Tester --snapshot catalog.png --client-mods bundled --screen inventory --lang ru_ru --gui-scale 3 --mod-input "key:ctrl+f;type:железо"
+```

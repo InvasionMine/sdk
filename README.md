@@ -9,6 +9,16 @@ Invasion (рабочее название — mc-rust) — независимы�
 | [`sdk`](sdk) | крейт `mcr-mod` — слой над API для модов на Rust; обзор — в начале [`sdk/src/lib.rs`](sdk/src/lib.rs) |
 | [`wit`](wit) | описание API. [`api.wit`](wit/api.wit) — нынешнее, с пояснениями; в `v0.1`, `v0.2` и `v0.3` — прежние, моды для них тоже работают |
 | [`examples`](examples) | примеры модов |
+| [`docs`](docs) | руководства, см. ниже |
+
+## Руководства
+
+- [`MODS.md`](docs/MODS.md) — главное: что пишут в `mod.toml`, что делает код, какие файлы игра понимает и какие есть пределы.
+- [`MOD_API.md`](docs/MOD_API.md) — справочник всех функций и типов API.
+- [`MODDING.md`](docs/MODDING.md) — что появилось в каждой версии API, обещания совместимости и чего пока нет.
+- [`PORTING.md`](docs/PORTING.md) — как перенести мод с Minecraft.
+
+В них часто встречается `cargo mcr` — программа из набора разработчика, которая создаёт мод из шаблона, пакует его и проверяет в игре. Здесь её нет, и, чтобы собрать мод, она не нужна.
 
 ## Свой мод
 
@@ -104,7 +114,7 @@ SDK не обязателен: подойдёт любой язык, котор�
 
 ## Лицензия
 
-MIT, текст — в [`LICENSE`](LICENSE). Свой мод можно выпускать под любой лицензией, в том числе с закрытыми исходниками. В собранном моде есть код SDK, поэтому положите этот текст рядом с `mod.toml` под именем `LICENSE-mcr-mod`. На саму игру MIT не распространяется.
+`sdk`, `wit` и `examples` — под MIT, текст — в [`LICENSE`](LICENSE). Свой мод можно выпускать под любой лицензией, в том числе с закрытыми исходниками. В собранном моде есть код SDK, поэтому положите этот текст рядом с `mod.toml` под именем `LICENSE-mcr-mod`. На руководства в `docs` и на саму игру MIT не распространяется.
 
 Проект не связан с Mojang AB и Microsoft и не одобрен ими. Minecraft — товарный знак Mojang AB.
 
@@ -115,9 +125,10 @@ Invasion (working title: mc-rust) is an independent client and server in Rust, c
 - [`sdk`](sdk): the crate `mcr-mod`, a layer over the API for mods in Rust. Start with [`sdk/src/lib.rs`](sdk/src/lib.rs).
 - [`wit`](wit): the API. [`wit/api.wit`](wit/api.wit) is the current one, with comments.
 - [`examples`](examples): mods to learn from and to copy. Each says at the top of its `mod.toml` and `src/lib.rs` what it shows.
+- [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The tool `cargo mcr`, which they often mention, is not in this repository; you do not need it to build a mod.
 
 The three files above are a whole mod. Build it with `cargo build --release --target wasm32-wasip2` and put `mod.toml` and the `.wasm` into the folder `mods/greeter` of the game or the server.
 
-The licence is MIT. Your mod may have any licence; keep the text of [`LICENSE`](LICENSE) beside it as `LICENSE-mcr-mod`, because the built mod contains code of the SDK. The game itself is not under MIT.
+`sdk`, `wit` and `examples` are under the MIT licence. Your mod may have any licence; keep the text of [`LICENSE`](LICENSE) beside it as `LICENSE-mcr-mod`, because the built mod contains code of the SDK. The guides in `docs` and the game itself are not under MIT.
 
 The project is not affiliated with, endorsed, sponsored or supported by Mojang AB or Microsoft. Minecraft is a trademark of Mojang AB.

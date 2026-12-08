@@ -1,0 +1,15 @@
+{
+  "item.gear.wand": "Wand",
+  "item.gear.backpack": "Backpack",
+  "item.gear.vest": "Solar Vest",
+  "item.gear.speed_ring": "Ring of Speed",
+  "equipment_slot.gear.back": "Back",
+  "equipment_slot.gear.ring": "Ring",
+  "gui.gear.sort": "Sort",
+  "message.gear.empty": "The wand has no charge",
+  "message.gear.no_backpack": "You do not wear a backpack",
+  "catalog.gear.wand": "Hold the button and let go: the longer, the stronger. A hit with it spends charge too. A charged vest fills it while it is in your hand.",
+  "catalog.gear.backpack": "27 slots. Right-click opens it; worn on the back it opens with /backpack.",
+  "catalog.gear.vest": "Takes half of every hit while its charge lasts. The sun charges it.",
+  "catalog.gear.speed_ring": "You run faster with each ring. Two fit into the equipment slots."
+}

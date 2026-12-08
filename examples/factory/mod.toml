@@ -1,0 +1,137 @@
+# Factory: two machines. A generator burns coal into energy, which goes to the machines around it
+# and into cables; a crusher turns raw metals into twice the dust, by recipes of a type of its own.
+[mod]
+id = "factory"
+name = "Factory"
+version = "0.1.0"
+api = "^0.4.13"
+environment = "server"
+entry = "factory.wasm"
+description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
+authors = ["mc-rust"]
+
+# Recipes in data/*/recipe with "type": "factory:crushing".
+[[recipe_types]]
+id = "crushing"
+
+[[items]]
+id = "iron_dust"
+like = "minecraft:gunpowder"
+name = "Iron Dust"
+
+[[items]]
+id = "gold_dust"
+like = "minecraft:gunpowder"
+name = "Gold Dust"
+
+# Glazed terracotta gives the block its `facing`; `lit` is the mod's own.
+[[blocks]]
+id = "crusher"
+like = "minecraft:white_glazed_terracotta"
+name = "Crusher"
+sound = "metal"
+properties = { lit = ["false", "true"] }
+[[blocks.when]]
+state = "lit=true"
+light = 7
+
+[[blocks]]
+id = "generator"
+like = "minecraft:white_glazed_terracotta"
+name = "Generator"
+sound = "metal"
+properties = { lit = ["false", "true"] }
+[[blocks.when]]
+state = "lit=true"
+light = 13
+
+[[machines]]
+id = "crusher"
+recipes = ["crushing"]
+values = ["progress", "total", "energy"]
+[[machines.slots]]
+kind = "input"
+x = 56
+y = 35
+sides = ["up", "side"]
+[[machines.slots]]
+kind = "output"
+x = 116
+y = 35
+sides = ["down"]
+[[machines.ports]]
+value = "energy"
+carries = "energy"
+flow = "in"
+max = 10000
+[machines.menu]
+[[machines.menu.bars]]
+value = "progress"
+max = "total"
+x = 80
+y = 39
+width = 24
+height = 8
+color = "#6a9c4a"
+[[machines.menu.bars]]
+value = "energy"
+max = 10000
+toward = "up"
+x = 10
+y = 18
+width = 12
+height = 50
+color = "#d03030"
+tooltip = "{energy} / 10000"
+[[machines.menu.buttons]]
+id = "clear"
+text = "gui.factory.reset"
+x = 128
+y = 60
+width = 40
+height = 16
+# What everybody near sees: a press on the block that moves with the work, the ore under it and
+# the dust over it. The model is assets/factory/models/entity/crusher.mdl, its picture
+# textures/entity/crusher.png.
+[machines.look]
+model = "crusher"
+values = ["progress", "total"]
+[[machines.look.items]]
+slot = 0
+at = [0.5, 1.02, 0.5]
+rotation = [90, 0, 0]
+scale = 0.4
+[[machines.look.items]]
+slot = 1
+at = [0.5, 2.1, 0.5]
+scale = 0.4
+spin = 3
+bob = true
+
+[[machines]]
+id = "generator"
+values = ["burning", "fuel", "energy"]
+[[machines.slots]]
+kind = "input"
+x = 80
+y = 44
+accepts = ["#minecraft:coals"]
+[[machines.ports]]
+value = "energy"
+carries = "energy"
+flow = "out"
+max = 10000
+[machines.menu]
+[[machines.menu.bars]]
+value = "burning"
+max = "fuel"
+toward = "up"
+x = 81
+y = 26
+width = 14
+height = 14
+color = "#f0a020"
+[[machines.menu.texts]]
+text = "{energy} / 10000"
+x = 104
+y = 48

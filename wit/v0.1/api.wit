@@ -1,0 +1,119 @@
+/// Official mc-rust mod API, draft for milestone M3.
+///
+/// The engine runs it since M3, now through an adapter. A mod is a WebAssembly component
+/// (wasm32-wasip2) that targets the `game-mod` world below.
+package mcr:api@0.1.0;
+
+interface types {
+    /// Namespaced id such as `ruby_tools:ruby_block`.
+    record identifier {
+        namespace: string,
+        path: string,
+    }
+
+    record block-pos {
+        x: s32,
+        y: s32,
+        z: s32,
+    }
+
+    enum side {
+        client,
+        server,
+    }
+}
+
+interface log {
+    enum level {
+        trace,
+        debug,
+        info,
+        warn,
+        error,
+    }
+
+    write: func(level: level, message: string);
+}
+
+interface host {
+    use types.{side};
+
+    /// Whether this instance runs inside the client or the server.
+    current-side: func() -> side;
+    /// Version of the API the engine provides, for example "0.1.0".
+    api-version: func() -> string;
+}
+
+/// Content registration. Valid only during `init`.
+interface registry {
+    use types.{identifier};
+
+    record block-settings {
+        id: identifier,
+        hardness: f32,
+        blast-resistance: f32,
+        light-emission: u8,
+    }
+
+    register-block: func(settings: block-settings) -> result<_, string>;
+    register-command: func(name: string, description: string) -> result<_, string>;
+}
+
+/// Mod state kept by the engine instead of the instance's memory. It survives hot reloads,
+/// is saved with the world, and is safe to use from whichever region thread runs the handler.
+interface storage {
+    use types.{block-pos};
+
+    world-get: func(key: string) -> option<list<u8>>;
+    world-set: func(key: string, value: list<u8>);
+    block-get: func(pos: block-pos, key: string) -> option<list<u8>>;
+    block-set: func(pos: block-pos, key: string, value: list<u8>);
+}
+
+interface events {
+    use types.{identifier, block-pos};
+
+    record command-event {
+        player: string,
+        name: string,
+        args: list<string>,
+    }
+
+    record block-event {
+        player: string,
+        pos: block-pos,
+        block: identifier,
+    }
+
+    variant event {
+        /// Once per server tick, for mods that subscribed.
+        server-tick(u64),
+        command(command-event),
+        block-broken(block-event),
+    }
+
+    enum outcome {
+        /// Let the game continue as usual.
+        pass,
+        /// Stop the action. Only cancellable events honour it.
+        cancel,
+    }
+}
+
+/// Functions every mod component exports.
+interface handler {
+    use events.{event, outcome};
+
+    /// Called once after loading: register content and subscriptions here.
+    init: func() -> result<_, string>;
+    /// Called on the thread that owns the affected region.
+    handle: func(event: event) -> outcome;
+}
+
+world game-mod {
+    import log;
+    import host;
+    import registry;
+    import storage;
+    export handler;
+}

@@ -1,0 +1,10 @@
+{
+  "block.works.generator": "Угольный генератор",
+  "block.works.pump": "Насос",
+  "block.works.tank": "Бак",
+  "block.works.cable": "Кабель",
+  "block.works.pipe": "Труба",
+  "block.works.tube": "Труба для предметов",
+  "block.works.extractor": "Извлекатель предметов",
+  "gui.works.network": "Сеть"
+}

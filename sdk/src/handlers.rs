@@ -1,0 +1,419 @@
+//! The traits a mod implements and the macro that makes a component of them.
+
+use std::cell::RefCell;
+
+use crate::Config;
+use crate::api::commands::Invocation;
+use crate::api::events::{Event, Outcome};
+use crate::api::machines::{Ticking, Update};
+use crate::api::mobs::Mob;
+use crate::api::types::Text;
+use crate::events::{
+    Arrival, Carried, Click, Death, Ending, GuiEvent, Happening, Hit, ItemPress, ItemReaction,
+    ItemUse, MachineEvent, MapEvent, Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike,
+    Tooltip, Verdict, WorldInput,
+};
+use crate::slots::MenuSlot;
+
+/// A mod. Its value lives from the start of the game (or a reload) to the end; what has to last
+/// longer belongs in `storage` or `settings`.
+pub trait Mod: Sized + 'static {
+    /// Once at the start, with the mod's config: subscribe to events, register commands, keys and
+    /// permissions here. There is no world yet. An error keeps the mod from running.
+    fn start(config: Config) -> Result<Self, String>;
+
+    /// An event the mod subscribed to, or one of those that come by themselves: scheduled tasks,
+    /// keys, screens, messages.
+    fn event(&mut self, event: Event) -> Outcome {
+        let _ = event;
+        Outcome::Pass
+    }
+
+    /// One of the mod's commands. The number is the result, as `execute store result` sees it;
+    /// an error is shown to whoever ran the command.
+    fn command(&mut self, call: Invocation) -> Result<i32, String> {
+        Err(format!("/{} does nothing", call.command))
+    }
+}
+
+/// The turns of the machines `mod.toml` declares: `run!(MyMod, machines)`.
+pub trait Machines: Mod {
+    /// The machines whose turn it is, at most 1024 at a time, all in one dimension. Those left
+    /// out of the answer do not change.
+    fn tick_machines(&mut self, machines: Vec<Ticking>) -> Vec<Update>;
+
+    /// Something happened to a machine. For `used`, `true` keeps the menu closed.
+    fn machine_event(&mut self, event: MachineEvent) -> bool {
+        let _ = event;
+        false
+    }
+}
+
+/// The mobs `mod.toml` declares: `run!(MyMod, mobs)`.
+pub trait Mobs: Mod {
+    /// Mobs that are new or were loaded, before their first tick.
+    fn mobs_appeared(&mut self, mobs: Vec<Arrival>) {
+        let _ = mobs;
+    }
+
+    /// Every `tick` ticks of `mod.toml`: all loaded mobs of a kind.
+    fn tick_mobs(&mut self, mobs: Vec<Mob>) {
+        let _ = mobs;
+    }
+
+    /// A mob is about to be hurt; the answer is the damage it takes before armor.
+    fn mob_hurt(&mut self, hit: Hit) -> f32 {
+        hit.amount
+    }
+
+    /// A player right-clicks a mob.
+    fn mob_clicked(&mut self, click: Click) -> Reaction {
+        let _ = click;
+        Reaction::Pass
+    }
+
+    /// A mob died; it is still there.
+    fn mob_died(&mut self, death: Death) {
+        let _ = death;
+    }
+}
+
+/// The items of `[[items]]` with `like`: `run!(MyMod, items)`.
+pub trait Items: Mod {
+    /// A player clicks with an item. [`ItemReaction::Pass`] lets the engine go on: hold it, open
+    /// its inventory or do what the item it is like does.
+    fn item_used(&mut self, item: ItemUse) -> ItemReaction {
+        let _ = item;
+        ItemReaction::Pass
+    }
+
+    /// Every `tick` ticks of `[items.use]` while a player holds the item in use; `false` lets go.
+    fn item_held(&mut self, item: ItemUse) -> bool {
+        let _ = item;
+        true
+    }
+
+    /// The player no longer holds the item in use.
+    fn item_ended(&mut self, item: ItemUse, ending: Ending) {
+        let _ = (item, ending);
+    }
+
+    /// A player hits something living with the item; the answer is the damage before armor.
+    fn item_hit(&mut self, strike: Strike) -> f32 {
+        strike.amount
+    }
+
+    /// Every `tick` ticks of `[items.carried]`: the items that players carry, at most 1024 at a
+    /// time.
+    fn tick_items(&mut self, items: Vec<Carried>) {
+        let _ = items;
+    }
+
+    /// A button of the menu inside an item.
+    fn item_pressed(&mut self, press: ItemPress) {
+        let _ = press;
+    }
+}
+
+/// Hears what the mod watches with `happenings::watch`: `run!(MyMod, happenings)`.
+pub trait Happenings: Mod {
+    fn happened(&mut self, happening: Happening) -> Verdict;
+}
+
+/// Menus and windows on the client: `run!(MyMod, gui)`.
+pub trait Gui: Mod {
+    /// What happens around the menus. `true` keeps clicks, scrolling and keys from the game.
+    fn gui_event(&mut self, event: GuiEvent) -> bool;
+}
+
+/// Hears of changes to the mod's config while it runs: `run!(MyMod, settings)`.
+pub trait Settings: Mod {
+    /// The changed values as they are now; [`Config::current`] has all of them.
+    fn settings_changed(&mut self, changed: Config);
+}
+
+/// Adds lines to the tooltips of items, on the client: `run!(MyMod, tooltips)`.
+pub trait Tooltips: Mod {
+    /// The lines below those of the game, 32 at most.
+    fn tooltip(&mut self, of: Tooltip) -> Vec<Text>;
+}
+
+/// The mouse over the slots of menus, on the client: `run!(MyMod, slots)`.
+pub trait Slots: Mod {
+    /// What a gesture comes to, with all the slots on the screen. [`SlotAnswer::pass`] leaves it
+    /// to the next mod and the game.
+    fn on_slot(&mut self, event: SlotEvent, slots: Vec<MenuSlot>) -> SlotAnswer;
+}
+
+/// Hears how the jobs of `schematics` go, on the client: `run!(MyMod, schematics)`.
+pub trait Schematics: Mod {
+    fn schematic_event(&mut self, event: SchematicEvent);
+}
+
+/// Hears the clicks on the maps of `maps`, on the client: `run!(MyMod, maps)`.
+pub trait Maps: Mod {
+    fn map_event(&mut self, event: MapEvent);
+}
+
+/// The keys and the mouse while the player plays, on the client: `run!(MyMod, input)`.
+pub trait Input: Mod {
+    /// `held` are the keys and buttons that are down. `true` keeps a press or the wheel from the
+    /// game.
+    fn world_input(&mut self, input: WorldInput, held: Vec<String>) -> bool;
+}
+
+/// Where [`run!`](crate::run) keeps the mod's value. The engine never calls a mod that is
+/// running, so there is always one borrower.
+pub struct State<M>(RefCell<Option<M>>);
+
+impl<M: Mod> State<M> {
+    #[allow(clippy::new_without_default)]
+    pub const fn new() -> Self {
+        Self(RefCell::new(None))
+    }
+
+    pub fn start(&self, config: Config) -> Result<(), String> {
+        let value = M::start(config)?;
+        *self.0.borrow_mut() = Some(value);
+        Ok(())
+    }
+
+    /// Calls the mod; `otherwise` when it did not start.
+    pub fn call<R>(&self, call: impl FnOnce(&mut M) -> R, otherwise: impl FnOnce() -> R) -> R {
+        match self.0.borrow_mut().as_mut() {
+            Some(value) => call(value),
+            None => otherwise(),
+        }
+    }
+}
+
+/// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
+/// follow: `machines`, `mobs`, `items`, `happenings`, `gui`, `settings`, `tooltips`,
+/// `slots`, `schematics`, `maps`, `input`.
+#[macro_export]
+macro_rules! run {
+    ($mod:ty $(, $part:ident)* $(,)?) => {
+        // Elsewhere (tests on the developer's machine) there is no component to make.
+        #[cfg(not(target_arch = "wasm32"))]
+        const _: () = {
+            let _ = <$mod as $crate::Mod>::start;
+        };
+        #[cfg(target_arch = "wasm32")]
+        const _: () = {
+            ::std::thread_local! {
+                static MOD: $crate::State<$mod> = const { $crate::State::new() };
+            }
+
+            struct Component;
+
+            impl $crate::exports::handler::exports::mcr::api::handler::Guest for Component {
+                fn init(
+                    config: ::std::vec::Vec<$crate::api::types::ConfigEntry>,
+                ) -> ::std::result::Result<(), ::std::string::String> {
+                    MOD.with(|m| m.start($crate::Config::from(config)))
+                }
+
+                fn handle(event: $crate::api::events::Event) -> $crate::api::events::Outcome {
+                    let pass = || $crate::api::events::Outcome::Pass;
+                    MOD.with(|m| m.call(|m| $crate::Mod::event(m, event), pass))
+                }
+
+                fn command(
+                    call: $crate::api::commands::Invocation,
+                ) -> ::std::result::Result<i32, ::std::string::String> {
+                    let none = || Err("the mod did not start".into());
+                    MOD.with(|m| m.call(|m| $crate::Mod::command(m, call), none))
+                }
+            }
+
+            $crate::exports::handler::export_handler!(
+                Component with_types_in $crate::exports::handler
+            );
+            $($crate::__part!($part, Component, MOD);)*
+        };
+    };
+}
+
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __part {
+    (machines, $component:ident, $state:ident) => {
+        impl $crate::exports::machines::exports::mcr::api::machine_handler::Guest for $component {
+            fn tick(
+                machines: ::std::vec::Vec<$crate::api::machines::Ticking>,
+            ) -> ::std::vec::Vec<$crate::api::machines::Update> {
+                let none = ::std::vec::Vec::new;
+                $state.with(|m| m.call(|m| $crate::Machines::tick_machines(m, machines), none))
+            }
+
+            fn on_machine(event: $crate::events::MachineEvent) -> bool {
+                $state.with(|m| m.call(|m| $crate::Machines::machine_event(m, event), || false))
+            }
+        }
+
+        $crate::exports::machines::export_machines!(
+            $component with_types_in $crate::exports::machines
+        );
+    };
+    (mobs, $component:ident, $state:ident) => {
+        impl $crate::exports::mobs::exports::mcr::api::mob_handler::Guest for $component {
+            fn appeared(mobs: ::std::vec::Vec<$crate::events::Arrival>) {
+                $state.with(|m| m.call(|m| $crate::Mobs::mobs_appeared(m, mobs), || ()))
+            }
+
+            fn tick(mobs: ::std::vec::Vec<$crate::api::mobs::Mob>) {
+                $state.with(|m| m.call(|m| $crate::Mobs::tick_mobs(m, mobs), || ()))
+            }
+
+            fn hurt(hit: $crate::events::Hit) -> f32 {
+                let amount = hit.amount;
+                $state.with(|m| m.call(|m| $crate::Mobs::mob_hurt(m, hit), || amount))
+            }
+
+            fn interact(click: $crate::events::Click) -> $crate::events::Reaction {
+                let pass = || $crate::events::Reaction::Pass;
+                $state.with(|m| m.call(|m| $crate::Mobs::mob_clicked(m, click), pass))
+            }
+
+            fn died(death: $crate::events::Death) {
+                $state.with(|m| m.call(|m| $crate::Mobs::mob_died(m, death), || ()))
+            }
+        }
+
+        $crate::exports::mobs::export_mobs!($component with_types_in $crate::exports::mobs);
+    };
+    (items, $component:ident, $state:ident) => {
+        impl $crate::exports::items::exports::mcr::api::item_handler::Guest for $component {
+            fn used(item: $crate::events::ItemUse) -> $crate::events::ItemReaction {
+                let pass = || $crate::events::ItemReaction::Pass;
+                $state.with(|m| m.call(|m| $crate::Items::item_used(m, item), pass))
+            }
+
+            fn held(item: $crate::events::ItemUse) -> bool {
+                $state.with(|m| m.call(|m| $crate::Items::item_held(m, item), || true))
+            }
+
+            fn ended(item: $crate::events::ItemUse, ending: $crate::events::Ending) {
+                $state.with(|m| m.call(|m| $crate::Items::item_ended(m, item, ending), || ()))
+            }
+
+            fn hit(strike: $crate::events::Strike) -> f32 {
+                let amount = strike.amount;
+                $state.with(|m| m.call(|m| $crate::Items::item_hit(m, strike), || amount))
+            }
+
+            fn tick(items: ::std::vec::Vec<$crate::events::Carried>) {
+                $state.with(|m| m.call(|m| $crate::Items::tick_items(m, items), || ()))
+            }
+
+            fn pressed(press: $crate::events::ItemPress) {
+                $state.with(|m| m.call(|m| $crate::Items::item_pressed(m, press), || ()))
+            }
+        }
+
+        $crate::exports::items::export_items!($component with_types_in $crate::exports::items);
+    };
+    (happenings, $component:ident, $state:ident) => {
+        impl $crate::exports::happenings::exports::mcr::api::happening_handler::Guest
+            for $component
+        {
+            fn happened(happening: $crate::events::Happening) -> $crate::events::Verdict {
+                let pass = || $crate::events::Verdict::Pass;
+                $state.with(|m| m.call(|m| $crate::Happenings::happened(m, happening), pass))
+            }
+        }
+
+        $crate::exports::happenings::export_happenings!(
+            $component with_types_in $crate::exports::happenings
+        );
+    };
+    (gui, $component:ident, $state:ident) => {
+        impl $crate::exports::gui::exports::mcr::api::gui_handler::Guest for $component {
+            fn on_gui(event: $crate::events::GuiEvent) -> bool {
+                $state.with(|m| m.call(|m| $crate::Gui::gui_event(m, event), || false))
+            }
+        }
+
+        $crate::exports::gui::export_gui!($component with_types_in $crate::exports::gui);
+    };
+    (settings, $component:ident, $state:ident) => {
+        impl $crate::exports::settings::exports::mcr::api::settings_handler::Guest for $component {
+            fn settings_changed(changed: ::std::vec::Vec<$crate::api::types::ConfigEntry>) {
+                let changed = $crate::Config::from(changed);
+                $state.with(|m| m.call(|m| $crate::Settings::settings_changed(m, changed), || ()))
+            }
+        }
+
+        $crate::exports::settings::export_settings!(
+            $component with_types_in $crate::exports::settings
+        );
+    };
+    (tooltips, $component:ident, $state:ident) => {
+        impl $crate::exports::tooltips::exports::mcr::api::tooltip_handler::Guest for $component {
+            fn tooltip_lines(
+                of: $crate::events::Tooltip,
+            ) -> ::std::vec::Vec<$crate::api::types::Text> {
+                let none = ::std::vec::Vec::new;
+                $state.with(|m| m.call(|m| $crate::Tooltips::tooltip(m, of), none))
+            }
+        }
+
+        $crate::exports::tooltips::export_tooltips!(
+            $component with_types_in $crate::exports::tooltips
+        );
+    };
+    (slots, $component:ident, $state:ident) => {
+        impl $crate::exports::slots::exports::mcr::api::slot_handler::Guest for $component {
+            fn on_slot(
+                event: $crate::events::SlotEvent,
+                slots: ::std::vec::Vec<u32>,
+            ) -> $crate::events::SlotAnswer {
+                let slots = $crate::MenuSlot::read(&slots);
+                let pass = $crate::events::SlotAnswer::pass;
+                $state.with(|m| m.call(|m| $crate::Slots::on_slot(m, event, slots), pass))
+            }
+        }
+
+        $crate::exports::slots::export_slots!(
+            $component with_types_in $crate::exports::slots
+        );
+    };
+    (schematics, $component:ident, $state:ident) => {
+        impl $crate::exports::schematics::exports::mcr::api::schematic_handler::Guest
+            for $component
+        {
+            fn on_schematic(event: $crate::events::SchematicEvent) {
+                $state.with(|m| m.call(|m| $crate::Schematics::schematic_event(m, event), || ()))
+            }
+        }
+
+        $crate::exports::schematics::export_schematics!(
+            $component with_types_in $crate::exports::schematics
+        );
+    };
+    (maps, $component:ident, $state:ident) => {
+        impl $crate::exports::maps::exports::mcr::api::map_handler::Guest for $component {
+            fn on_map(event: $crate::events::MapEvent) {
+                $state.with(|m| m.call(|m| $crate::Maps::map_event(m, event), || ()))
+            }
+        }
+
+        $crate::exports::maps::export_maps!(
+            $component with_types_in $crate::exports::maps
+        );
+    };
+    (input, $component:ident, $state:ident) => {
+        impl $crate::exports::input::exports::mcr::api::input_handler::Guest for $component {
+            fn on_input(
+                input: $crate::events::WorldInput,
+                held: ::std::vec::Vec<::std::string::String>,
+            ) -> bool {
+                $state.with(|m| m.call(|m| $crate::Input::world_input(m, input, held), || false))
+            }
+        }
+
+        $crate::exports::input::export_input!(
+            $component with_types_in $crate::exports::input
+        );
+    };
+}

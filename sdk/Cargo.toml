@@ -1,0 +1,14 @@
+[package]
+name = "mcr-mod"
+description = "SDK for mc-rust mods in Rust: the mod API with handlers, commands, config and drawing on top"
+version = "0.4.16"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+wit-bindgen = "0.63"
+
+# A workspace of its own: it builds for wasm32-wasip2 with the mods that use it, and new mods get
+# a copy of it.
+[workspace]

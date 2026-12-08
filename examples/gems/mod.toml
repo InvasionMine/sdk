@@ -1,0 +1,22 @@
+# Gems: content declared in data (an item and a block) and code on API 0.3.
+[mod]
+id = "gems"
+name = "Gems"
+version = "0.1.0"
+api = "^0.3"
+environment = "server"
+entry = "gems.wasm"
+description = "Рубин и рубиновый блок из mod.toml, замена блока и команды, повторяющиеся задачи"
+authors = ["mc-rust"]
+
+# A ruby: an emerald with its own name and model (gems:ruby, from assets/ of a resource pack).
+[[items]]
+id = "ruby"
+base = "minecraft:emerald"
+name = "Ruby"
+
+# A ruby block: red concrete in the world, its own id for mods, drops itself.
+[[blocks]]
+id = "ruby_block"
+base = "minecraft:red_concrete"
+name = "Ruby Block"

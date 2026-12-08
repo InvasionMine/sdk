@@ -1,0 +1,348 @@
+//! SDK for mc-rust mods in Rust.
+//!
+//! A mod is a type that implements [`Mod`]; [`run!`] makes the component of it:
+//!
+//! ```ignore
+//! use mcr_mod::prelude::*;
+//!
+//! struct Greeter {
+//!     greeting: String,
+//! }
+//!
+//! impl Mod for Greeter {
+//!     fn start(config: Config) -> Result<Self, String> {
+//!         subscribe(&[EventKind::PlayerJoin]);
+//!         Command::new("greet", "Greets a player")
+//!             .then(argument("who", ArgumentKind::Player).runs())
+//!             .register()?;
+//!         Ok(Self { greeting: config.text("greeting", "Hello") })
+//!     }
+//!
+//!     fn event(&mut self, event: Event) -> Outcome {
+//!         if let Event::PlayerJoin(player) = event {
+//!             game::send_message(&player.uuid, &self.greeting.as_str().into());
+//!         }
+//!         Outcome::Pass
+//!     }
+//!
+//!     fn command(&mut self, call: Invocation) -> Result<i32, String> {
+//!         let who = call.player_at("who").ok_or("nobody")?;
+//!         game::send_message(&who.uuid, &self.greeting.as_str().into());
+//!         Ok(1)
+//!     }
+//! }
+//!
+//! mcr_mod::run!(Greeter);
+//! ```
+//!
+//! The handlers a mod needs besides ([`Machines`], [`Mobs`], [`Items`], [`Happenings`], [`Gui`],
+//! [`Settings`], [`Tooltips`], [`Slots`], [`Schematics`], [`Maps`], [`Input`]) are traits of the same type, named after it:
+//! `mcr_mod::run!(Greeter, machines, tooltips);`. The interfaces of the API are the modules of
+//! [`api`], one to one with `wit/api.wit` and `docs/MOD_API.md`.
+
+mod command;
+mod config;
+mod draw;
+mod handlers;
+mod place;
+mod slots;
+mod text;
+
+pub use command::{Command, Node, argument, literal};
+pub use config::Config;
+pub use draw::{Drawing, flags};
+#[doc(hidden)]
+pub use handlers::State;
+pub use handlers::{
+    Gui, Happenings, Input, Items, Machines, Maps, Mobs, Mod, Schematics, Settings, Slots, Tooltips,
+};
+pub use slots::MenuSlot;
+pub use text::Styled;
+
+/// The interfaces a mod calls.
+pub mod api {
+    wit_bindgen::generate!({
+        path: "../wit/api.wit",
+        inline: "
+            package mcr:sdk;
+            world calls {
+                import mcr:api/types@0.4.0;
+                import mcr:api/log@0.4.0;
+                import mcr:api/host@0.4.0;
+                import mcr:api/storage@0.4.0;
+                import mcr:api/scheduler@0.4.0;
+                import mcr:api/game@0.4.0;
+                import mcr:api/%world@0.4.0;
+                import mcr:api/entities@0.4.0;
+                import mcr:api/inventory@0.4.0;
+                import mcr:api/registries@0.4.0;
+                import mcr:api/commands@0.4.0;
+                import mcr:api/events@0.4.0;
+                import mcr:api/hud@0.4.0;
+                import mcr:api/mods@0.4.0;
+                import mcr:api/permissions@0.4.0;
+                import mcr:api/channel@0.4.0;
+                import mcr:api/keys@0.4.0;
+                import mcr:api/screens@0.4.0;
+                import mcr:api/machines@0.4.0;
+                import mcr:api/recipes@0.4.0;
+                import mcr:api/mobs@0.4.0;
+                import mcr:api/items@0.4.0;
+                import mcr:api/happenings@0.4.0;
+                import mcr:api/settings@0.4.0;
+                import mcr:api/view@0.4.0;
+                import mcr:api/textures@0.4.0;
+                import mcr:api/scene@0.4.0;
+                import mcr:api/food@0.4.0;
+                import mcr:api/overlays@0.4.0;
+                import mcr:api/lenses@0.4.0;
+                import mcr:api/networks@0.4.0;
+                import mcr:api/catalog@0.4.0;
+                import mcr:api/gui@0.4.0;
+                import mcr:api/menus@0.4.0;
+                import mcr:api/files@0.4.0;
+                import mcr:api/schematics@0.4.0;
+                import mcr:api/maps@0.4.0;
+            }
+        ",
+        world: "mcr:sdk/calls",
+        generate_all,
+    });
+
+    pub use mcr::api::*;
+}
+
+/// What the engine calls: one world per handler, so that a mod exports only those it has. The
+/// types are those of [`api`].
+#[doc(hidden)]
+pub mod exports {
+    pub mod handler {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-handler; world handler { export mcr:api/handler@0.4.0; }",
+            world: "mcr:sdk-handler/handler",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/events@0.4.0": crate::api::events,
+                "mcr:api/commands@0.4.0": crate::api::commands,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_handler",
+        });
+    }
+    pub mod machines {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-machines; world machines { export mcr:api/machine-handler@0.4.0; }",
+            world: "mcr:sdk-machines/machines",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+                "mcr:api/machines@0.4.0": crate::api::machines,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_machines",
+        });
+    }
+    pub mod mobs {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-mobs; world mobs { export mcr:api/mob-handler@0.4.0; }",
+            world: "mcr:sdk-mobs/mobs",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/mobs@0.4.0": crate::api::mobs,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_mobs",
+        });
+    }
+    pub mod items {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-items; world items { export mcr:api/item-handler@0.4.0; }",
+            world: "mcr:sdk-items/items",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_items",
+        });
+    }
+    pub mod happenings {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-happenings; world happenings { export mcr:api/happening-handler@0.4.0; }",
+            world: "mcr:sdk-happenings/happenings",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/events@0.4.0": crate::api::events,
+                "mcr:api/happenings@0.4.0": crate::api::happenings,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_happenings",
+        });
+    }
+    pub mod gui {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-gui; world gui { export mcr:api/gui-handler@0.4.0; }",
+            world: "mcr:sdk-gui/gui",
+            with: { "mcr:api/gui@0.4.0": crate::api::gui },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_gui",
+        });
+    }
+    pub mod settings {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-settings; world settings { export mcr:api/settings-handler@0.4.0; }",
+            world: "mcr:sdk-settings/settings",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_settings",
+        });
+    }
+    pub mod tooltips {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-tooltips; world tooltips { export mcr:api/tooltip-handler@0.4.0; }",
+            world: "mcr:sdk-tooltips/tooltips",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_tooltips",
+        });
+    }
+    pub mod slots {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-slots; world slots { export mcr:api/slot-handler@0.4.0; }",
+            world: "mcr:sdk-slots/slots",
+            with: { "mcr:api/menus@0.4.0": crate::api::menus },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_slots",
+        });
+    }
+    pub mod schematics {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-schematics; world schematics { export mcr:api/schematic-handler@0.4.0; }",
+            world: "mcr:sdk-schematics/schematics",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_schematics",
+        });
+    }
+    pub mod maps {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-maps; world maps { export mcr:api/map-handler@0.4.0; }",
+            world: "mcr:sdk-maps/maps",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_maps",
+        });
+    }
+    pub mod input {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-input; world input { export mcr:api/input-handler@0.4.0; }",
+            world: "mcr:sdk-input/input",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_input",
+        });
+    }
+}
+
+/// What the handlers get beside the types of [`api`].
+pub mod events {
+    pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
+    pub use crate::exports::gui::exports::mcr::api::gui_handler::{
+        GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
+    };
+    pub use crate::exports::input::exports::mcr::api::input_handler::WorldInput;
+    pub use crate::exports::items::exports::mcr::api::item_handler::{
+        Carried, Ending, ItemUse, Place as CarriedPlace, Press as ItemPress,
+        Reaction as ItemReaction, Strike,
+    };
+    pub use crate::exports::machines::exports::mcr::api::machine_handler::{
+        MachineEvent, Placed, Pressed, Used,
+    };
+    pub use crate::exports::maps::exports::mcr::api::map_handler::{MapClick, MapEvent};
+    pub use crate::exports::mobs::exports::mcr::api::mob_handler::{
+        Arrival, Click, Death, Hit, Reaction,
+    };
+    pub use crate::exports::schematics::exports::mcr::api::schematic_handler::{
+        Failure, Finish, Progress, SchematicEvent,
+    };
+    pub use crate::exports::slots::exports::mcr::api::slot_handler::{
+        Gesture, SlotAnswer, SlotClick, SlotEvent,
+    };
+    pub use crate::exports::tooltips::exports::mcr::api::tooltip_handler::Tooltip;
+}
+
+/// What most mods use.
+pub mod prelude {
+    pub use crate::api::commands::{ArgumentKind, Invocation, reply};
+    pub use crate::api::events::{
+        Event, EventKind, Filter, Outcome, subscribe, subscribe_filtered,
+    };
+    pub use crate::api::host::current_side;
+    pub use crate::api::types::{
+        BlockPos, ConfigValue, Direction, Entity, GameMode, Hand, ItemStack, Player, Rotation,
+        Side, Text, Vec3,
+    };
+    pub use crate::api::{
+        catalog, channel, entities, files, food, game, gui, happenings, hud, inventory, items,
+        keys, lenses, machines, maps, menus, mobs, mods, networks, overlays, permissions, recipes,
+        registries, scene, scheduler, schematics, screens, settings, storage, textures, view,
+        world,
+    };
+    pub use crate::events::*;
+    pub use crate::{
+        Command, Config, Drawing, Gui, Happenings, Input, Items, Machines, Maps, MenuSlot, Mobs,
+        Mod, Schematics, Settings, Slots, Styled, Tooltips, argument, flags, literal,
+    };
+    pub use crate::{debug, error, info, warn};
+}
+
+/// Writes a line to the game's log: `info!("{} homes", homes.len())`.
+#[macro_export]
+macro_rules! info {
+    ($($text:tt)*) => {
+        $crate::api::log::write($crate::api::log::Level::Info, &format!($($text)*))
+    };
+}
+
+/// Writes a warning to the game's log.
+#[macro_export]
+macro_rules! warn {
+    ($($text:tt)*) => {
+        $crate::api::log::write($crate::api::log::Level::Warn, &format!($($text)*))
+    };
+}
+
+/// Writes an error to the game's log.
+#[macro_export]
+macro_rules! error {
+    ($($text:tt)*) => {
+        $crate::api::log::write($crate::api::log::Level::Error, &format!($($text)*))
+    };
+}
+
+/// Writes a line to the game's log that is hidden by default.
+#[macro_export]
+macro_rules! debug {
+    ($($text:tt)*) => {
+        $crate::api::log::write($crate::api::log::Level::Debug, &format!($($text)*))
+    };
+}

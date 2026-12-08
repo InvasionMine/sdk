@@ -1,0 +1,48 @@
+# Scout: a client mod that reads the world and draws in it (API 0.4.5).
+[mod]
+id = "scout"
+name = "Scout"
+version = "0.1.0"
+api = "^0.4.5"
+environment = "client"
+entry = "scout.wasm"
+description = "Разведчик: тёмные места, метка с расстоянием, карта местности и строки в подсказках предметов"
+authors = ["mc-rust"]
+
+[[settings]]
+id = "info"
+default = true
+name = "Looked-at block"
+description = "Shows what the crosshair is on"
+
+[[settings]]
+id = "dark.show"
+default = false
+name = "Dark places"
+description = "Marks blocks where monsters can appear at night (key L)"
+group = "Dark places"
+
+[[settings]]
+id = "dark.radius"
+default = 8
+min = 4
+max = 14
+name = "Radius"
+group = "Dark places"
+
+[[settings]]
+id = "dark.color"
+default = "#60ff2020"
+color = true
+name = "Color"
+group = "Dark places"
+
+[[settings]]
+id = "map.size"
+default = 64
+min = 32
+max = 128
+step = 32
+name = "Size"
+description = "Blocks from one edge of the map to the other"
+group = "Map"

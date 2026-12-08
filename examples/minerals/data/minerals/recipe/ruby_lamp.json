@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": { "#": "minerals:ruby", "T": "minecraft:torch" },
+  "pattern": [" # ", "#T#", " # "],
+  "result": { "id": "minerals:ruby_lamp" }
+}

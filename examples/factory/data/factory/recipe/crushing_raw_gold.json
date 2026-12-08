@@ -1,0 +1,6 @@
+{
+  "type": "factory:crushing",
+  "ingredient": "minecraft:raw_gold",
+  "result": { "id": "factory:gold_dust", "count": 2 },
+  "ticks": 100
+}

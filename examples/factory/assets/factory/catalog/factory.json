@@ -1,0 +1,12 @@
+{
+  "kinds": {
+    "factory:crushing": { "name": "catalog.factory.crushing" }
+  },
+  "info": [
+    { "items": ["factory:crusher"], "text": "catalog.factory.crusher" },
+    { "items": ["factory:generator"], "text": "catalog.factory.generator" }
+  ],
+  "aliases": [
+    { "items": ["factory:crusher"], "names": ["catalog.factory.crusher.names"] }
+  ]
+}

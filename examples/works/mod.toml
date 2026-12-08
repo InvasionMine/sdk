@@ -1,0 +1,172 @@
+# Works: energy, water and things on the move. A generator burns coal, a cable carries the energy
+# to a pump, the pump lifts the water or lava under it into pipes, and a tank keeps it. Tubes move
+# items between chests and machines. The engine does all of the moving by what stands here; the
+# code says only what the generator and the pump do in their turns.
+[mod]
+id = "works"
+name = "Works"
+version = "0.1.0"
+api = "^0.4.13"
+environment = "server"
+entry = "works.wasm"
+description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
+authors = ["mc-rust"]
+
+[[blocks]]
+id = "generator"
+like = "minecraft:stone"
+name = "Coal Generator"
+sound = "metal"
+
+[[blocks]]
+id = "pump"
+like = "minecraft:stone"
+name = "Pump"
+sound = "metal"
+
+[[blocks]]
+id = "tank"
+like = "minecraft:stone"
+name = "Tank"
+sound = "metal"
+
+[[blocks]]
+id = "cable"
+like = "minecraft:stone"
+name = "Cable"
+hardness = 0.5
+requires_tool = false
+sound = "metal"
+
+[[blocks]]
+id = "pipe"
+like = "minecraft:stone"
+name = "Pipe"
+hardness = 0.5
+requires_tool = false
+sound = "metal"
+
+[[blocks]]
+id = "tube"
+like = "minecraft:stone"
+name = "Item Tube"
+hardness = 0.5
+requires_tool = false
+sound = "metal"
+
+[[blocks]]
+id = "extractor"
+like = "minecraft:stone"
+name = "Item Extractor"
+hardness = 0.5
+requires_tool = false
+sound = "metal"
+
+# A pipe gets the six properties `down` to `east` and its shape by itself. Its look is made from
+# assets/works/textures/block/<id>.png.
+[[pipes]]
+id = "cable"
+carries = "energy"
+rate = 200
+width = 4
+
+[[pipes]]
+id = "pipe"
+carries = "fluid"
+rate = 100
+width = 8
+
+[[pipes]]
+id = "tube"
+carries = "items"
+
+# Takes things out of what it touches; tubes bring them to everything else.
+[[pipes]]
+id = "extractor"
+carries = "items"
+pulls = true
+rate = 8
+
+[[machines]]
+id = "generator"
+values = ["burning", "fuel", "energy"]
+[[machines.slots]]
+kind = "input"
+x = 80
+y = 44
+accepts = ["#minecraft:coals"]
+[[machines.ports]]
+value = "energy"
+carries = "energy"
+flow = "out"
+max = 10000
+[machines.menu]
+[[machines.menu.bars]]
+value = "burning"
+max = "fuel"
+toward = "up"
+x = 81
+y = 26
+width = 14
+height = 14
+color = "#f0a020"
+[[machines.menu.bars]]
+value = "energy"
+max = 10000
+toward = "up"
+x = 10
+y = 18
+width = 12
+height = 50
+color = "#d03030"
+tooltip = "{energy} / 10000"
+
+# The energy comes in through the sides, the fluid goes out at the top. The block has no `facing`:
+# with one, `front`, `back`, `left` and `right` would turn with it.
+[[machines]]
+id = "pump"
+tick = 10
+values = ["energy", "amount", "fluid"]
+[[machines.ports]]
+value = "energy"
+carries = "energy"
+flow = "in"
+max = 1000
+sides = ["side"]
+[[machines.ports]]
+value = "amount"
+kind = "fluid"
+carries = "fluid"
+fluids = ["minecraft:water", "minecraft:lava"]
+flow = "out"
+max = 4000
+sides = ["up"]
+
+# A tank needs no code: it takes what is left over and gives what is missing.
+[[machines]]
+id = "tank"
+tick = 0
+values = ["amount", "fluid"]
+[[machines.ports]]
+value = "amount"
+kind = "fluid"
+carries = "fluid"
+flow = "both"
+max = 16000
+[machines.menu]
+[[machines.menu.bars]]
+value = "amount"
+max = 16000
+toward = "up"
+x = 79
+y = 18
+width = 18
+height = 50
+tooltip = "{fluid}: {amount} / 16000"
+[[machines.menu.buttons]]
+id = "network"
+text = "gui.works.network"
+x = 112
+y = 34
+width = 56
+height = 16

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "factory:block/casing",
+    "side": "factory:block/casing",
+    "front": "factory:block/crusher_front"
+  }
+}

@@ -1,0 +1,4 @@
+# Copy to config/welcome.toml next to the server. {player} becomes the player's name.
+message = "Welcome to the server, {player}!"
+title = "Welcome"
+subtitle = "{player}"

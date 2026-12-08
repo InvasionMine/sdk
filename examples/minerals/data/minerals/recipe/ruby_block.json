@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": { "#": "minerals:ruby" },
+  "pattern": ["###", "###", "###"],
+  "result": { "id": "minerals:ruby_block" }
+}

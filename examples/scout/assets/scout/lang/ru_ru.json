@@ -1,0 +1,12 @@
+{
+  "settings.scout.info": "Блок под прицелом",
+  "settings.scout.info.tip": "Показывает, на что смотрит прицел",
+  "settings.scout.group.Dark places": "Тёмные места",
+  "settings.scout.dark.show": "Показывать",
+  "settings.scout.dark.show.tip": "Отмечает блоки, где ночью могут появиться монстры (клавиша L)",
+  "settings.scout.dark.radius": "Радиус",
+  "settings.scout.dark.color": "Цвет",
+  "settings.scout.group.Map": "Карта",
+  "settings.scout.map.size": "Размер",
+  "settings.scout.map.size.tip": "Сколько блоков от края до края карты"
+}

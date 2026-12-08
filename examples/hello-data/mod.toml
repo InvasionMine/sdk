@@ -1,0 +1,9 @@
+# Data-only example mod: it has no code, so it checks only the manifest and the loader.
+[mod]
+id = "hello_data"
+name = "Hello (data only)"
+version = "0.1.0"
+api = "^0.1"
+environment = "both"
+description = "Пример мода без кода"
+authors = ["mc-rust"]

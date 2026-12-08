@@ -1,0 +1,204 @@
+//! Snails: a mob of the mod's own (API 0.4.3, the world `mob-mod`). `mod.toml` declares the kind,
+//! its size, goals and where it lives; `assets/snails/models/entity/snail.mdl` is its model. The
+//! code here is what no game mob does:
+//!
+//! - A hurt snail hides in its shell for five seconds: it stands still and takes a quarter of
+//!   the damage.
+//! - A snail fed with its food makes friends with the player and follows them. Every third meal
+//!   it leaves a slime ball. Friend and meals are kept with the snail (`mobs.set-data`).
+//! - `/snails` counts the loaded snails.
+//!
+//! `config/snails.toml`: `food = "minecraft:sweet_berries"`, `hide_ticks = 100`.
+
+wit_bindgen::generate!({
+    path: "../../wit/api.wit",
+    world: "mob-mod",
+});
+
+use std::cell::{Cell, RefCell};
+
+use exports::mcr::api::handler::Guest;
+use exports::mcr::api::mob_handler::{
+    Arrival, Click, Death, Guest as MobGuest, Hit, Mob, Reaction,
+};
+use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
+use mcr::api::events::{Event, Outcome};
+use mcr::api::inventory::{self, Owner};
+use mcr::api::types::{ConfigEntry, ConfigValue, GameMode, ItemStack, Text, Vec3};
+use mcr::api::{entities, game, mobs, world};
+
+const KIND: &str = "snails:snail";
+
+thread_local! {
+    static FOOD: RefCell<String> = RefCell::new("minecraft:sweet_berries".into());
+    static HIDE_TICKS: Cell<i64> = const { Cell::new(100) };
+}
+
+/// A number kept with a snail.
+fn number(uuid: &str, key: &str) -> Option<i64> {
+    let bytes = mobs::get_data(uuid, key)?;
+    bytes.try_into().ok().map(i64::from_le_bytes)
+}
+
+fn set_number(uuid: &str, key: &str, value: i64) {
+    let _ = mobs::set_data(uuid, key, &value.to_le_bytes());
+}
+
+fn friend(uuid: &str) -> Option<String> {
+    String::from_utf8(mobs::get_data(uuid, "friend")?).ok()
+}
+
+fn distance(a: Vec3, b: Vec3) -> f64 {
+    ((a.x - b.x).powi(2) + (a.y - b.y).powi(2) + (a.z - b.z).powi(2)).sqrt()
+}
+
+fn hide(uuid: &str) {
+    set_number(uuid, "hidden_until", world::game_time() + HIDE_TICKS.get());
+    mobs::set_goals(uuid, false);
+    mobs::stop(uuid);
+    mobs::set_variable(uuid, "hidden", 1.0);
+    mobs::play(uuid, "hide");
+}
+
+fn come_out(uuid: &str) {
+    mobs::remove_data(uuid, "hidden_until");
+    mobs::set_goals(uuid, true);
+    mobs::set_variable(uuid, "hidden", 0.0);
+    mobs::play(uuid, "peek");
+}
+
+/// Keeps near the friend without stepping on their feet.
+fn follow(snail: &Mob, friend: &str) {
+    let Some(player) = entities::get(friend) else {
+        return;
+    };
+    let away = distance(snail.position, player.position);
+    if player.dimension != snail.dimension || away > 24.0 {
+        return;
+    }
+    if away > 4.0 {
+        mobs::walk_to_entity(&snail.uuid, friend, 1.5);
+    } else if away < 2.5 && snail.walking {
+        mobs::stop(&snail.uuid);
+    }
+    mobs::look_at_entity(&snail.uuid, friend);
+}
+
+struct Snails;
+
+impl MobGuest for Snails {
+    fn appeared(snails: Vec<Arrival>) {
+        for arrival in snails.iter().filter(|a| a.fresh) {
+            // Shells differ: the model script shows stripes where this is 1.
+            let striped = arrival.mob.uuid.bytes().map(u32::from).sum::<u32>() % 2;
+            mobs::set_variable(&arrival.mob.uuid, "striped", striped as f32);
+        }
+    }
+
+    fn tick(snails: Vec<Mob>) {
+        let now = world::game_time();
+        for snail in &snails {
+            match number(&snail.uuid, "hidden_until") {
+                Some(until) if now >= until => come_out(&snail.uuid),
+                Some(_) => {}
+                None => {
+                    if let Some(friend) = friend(&snail.uuid) {
+                        follow(snail, &friend);
+                    }
+                }
+            }
+        }
+    }
+
+    fn hurt(hit: Hit) -> f32 {
+        let uuid = &hit.mob.uuid;
+        let hidden = number(uuid, "hidden_until").is_some();
+        hide(uuid);
+        if hidden { hit.amount / 4.0 } else { hit.amount }
+    }
+
+    fn interact(click: Click) -> Reaction {
+        let uuid = &click.mob.uuid;
+        if FOOD.with_borrow(|food| click.item.item != *food) {
+            return Reaction::Pass;
+        }
+        if click.player.game_mode != GameMode::Creative {
+            let eater = Owner::Entity(click.player.uuid.clone());
+            inventory::take(&eater, &click.item.item, 1);
+        }
+        let _ = mobs::set_data(uuid, "friend", click.player.uuid.as_bytes());
+        let meals = number(uuid, "meals").unwrap_or(0) + 1;
+        set_number(uuid, "meals", meals);
+        if meals % 3 == 0 {
+            let slime = ItemStack {
+                item: "minecraft:slime_ball".into(),
+                count: 1,
+                components: String::new(),
+            };
+            let _ = world::drop_item(&click.mob.dimension, click.mob.position, &slime);
+        }
+        mobs::play(uuid, "eat");
+        let above = Vec3 {
+            y: click.mob.position.y + 0.8,
+            ..click.mob.position
+        };
+        let spread = Vec3 {
+            x: 0.2,
+            y: 0.2,
+            z: 0.2,
+        };
+        let heart = "minecraft:heart";
+        let _ = world::spawn_particles(&click.mob.dimension, above, heart, spread, 0.0, 3);
+        Reaction::Done
+    }
+
+    fn died(death: Death) {
+        if let Some(friend) = friend(&death.mob.uuid) {
+            let text = Text::Plain("Your snail is gone".into());
+            game::send_action_bar(&friend, &text);
+        }
+    }
+}
+
+impl Guest for Snails {
+    fn init(config: Vec<ConfigEntry>) -> Result<(), String> {
+        for entry in config {
+            match (entry.key.as_str(), entry.value) {
+                ("food", ConfigValue::Text(food)) => FOOD.set(food),
+                ("hide_ticks", ConfigValue::Integer(ticks)) => HIDE_TICKS.set(ticks),
+                _ => {}
+            }
+        }
+        register(&CommandSpec {
+            nodes: vec![CommandNode {
+                parent: None,
+                name: "snails".into(),
+                argument: None,
+                executes: true,
+                permission: 0,
+                suggestions: Vec::new(),
+            }],
+            description: "Counts the loaded snails".into(),
+        })
+    }
+
+    fn handle(_: Event) -> Outcome {
+        Outcome::Pass
+    }
+
+    fn command(_: Invocation) -> Result<i32, String> {
+        let snails = mobs::loaded(KIND);
+        let friends = snails.iter().filter(|s| friend(&s.uuid).is_some()).count();
+        let hidden = snails
+            .iter()
+            .filter(|s| mobs::variable(&s.uuid, "hidden") == Some(1.0))
+            .count();
+        reply(&Text::Plain(format!(
+            "Snails: {}, with a friend: {friends}, hidden: {hidden}",
+            snails.len()
+        )));
+        Ok(snails.len() as i32)
+    }
+}
+
+export!(Snails);

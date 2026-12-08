@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": { "G": "minecraft:gold_ingot", "S": "minecraft:sugar" },
+  "pattern": [" S ", "G G", " G "],
+  "result": { "id": "gear:speed_ring" }
+}

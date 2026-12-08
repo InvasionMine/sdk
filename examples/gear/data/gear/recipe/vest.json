@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": { "D": "minecraft:daylight_detector", "R": "minecraft:redstone", "I": "minecraft:iron_chestplate" },
+  "pattern": ["RDR", " I ", "R R"],
+  "result": { "id": "gear:vest" }
+}

@@ -1,0 +1,15 @@
+{
+  "item.gear.wand": "Жезл",
+  "item.gear.backpack": "Рюкзак",
+  "item.gear.vest": "Солнечный жилет",
+  "item.gear.speed_ring": "Кольцо скорости",
+  "equipment_slot.gear.back": "Спина",
+  "equipment_slot.gear.ring": "Кольцо",
+  "gui.gear.sort": "Разобрать",
+  "message.gear.empty": "Жезл разряжен",
+  "message.gear.no_backpack": "На вас нет рюкзака",
+  "catalog.gear.wand": "Удерживайте кнопку и отпустите: чем дольше, тем сильнее выстрел. Удар жезлом тоже тратит заряд. В руке жезл заряжается от жилета.",
+  "catalog.gear.backpack": "27 слотов. Открывается правой кнопкой, а надетый на спину — командой /backpack.",
+  "catalog.gear.vest": "Берёт на себя половину каждого удара, пока есть заряд. Заряжается от солнца.",
+  "catalog.gear.speed_ring": "С каждым кольцом вы бегаете быстрее. В слоты экипировки помещаются два."
+}

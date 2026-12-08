@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": { "#": "minecraft:stick", "X": "minerals:ruby" },
+  "pattern": ["XXX", " # ", " # "],
+  "result": { "id": "minerals:ruby_pickaxe" }
+}

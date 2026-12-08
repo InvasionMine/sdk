@@ -1,0 +1,10 @@
+# Welcome: a chat line and a title for every player who joins.
+[mod]
+id = "welcome"
+name = "Welcome"
+version = "0.1.0"
+api = "^0.2"
+environment = "server"
+entry = "welcome.wasm"
+description = "Приветствие в чате и титр при входе"
+authors = ["mc-rust"]

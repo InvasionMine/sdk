@@ -1,0 +1,23 @@
+# Example mods: each member is a WebAssembly component. Build them all with
+#   cargo build --release --target wasm32-wasip2
+# from this folder; the engine's tests do the same. The outputs land in
+# target/wasm32-wasip2/release/<crate name with underscores>.wasm.
+# This is its own workspace: mods build for wasm32-wasip2, not for the engine's target.
+[workspace]
+resolver = "3"
+members = ["clock", "factory", "gear", "gems", "hello-wasm", "homes", "lumber", "protect", "scout", "selftest", "snails", "tour", "waypoints", "welcome", "works"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+wit-bindgen = "0.63"
+mcr-mod = { path = "../sdk" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

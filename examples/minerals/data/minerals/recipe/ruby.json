@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["minerals:ruby_block"],
+  "result": { "count": 9, "id": "minerals:ruby" }
+}

@@ -1,0 +1,5 @@
+{
+  "type": "factory:crushing",
+  "ingredients": [{ "tag": "minecraft:stone_crafting_materials", "count": 2 }],
+  "results": [{ "item": "minecraft:gravel" }]
+}

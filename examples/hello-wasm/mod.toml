@@ -1,0 +1,10 @@
+# Example mod with code: a WebAssembly component built from src/lib.rs.
+[mod]
+id = "hello"
+name = "Hello (WebAssembly)"
+version = "0.1.0"
+api = "^0.1"
+environment = "both"
+entry = "hello_wasm.wasm"
+description = "Пример мода на Rust: блок, команда, хранилище и защита алмазной руды"
+authors = ["mc-rust"]

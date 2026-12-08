@@ -1,0 +1,9 @@
+# A mod made of data only: its data/ folder loads like a data pack on top of the game's.
+[mod]
+id = "recipes_datapack"
+name = "Recipes (data pack)"
+version = "0.1.0"
+api = ">=0.1"
+environment = "server"
+description = "Мод без кода: рецепт кожи из гнилой плоти и функция при загрузке"
+authors = ["mc-rust"]

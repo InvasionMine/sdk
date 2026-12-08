@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": { "A": "minecraft:amethyst_shard", "R": "minecraft:redstone", "S": "minecraft:stick" },
+  "pattern": ["  A", " S ", "R  "],
+  "result": { "id": "gear:wand" }
+}

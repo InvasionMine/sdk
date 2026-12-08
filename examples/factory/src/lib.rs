@@ -1,0 +1,150 @@
+//! Factory: a generator and a crusher. The engine keeps their slots and numbers, moves items with
+//! hoppers, hands the energy over and shows their menus (see mod.toml); this code says what happens
+//! in their turns.
+
+use mcr_mod::api::inventory::Slot;
+use mcr_mod::api::machines::{Machine, Ticking, Update};
+use mcr_mod::prelude::*;
+
+/// Energy a machine holds.
+const CAPACITY: i32 = 10_000;
+/// Energy a burning generator makes in a tick, and a crusher uses.
+const MADE: i32 = 40;
+const USED: i32 = 20;
+/// Ticks a piece of coal burns.
+const BURN_TICKS: i32 = 1600;
+/// Ticks a recipe takes that does not say.
+const CRUSH_TICKS: i32 = 200;
+
+struct Factory;
+
+fn held(machine: &Machine, index: i32) -> Option<&ItemStack> {
+    let slot = machine.slots.iter().find(|s| s.index == index)?;
+    Some(&slot.item)
+}
+
+/// `"ticks": 300` in a recipe file.
+fn ticks_of(json: &str) -> Option<i32> {
+    let rest = json.split_once("\"ticks\"")?.1.trim_start();
+    let number = rest.strip_prefix(':')?.trim_start();
+    let end = number.find(|c: char| !c.is_ascii_digit());
+    number[..end.unwrap_or(number.len())].parse().ok()
+}
+
+/// `lit=true` when the block has to change.
+fn lit(machine: &Machine, on: bool) -> String {
+    match machine.state.contains("lit=true") == on {
+        true => String::new(),
+        false => format!("lit={on}"),
+    }
+}
+
+/// Crushes the input while there is energy and room for the result.
+fn crusher(index: u32, turn: &Ticking) -> Update {
+    let machine = &turn.machine;
+    let (mut progress, mut energy) = (machine.values[0], machine.values[2]);
+    let mut total = 0;
+    let mut slots = Vec::new();
+    let input = held(machine, 0);
+    let found = input.and_then(|i| recipes::find("factory:crushing", std::slice::from_ref(i)));
+    let result = found.as_ref().and_then(|f| f.results.first());
+    let output = held(machine, 1);
+    let room = |result: &ItemStack| match output {
+        None => true,
+        Some(there) => there.same_item(result) && there.count + result.count <= 64,
+    };
+    let mut works = false;
+    if let (Some(input), Some(found), Some(result)) = (input, &found, result)
+        && room(result)
+    {
+        total = ticks_of(&found.recipe.json).unwrap_or(CRUSH_TICKS);
+        let cost = USED * turn.elapsed as i32;
+        works = energy >= cost;
+        if works {
+            energy -= cost;
+            progress += turn.elapsed as i32;
+        }
+        if progress >= total {
+            progress = 0;
+            let taken = found.taken.first().map_or(1, |t| t.count);
+            let there = output.map_or(0, |o| o.count);
+            slots.push(Slot {
+                index: 0,
+                item: input.with_count(input.count.saturating_sub(taken)),
+            });
+            slots.push(Slot {
+                index: 1,
+                item: result.with_count(there + result.count),
+            });
+        }
+    } else {
+        progress = 0;
+    }
+    Update {
+        index,
+        values: vec![progress, total, energy],
+        slots,
+        state: lit(machine, works),
+        // Nothing to do until something is put in or taken out, or energy comes.
+        next: (!works).then_some(0),
+    }
+}
+
+/// Burns coal while there is room for the energy. The port in mod.toml gives it to others.
+fn generator(index: u32, turn: &Ticking) -> Update {
+    let machine = &turn.machine;
+    let (mut burning, mut fuel, mut energy) =
+        (machine.values[0], machine.values[1], machine.values[2]);
+    let mut slots = Vec::new();
+    if burning > 0 {
+        burning = (burning - turn.elapsed as i32).max(0);
+        energy = (energy + MADE).min(CAPACITY);
+    }
+    if burning == 0
+        && energy < CAPACITY
+        && let Some(coal) = held(machine, 0)
+    {
+        burning = BURN_TICKS;
+        fuel = BURN_TICKS;
+        slots.push(Slot {
+            index: 0,
+            item: coal.with_count(coal.count - 1),
+        });
+    }
+    Update {
+        index,
+        values: vec![burning, fuel, energy],
+        slots,
+        state: lit(machine, burning > 0),
+        // Without a fire it waits for coal, or for somebody to use what it has.
+        next: (burning == 0).then_some(0),
+    }
+}
+
+impl Mod for Factory {
+    fn start(_config: Config) -> Result<Self, String> {
+        Ok(Self)
+    }
+}
+
+impl Machines for Factory {
+    fn tick_machines(&mut self, machines: Vec<Ticking>) -> Vec<Update> {
+        let turns = (0..).zip(&machines);
+        turns
+            .map(|(index, turn)| match turn.machine.kind.as_str() {
+                "factory:generator" => generator(index, turn),
+                _ => crusher(index, turn),
+            })
+            .collect()
+    }
+
+    fn machine_event(&mut self, event: MachineEvent) -> bool {
+        if let MachineEvent::Pressed(pressed) = event {
+            // The only button: "clear" of the crusher.
+            machines::set_value(&pressed.machine.block, "progress", 0);
+        }
+        false
+    }
+}
+
+mcr_mod::run!(Factory, machines);

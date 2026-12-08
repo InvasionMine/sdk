@@ -1,0 +1,46 @@
+# Minerals: blocks and items with ids of their own, without code. The mod brings textures only:
+# the models and what is not said here come from the game's blocks and items named in `like`.
+[mod]
+id = "minerals"
+name = "Minerals"
+version = "0.1.0"
+api = "^0.4.1"
+environment = "server"
+description = "Рубиновая руда, блок, лампа и кирка: настоящие блоки и предметы без кода"
+authors = ["mc-rust"]
+
+[[items]]
+id = "ruby"
+like = "minecraft:emerald"
+name = "Ruby"
+
+# A pickaxe as fast as iron that lasts longer.
+[[items]]
+id = "ruby_pickaxe"
+like = "minecraft:iron_pickaxe"
+name = "Ruby Pickaxe"
+components = { max_damage = 900, rarity = "uncommon" }
+
+# Found under mountains and plains: see data/minerals/worldgen and neoforge/biome_modifier.
+[[blocks]]
+id = "ruby_ore"
+like = "minecraft:iron_ore"
+name = "Ruby Ore"
+drops = "ruby"
+
+[[blocks]]
+id = "ruby_block"
+like = "minecraft:iron_block"
+name = "Block of Ruby"
+
+# A lamp with two brightnesses; commands and mods change the property.
+[[blocks]]
+id = "ruby_lamp"
+like = "minecraft:glowstone"
+name = "Ruby Lamp"
+drops = "ruby_lamp"
+properties = { dim = ["false", "true"] }
+light = 15
+[[blocks.when]]
+state = "dim=true"
+light = 5

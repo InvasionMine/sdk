@@ -1,0 +1,10 @@
+# Homes: /sethome, /home, /delhome and /homes, kept in the world's mod storage.
+[mod]
+id = "homes"
+name = "Homes"
+version = "0.1.0"
+api = "^0.2"
+environment = "server"
+entry = "homes.wasm"
+description = "Точки дома: /sethome, /home, /delhome, /homes"
+authors = ["mc-rust"]

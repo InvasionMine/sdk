@@ -1,0 +1,8 @@
+{
+  "info": [
+    { "items": ["gear:wand"], "text": "catalog.gear.wand" },
+    { "items": ["gear:backpack"], "text": "catalog.gear.backpack" },
+    { "items": ["gear:vest"], "text": "catalog.gear.vest" },
+    { "items": ["gear:speed_ring"], "text": "catalog.gear.speed_ring" }
+  ]
+}

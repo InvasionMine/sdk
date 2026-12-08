@@ -1,0 +1,10 @@
+# Protect: no breaking or placing blocks inside the box from config/protect.toml.
+[mod]
+id = "protect"
+name = "Protect"
+version = "0.1.0"
+api = "^0.2"
+environment = "server"
+entry = "protect.wasm"
+description = "Защищённая область: внутри неё нельзя ломать и ставить блоки"
+authors = ["mc-rust"]

@@ -1,0 +1,11 @@
+{
+  "block.factory.crusher": "Crusher",
+  "block.factory.generator": "Generator",
+  "item.factory.iron_dust": "Iron Dust",
+  "item.factory.gold_dust": "Gold Dust",
+  "gui.factory.reset": "Reset",
+  "catalog.factory.crushing": "Crushing",
+  "catalog.factory.crusher": "Crushes raw metals into twice the dust. It needs energy: put a generator right next to it or lay a cable.",
+  "catalog.factory.crusher.names": "grinder macerator",
+  "catalog.factory.generator": "Burns coal or charcoal and gives the energy to the machines that touch it and to cables."
+}

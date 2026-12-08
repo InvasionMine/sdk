@@ -1,0 +1,415 @@
+/// Official mc-rust mod API, version 0.2.
+///
+/// A mod is a WebAssembly component (wasm32-wasip2) that targets the `game-mod` world below.
+/// The engine still runs components built for 0.1 (`v0.1/api.wit`) through an adapter.
+///
+/// Calls into the game are cheap and safe from any handler: queries see the world as it was when
+/// the current call began, and changes (messages, items, teleports, blocks) are applied in call
+/// order right after the handler returns.
+package mcr:api@0.2.0;
+
+interface types {
+    /// `namespace:path`, for example `minecraft:diamond`; without a namespace it is `minecraft`.
+    type identifier = string;
+
+    record block-pos {
+        x: s32,
+        y: s32,
+        z: s32,
+    }
+
+    record vec3 {
+        x: f64,
+        y: f64,
+        z: f64,
+    }
+
+    record rotation {
+        /// Degrees, 0 faces south (+z), 90 faces west.
+        yaw: f32,
+        /// Degrees, -90 looks up, 90 looks down.
+        pitch: f32,
+    }
+
+    enum side {
+        client,
+        server,
+    }
+
+    enum game-mode {
+        survival,
+        creative,
+        adventure,
+        spectator,
+    }
+
+    enum hand {
+        main-hand,
+        off-hand,
+    }
+
+    /// A player as the engine saw them when the current call began.
+    record player {
+        /// Hyphenated UUID, for example `069a79f4-44e9-4726-a5be-fca90e38aaf5`.
+        uuid: string,
+        name: string,
+        position: vec3,
+        rotation: rotation,
+        /// `minecraft:overworld`, `minecraft:the_nether`, ...
+        dimension: identifier,
+        game-mode: game-mode,
+        health: f32,
+        /// Command permission level, 0 (everyone) to 4 (owner).
+        permission: u8,
+    }
+
+    /// An entity in an event: a mob, a player or anything else.
+    record entity {
+        /// The entity's id in this server session.
+        network-id: s32,
+        /// `minecraft:zombie`, `minecraft:player`, ...
+        kind: identifier,
+        /// Set when the entity is a player.
+        player: option<player>,
+        position: vec3,
+    }
+
+    record item-stack {
+        item: identifier,
+        count: u32,
+    }
+
+    /// A value from the mod's config file, `config/<mod id>.toml`.
+    variant config-value {
+        text(string),
+        integer(s64),
+        number(f64),
+        boolean(bool),
+    }
+
+    /// Nested tables become dotted keys (`region.min`), array items get their index
+    /// (`spawn.0`, `spawn.1`).
+    record config-entry {
+        key: string,
+        value: config-value,
+    }
+}
+
+interface log {
+    enum level {
+        trace,
+        debug,
+        info,
+        warn,
+        error,
+    }
+
+    /// Writes a line to the game's log, prefixed with the mod id.
+    write: func(level: level, message: string);
+}
+
+interface host {
+    use types.{side};
+
+    /// Whether this instance runs inside the client or the server.
+    current-side: func() -> side;
+    /// Version of the API the engine provides, for example "0.2.0".
+    api-version: func() -> string;
+    /// This mod's id from `mod.toml`.
+    mod-id: func() -> string;
+    /// Ticks since the server started; on the client, client ticks since the game started.
+    current-tick: func() -> u64;
+}
+
+/// Mod data kept by the engine instead of the instance's memory. The server saves it with the
+/// world (`data/mcr/mods/<mod id>.dat`), so it survives restarts and hot reloads.
+interface storage {
+    use types.{block-pos};
+
+    get: func(key: string) -> option<list<u8>>;
+    set: func(key: string, value: list<u8>);
+    remove: func(key: string);
+    /// Keys that start with `prefix`, sorted.
+    keys: func(prefix: string) -> list<string>;
+    /// Values attached to one block position.
+    block-get: func(pos: block-pos, key: string) -> option<list<u8>>;
+    block-set: func(pos: block-pos, key: string, value: list<u8>);
+    block-remove: func(pos: block-pos, key: string);
+}
+
+/// Delayed work. Tasks live in the engine, not in the instance.
+interface scheduler {
+    /// Sends `event.scheduled(tag)` to this mod after `ticks` server ticks (0 counts as 1).
+    schedule: func(ticks: u32, tag: string);
+    /// Drops this mod's pending tasks with the tag and returns how many there were.
+    cancel: func(tag: string) -> u32;
+}
+
+/// The server's world and players. On the client queries return nothing and changes are
+/// ignored.
+interface game {
+    use types.{identifier, block-pos, vec3, rotation, player};
+
+    record title {
+        title: string,
+        subtitle: string,
+        /// Ticks; the game's defaults are 10, 70 and 20.
+        fade-in: u32,
+        stay: u32,
+        fade-out: u32,
+    }
+
+    /// Players online.
+    players: func() -> list<player>;
+    get-player: func(uuid: string) -> option<player>;
+    player-by-name: func(name: string) -> option<player>;
+
+    /// A system chat line for one player. `§` formatting codes work as in the game.
+    send-message: func(player: string, text: string);
+    /// A system chat line for everyone.
+    broadcast: func(text: string);
+    send-title: func(player: string, title: title);
+    send-action-bar: func(player: string, text: string);
+    /// Puts items into the player's inventory; what does not fit drops at their feet.
+    give-item: func(player: string, item: identifier, count: u32);
+    /// Moves a player within their dimension; without a rotation they keep looking where they
+    /// looked.
+    teleport: func(player: string, position: vec3, rotation: option<rotation>);
+    /// Sets a block state such as `minecraft:oak_stairs[facing=east]`.
+    set-block: func(pos: block-pos, block: string);
+    spawn-entity: func(kind: identifier, position: vec3);
+    /// Runs a command as the server: permission level 4, output only in the log.
+    run-command: func(command: string);
+}
+
+/// Commands built from Brigadier-style nodes: literals and typed arguments.
+interface commands {
+    use types.{block-pos, vec3, player};
+
+    enum argument-kind {
+        /// `true` or `false`.
+        boolean,
+        /// A whole number.
+        integer,
+        /// Any number.
+        number,
+        /// One word: letters, digits and `_ - . +`.
+        word,
+        /// One word or a "quoted string".
+        text,
+        /// Everything to the end of the line.
+        greedy-text,
+        /// One online player: a name, a UUID or a selector such as `@p`.
+        player,
+        /// Any number of online players, at least one.
+        players,
+        /// Block coordinates, absolute or relative (`~ ~1 ~`).
+        block-position,
+        /// Exact coordinates.
+        position,
+        /// An item id, `minecraft:diamond`.
+        item,
+        /// A block state, `minecraft:oak_stairs[facing=east]`.
+        block,
+    }
+
+    record command-node {
+        /// Index of the parent node in `command-spec.nodes`; only the first node, the command's
+        /// name, has none. Parents come before their children.
+        parent: option<u32>,
+        /// The literal word, or the argument's name.
+        name: string,
+        /// `none` makes the node a literal.
+        argument: option<argument-kind>,
+        /// Whether the command may end at this node.
+        executes: bool,
+        /// Permission level needed to see and use this node, 0..=4.
+        permission: u8,
+        /// Words to suggest for an argument; they replace the suggestions of its kind.
+        suggestions: list<string>,
+    }
+
+    record command-spec {
+        nodes: list<command-node>,
+        description: string,
+    }
+
+    variant argument-value {
+        boolean(bool),
+        integer(s32),
+        number(f64),
+        text(string),
+        players(list<player>),
+        block-position(block-pos),
+        position(vec3),
+        item(string),
+        block(string),
+    }
+
+    record argument {
+        name: string,
+        value: argument-value,
+    }
+
+    record invocation {
+        /// The command's name, the first node.
+        command: string,
+        /// Names of the nodes the input went through, the command's name first.
+        path: list<string>,
+        arguments: list<argument>,
+        /// The player who ran it; `none` for the console and functions.
+        player: option<player>,
+        /// Where the command runs.
+        position: vec3,
+        /// Permission level of whoever runs it.
+        permission: u8,
+        /// The whole input without the slash.
+        input: string,
+    }
+
+    /// Registers a command. Valid only during `init`.
+    register: func(spec: command-spec) -> result<_, string>;
+    /// Feedback for whoever runs the current command, a player or the console.
+    reply: func(text: string);
+}
+
+interface events {
+    use types.{block-pos, player, entity, item-stack, hand};
+
+    record leave-event {
+        player: player,
+        reason: string,
+    }
+
+    record chat-event {
+        player: player,
+        message: string,
+    }
+
+    record block-event {
+        player: player,
+        pos: block-pos,
+        /// The block state: broken, or about to be placed.
+        block: string,
+    }
+
+    record interact-event {
+        player: player,
+        pos: block-pos,
+        block: string,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record damage-event {
+        victim: entity,
+        amount: f32,
+        /// Damage type, `minecraft:fall`, `minecraft:player_attack`, ...
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    record death-event {
+        victim: entity,
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    record item-use-event {
+        player: player,
+        hand: hand,
+        item: item-stack,
+    }
+
+    variant event {
+        /// The world is loaded, before the first tick.
+        server-started,
+        /// The server is stopping; players are still online.
+        server-stopping,
+        /// The start of every server tick (on the client, every client tick).
+        tick(u64),
+        /// A player joined, after the join message.
+        player-join(player),
+        /// A player is leaving; they are still in the player list.
+        player-leave(leave-event),
+        /// Cancellable; `replace-message` changes what everyone sees.
+        chat(chat-event),
+        /// Cancellable: the block stays.
+        block-break(block-event),
+        /// Cancellable: the block is not placed and the item is not used up.
+        block-place(block-event),
+        /// A right click on a block, before the block reacts or anything is placed. Cancellable.
+        block-interact(interact-event),
+        /// Cancellable; `set-damage` changes the amount.
+        entity-damage(damage-event),
+        entity-death(death-event),
+        /// A right click with an item in the air. Cancellable.
+        item-use(item-use-event),
+        /// A task from `scheduler.schedule` is due; carries its tag. Always delivered.
+        scheduled(string),
+    }
+
+    enum event-kind {
+        server-started,
+        server-stopping,
+        tick,
+        player-join,
+        player-leave,
+        chat,
+        block-break,
+        block-place,
+        block-interact,
+        entity-damage,
+        entity-death,
+        item-use,
+    }
+
+    variant outcome {
+        /// Let the game continue as usual.
+        pass,
+        /// Stop the action. Only cancellable events honour it; later mods do not see the event.
+        cancel,
+        /// `chat`: send this text instead. Later mods see the new text.
+        replace-message(string),
+        /// `entity-damage`: deal this much instead. Later mods see the new amount.
+        set-damage(f32),
+    }
+
+    /// Adds event kinds this mod receives. Valid only during `init`. Commands the mod registered
+    /// and its scheduled tasks arrive without subscribing.
+    subscribe: func(kinds: list<event-kind>);
+}
+
+/// The client's heads-up display.
+interface hud {
+    /// Shows one line of text in the top left corner of the client's screen, below the
+    /// game's own lines; an empty text hides it. Each mod has one line. Ignored on the server.
+    set-text: func(text: string);
+}
+
+/// Functions every mod component exports.
+interface handler {
+    use types.{config-entry};
+    use events.{event, outcome};
+    use commands.{invocation};
+
+    /// Called once after loading with the mod's config: register commands and subscribe here.
+    init: func(config: list<config-entry>) -> result<_, string>;
+    /// An event the mod subscribed to.
+    handle: func(event: event) -> outcome;
+    /// One of the mod's commands. `ok` carries the result (as `execute store result` sees it),
+    /// `err` is shown to whoever ran it as a failure.
+    command: func(invocation: invocation) -> result<s32, string>;
+}
+
+world game-mod {
+    import log;
+    import host;
+    import storage;
+    import scheduler;
+    import game;
+    import commands;
+    import events;
+    import hud;
+    export handler;
+}

@@ -1,0 +1,8 @@
+{
+  "block.minerals.ruby_block": "Block of Ruby",
+  "block.minerals.ruby_lamp": "Ruby Lamp",
+  "block.minerals.ruby_ore": "Ruby Ore",
+  "item.minerals.ruby": "Ruby",
+  "item.minerals.ruby_pickaxe": "Ruby Pickaxe",
+  "catalog.minerals.ruby": "Ruby ore is found in the Overworld between heights 0 and 64. It drops rubies; a pickaxe made of them lasts longer than an iron one."
+}

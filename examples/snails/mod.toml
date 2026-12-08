@@ -1,0 +1,41 @@
+# Snails: a mob with an id, a model and a behaviour of its own (API 0.4.3).
+[mod]
+id = "snails"
+name = "Snails"
+version = "0.1.0"
+api = "^0.4.3"
+environment = "server"
+entry = "snails.wasm"
+description = "Улитки: моб мода со своей моделью, который прячется в раковину и дружит за ягоды"
+authors = ["mc-rust"]
+
+# The look is in assets/: models/entity/snail.mdl, textures/entity/snail.png and the egg's
+# textures/item/snail_spawn_egg.png. What is not said here is as with a pig.
+[[entities]]
+id = "snail"
+like = "minecraft:pig"
+name = "Snail"
+size = [0.6, 0.6]
+eye_height = 0.4
+attributes = { max_health = 8, movement_speed = 0.12 }
+sounds = { ambient = "none", hurt = "entity.slime.hurt_small", death = "entity.slime.death_small", step = "block.honey_block.step" }
+drops = "minecraft:slime_ball"
+experience = 1
+# Two snails fed with these have a small one; sweet berries are for the code in src/lib.rs.
+food = ["minecraft:brown_mushroom"]
+# What it does by itself, the most important first. The code adds hiding and following.
+goals = [
+    { do = "float" },
+    { do = "breed" },
+    { do = "tempt", speed = 1.2 },
+    { do = "follow_parent" },
+    { do = "wander" },
+    { do = "look_at_player", distance = 6 },
+    { do = "look_around" },
+]
+# The code gets the snails twice a second.
+tick = 10
+[[entities.spawns]]
+biomes = ["#minecraft:is_forest", "minecraft:swamp"]
+weight = 10
+count = [1, 3]

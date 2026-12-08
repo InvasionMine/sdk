@@ -1,0 +1,8 @@
+# Copy to config/protect.toml next to the server.
+# Corners of the protected box, inclusive.
+min = [-16, -64, -16]
+max = [16, 320, 16]
+# Shown above the hotbar of a player who tries to build inside.
+message = "This area is protected"
+# Players with this permission level or higher may build anyway (operators have 4).
+bypass_permission = 2

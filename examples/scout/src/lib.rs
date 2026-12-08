@@ -1,0 +1,271 @@
+//! Scout: a client mod on the Rust SDK. It needs nothing on the server.
+//!
+//! - It reads the world the client knows (`world`, `view`) and draws in it (`scene`): `L` marks
+//!   the blocks around the player where monsters can appear at night, `B` puts a marker where
+//!   the player stands, seen through walls with the distance to it, and `V` stands a map of the
+//!   land where the player looks, a texture the mod paints itself (`textures`).
+//! - What the crosshair is on stands on the HUD.
+//! - The tooltips of items get their id and, with Shift, how the item is called in the API.
+//! - Its settings are declared in `mod.toml`, so the game has a screen for them. The mod hears
+//!   of changes (`Settings`) and writes some itself: the keys and the marker's place.
+//!
+//! Things are drawn when they change and stay until then: the mod does nothing in most ticks.
+
+use mcr_mod::api::view::{Target, get_camera, land_map, looked_at, own_player};
+use mcr_mod::flags::{CONSTANT, LIT, THROUGH, TURNING};
+use mcr_mod::prelude::*;
+
+const DARK_LAYER: u32 = 0;
+const MARKER_LAYER: u32 = 1;
+const MAP_LAYER: u32 = 2;
+
+struct Scout {
+    config: Config,
+    /// Where the marker is: its dimension and block.
+    marker: Option<(String, BlockPos)>,
+    /// The block the player was in when the dark places were drawn.
+    dark_at: Option<BlockPos>,
+}
+
+impl Scout {
+    /// Red squares on the ground around the player where no torch shines.
+    fn draw_dark(&mut self) -> Result<(), String> {
+        let Some(player) = own_player() else {
+            return Ok(());
+        };
+        let here = player.position.block();
+        let mut drawing = Drawing::new();
+        if self.config.flag("dark.show", false) {
+            let radius = self.config.integer("dark.radius", 0) as i32;
+            let color = self.config.color("dark.color", 0xFFFF_FFFF);
+            // The light of every block is a call of its own, so only one layer of ground counts.
+            for dx in -radius..=radius {
+                for dz in -radius..=radius {
+                    let at = |dy| here.offset(dx, dy, dz);
+                    let Ok(column) = world::get_blocks(&player.dimension, at(-5), at(4)) else {
+                        continue;
+                    };
+                    let air = |i: usize| {
+                        let block = column.blocks.get(i).map(|b| &column.palette[*b as usize]);
+                        block.is_some_and(|b| b.ends_with("air"))
+                    };
+                    // The highest ground with room for a monster above.
+                    let ground = (0..8).rev().find(|&i| !air(i) && air(i + 1) && air(i + 2));
+                    let Some(ground) = ground else {
+                        continue;
+                    };
+                    let dy = ground as i32 - 4;
+                    let light = world::light(&player.dimension, at(dy));
+                    if light.is_some_and(|l| l.block == 0) {
+                        let (a, b, top) = (dx as f32, dz as f32, dy as f32 + 0.01);
+                        let corners = [
+                            [a + 0.1, top, b + 0.1],
+                            [a + 0.1, top, b + 0.9],
+                            [a + 0.9, top, b + 0.9],
+                            [a + 0.9, top, b + 0.1],
+                        ];
+                        drawing.quad(corners, color, 0, "");
+                    }
+                }
+            }
+        }
+        self.dark_at = Some(here);
+        drawing.show(DARK_LAYER, &player.dimension, here.corner())
+    }
+
+    /// The marker: a frame around its block, a beam and a name that is seen from anywhere.
+    fn draw_marker(&self) -> Result<(), String> {
+        let (Some((dimension, at)), Some(camera)) = (&self.marker, get_camera()) else {
+            return Ok(());
+        };
+        let distance = camera.position.distance(at.corner());
+        let mut drawing = Drawing::new();
+        drawing.cuboid([0.0; 3], [1.0; 3], 0x3040_C0FF, LIT);
+        drawing.edges([0.0; 3], [1.0; 3], 0xFF40_C0FF, 3.0, THROUGH);
+        drawing.line([0.5, 1.0, 0.5], [0.5, 64.0, 0.5], 0xA040_C0FF, 4.0, 0);
+        drawing.item([0.5, 1.6, 0.5], 0.6, 0.0, TURNING, "minecraft:compass");
+        drawing.label(
+            [0.5, 2.6, 0.5],
+            1.0,
+            [0xFFFF_FFFF, 0x6000_0000],
+            THROUGH | CONSTANT,
+            &format!("§bMarker\n§f{distance:.0} m"),
+        );
+        drawing.show(MARKER_LAYER, dimension, at.corner())
+    }
+
+    /// Stands a map of the land around the player on the block the player looks at.
+    fn draw_map(&self) -> Result<(), String> {
+        let player = own_player().ok_or("there is no world")?;
+        let Some(Target::Block(target)) = looked_at() else {
+            return Err("look at a block first".into());
+        };
+        let size = self.config.integer("map.size", 0).clamp(1, 256) as i32;
+        let corner = player.position.block().offset(-size / 2, 0, -size / 2);
+        // A row more in the north: the shade of a block comes from its northern neighbour.
+        let map = land_map(corner.x, corner.z - 1, size as u32, size as u32 + 1, None)?;
+        let width = size as usize;
+        let mut pixels = Vec::with_capacity(width * width);
+        for i in width..map.colors.len() {
+            let north = map.heights[i - width];
+            let shade = match map.heights[i].cmp(&north) {
+                _ if map.depths[i] > 0 => 255 - 10 * map.depths[i].min(12),
+                std::cmp::Ordering::Less => 180,
+                std::cmp::Ordering::Equal => 220,
+                std::cmp::Ordering::Greater => 255,
+            };
+            let part = |shift: u32| ((map.colors[i] >> shift & 0xFF) * shade / 255) << shift;
+            pixels.push(map.colors[i] & 0xFF00_0000 | part(16) | part(8) | part(0));
+        }
+        textures::put("map", size as u32, size as u32, &pixels)?;
+        let mut drawing = Drawing::new();
+        // It stands across the line of sight, its picture to the player.
+        let turn = player.rotation.yaw.to_radians();
+        let (right, up) = ([-turn.cos(), -turn.sin()], 2.0);
+        let corner = |side: f32, y: f32| [0.5 + right[0] * side, 1.1 + y, 0.5 + right[1] * side];
+        let corners = [
+            corner(-1.0, up),
+            corner(-1.0, 0.0),
+            corner(1.0, 0.0),
+            corner(1.0, up),
+        ];
+        drawing.quad(corners, 0xFFFF_FFFF, 0, "scout:map");
+        for i in 0..4 {
+            drawing.line(corners[i], corners[(i + 1) % 4], 0xFF30_2010, 4.0, 0);
+        }
+        let stairs = "minecraft:oak_stairs[facing=east]";
+        drawing.block([0.3, 1.0, 0.3], 0.4, LIT, stairs);
+        drawing.show(MAP_LAYER, &player.dimension, target.pos.corner())
+    }
+
+    /// What the crosshair is on.
+    fn draw_info(&self) {
+        let text = match looked_at() {
+            _ if !self.config.flag("info", false) => String::new(),
+            Some(Target::Block(target)) => target.block.split('[').next().unwrap_or("").to_owned(),
+            Some(Target::Entity(entity)) => match entity.health {
+                Some(health) => format!("{} ({health:.0})", entity.name),
+                None => entity.name,
+            },
+            None => String::new(),
+        };
+        hud::set_text(&text);
+    }
+
+    /// The marker stands in the config as a text: dimension and block.
+    fn read_marker(&mut self) {
+        let text = self.config.text("marker", "");
+        let mut parts = text.split(' ');
+        let dimension = parts.next().unwrap_or_default().to_owned();
+        let numbers: Vec<i32> = parts.filter_map(|p| p.parse().ok()).collect();
+        self.marker = match numbers[..] {
+            [x, y, z] => Some((dimension, BlockPos::new(x, y, z))),
+            _ => None,
+        };
+    }
+
+    fn set_marker(&mut self) -> Result<(), String> {
+        let player = own_player().ok_or("there is no world")?;
+        let at = player.position.block();
+        let text = format!("{} {} {} {}", player.dimension, at.x, at.y, at.z);
+        self.set("marker", text.into())?;
+        self.read_marker();
+        self.draw_marker()
+    }
+
+    /// Changes a setting, in the file too.
+    fn set(&mut self, key: &str, value: ConfigValue) -> Result<(), String> {
+        settings::set(key, &value)?;
+        self.config = Config::current();
+        Ok(())
+    }
+
+    fn tick(&mut self, tick: u64) -> Result<(), String> {
+        let moved = self.dark_at != own_player().map(|p| p.position.block());
+        // Torches change the light while the player stands still.
+        if self.config.flag("dark.show", false)
+            && (moved && tick.is_multiple_of(5) || tick.is_multiple_of(40))
+        {
+            self.draw_dark()?;
+        }
+        if tick.is_multiple_of(10) {
+            self.draw_marker()?;
+        }
+        if tick.is_multiple_of(2) {
+            self.draw_info();
+        }
+        Ok(())
+    }
+}
+
+impl Mod for Scout {
+    fn start(config: Config) -> Result<Self, String> {
+        keys::register("dark", "key.keyboard.l", "Dark places")?;
+        keys::register("marker", "key.keyboard.b", "Put the marker here")?;
+        keys::register("map", "key.keyboard.v", "Stand a map there")?;
+        subscribe(&[EventKind::Tick, EventKind::Connected]);
+        Ok(Self {
+            config,
+            marker: None,
+            dark_at: None,
+        })
+    }
+
+    fn event(&mut self, event: Event) -> Outcome {
+        let done = match event {
+            Event::Connected => {
+                self.read_marker();
+                Ok(())
+            }
+            Event::Tick(tick) => self.tick(tick),
+            Event::KeyPressed(key) => match &*key {
+                "dark" => {
+                    let on = !self.config.flag("dark.show", false);
+                    self.set("dark.show", on.into())
+                        .and_then(|()| self.draw_dark())
+                }
+                "marker" => self.set_marker(),
+                _ => self.draw_map(),
+            },
+            _ => Ok(()),
+        };
+        if let Err(problem) = done {
+            info!("{problem}");
+        }
+        Outcome::Pass
+    }
+}
+
+impl Settings for Scout {
+    fn settings_changed(&mut self, changed: Config) {
+        self.config = Config::current();
+        let mut done = Ok(());
+        if changed.has("dark") {
+            done = self.draw_dark();
+        }
+        if changed.has("marker") {
+            self.read_marker();
+            done = done.and(self.draw_marker());
+        }
+        self.draw_info();
+        if let Err(problem) = done {
+            info!("{problem}");
+        }
+    }
+}
+
+impl Tooltips for Scout {
+    fn tooltip(&mut self, of: Tooltip) -> Vec<Text> {
+        let mut lines = vec![Text::from(format!("§8{}", of.item.item))];
+        if of.shift && !of.item.components.is_empty() {
+            lines.push(format!("§8{}", of.item.components).into());
+        }
+        if of.item.count >= 2 {
+            let pieces = format!("{} pieces", of.item.count);
+            lines.push(Styled::new(&pieces).color("dark_aqua").into());
+        }
+        lines
+    }
+}
+
+mcr_mod::run!(Scout, settings, tooltips);

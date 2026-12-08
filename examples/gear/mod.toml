@@ -1,0 +1,86 @@
+# Gear: items that do something. A wand that is drawn like a bow, a backpack with slots inside, a
+# vest that the sun charges and rings for equipment slots of the mod's own.
+[mod]
+id = "gear"
+name = "Gear"
+version = "0.1.0"
+api = "^0.4.8"
+environment = "server"
+entry = "gear.wasm"
+description = "Жезл, рюкзак, солнечный жилет и кольца: предметы с удержанием, зарядом, инвентарём и свои слоты экипировки"
+authors = ["mc-rust"]
+
+# The player holds the button until they let go; the code gets `held` every five ticks and `ended`
+# with the release. The engine keeps the charge and draws its bar on the icon.
+[[items]]
+id = "wand"
+like = "minecraft:stick"
+name = "Wand"
+components = { rarity = "uncommon" }
+[items.use]
+hold = 72000
+animation = "bow"
+tick = 5
+[items.charge]
+max = 100
+start = 100
+color = "#b070ff"
+# In the hands it draws from a charged vest.
+[items.carried]
+tick = 10
+in = ["hands"]
+
+# A click opens it, wherever it lies; it is worn in the slot `back`.
+[[items]]
+id = "backpack"
+like = "minecraft:leather"
+name = "Backpack"
+[items.inventory]
+[[items.inventory.slots]]
+x = 8
+y = 18
+grid = [9, 3]
+[items.inventory.menu]
+[[items.inventory.menu.buttons]]
+id = "sort"
+text = "gui.gear.sort"
+x = 118
+y = 4
+width = 50
+height = 12
+
+# Takes half of every hit while its charge lasts; the sun fills it again.
+[[items]]
+id = "vest"
+like = "minecraft:iron_chestplate"
+name = "Solar Vest"
+[items.charge]
+max = 1000
+color = "#ffc030"
+[items.carried]
+tick = 20
+in = ["worn"]
+
+# No code: attribute modifiers of the group `armor` count in the extra slots too.
+[[items]]
+id = "speed_ring"
+like = "minecraft:gold_nugget"
+name = "Ring of Speed"
+[items.components]
+max_stack_size = 1
+rarity = "rare"
+attribute_modifiers = [
+    { type = "minecraft:movement_speed", id = "gear:speed_ring", amount = 0.1, operation = "add_multiplied_base", slot = "armor" },
+]
+
+# What goes in is in data/gear/tags/item: other mods can add to the tags.
+[[equipment_slots]]
+id = "back"
+name = "Back"
+icon = "gear:container/slot/back"
+
+[[equipment_slots]]
+id = "ring"
+name = "Ring"
+count = 2
+icon = "gear:container/slot/ring"

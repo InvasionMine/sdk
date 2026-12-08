@@ -1,0 +1,123 @@
+# SDK для модов Invasion
+
+[In English](#in-english)
+
+Invasion (рабочее название — mc-rust) — независимые клиент и сервер на Rust, совместимые с Minecraft: Java Edition 26.3. Мод для них — не Java, а компонент WebAssembly и описание в `mod.toml`. Он работает на сервере, на клиенте или там и там. Здесь лежит всё, что нужно его коду.
+
+| Папка | Что в ней |
+|---|---|
+| [`sdk`](sdk) | крейт `mcr-mod` — слой над API для модов на Rust; обзор — в начале [`sdk/src/lib.rs`](sdk/src/lib.rs) |
+| [`wit`](wit) | описание API. [`api.wit`](wit/api.wit) — нынешнее, с пояснениями; в `v0.1`, `v0.2` и `v0.3` — прежние, моды для них тоже работают |
+| [`examples`](examples) | примеры модов |
+
+## Свой мод
+
+Нужен Rust с [rustup.rs](https://rustup.rs) и цель сборки:
+
+```sh
+rustup target add wasm32-wasip2
+```
+
+`Cargo.toml`:
+
+```toml
+[package]
+name = "greeter"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.16" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+```
+
+`mod.toml`:
+
+```toml
+[mod]
+id = "greeter"
+name = "Greeter"
+version = "0.1.0"
+api = "^0.4"
+environment = "server"   # client, server или both
+entry = "greeter.wasm"
+```
+
+`src/lib.rs`:
+
+```rust
+use mcr_mod::prelude::*;
+
+struct Greeter {
+    greeting: String,
+}
+
+impl Mod for Greeter {
+    fn start(config: Config) -> Result<Self, String> {
+        subscribe(&[EventKind::PlayerJoin]);
+        Ok(Self {
+            greeting: config.text("greeting", "Привет!"),
+        })
+    }
+
+    fn event(&mut self, event: Event) -> Outcome {
+        if let Event::PlayerJoin(player) = event {
+            game::send_message(&player.uuid, &self.greeting.as_str().into());
+        }
+        Outcome::Pass
+    }
+}
+
+mcr_mod::run!(Greeter);
+```
+
+Сборка:
+
+```sh
+cargo build --release --target wasm32-wasip2
+```
+
+Положите `mod.toml` и `target/wasm32-wasip2/release/greeter.wasm` в папку `mods/greeter` игры или сервера. Можно и одним файлом: `greeter.mcrmod` — это обычный zip с тем же внутри, `mod.toml` лежит в его корне.
+
+SDK не обязателен: подойдёт любой язык, который собирается в компонент `wasm32-wasip2` для мира `game-mod` из `wit/api.wit`.
+
+## Примеры
+
+Что показывает пример, написано в начале его `mod.toml` и `src/lib.rs`. С чего начать:
+
+- на SDK: `scout` — мод клиента, `factory` — машины, `works` — сети энергии, жидкостей и предметов, `gear` — предметы, которые что-то делают;
+- без кода: `minerals` — руда, блоки и кирка, `recipes-datapack` — дата-пак;
+- прямо на `wit-bindgen`: `lumber` — события и блоки мира, `snails` — свой моб, `selftest` — почти каждый вызов API по разу.
+
+Все сразу собирает `cargo build --release --target wasm32-wasip2` в папке `examples`.
+
+## Версии
+
+Версия SDK — это версия API. Сюда выкладываются готовые версии, каждая с тегом `v<версия>`; сама разработка идёт в закрытом репозитории игры.
+
+## Лицензия
+
+MIT, текст — в [`LICENSE`](LICENSE). Свой мод можно выпускать под любой лицензией, в том числе с закрытыми исходниками. В собранном моде есть код SDK, поэтому положите этот текст рядом с `mod.toml` под именем `LICENSE-mcr-mod`. На саму игру MIT не распространяется.
+
+Проект не связан с Mojang AB и Microsoft и не одобрен ими. Minecraft — товарный знак Mojang AB.
+
+## In English
+
+Invasion (working title: mc-rust) is an independent client and server in Rust, compatible with Minecraft: Java Edition 26.3. A mod for it is not Java but a WebAssembly component and a description in `mod.toml`; it runs on the server, on the client or on both.
+
+- [`sdk`](sdk): the crate `mcr-mod`, a layer over the API for mods in Rust. Start with [`sdk/src/lib.rs`](sdk/src/lib.rs).
+- [`wit`](wit): the API. [`wit/api.wit`](wit/api.wit) is the current one, with comments.
+- [`examples`](examples): mods to learn from and to copy. Each says at the top of its `mod.toml` and `src/lib.rs` what it shows.
+
+The three files above are a whole mod. Build it with `cargo build --release --target wasm32-wasip2` and put `mod.toml` and the `.wasm` into the folder `mods/greeter` of the game or the server.
+
+The licence is MIT. Your mod may have any licence; keep the text of [`LICENSE`](LICENSE) beside it as `LICENSE-mcr-mod`, because the built mod contains code of the SDK. The game itself is not under MIT.
+
+The project is not affiliated with, endorsed, sponsored or supported by Mojang AB or Microsoft. Minecraft is a trademark of Mojang AB.

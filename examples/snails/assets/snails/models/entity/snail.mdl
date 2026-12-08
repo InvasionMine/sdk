@@ -1,0 +1,59 @@
+# The snail, in the engine's text format for models: 16 units are a block, y points down, the
+# front looks to -z and the ground is at y = 24.
+
+model snail 64 32
+part foot at 0 24 0
+  box 0 0  -2 -2 -6  4 2 12
+part head at 0 22 -5
+  box 0 14  -2 -3 -3  4 4 3
+part head/left_eye at 1.5 -3 -2
+  box 0 21  -0.5 -3 -0.5  1 3 1
+part head/right_eye at -1.5 -3 -2
+  box 0 21  -0.5 -3 -0.5  1 3 1  mirror
+part shell at 0 22.5 1
+  box 32 0  -2.5 -7 -3.5  5 7 7
+part shell/stripes
+  box 32 14  -2.5 -7 -3.5  5 7 7  grow 0.05
+anim
+  # The client's own inputs: where it looks, how far it walked, how old it is.
+  head.rx = pitch * 0.5
+  head.ry = yaw * 0.5
+  foot.sz = 1 + sin(walk * 2) * 0.1 * speed
+  left_eye.rz = 0.2 + sin(age * 0.08) * 0.1
+  right_eye.rz = -0.2 - sin(age * 0.08 + 1) * 0.1
+  # What the code sets: `striped` and `hidden` are variables; `hide`, `peek` and `eat` are
+  # animations, which read here as the seconds since they began and as 0 when they do not run.
+  stripes.visible = striped
+  when hidden
+    when hide
+      play tuck at hide
+    else
+      play tuck at 1
+    end
+  else
+    when peek
+      play untuck at peek
+    end
+    when eat
+      play nibble at eat
+    end
+  end
+end
+
+motion tuck 8 at 20
+  head shift: 0 0 | 8 y-1 z6
+  head size: 0 1 | 8 .5
+  foot size: 0 1 | 8 z.5
+  shell shift: 0 0 | 8 y-1.5
+end
+
+motion untuck 20 at 20
+  head shift: 0 y-1 z6 | 10 y-1 z6 | 20 0
+  head size: 0 .5 | 10 .5 | 20 1
+  foot size: 0 z.5 | 20 1
+  shell shift: 0 y-1.5 | 12 0
+end
+
+motion nibble 20 at 20
+  head turn: 0 0 | 5 x25 | 10 x5 | 15 x25 | 20 0
+end

@@ -1,0 +1,6 @@
+{
+  "type": "factory:crushing",
+  "ingredient": "minecraft:raw_iron",
+  "result": { "id": "factory:iron_dust", "count": 2 },
+  "ticks": 100
+}

@@ -1,0 +1,3869 @@
+/// Official mc-rust mod API, version 0.4.
+///
+/// A mod is a WebAssembly component (wasm32-wasip2) that targets the `game-mod` world below. The
+/// same component may run on the server, on the client or on both; calls that make no sense on
+/// one side are ignored there. The engine still runs components built for 0.3 (`v0.3/api.wit`),
+/// 0.2 (`v0.2/api.wit`) and 0.1 (`v0.1/api.wit`) through adapters.
+///
+/// Calls into the game act at once: a query sees the world as it is at that moment, with every
+/// change this mod made before it, and a change is done (or refused) when the call returns.
+/// Other mods get the events a change causes before the call returns; the mod that made the
+/// change does not get them. During `init` there is no world yet: queries find nothing and
+/// changes are refused. One call into a mod may ask the game 100000 times at most.
+///
+/// Positions come with a dimension (`minecraft:overworld`, `minecraft:the_nether`,
+/// `minecraft:the_end`). NBT and item components cross the API as SNBT text, as in commands
+/// (`{Health:20.0f}`); entities and players are named by their UUID.
+package mcr:api@0.4.0;
+
+interface types {
+    /// `namespace:path`, for example `minecraft:diamond`; without a namespace it is `minecraft`.
+    type identifier = string;
+
+    record block-pos {
+        x: s32,
+        y: s32,
+        z: s32,
+    }
+
+    record vec3 {
+        x: f64,
+        y: f64,
+        z: f64,
+    }
+
+    record rotation {
+        /// Degrees, 0 faces south (+z), 90 faces west.
+        yaw: f32,
+        /// Degrees, -90 looks up, 90 looks down.
+        pitch: f32,
+    }
+
+    enum side {
+        client,
+        server,
+    }
+
+    enum game-mode {
+        survival,
+        creative,
+        adventure,
+        spectator,
+    }
+
+    enum hand {
+        main-hand,
+        off-hand,
+    }
+
+    enum direction {
+        down,
+        up,
+        north,
+        south,
+        west,
+        east,
+    }
+
+    /// A player as they were when the event or query was answered.
+    record player {
+        /// Hyphenated UUID, for example `069a79f4-44e9-4726-a5be-fca90e38aaf5`.
+        uuid: string,
+        /// The entity id in this server session.
+        network-id: s32,
+        name: string,
+        position: vec3,
+        rotation: rotation,
+        /// `minecraft:overworld`, `minecraft:the_nether`, ...
+        dimension: identifier,
+        game-mode: game-mode,
+        health: f32,
+        /// 0 to 20.
+        food: s32,
+        experience-level: s32,
+        sneaking: bool,
+        /// The hotbar slot in the main hand, 0 to 8.
+        selected-slot: u32,
+        /// Command permission level, 0 (everyone) to 4 (owner).
+        permission: u8,
+    }
+
+    /// An entity: a mob, a player or anything else.
+    record entity {
+        uuid: string,
+        /// The entity's id in this server session.
+        network-id: s32,
+        /// `minecraft:zombie`, `minecraft:player`, ...
+        kind: identifier,
+        /// The custom name, the player's name or the name of the kind.
+        name: string,
+        /// Set when the entity is a player.
+        player: option<player>,
+        dimension: identifier,
+        position: vec3,
+        rotation: rotation,
+        /// Blocks per tick.
+        velocity: vec3,
+        /// Only living entities have health.
+        health: option<f32>,
+    }
+
+    record item-stack {
+        /// The item, or a mod's own item (`ruby:ruby`). An empty slot is `minecraft:air`.
+        item: identifier,
+        count: u32,
+        /// The components the stack sets itself as an SNBT compound,
+        /// `{"minecraft:damage":5}`; empty without any.
+        components: string,
+    }
+
+    /// Text for players.
+    variant text {
+        /// As it is; `§` formatting codes work as in the game.
+        plain(string),
+        /// A text component as SNBT or JSON: `{"text":"Hi","color":"gold"}`. Text that is not
+        /// a valid component is shown as it is.
+        formatted(string),
+    }
+
+    /// A value from the mod's config file, `config/<mod id>.toml`.
+    variant config-value {
+        text(string),
+        integer(s64),
+        number(f64),
+        boolean(bool),
+    }
+
+    /// Nested tables become dotted keys (`region.min`), array items get their index
+    /// (`spawn.0`, `spawn.1`).
+    record config-entry {
+        key: string,
+        value: config-value,
+    }
+}
+
+interface log {
+    enum level {
+        trace,
+        debug,
+        info,
+        warn,
+        error,
+    }
+
+    /// Writes a line to the game's log, prefixed with the mod id.
+    write: func(level: level, message: string);
+}
+
+interface host {
+    use types.{side};
+
+    /// Whether this instance runs inside the client or the server.
+    current-side: func() -> side;
+    /// Version of the API the engine provides, for example "0.4.0".
+    api-version: func() -> string;
+    /// This mod's id from `mod.toml`.
+    mod-id: func() -> string;
+    /// Ticks since the server started; on the client, client ticks since the game started.
+    current-tick: func() -> u64;
+}
+
+/// Mod data kept by the engine instead of the instance's memory. The server saves it with the
+/// world (`data/mcr/mods/<mod id>.dat`), so it survives restarts and hot reloads.
+interface storage {
+    use types.{identifier, block-pos};
+
+    get: func(key: string) -> option<list<u8>>;
+    set: func(key: string, value: list<u8>);
+    remove: func(key: string);
+    /// Keys that start with `prefix`, sorted.
+    keys: func(prefix: string) -> list<string>;
+    /// Values attached to one block position of a dimension. They stay when the block changes.
+    block-get: func(dimension: identifier, pos: block-pos, key: string) -> option<list<u8>>;
+    block-set: func(dimension: identifier, pos: block-pos, key: string, value: list<u8>);
+    block-remove: func(dimension: identifier, pos: block-pos, key: string);
+}
+
+/// Delayed work. Tasks live in the engine, not in the instance.
+interface scheduler {
+    /// Sends `event.scheduled(tag)` to this mod after `ticks` server ticks (0 counts as 1).
+    schedule: func(ticks: u32, tag: string);
+    /// Sends `event.scheduled(tag)` every `ticks` server ticks (0 counts as 1) until cancelled.
+    repeat: func(ticks: u32, tag: string);
+    /// Drops this mod's pending tasks with the tag, repeating ones too, and returns how many
+    /// there were.
+    cancel: func(tag: string) -> u32;
+}
+
+/// Players and the server. On the client queries find nothing and changes are ignored, here and
+/// in `world`, `entities`, `inventory` and `registries`.
+interface game {
+    use types.{identifier, vec3, player, item-stack, text, game-mode};
+
+    record title {
+        title: text,
+        /// None leaves the subtitle out.
+        subtitle: option<text>,
+        /// Ticks; the game's defaults are 10, 70 and 20.
+        fade-in: u32,
+        stay: u32,
+        fade-out: u32,
+    }
+
+    /// Who runs a command and where.
+    record command-source {
+        dimension: identifier,
+        position: vec3,
+        /// UUID of the entity that counts as `@s`.
+        entity: option<string>,
+        /// Permission level, 0 to 4.
+        permission: u8,
+    }
+
+    record command-result {
+        /// Whether any part of the command succeeded.
+        success: bool,
+        /// The command's result, as `execute store result` sees it.
+        value: s32,
+        /// What the command answered, as plain text, a line per message.
+        output: string,
+    }
+
+    /// Players online, in every dimension.
+    players: func() -> list<player>;
+    get-player: func(uuid: string) -> option<player>;
+    player-by-name: func(name: string) -> option<player>;
+
+    /// A system chat line for one player.
+    send-message: func(player: string, text: text);
+    /// A system chat line for everyone.
+    broadcast: func(text: text);
+    send-title: func(player: string, title: title);
+    send-action-bar: func(player: string, text: text);
+    /// Puts items into the player's inventory; what does not fit drops at their feet.
+    give-item: func(player: string, item: item-stack) -> result<_, string>;
+    /// Whether the mode changed.
+    set-game-mode: func(player: string, mode: game-mode) -> bool;
+    /// Adds experience points, or whole levels; negative amounts take away.
+    add-experience: func(player: string, amount: s32, levels: bool);
+    /// Runs a command; without a source, as the server with permission level 4 at the world
+    /// spawn.
+    run-command: func(command: string, source: option<command-source>) -> command-result;
+}
+
+/// Blocks and everything else that has a place. Blocks are only read and changed in loaded
+/// chunks.
+interface %world {
+    use types.{identifier, block-pos, vec3, direction, item-stack};
+
+    enum heightmap {
+        /// The highest block that is not air.
+        world-surface,
+        /// The highest solid block.
+        ocean-floor,
+        /// The highest block that is solid or holds a fluid.
+        motion-blocking,
+        /// The same without leaves.
+        motion-blocking-no-leaves,
+    }
+
+    record light-level {
+        /// Light of torches, lava and the like, 0 to 15.
+        block: u8,
+        /// Sky light before the time of day darkens it, 0 to 15.
+        sky: u8,
+        /// What the game's mechanics see now: the brighter of block light and darkened sky
+        /// light.
+        brightness: u8,
+    }
+
+    /// Blocks of a box.
+    record block-area {
+        /// The different blocks in the box.
+        palette: list<string>,
+        /// Indices into the palette: x changes fastest, then z, then y, from the lowest corner.
+        blocks: list<u16>,
+    }
+
+    record block-change {
+        pos: block-pos,
+        block: string,
+    }
+
+    record ray-hit {
+        pos: block-pos,
+        /// The side of the block the ray entered.
+        face: direction,
+        point: vec3,
+        block: string,
+    }
+
+    /// The dimensions of the world.
+    dimensions: func() -> list<identifier>;
+    /// Ticks the world has run.
+    game-time: func() -> s64;
+    /// Ticks of the dimension's day clock (a day has 24000); 0 in dimensions without one.
+    day-time: func(dimension: identifier) -> s64;
+
+    is-loaded: func(dimension: identifier, pos: block-pos) -> bool;
+    /// The block state, `minecraft:oak_stairs[facing=east,half=bottom,...]`, or the id of a
+    /// mod's block (`ruby:ruby_block`). None where nothing is loaded.
+    get-block: func(dimension: identifier, pos: block-pos) -> option<string>;
+    /// Every block of a box with both corners, at most 32768. Fails when a part is not loaded.
+    get-blocks: func(dimension: identifier, %from: block-pos, to: block-pos) -> result<block-area, string>;
+    /// Sets a block: a state (properties left out have their defaults), a state with data as in
+    /// `/setblock` (`minecraft:chest{...}`) or a block a mod declared. Whether the world
+    /// changed.
+    set-block: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
+    /// Sets many blocks in order, at most 32768; how many changed. Stops at the first one that
+    /// fails; the ones before it stay.
+    set-blocks: func(dimension: identifier, changes: list<block-change>) -> result<u32, string>;
+    /// Breaks a block with its effects and, when `drops`, its loot. False for air.
+    break-block: func(dimension: identifier, pos: block-pos, drops: bool) -> bool;
+    /// Data of the block entity as SNBT: all of it with an empty path, or what an NBT path
+    /// (`Items[0].id`) finds first.
+    block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>;
+    /// Merges an SNBT compound into the block entity's data, as `/data merge block` does.
+    merge-block-data: func(dimension: identifier, pos: block-pos, data: string) -> result<_, string>;
+
+    biome: func(dimension: identifier, pos: block-pos) -> option<identifier>;
+    light: func(dimension: identifier, pos: block-pos) -> option<light-level>;
+    /// The y above the highest block of a column that counts for the heightmap.
+    height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>;
+    /// The first block whose outline a line meets, at most 256 blocks long. `fluids` also stops
+    /// at fluid sources. Ends without a hit where nothing is loaded.
+    raycast: func(dimension: identifier, %from: vec3, to: vec3, fluids: bool) -> option<ray-hit>;
+
+    /// Plays a sound for the players near enough to hear it. `category` is one of the game's
+    /// sound sources: `master`, `block`, `hostile`, `player`, ...
+    play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
+    /// Shows particles to the players who are near. `particle` is written as in `/particle`:
+    /// `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`.
+    spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>;
+    /// Drops a stack as an item entity.
+    drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>;
+}
+
+/// Entities by UUID; players are entities too.
+interface entities {
+    use types.{identifier, vec3, rotation, entity};
+
+    record attribute-value {
+        /// With every modifier.
+        value: f64,
+        base: f64,
+    }
+
+    enum modifier-operation {
+        add-value,
+        add-multiplied-base,
+        add-multiplied-total,
+    }
+
+    get: func(uuid: string) -> option<entity>;
+    /// Entities whose box touches the given one. `kinds` holds entity ids and `#tags`; an empty
+    /// list finds every kind.
+    in-box: func(dimension: identifier, min: vec3, max: vec3, kinds: list<string>) -> list<entity>;
+    /// Adds an entity, as `/summon` does; `data` is an SNBT compound or empty.
+    spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>;
+    /// Takes an entity out of the world without a death. Players refuse.
+    remove: func(uuid: string) -> bool;
+    /// Kills an entity, as `/kill` does.
+    kill: func(uuid: string) -> bool;
+    /// Moves an entity; only players can go to another dimension, and they arrive there after
+    /// the current event's work. Without a rotation it keeps looking where it looked.
+    teleport: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool;
+    /// Sets the velocity in blocks per tick.
+    set-velocity: func(uuid: string, velocity: vec3) -> bool;
+    /// Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
+    damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>;
+    /// The entity's data as SNBT: all of it with an empty path, or what an NBT path
+    /// (`active_effects[0].id`) finds first.
+    data: func(uuid: string, path: string) -> option<string>;
+    /// Merges an SNBT compound into the entity's data, as `/data merge entity` does. Players
+    /// refuse.
+    merge-data: func(uuid: string, data: string) -> result<_, string>;
+
+    attribute: func(uuid: string, attribute: identifier) -> option<attribute-value>;
+    set-attribute-base: func(uuid: string, attribute: identifier, value: f64) -> bool;
+    /// Adds a modifier under its own id; false when the entity has one with this id.
+    add-attribute-modifier: func(uuid: string, attribute: identifier, id: identifier, amount: f64, operation: modifier-operation) -> bool;
+    remove-attribute-modifier: func(uuid: string, attribute: identifier, id: identifier) -> bool;
+    /// Gives an effect for `ticks` (-1 has no end); whether it took.
+    add-effect: func(uuid: string, effect: identifier, ticks: s32, amplifier: u8, particles: bool) -> bool;
+    /// Takes one effect away, or all of them.
+    remove-effect: func(uuid: string, effect: option<identifier>) -> bool;
+    /// Command tags (`/tag`).
+    add-tag: func(uuid: string, tag: string) -> bool;
+    remove-tag: func(uuid: string, tag: string) -> bool;
+    has-tag: func(uuid: string, tag: string) -> bool;
+}
+
+/// Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a
+/// container (a player's hotbar is 0 to 8, the rest of the inventory 9 to 35), 98 and 99 the main
+/// and the off hand, 100 to 103 feet, legs, chest and head, 200 to 226 the ender chest.
+interface inventory {
+    use types.{identifier, block-pos, item-stack};
+
+    record block-ref {
+        dimension: identifier,
+        pos: block-pos,
+    }
+
+    variant owner {
+        /// UUID of a player or another entity.
+        entity(string),
+        /// A chest, a furnace or another container.
+        block(block-ref),
+    }
+
+    record slot {
+        index: s32,
+        item: item-stack,
+    }
+
+    /// The number behind a slot name of `/item`: `armor.head`, `weapon.offhand`,
+    /// `container.5`.
+    slot-index: func(name: string) -> option<s32>;
+    /// Slots of a block container; none when the block is not one.
+    size: func(container: block-ref) -> option<u32>;
+    /// The slots that hold something: a container's, a player's inventory with armor and off
+    /// hand, or what a mob holds, wears and carries.
+    contents: func(owner: owner) -> list<slot>;
+    /// None when there is no such slot; an empty slot holds `minecraft:air`.
+    get: func(owner: owner, index: s32) -> option<item-stack>;
+    /// Replaces what a slot holds; whether the slot took it.
+    set: func(owner: owner, index: s32, item: item-stack) -> result<bool, string>;
+    /// Adds a stack to a container or a player's inventory; how many did not fit.
+    insert: func(owner: owner, item: item-stack) -> result<u32, string>;
+    /// Takes up to `count` items with an id or a `#tag` out of a container or a player's
+    /// inventory and off hand (armor stays on); how many it took. A mod's item matches its own
+    /// id only.
+    take: func(owner: owner, item: string, count: u32) -> u32;
+}
+
+/// The game's registries and tags, data packs included; items and blocks that mods declared are
+/// there too. Those with `like` are in tags as well, those with `base` in none. `registry` is
+/// `minecraft:block`, `minecraft:item`, `minecraft:entity_type`, `minecraft:worldgen/biome`, ...
+interface registries {
+    use types.{identifier};
+
+    exists: func(registry: identifier, id: identifier) -> bool;
+    ids: func(registry: identifier) -> list<identifier>;
+    /// Members of a tag, written with or without `#`.
+    tag: func(registry: identifier, tag: identifier) -> list<identifier>;
+    in-tag: func(registry: identifier, tag: identifier, id: identifier) -> bool;
+}
+
+/// Machines: blocks of mods with a block entity (`[[machines]]` in `mod.toml`). The engine keeps
+/// their slots and values, saves them with the chunk, moves items in and out with hoppers and
+/// shows their menu; what a machine does is up to the mod, see `machine-handler`. The slots are
+/// those of a container: `inventory` reads and changes them. Since 0.4.2.
+interface machines {
+    use types.{identifier, block-pos};
+    use inventory.{block-ref, slot};
+
+    /// A machine in a loaded chunk.
+    record machine {
+        block: block-ref,
+        /// The machine's id in `mod.toml` with the mod's: `factory:crusher`.
+        kind: identifier,
+        /// The block with its properties: `factory:crusher[facing=north,lit=false]`.
+        state: string,
+        /// The numbers of the machine in the order of `values` in `mod.toml`.
+        values: list<s32>,
+        /// The slots that hold something.
+        slots: list<slot>,
+        /// The strongest redstone signal the block gets, 0 to 15.
+        power: u8,
+    }
+
+    /// A machine whose turn it is.
+    record ticking {
+        machine: machine,
+        /// Ticks since its last turn, 1 at least.
+        elapsed: u32,
+    }
+
+    /// What a machine's turn changes.
+    record update {
+        /// The place of the machine in the list that `tick` got.
+        index: u32,
+        /// All the values, or an empty list to leave them. What somebody else did to a value
+        /// with `set-value` since the turn began is not lost: both changes count.
+        values: list<s32>,
+        /// The slots that change, with what they hold now; `minecraft:air` empties one. They
+        /// replace whatever is there, also what was put in since the turn began.
+        slots: list<slot>,
+        /// Properties of the block to change, `lit=true,facing=north`, or nothing.
+        state: string,
+        /// Ticks until the next turn. 0 lets the machine sleep until its slots change, somebody
+        /// calls `set-value` or `wake`, or its chunk is loaded again. Since 0.4.13 another
+        /// redstone signal wakes it too, and so does what comes in through a port, or room that
+        /// comes free in a full one (`wakes` in `mod.toml`). None keeps to `tick` of `mod.toml`.
+        next: option<u32>,
+    }
+
+    /// None when the chunk is not loaded or the block is no machine. Machines of other mods
+    /// answer too.
+    get: func(block: block-ref) -> option<machine>;
+    /// The machines in a box of at most 4096 chunks, both corners included, loaded chunks only.
+    in-box: func(dimension: identifier, min: block-pos, max: block-pos) -> list<machine>;
+    /// Changes the value called `name` and wakes the machine when that is a change; false when
+    /// there is no such machine or value.
+    set-value: func(block: block-ref, name: string, value: s32) -> bool;
+    /// Bytes the mod keeps in the machine beside its values; empty without any.
+    data: func(block: block-ref) -> list<u8>;
+    /// Keeps bytes in the machine, 65536 at most. They go when the block goes.
+    set-data: func(block: block-ref, data: list<u8>) -> result<_, string>;
+    /// Gives a machine its next turn after this many ticks (at least 1), however long it would
+    /// have slept.
+    wake: func(block: block-ref, ticks: u32) -> bool;
+    /// Opens the machine's menu for a player, however far away in the same dimension; false when
+    /// it has none.
+    open: func(player: string, block: block-ref) -> bool;
+}
+
+/// Energy, fluids and things on their way between machines (`[[machines.ports]]`, `[[fluids]]`
+/// and `[[pipes]]` in `mod.toml`). The engine moves them without a call into a mod; here a mod
+/// looks at them. The amounts are values of the machines: a turn or `machines.set-value` changes
+/// them. Nothing to see on the client. Since 0.4.13.
+interface networks {
+    use types.{identifier};
+    use inventory.{block-ref};
+
+    record fluid {
+        /// What the value `kind` of a port holds when this fluid is in it; 0 is none. It can be
+        /// another one after the next start: keep the id where you keep it yourself.
+        number: s32,
+        id: identifier,
+        /// Its name in English.
+        name: string,
+        /// The item that is a bucket of it.
+        bucket: option<identifier>,
+    }
+
+    /// Pipes that are joined, or a machine and those it feeds without a pipe.
+    record network {
+        /// `energy`, `fluid`, `items` or a name of a mod.
+        carries: string,
+        /// 0 between machines that touch.
+        pipes: u32,
+        /// Ports of machines on it, or sides of containers for `items`.
+        ends: u32,
+        /// What went through in the last tick.
+        moved: s64,
+    }
+
+    /// Every fluid for tanks and pipes: water, lava and those of the mods.
+    fluids: func() -> list<fluid>;
+    /// The network of a pipe, or all that a machine or a container is at; loaded chunks only.
+    at: func(block: block-ref) -> list<network>;
+}
+
+/// Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come
+/// from `data/<namespace>/recipe`, and `/reload` reads them again. Since 0.4.2.
+interface recipes {
+    use types.{identifier, item-stack};
+
+    record recipe {
+        id: identifier,
+        /// Its `type`: `minecraft:smelting`, `factory:crushing`.
+        kind: identifier,
+        /// The whole file, for fields of the mod's own (times, energy, chances).
+        json: string,
+    }
+
+    /// Items a recipe takes out of one of the inputs.
+    record taken {
+        /// The place in the list given to `find`.
+        input: u32,
+        count: u32,
+    }
+
+    /// A recipe that fits.
+    record found {
+        recipe: recipe,
+        taken: list<taken>,
+        /// What `result` or `results` say; empty when the recipe has another form.
+        results: list<item-stack>,
+    }
+
+    /// A crafting grid after crafting once.
+    record crafted {
+        recipe: identifier,
+        %result: item-stack,
+        /// What stays in each slot of the grid (buckets), `minecraft:air` for nothing.
+        remainders: list<item-stack>,
+    }
+
+    get: func(id: identifier) -> option<recipe>;
+    /// Every recipe of a type, by id.
+    of-kind: func(kind: identifier) -> list<recipe>;
+    /// The recipe of a type these inputs are enough for. Its `ingredient` or `ingredients` each
+    /// take from one input: an item id, a `#tag`, a list of ids, or an object with `item`, `tag`
+    /// or `ingredient` and a `count`. Of several recipes that fit, the one with more ingredients
+    /// wins, then the one whose id comes first. Inputs may be left over. Recipes with a pattern
+    /// or fields of their own in place of these never fit.
+    find: func(kind: identifier, inputs: list<item-stack>) -> option<found>;
+    /// Crafts in a grid of `width` times `height` slots (81 at most), row by row, as a crafting
+    /// table does. An empty slot is `minecraft:air`.
+    craft: func(width: u32, height: u32, grid: list<item-stack>) -> option<crafted>;
+}
+
+/// Commands built from Brigadier-style nodes: literals and typed arguments.
+interface commands {
+    use types.{identifier, block-pos, vec3, player, entity, item-stack, text};
+
+    enum argument-kind {
+        /// `true` or `false`.
+        boolean,
+        /// A whole number.
+        integer,
+        /// Any number.
+        number,
+        /// One word: letters, digits and `_ - . +`.
+        word,
+        /// One word or a "quoted string".
+        text,
+        /// Everything to the end of the line.
+        greedy-text,
+        /// One online player: a name, a UUID or a selector such as `@p`.
+        player,
+        /// Any number of online players, at least one.
+        players,
+        /// Block coordinates, absolute or relative (`~ ~1 ~`).
+        block-position,
+        /// Exact coordinates.
+        position,
+        /// An item with components, `minecraft:diamond_sword[damage=5]`.
+        item,
+        /// A block state, `minecraft:oak_stairs[facing=east]`.
+        block,
+        /// One entity of any kind: a name, a UUID or a selector such as `@n`. Since 0.4.
+        entity,
+        /// Any number of entities, at least one. Since 0.4.
+        entities,
+    }
+
+    record command-node {
+        /// Index of the parent node in `command-spec.nodes`; only the first node, the command's
+        /// name, has none. Parents come before their children.
+        parent: option<u32>,
+        /// The literal word, or the argument's name.
+        name: string,
+        /// `none` makes the node a literal.
+        argument: option<argument-kind>,
+        /// Whether the command may end at this node.
+        executes: bool,
+        /// Permission level needed to see and use this node, 0..=4.
+        permission: u8,
+        /// Words to suggest for an argument; they replace the suggestions of its kind.
+        suggestions: list<string>,
+    }
+
+    record command-spec {
+        nodes: list<command-node>,
+        description: string,
+    }
+
+    variant argument-value {
+        boolean(bool),
+        integer(s32),
+        number(f64),
+        text(string),
+        players(list<player>),
+        block-position(block-pos),
+        position(vec3),
+        /// The count is 1.
+        item(item-stack),
+        block(string),
+        entities(list<entity>),
+    }
+
+    record argument {
+        name: string,
+        value: argument-value,
+    }
+
+    record invocation {
+        /// The command's name, the first node.
+        command: string,
+        /// Names of the nodes the input went through, the command's name first.
+        path: list<string>,
+        arguments: list<argument>,
+        /// The player who ran it; `none` for the console and functions.
+        player: option<player>,
+        /// UUID of the entity the command runs as, a player or another one.
+        entity: option<string>,
+        /// Where the command runs.
+        dimension: identifier,
+        position: vec3,
+        /// Permission level of whoever runs it.
+        permission: u8,
+        /// The whole input without the slash.
+        input: string,
+    }
+
+    /// Registers a command. Valid only during `init`.
+    register: func(spec: command-spec) -> result<_, string>;
+    /// Feedback for whoever runs the current command, a player or the console.
+    reply: func(text: text);
+}
+
+interface events {
+    use types.{identifier, block-pos, vec3, direction, player, entity, item-stack, hand};
+
+    record leave-event {
+        player: player,
+        reason: string,
+    }
+
+    record chat-event {
+        player: player,
+        message: string,
+    }
+
+    record block-event {
+        player: player,
+        dimension: identifier,
+        pos: block-pos,
+        /// The block state: broken, or about to be placed. Blocks mods declared show their own
+        /// id (`ruby:ruby_block`).
+        block: string,
+    }
+
+    record interact-event {
+        player: player,
+        dimension: identifier,
+        pos: block-pos,
+        block: string,
+        hand: hand,
+        item: item-stack,
+        /// The side the player clicked.
+        face: direction,
+        /// Where exactly they clicked, in world coordinates.
+        point: vec3,
+    }
+
+    record entity-interact-event {
+        player: player,
+        target: entity,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record dimension-event {
+        /// The player where they arrived.
+        player: player,
+        /// The dimension they left.
+        %from: identifier,
+    }
+
+    record damage-event {
+        victim: entity,
+        amount: f32,
+        /// Damage type, `minecraft:fall`, `minecraft:player_attack`, ...
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    record death-event {
+        victim: entity,
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    record item-use-event {
+        player: player,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record command-event {
+        player: player,
+        /// The command without the slash, as the player typed it.
+        command: string,
+    }
+
+    record spawn-event {
+        entity: entity,
+        /// `natural`, `chunk-generation`, `spawn-egg`, `command`, `mod`, `spawner`, `breeding` or
+        /// `other`.
+        reason: string,
+    }
+
+    record click-event {
+        player: player,
+        /// The open container's id; 0 is the player's own inventory.
+        container: s32,
+        /// The clicked slot, -999 outside the window.
+        slot: s32,
+        /// The mouse button or hotbar key, as the game's click packet carries it.
+        button: s32,
+        /// `pickup`, `quick-move`, `swap`, `clone`, `throw`, `quick-craft` or `pickup-all`.
+        /// Since 0.4.6 also `arrange`, for each slot a recipe viewer is about to change.
+        mode: string,
+        /// What was in the slot before the click.
+        item: item-stack,
+    }
+
+    /// A message from another mod (or this one), sent with `mods.send` or `mods.call`.
+    record mod-message {
+        /// The id of the mod that sent it.
+        sender: string,
+        /// What the message is about; the mods agree on the names.
+        kind: string,
+        payload: list<u8>,
+    }
+
+    /// Bytes from this mod's other half over the network (`channel`).
+    record channel-message {
+        /// On the server, the player whose client sent it; on the client, none.
+        player: option<player>,
+        payload: list<u8>,
+    }
+
+    variant event {
+        /// The world is loaded, before the first tick.
+        server-started,
+        /// The server is stopping; players are still online.
+        server-stopping,
+        /// The start of every server tick (on the client, every client tick).
+        tick(u64),
+        /// A player joined, after the join message.
+        player-join(player),
+        /// A player is leaving; they are still in the player list.
+        player-leave(leave-event),
+        /// Cancellable; `replace-message` changes what everyone sees.
+        chat(chat-event),
+        /// Cancellable: the block stays.
+        block-break(block-event),
+        /// Cancellable: the block is not placed and the item is not used up. `replace-block`
+        /// places another state instead.
+        block-place(block-event),
+        /// A right click on a block, before the block reacts or anything is placed. Cancellable.
+        block-interact(interact-event),
+        /// Cancellable; `set-damage` changes the amount.
+        entity-damage(damage-event),
+        entity-death(death-event),
+        /// A right click with an item in the air. Cancellable.
+        item-use(item-use-event),
+        /// A task from `scheduler.schedule` or `scheduler.repeat` is due; carries its tag.
+        /// Always delivered.
+        scheduled(string),
+        /// A player runs a command, before the game parses it. Cancellable; `replace-command`
+        /// runs another command instead. Since 0.3.
+        player-command(command-event),
+        /// A mob is about to appear in the world, or anything summoned by a command or a mod.
+        /// Entities loaded with their chunk do not count. Cancellable. Since 0.3.
+        entity-spawn(spawn-event),
+        /// A click in an inventory window. Cancellable: the inventory stays as it was.
+        /// Since 0.3.
+        inventory-click(click-event),
+        /// Always delivered. Since 0.3.
+        mod-message(mod-message),
+        /// Always delivered. Since 0.3.
+        channel-message(channel-message),
+        /// Client: a key this mod registered with `keys.register` was pressed. Always
+        /// delivered. Since 0.3.
+        key-pressed(string),
+        /// Client: a button on this mod's screen was clicked; carries the button's id. Always
+        /// delivered. Since 0.3.
+        screen-action(string),
+        /// Client: a chat line arrived from the server. Cancellable: the line is not shown.
+        /// Since 0.3.
+        chat-received(string),
+        /// Client: the player joined a world or a server. Since 0.3.
+        connected,
+        /// Client: the player left the world. Since 0.3.
+        disconnected,
+        /// A right click on an entity, before anything reacts. Cancellable. Since 0.4.
+        entity-interact(entity-interact-event),
+        /// A player came back after a death. Since 0.4.
+        player-respawn(player),
+        /// A player arrived in another dimension. Players who left the game outside the
+        /// overworld join there and then move, so they cause it too. Since 0.4.
+        player-change-dimension(dimension-event),
+        /// Another mod waits for an answer (`mods.call`): return `answer` or `refuse`. Always
+        /// delivered. Since 0.4.
+        mod-call(mod-message),
+    }
+
+    enum event-kind {
+        server-started,
+        server-stopping,
+        tick,
+        player-join,
+        player-leave,
+        chat,
+        block-break,
+        block-place,
+        block-interact,
+        entity-damage,
+        entity-death,
+        item-use,
+        player-command,
+        entity-spawn,
+        inventory-click,
+        chat-received,
+        connected,
+        disconnected,
+        entity-interact,
+        player-respawn,
+        player-change-dimension,
+    }
+
+    /// Which events of a kind a mod wants. Every list that is not empty must match; a list
+    /// holds ids and `#tags`. Blocks and items that mods declared match by their id only.
+    record filter {
+        /// `block-break`, `block-place`, `block-interact`: the block, whatever its properties.
+        blocks: list<string>,
+        /// `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item.
+        items: list<string>,
+        /// `entity-damage`, `entity-death`, `entity-spawn`, `entity-interact`: the kind of the
+        /// victim, the new entity or the target.
+        entities: list<string>,
+    }
+
+    variant outcome {
+        /// Let the game continue as usual.
+        pass,
+        /// Stop the action. Only cancellable events honour it; later mods do not see the event.
+        cancel,
+        /// `chat`: send this text instead. Later mods see the new text.
+        replace-message(string),
+        /// `entity-damage`: deal this much instead. Later mods see the new amount.
+        set-damage(f32),
+        /// `player-command`: run this command (without the slash) instead. Since 0.3.
+        replace-command(string),
+        /// `block-place`: place this block state instead. Since 0.3.
+        replace-block(string),
+        /// `mod-call`: the answer. Since 0.4.
+        answer(list<u8>),
+        /// `mod-call`: an error for the caller. Since 0.4.
+        refuse(string),
+    }
+
+    /// Adds event kinds this mod receives. Valid only during `init`. Commands the mod registered,
+    /// its scheduled tasks, its messages, keys and screens arrive without subscribing.
+    subscribe: func(kinds: list<event-kind>);
+    /// Adds a kind this mod receives only when the filter matches; the mod is not even called
+    /// for the others. Several filters of one kind add up, and `subscribe` beats them. A filter
+    /// on something the kind does not have never matches. Valid only during `init`. Since 0.4.
+    subscribe-filtered: func(kind: event-kind, filter: filter);
+}
+
+/// The client's heads-up display. Ignored on the server.
+interface hud {
+    /// Where coordinates count from. `x` grows to the right and `y` down from every corner.
+    enum anchor {
+        top-left,
+        top-right,
+        bottom-left,
+        bottom-right,
+        /// The middle of the screen.
+        center,
+    }
+
+    record text-op {
+        anchor: anchor,
+        /// GUI pixels from the anchor; at the right and bottom anchors the text's far edge sits
+        /// there.
+        x: s32,
+        y: s32,
+        text: string,
+        /// `0xAARRGGBB`; an alpha of 0 counts as opaque.
+        color: u32,
+        shadow: bool,
+    }
+
+    record rect-op {
+        anchor: anchor,
+        x: s32,
+        y: s32,
+        width: u32,
+        height: u32,
+        /// `0xAARRGGBB`.
+        color: u32,
+    }
+
+    variant draw-op {
+        text(text-op),
+        rect(rect-op),
+    }
+
+    /// Shows one line of text in the top left corner of the client's screen, below the
+    /// game's own lines; an empty text hides it. Each mod has one line.
+    set-text: func(text: string);
+    /// Replaces this mod's HUD layer. The client draws it every frame until the next call; an
+    /// empty list clears it. At most 256 operations. Since 0.3.
+    draw: func(ops: list<draw-op>);
+}
+
+/// Other mods. Since 0.3.
+interface mods {
+    /// The version of a loaded and running mod, or none.
+    version: func(id: string) -> option<string>;
+    /// Queues a message for a mod on the same side (another one or this one). It arrives as
+    /// `event.mod-message` right after the current call returns, in the same tick. Returns
+    /// false when the mod does not run. At most 64 KiB of payload.
+    send: func(target: string, kind: string, payload: list<u8>) -> bool;
+    /// Asks a mod on the same side and waits for its answer; the mod gets `event.mod-call`.
+    /// Fails when the mod does not run, was built for an API before 0.4, refuses, does not
+    /// answer, or is itself waiting for this call to end. At most 64 KiB each way. Since 0.4.
+    call: func(target: string, kind: string, payload: list<u8>) -> result<list<u8>, string>;
+    /// Ids of the running mods, sorted. Since 0.4.
+    running: func() -> list<string>;
+}
+
+/// Permission nodes `<mod id>.<name>`. Since 0.3.
+interface permissions {
+    /// Declares a node with the permission level that has it by default (0 everyone, 2
+    /// operators, 4 the owner). Valid only during `init`. The server owner can change the level
+    /// in the mod's config: `[permissions]` with `name = level`.
+    declare: func(name: string, level: u8) -> result<_, string>;
+    /// Whether an online player has one of this mod's nodes. Undeclared nodes need level 4.
+    check: func(player: string, name: string) -> bool;
+}
+
+/// Bytes between the client half and the server half of the same mod (custom payload channel
+/// `<mod id>:main`). The engine only carries bytes; how they are encoded is up to the mod.
+/// At most 32 KiB per message. Since 0.3.
+interface channel {
+    /// Server: sends to this mod on one player's client; ignored when that client does not run
+    /// the mod. Ignored on the client.
+    to-client: func(player: string, payload: list<u8>);
+    /// Client: sends to this mod on the server. Ignored on the server.
+    to-server: func(payload: list<u8>);
+}
+
+/// Client key bindings. Ignored on the server. Since 0.3.
+interface keys {
+    /// Registers a key binding; the player can change the key. `default-key` uses the game's
+    /// option names: `key.keyboard.k`, `key.keyboard.f6`, `key.keyboard.left.alt`. Valid only
+    /// during `init`; `id` is this mod's own name for the binding.
+    register: func(id: string, default-key: string, description: string) -> result<_, string>;
+    /// The key that one of this mod's bindings is on now, named like `default-key`; `none` when the
+    /// player took it off every key. Since 0.4.15.
+    bound: func(id: string) -> option<string>;
+}
+
+/// Simple client screens built from widgets. Ignored on the server. Since 0.3.
+interface screens {
+    record button {
+        /// Sent back as `event.screen-action`.
+        id: string,
+        label: string,
+    }
+
+    variant widget {
+        /// A line of text.
+        label(string),
+        /// A full-width button.
+        button(button),
+    }
+
+    record screen {
+        title: string,
+        /// Top to bottom; at most 32.
+        widgets: list<widget>,
+    }
+
+    /// Opens a screen over the game, replacing this mod's open screen. Escape closes it.
+    open: func(screen: screen);
+    /// Closes this mod's screen if it is open.
+    close: func();
+}
+
+/// Functions every mod component exports.
+interface handler {
+    use types.{config-entry};
+    use events.{event, outcome};
+    use commands.{invocation};
+
+    /// Called once after loading with the mod's config: register commands, keys and
+    /// permissions and subscribe here.
+    init: func(config: list<config-entry>) -> result<_, string>;
+    /// An event the mod subscribed to.
+    handle: func(event: event) -> outcome;
+    /// One of the mod's commands. `ok` carries the result (as `execute store result` sees it),
+    /// `err` is shown to whoever ran it as a failure.
+    command: func(invocation: invocation) -> result<s32, string>;
+}
+
+/// Mobs under a mod's control: the kinds mods declare in `mod.toml` (`[[entities]]`) and the
+/// game's own. Everything else entities can do is in `entities`. What these calls set in motion
+/// (a path, a look, a jump) goes on in the mob's own ticks. Since 0.4.3.
+interface mobs {
+    use types.{identifier, vec3, rotation, entity};
+
+    /// What a mod needs to know of a mob to decide, in one piece.
+    record mob {
+        uuid: string,
+        /// The kind's own id, `foxes:arctic_fox`.
+        kind: identifier,
+        dimension: identifier,
+        position: vec3,
+        /// Where its head looks.
+        rotation: rotation,
+        health: f32,
+        max-health: f32,
+        /// Ticks since it appeared or was loaded.
+        age: u32,
+        baby: bool,
+        on-ground: bool,
+        in-water: bool,
+        /// On its way along a path.
+        walking: bool,
+        /// UUID of whom it attacks.
+        target: option<string>,
+    }
+
+    get: func(uuid: string) -> option<mob>;
+    /// Loaded mobs of one kind, in every dimension.
+    loaded: func(kind: identifier) -> list<mob>;
+    /// The nearest player in survival or adventure mode within `distance` blocks; with `seen`,
+    /// only one nothing solid hides.
+    nearest-player: func(uuid: string, distance: f64, seen: bool) -> option<entity>;
+    /// Whether nothing solid is between the eyes of the two.
+    can-see: func(uuid: string, other: string) -> bool;
+
+    /// Finds a path and follows it; `speed` multiplies the mob's own speed. False when there
+    /// is no way.
+    walk-to: func(uuid: string, position: vec3, speed: f64) -> bool;
+    walk-to-entity: func(uuid: string, target: string, speed: f64) -> bool;
+    /// Heads straight for a place without a path, for one tick: for mobs that fly or swim, or
+    /// for the last step.
+    head-for: func(uuid: string, position: vec3, speed: f64) -> bool;
+    /// Forgets the path.
+    stop: func(uuid: string) -> bool;
+    /// Turns the head to a place, as fast as the mob turns.
+    look-at: func(uuid: string, position: vec3) -> bool;
+    look-at-entity: func(uuid: string, target: string) -> bool;
+    jump: func(uuid: string) -> bool;
+
+    /// Whom the mob's goals attack, or nobody.
+    set-target: func(uuid: string, target: option<string>) -> bool;
+    /// One hit with the mob's attack damage and what it holds, with the swing of the arm,
+    /// however far the target is. Whether it hurt.
+    attack: func(uuid: string, target: string) -> bool;
+    /// Switches what the mob does by itself (its goals) off or on again; paths, looks and jumps
+    /// a mod asked for go on. Saved with the mob.
+    set-goals: func(uuid: string, on: bool) -> bool;
+
+    /// Starts an animation from its beginning for everyone who sees the mob: the input `name` of
+    /// its model script holds the seconds since then. Loops and ends are the script's business.
+    /// At most 32 names per mob, of `a-z 0-9 _`.
+    play: func(uuid: string, name: string) -> bool;
+    /// Ends an animation: the input is 0 again.
+    stop-playing: func(uuid: string, name: string) -> bool;
+    /// Sets an input of the mob's model script. Saved with the mob.
+    set-variable: func(uuid: string, name: string, value: f32) -> bool;
+    variable: func(uuid: string, name: string) -> option<f32>;
+
+    /// This mod's own data of an entity, saved with it: mobs of any kind and things without a
+    /// mind, but not players, whose data belongs in `storage`. At most 64 KiB per entity.
+    get-data: func(uuid: string, key: string) -> option<list<u8>>;
+    set-data: func(uuid: string, key: string, value: list<u8>) -> result<_, string>;
+    remove-data: func(uuid: string, key: string) -> bool;
+}
+
+/// What the kinds of mobs a mod declared tell it. Optional: a mod that exports it is built for
+/// the world `mob-mod`. Only the mod that declared the kind is called. As everywhere, a mod is
+/// not called while it runs: what its own calls do to its mobs does not come back to it. Since
+/// 0.4.3.
+interface mob-handler {
+    use types.{player, entity, item-stack, hand};
+    use mobs.{mob};
+
+    record arrival {
+        mob: mob,
+        /// False when it came back with its chunk or after a restart.
+        fresh: bool,
+    }
+
+    record hit {
+        mob: mob,
+        amount: f32,
+        /// Damage type, `minecraft:fall`, `minecraft:player_attack`, ...
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    record click {
+        mob: mob,
+        player: player,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record death {
+        mob: mob,
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    enum reaction {
+        /// The mob does what the game's mob it is like does.
+        pass,
+        /// The click is used up: the player swings the arm and nothing else happens.
+        done,
+    }
+
+    /// Mobs that appeared or were loaded since the last tick, before the first `tick` with them.
+    appeared: func(mobs: list<arrival>);
+    /// Every `tick` ticks of `mod.toml`: all loaded mobs of a kind in one call.
+    tick: func(mobs: list<mob>);
+    /// A mob is about to be hurt, after `event.entity-damage`: returns the damage it takes
+    /// before armor; 0 or less refuses the hit.
+    hurt: func(hit: hit) -> f32;
+    /// A player right-clicks a mob, after `event.entity-interact`.
+    interact: func(click: click) -> reaction;
+    /// A mob died; it is still there.
+    died: func(death: death);
+}
+
+/// The machines of a mod (`interface machines`), a second handler for mods that have some. Build
+/// the mod for the world `machine-mod` to export it. Since 0.4.2.
+interface machine-handler {
+    use types.{hand, item-stack};
+    use machines.{machine, ticking, update};
+
+    record placed {
+        machine: machine,
+        /// UUID of the player who placed it; none for commands, mods and structures.
+        player: option<string>,
+    }
+
+    record used {
+        machine: machine,
+        /// UUID of the player.
+        player: string,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record pressed {
+        machine: machine,
+        /// UUID of the player.
+        player: string,
+        /// The button's id in `mod.toml`.
+        button: string,
+    }
+
+    variant machine-event {
+        placed(placed),
+        /// The block is gone; the machine is as it was. Its items are on the ground, unless a
+        /// command such as `/setblock` put another block in its place.
+        removed(machine),
+        /// A player clicked the block. `true` keeps the menu closed.
+        used(used),
+        /// A player pressed a button of the menu.
+        pressed(pressed),
+    }
+
+    /// The machines whose turn it is in this tick, at most 1024 at a time, all in one dimension.
+    /// Machines left out of the answer do not change.
+    tick: func(machines: list<ticking>) -> list<update>;
+    /// Only `used` looks at the answer.
+    on-machine: func(event: machine-event) -> bool;
+}
+
+/// Everything the game and its mods have items and recipes for, on the client. Kinds of stacks
+/// are numbered from 0: first the ones the creative inventory lists, in its order, then those
+/// only recipes know. Big answers are a few long texts and lists of numbers on purpose: they
+/// cross into the mod at once, however many stacks there are. Empty on the server. Since 0.4.6.
+interface catalog {
+    use types.{item-stack};
+
+    /// What a stack can be found by. Texts are in lower case, with `е` for `ё`.
+    enum field {
+        /// The name in the player's language.
+        name,
+        /// Also the other names mods give it.
+        english-name,
+        /// `minecraft:oak_planks`.
+        id,
+        /// The name of the mod the item is from, and its id.
+        mod-name,
+        /// Its item tags with spaces between them, `minecraft:planks minecraft:logs`.
+        tags,
+        /// The lines under the name, with spaces between them.
+        tooltip,
+        /// The titles of the creative tabs that list it, with spaces between them.
+        tabs,
+    }
+
+    enum comparison {
+        /// The text is somewhere in the field.
+        contains,
+        /// The field has a word that starts like the text.
+        word-start,
+        /// The field has a word that starts like the text, but for one letter that is wrong,
+        /// missing or too many, or two that are swapped. Texts of fewer than four letters must
+        /// be right.
+        nearly,
+    }
+
+    record catalog-size {
+        /// The first so many stacks are in the creative inventory.
+        listed: u32,
+        stacks: u32,
+    }
+
+    /// Recipes of every type and what else turns items into items, as numbers.
+    record recipe-table {
+        /// The kinds of recipes, one line each: `minecraft:crafting`, `minecraft:smelting`,
+        /// `minecraft:blasting`, `minecraft:smoking`, `minecraft:campfire_cooking`,
+        /// `minecraft:stonecutting`, `minecraft:smithing`, `minecraft:brewing`, the types mods
+        /// declare, and what the game has no recipe files for: `mcr:fuel`, `mcr:brewing_fuel`,
+        /// `mcr:composting`, `mcr:anvil`, `mcr:grindstone`. Since 0.4.7 also where items come
+        /// from: `mcr:ores`, `mcr:digging`, `mcr:hunting`, `mcr:finding`, `mcr:trading`, and
+        /// what mods write about them, `mcr:info`; see `recipe-details`.
+        kinds: string,
+        /// Where each kind is made, a line per kind: item ids with spaces between them.
+        stations: string,
+        /// The ids, one line per recipe. What has no file has an id of `mcr`.
+        ids: string,
+        /// The groups of stacks that stand for one another, one after the other: how many stacks
+        /// there are, then their numbers.
+        groups: list<u32>,
+        /// The tag behind each group, one line per group; an empty line when a recipe lists its
+        /// items itself.
+        tags: string,
+        /// One recipe after the other:
+        /// - how many numbers follow;
+        /// - the line of its kind, counted from 0;
+        /// - the width and the height of its pattern, 0 and 0 without one;
+        /// - the ticks it takes, 0 at once;
+        /// - the bits of an `f32`: the experience of cooking, the chance of composting;
+        /// - how many inputs and how many outputs;
+        /// - for each input, the group and the count. The group counts from 1, 0 is an empty
+        ///   cell of a pattern;
+        /// - for each output, the same.
+        ///
+        /// Smithing has the template, the base and the addition as inputs, brewing the bottle
+        /// and the reagent, anvils the two slots in their order. When a group of an input and
+        /// one of an output have the same length, their stacks go together in pairs.
+        recipes: list<u32>,
+    }
+
+    /// Changes when the numbers mean something else: a new world, another language, the first
+    /// time the catalogue is ready. 0 while there is none. `gui-event.catalog-ready` tells.
+    version: func() -> u32;
+    size: func() -> catalog-size;
+    /// A field of every stack, one line each.
+    lines: func(field: field) -> string;
+    /// The names as the game writes them, one line each.
+    names: func() -> string;
+    /// The mods the items are from: the namespace of their ids and the name.
+    mods: func() -> list<tuple<string, string>>;
+    /// Three numbers for each stack: the item (stacks of the same item have the same), how many
+    /// fit one slot, the rarity from 0 to 3.
+    numbers: func() -> list<u32>;
+    /// The stacks whose field matches a text, one bit each, the lowest bit of the first number
+    /// first. Faster than a search in the mod.
+    find: func(field: field, text: string, comparison: comparison) -> list<u32>;
+    /// One stack with its components.
+    get: func(number: u32) -> option<item-stack>;
+    /// The number of a stack. Without one like it, that of its item.
+    number-of: func(stack: item-stack) -> option<u32>;
+    recipes: func() -> recipe-table;
+
+    /// What `recipe-table` has no numbers for. Since 0.4.7.
+    record recipe-details {
+        /// What each kind is called in the player's language, a line per kind. Empty when neither
+        /// a machine nor a file of a mod says it, as for the game's own.
+        kinds: string,
+        /// A line per recipe, empty for most. Line breaks are written `\n`, as two characters.
+        /// The text of `mcr:info`; the block or the mob of `mcr:digging` and `mcr:hunting`; the
+        /// id of the loot table of `mcr:finding`; the villager and their level of `mcr:trading`.
+        /// `mcr:ores` has the lowest and the highest block and between which heights most of it
+        /// is, four numbers (two when it is the same everywhere), and after a line break the
+        /// biomes, when it is only in a few.
+        notes: string,
+        /// Four numbers for each output of each recipe, in their order: the bits of an `f32`,
+        /// how likely it is without enchantments; the least and the most there are then; and
+        /// what it needs: 1 the player has to kill the mob, 2 silk touch, 4 shears, 8 a block in
+        /// a certain state (a grown crop), 16 something else.
+        outputs: list<u32>,
+    }
+
+    record view-slot {
+        /// Its number in the menu.
+        slot: u32,
+        x: s32,
+        y: s32,
+    }
+
+    record view-bar {
+        x: s32,
+        y: s32,
+        width: s32,
+        height: s32,
+        /// `0xRRGGBB`.
+        color: u32,
+        /// Where it grows to: 0 right, 1 left, 2 up, 3 down.
+        toward: u32,
+    }
+
+    /// Where the menu of a mod's machine has what a kind of recipes needs.
+    record kind-view {
+        /// The line of the kind, counted from 0.
+        kind: u32,
+        /// `gui.layout.menu` while it is open.
+        menu: string,
+        inputs: list<view-slot>,
+        outputs: list<view-slot>,
+        /// The first bar that fills up to another value of the machine: the progress.
+        progress: option<view-bar>,
+    }
+
+    /// More about the recipes of `recipes`. Since 0.4.7.
+    details: func() -> recipe-details;
+    /// The kinds machines of mods make (`recipes` in `mod.toml`) and where. Since 0.4.7.
+    views: func() -> list<kind-view>;
+}
+
+/// Drawing over the game's menus and in windows of the mod's own. What a mod draws stays until
+/// it draws something else, and the client answers hovering by itself, so a mod only runs when
+/// something happens. Positions are GUI pixels from the top left corner. Ignored on the server.
+/// Since 0.4.6.
+interface gui {
+    record rect {
+        x: s32,
+        y: s32,
+        width: s32,
+        height: s32,
+    }
+
+    /// What is on the screen.
+    record layout {
+        width: s32,
+        height: s32,
+        /// The open menu: `minecraft:inventory`, `minecraft:generic_9x3`,
+        /// `minecraft:crafting`, ..., or `mcr:creative`.
+        menu: option<string>,
+        /// Where its window is.
+        window: option<rect>,
+        /// What else of the game is next to the window: the recipe book, effects.
+        taken: list<rect>,
+        /// `en_us`, `ru_ru`, ...
+        language: string,
+    }
+
+    enum layer {
+        /// Over the game, also without a menu. Cannot be clicked.
+        hud,
+        /// Over the open menu.
+        menu,
+        /// This mod's window (`open-window`), over everything else.
+        window,
+    }
+
+    /// Replaces what this mod shows on a layer. `ops` are drawing operations one after the other,
+    /// a code and its numbers. Texts are given by their first byte in `text` and their length in
+    /// bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as
+    /// their bits.
+    ///
+    /// - 1 fill: x, y, width, height, color
+    /// - 2 gradient: x, y, width, height, top color, bottom color
+    /// - 3 outline: x, y, width, height, color
+    /// - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle,
+    ///   4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit.
+    /// - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite,
+    ///   `minecraft:widget/button`.
+    /// - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts
+    ///   above 1 are written on it. An area above 0 can be hovered and clicked: it shows the
+    ///   item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip.
+    /// - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of
+    ///   `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change
+    ///   together, and none does while Shift is held.
+    /// - 8 clip: x, y, width, height. What follows shows only there, until
+    /// - 9 unclip.
+    /// - 10 area: x, y, width, height, area, flags. Something to hover and click without a look
+    ///   of its own. Flags: 1 lights up like a slot.
+    /// - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those
+    ///   of the item.
+    /// - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed,
+    ///   2 looks hovered.
+    /// - 13 field: x, y, width, height, field, text, length. A text field; the text is shown
+    ///   while it is empty.
+    /// - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears
+    ///   over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down,
+    ///   2 disappears from the top down.
+    /// - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A
+    ///   part of a texture, `minecraft:textures/gui/container/furnace.png`.
+    /// - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and
+    ///   zoom; only in a window. Since 0.4.14.
+    /// - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole
+    ///   texture times a color, another one while the mouse is on the area before it (0 for
+    ///   the same). Flags: 1 smooth. Since 0.4.15.
+    ///
+    /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
+    /// make no sense.
+    draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>;
+
+    /// Shows this mod's window over the game and takes the mouse and the keys. An open menu
+    /// stays open under it, out of reach. Closes the window of another mod.
+    open-window: func();
+    close-window: func();
+
+    /// Text fields belong to the client: it draws them and handles typing, selecting, copying
+    /// and pasting, and tells `gui-event.typed`. Makes a field or changes its text; texts are
+    /// cut to `longest` characters. At most 32 fields.
+    set-field: func(field: u32, value: string, longest: u32);
+    field-value: func(field: u32) -> string;
+    /// Gives the keys to a field, or takes them back.
+    focus: func(field: option<u32>);
+    focused: func() -> option<u32>;
+
+    /// How wide a text is.
+    text-width: func(text: string) -> u32;
+    /// A text broken into lines. Each starts without formatting codes.
+    wrap: func(text: string, width: u32) -> list<string>;
+    /// A text of the game or a mod in the player's language, `container.inventory`. Works in
+    /// `init` too, to name keys.
+    translate: func(key: string) -> option<string>;
+    /// Puts a text on the clipboard.
+    copy: func(text: string);
+    /// Closes the mod's window and opens the chat with this text in its line, a message or a
+    /// command: the player reads it and sends it. At most 256 characters; nothing happens while
+    /// another screen of the game is open.
+    open-chat: func(text: string);
+    /// The sound of a pressed button.
+    click-sound: func();
+}
+
+/// The menu the player has open, or their own inventory, as the client sees it. Ignored on the
+/// server. Since 0.4.6.
+interface menus {
+    /// What a slot should hold after `arrange`.
+    record wish {
+        slot: u32,
+        /// Numbers of `catalog`; any of them will do. A stack with components of its own (a
+        /// potion) must be the same, others are found by their item alone. Without any the
+        /// slot is emptied.
+        items: list<u32>,
+        count: u32,
+    }
+
+    /// Why `arrange` did nothing.
+    variant refusal {
+        /// The positions in `wishes` nothing is left for.
+        missing(list<u32>),
+        /// What is in the slots now does not fit into the inventory.
+        no-room,
+        /// No menu is open, the slots are not the menu's own, or the server only knows clicks
+        /// and `clicks` is not set or the mouse holds a stack.
+        impossible,
+    }
+
+    enum click-kind {
+        /// Button 0 takes or puts everything, button 1 half or one.
+        pickup,
+        /// A click with Shift.
+        quick-move,
+        /// The button is a slot of the hotbar, or 40 for the off hand.
+        swap,
+        /// Button 1 throws the whole stack.
+        throw,
+        /// Collects items like the carried ones.
+        pickup-all,
+    }
+
+    /// Six numbers for each slot: its index, x and y on the screen, the stack (a number of
+    /// `catalog` counted from 1, 0 without any), the count, and 1 when it is a slot of the
+    /// player's inventory. The player's own inventory when no menu is open.
+    slots: func() -> list<u32>;
+    /// The stack on the mouse and its count.
+    carried: func() -> option<tuple<u32, u32>>;
+    /// The block or entity the player looks at, as the item it would be picked as.
+    looked-at: func() -> option<u32>;
+
+    /// Clicks a slot of the open menu like the player.
+    click: func(slot: u32, button: u32, kind: click-kind) -> bool;
+    /// Fills slots of the open menu from the player's inventory, each with the items and the
+    /// count it wishes for, `times` times as often if the items last and fit; what was in the
+    /// slots goes back first. Nothing moves when the items are not enough for once. mc-rust
+    /// servers do it in one go. Other servers get clicks, as many as a player would need, and
+    /// only with `clicks`: some have rules against that.
+    arrange: func(wishes: list<wish>, times: u32, clicks: bool) -> result<_, refusal>;
+
+    /// Whether `give` works: the player is in creative mode or may use `/give`.
+    can-give: func() -> bool;
+    /// Gives the player a stack, onto the mouse if they are in creative mode and `carry` is set,
+    /// else into the inventory.
+    give: func(stack: u32, count: u32, carry: bool) -> result<_, string>;
+}
+
+/// Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the
+/// server, which has `storage`. Since 0.4.6.
+interface files {
+    /// Names are up to 64 characters of `a-z 0-9 _ . -` and do not start with a dot.
+    read: func(name: string) -> option<list<u8>>;
+    /// At most 1 MiB each and 256 files. The client writes it while the game goes on; the other
+    /// functions here see it at once.
+    write: func(name: string, data: list<u8>) -> result<_, string>;
+    remove: func(name: string) -> bool;
+    %list: func() -> list<string>;
+    /// A name for the world or server the player is on that can be a part of a file name, the
+    /// same every time. Empty in the main menu.
+    current-world: func() -> string;
+}
+
+/// What happens around the menus (interface `gui`). Optional: a mod that exports it is built for
+/// the world `client-mod`. Since 0.4.6.
+interface gui-handler {
+    use gui.{layout};
+
+    /// Where the mouse is and which keys are held.
+    record pointer {
+        x: s32,
+        y: s32,
+        /// The area of this mod under it.
+        area: option<u32>,
+        /// The slot of the menu under it.
+        slot: option<u32>,
+        /// The stack shown in that area or slot, a number of `catalog`.
+        stack: option<u32>,
+        shift: bool,
+        control: bool,
+        alt: bool,
+    }
+
+    record press {
+        at: pointer,
+        /// 0 left, 1 right, 2 middle.
+        button: u32,
+    }
+
+    record scroll {
+        at: pointer,
+        /// Above 0 away from the player.
+        amount: f32,
+    }
+
+    record key-press {
+        at: pointer,
+        /// `key.keyboard.r`.
+        key: string,
+        /// This mod's bindings (`keys.register`) the key is for.
+        bindings: list<string>,
+        /// A text field of this mod has the keys.
+        typing: bool,
+    }
+
+    record typed {
+        field: u32,
+        value: string,
+    }
+
+    variant gui-event {
+        /// The catalogue is ready, or another one.
+        catalog-ready,
+        /// A menu opened, closed or moved, or the size of the screen or the language changed.
+        /// Also without a menu.
+        layout(layout),
+        /// Slots of the menu or the inventory or the stack on the mouse changed; at most once a
+        /// tick. Also without a menu.
+        contents,
+        /// `true` keeps the click from the menu, and this mod gets `drag` and `mouse-up`.
+        mouse-down(press),
+        mouse-up(press),
+        /// The mouse moves with a button that went down on this mod.
+        drag(pointer),
+        /// `true` keeps it from the menu.
+        scroll(scroll),
+        /// `true` keeps the key from text fields and the menu.
+        key(key-press),
+        /// The text of a field changed.
+        typed(typed),
+        /// This mod's window is closed, by Escape or otherwise.
+        window-closed,
+    }
+
+    /// The mouse and the keys come only while a menu or a window of this mod is open; keys in
+    /// the world are the event `key-pressed`.
+    on-gui: func(event: gui-event) -> bool;
+}
+
+/// The mod's config file, `config/<mod id>.toml`, while the mod runs: what `init` got, with the
+/// changes made since. The engine looks at the file once a second, so what the player changes on
+/// the settings screen and what the owner of a server writes into the file counts at once, on
+/// either side; `settings-handler` tells the mod. Since 0.4.5.
+interface settings {
+    use types.{config-entry, config-value};
+
+    /// Every value of the file and the defaults of the settings `mod.toml` declares.
+    all: func() -> list<config-entry>;
+    get: func(key: string) -> option<config-value>;
+    /// Changes a value and writes it into the file; comments and the other values stay. Refused
+    /// when a setting that `mod.toml` declares cannot have the value. Numbers outside the range
+    /// become its nearer end.
+    set: func(key: string, value: config-value) -> result<_, string>;
+}
+
+/// What the client's player sees. Nothing of it is there on the server. The interfaces `game`,
+/// `world`, `entities`, `inventory` and `registries` answer on the client as well: with what
+/// the client knows, that is the loaded chunks around the player and the entities in sight.
+/// They change nothing there. Since 0.4.5.
+interface view {
+    use types.{block-pos, direction, entity, identifier, player, rotation, vec3};
+
+    record camera {
+        dimension: identifier,
+        /// Behind or before the player in the third person.
+        position: vec3,
+        rotation: rotation,
+        /// From the lower to the upper edge of the screen, in degrees, as `lenses` narrow it.
+        field-of-view: f32,
+        first-person: bool,
+    }
+
+    record block-target {
+        pos: block-pos,
+        /// `minecraft:oak_log[axis=y]`.
+        block: string,
+        face: direction,
+        position: vec3,
+    }
+
+    variant target {
+        block(block-target),
+        entity(entity),
+    }
+
+    /// The land from above, one number per column: rows from the north to the south, each from
+    /// the west to the east.
+    record map-area {
+        /// The colors maps have for the highest block, `0xFFRRGGBB`; 0 where no chunk is loaded
+        /// or nothing is below.
+        colors: list<u32>,
+        /// The y of that block.
+        heights: list<s32>,
+        /// How many blocks of water or lava are over the ground there, 0 for land.
+        depths: list<u32>,
+    }
+
+    /// The player of this client; `none` before the world is there.
+    own-player: func() -> option<player>;
+    get-camera: func() -> option<camera>;
+    /// What the crosshair is on, as far as the player can reach.
+    looked-at: func() -> option<target>;
+    /// A map of at most 65536 columns, from its north-western corner on. With `below`, the
+    /// search starts under that height and first leaves what it is in, as a cave map needs it.
+    land-map: func(
+        x: s32,
+        z: s32,
+        width: u32,
+        depth: u32,
+        below: option<s32>,
+    ) -> result<map-area, string>;
+}
+
+/// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`
+/// and wherever else the API takes a texture of the client; it wins over a file with that name.
+/// Pixels are `0xAARRGGBB`, row by row from the top. They are gone when the player leaves the
+/// world. Ignored on the server. Since 0.4.5.
+interface textures {
+    /// Makes a texture or replaces it. The name is 1 to 64 small letters, digits, `_`, `-`, `.`
+    /// and `/`. A texture has at most 512 by 512 pixels, all those of a mod together 1048576,
+    /// and there are at most 256 of them.
+    put: func(name: string, width: u32, height: u32, pixels: list<u32>) -> result<_, string>;
+    /// Changes a part of a texture.
+    update: func(
+        name: string,
+        x: u32,
+        y: u32,
+        width: u32,
+        height: u32,
+        pixels: list<u32>,
+    ) -> result<_, string>;
+    remove: func(name: string) -> bool;
+}
+
+/// Drawing in the world, on the client. What a mod draws stays until it draws something else or
+/// the player leaves the world, so a mod only runs when something changes. Ignored on the
+/// server. Since 0.4.5.
+interface scene {
+    use types.{identifier, vec3};
+
+    /// Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows
+    /// in one dimension. `ops` are drawing operations one after the other, a code and its
+    /// numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`,
+    /// so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in
+    /// `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at
+    /// most 262144 numbers together.
+    ///
+    /// Flags: 1 also shows through everything in front of it; 2 has the light of its place
+    /// instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera;
+    /// 8 turns slowly about itself.
+    ///
+    /// - 1 line: from, to, color, width in pixels, flags (1)
+    /// - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1)
+    /// - 3 box: lower corner, upper corner, color, flags (1, 2)
+    /// - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the
+    ///   upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture,
+    ///   length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of
+    ///   `textures`. Without one (length 0) the quad has only its color, else the color tints it.
+    /// - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture,
+    ///   length
+    /// - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text
+    ///   color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line
+    ///   breaks work.
+    /// - 7 item: middle, size, degrees about the y axis, flags (2, 8), id, length
+    /// - 8 block: lower corner, size, flags (2), block, length. `minecraft:oak_stairs[facing=east]`
+    draw: func(
+        layer: u32,
+        dimension: identifier,
+        origin: vec3,
+        ops: list<u32>,
+        text: string,
+    ) -> result<_, string>;
+}
+
+/// What food does and how hungry players are. Since 0.4.10.
+interface food {
+    use types.{item-stack};
+
+    /// What eating one item does.
+    record food-value {
+        /// Food points; 20 fill the bar.
+        nutrition: s32,
+        saturation: f32,
+        /// Can be eaten with a full food bar.
+        can-always-eat: bool,
+        /// One of the effects it can give is harmful: rotten flesh, raw chicken.
+        harmful: bool,
+        /// Health that the regeneration effect it can give restores until it ends.
+        regeneration: f32,
+    }
+
+    record hunger {
+        /// 0 to 20.
+        food: s32,
+        /// At most `food`.
+        saturation: f32,
+        /// More than 4 costs a point of saturation, or of food without any.
+        exhaustion: f32,
+        /// The game rule: health comes back by itself with 18 or more food.
+        natural-regeneration: bool,
+    }
+
+    /// `none` for what cannot be eaten.
+    value-of: func(item: item-stack) -> option<food-value>;
+    /// On the server of any player online, on the client only of its own player. The client
+    /// knows exhaustion and the game rule only if a mod shows something with `overlays` and the
+    /// server sends them: ours does, and servers with the AppleSkin mod. Elsewhere they are 0 and
+    /// true.
+    hunger-of: func(player: string) -> option<hunger>;
+}
+
+/// Things the client draws by itself into its own interface: icons on the health and food bars,
+/// rows of icons in the tooltips of food and lines on the F3 screen. A mod describes them once, in
+/// `init` or when its settings change. The engine fills in the numbers and draws them every frame
+/// without a call into the mod. Each function replaces all that this mod set with it; an empty
+/// list takes it away. A list with a name the engine does not know is refused as a whole.
+/// Ignored on the server. Since 0.4.10.
+interface overlays {
+    use types.{identifier};
+
+    /// Where a picture is in a texture.
+    record texture-part {
+        /// Its upper left corner in pixels.
+        u: u32,
+        v: u32,
+        /// The size of the whole texture in pixels.
+        width: u32,
+        height: u32,
+    }
+
+    record picture {
+        /// Without a part the id of a GUI sprite (`minecraft:hud/food_full`), with one of a
+        /// texture file (`ruby:textures/icons.png`).
+        id: identifier,
+        part: option<texture-part>,
+        /// `0xAARRGGBB`, multiplies the picture; `0xffffffff` leaves it as it is.
+        color: u32,
+    }
+
+    /// How an icon looks that is filled up to here: 0 is empty, 0.5 half, 1 full.
+    record step {
+        up-to: f32,
+        picture: picture,
+    }
+
+    /// A row of icons, two points each.
+    record icons {
+        /// Drawn under every icon.
+        back: option<picture>,
+        /// By rising `up-to`, 1 to 16. An icon has the first step that its filling does not
+        /// exceed, a fuller one the last.
+        steps: list<step>,
+    }
+
+    /// A picture that shows more of itself the bigger the amount is. It grows from the side where
+    /// the bar begins: the left one for health, the right one for food.
+    record strip {
+        picture: picture,
+        width: u32,
+        height: u32,
+        /// The amount that shows all of it.
+        full: f32,
+    }
+
+    variant shape {
+        icons(icons),
+        strip(strip),
+    }
+
+    /// Something on the health or the food bar, in their place and size (icons of 9 by 9).
+    ///
+    /// Amounts: `health`, `max-health`, `food`, `saturation`, `exhaustion`, and `health-after`,
+    /// `food-after`, `saturation-after`. Those are what the player has after eating the food in
+    /// the main hand or, if that holds none that can be eaten now, in the off hand; without such
+    /// food they are the same as before. `health-after` counts natural regeneration as far as the
+    /// food lasts, and the regeneration effect of the food. Health is rounded up, as the hearts
+    /// show it.
+    ///
+    /// Conditions, each also with `!` before it for the opposite: `hardcore`, `peaceful`,
+    /// `main-hand-food` and `off-hand-food` (the food in that hand is the one that counts),
+    /// `harmful-food` (that food is `harmful`), `well-fed` (18 or more food: health comes back by
+    /// itself), `effect:<id>` (the player has the effect).
+    record bar-layer {
+        /// `health` or `food`.
+        bar: string,
+        /// Under the icons of the game instead of over them.
+        behind: bool,
+        /// Shows from the icon with this amount on (`none`: from the first) ...
+        start: option<string>,
+        /// ... to the one with this. Nothing shows when it is not more than the start. A strip
+        /// has this amount alone.
+        end: string,
+        shape: shape,
+        /// Shows only when all of these hold.
+        when: list<string>,
+        /// 0 to 1.
+        opacity: f32,
+        /// Fades in and out, all such layers together, beginning when food comes into a hand.
+        pulse: bool,
+        /// Shakes along with the icons of the game.
+        shakes: bool,
+    }
+
+    /// A row of icons below the lines of a tooltip. Only items with nutrition have them.
+    ///
+    /// Amounts: `nutrition`, `saturation`. Conditions, each also with `!`: `shift` (the key is
+    /// held), `harmful-food`, `negative` (the amount is less than 0; the icons show it without
+    /// the sign).
+    record tooltip-row {
+        amount: string,
+        icons: icons,
+        /// Width and height of an icon, 1 to 32.
+        icon-size: u32,
+        /// Height of the row, 1 to 64.
+        height: u32,
+        /// More icons than this, 1 to 64, become one with their number beside it, and so does
+        /// none at all.
+        most: u32,
+        when: list<string>,
+    }
+
+    /// A line of the F3 screen. Players turn it on in the debug options (F3+F6), where it is
+    /// `<mod id>:<id>`.
+    record debug-line {
+        id: string,
+        /// `{food}` stands for an amount of `bar-layer` with up to two digits after the point,
+        /// `{exhaustion:2}` for one with exactly two (0 to 4).
+        text: string,
+    }
+
+    /// At most 64, drawn in this order.
+    set-bar-layers: func(layers: list<bar-layer>) -> result<_, string>;
+    /// At most 16, from top to bottom.
+    set-tooltip-rows: func(rows: list<tooltip-row>) -> result<_, string>;
+    /// At most 16.
+    set-debug-lines: func(lines: list<debug-line>) -> result<_, string>;
+}
+
+/// Lenses bring the world closer, as a spyglass does, while the player plays. A mod describes them
+/// once, in `init` or when its settings change. The engine does the rest without a call into the
+/// mod: it hears the keys and the wheel, eases the field of view in every frame and lets the mouse,
+/// the hand, the bob of the walk and the HUD follow. Ignored on the server. Since 0.4.12.
+interface lenses {
+    /// How a way is spread over its time: `-in` begins slowly, `-out` ends slowly, `-in-out` does
+    /// both. From `sine` over `quad` and `cubic` to `expo` the difference grows.
+    enum curve {
+        /// There at once.
+        instant,
+        linear,
+        sine-in,
+        sine-out,
+        sine-in-out,
+        quad-in,
+        quad-out,
+        quad-in-out,
+        cubic-in,
+        cubic-out,
+        cubic-in-out,
+        expo-in,
+        expo-out,
+        expo-in-out,
+    }
+
+    /// Turned around halfway, the view goes back from where it is.
+    record travel {
+        /// 0 to 60.
+        seconds: f32,
+        curve: curve,
+    }
+
+    /// Steps nearer and farther while the lens is on.
+    record steps {
+        /// How many there are, 0 to 100 nearer than `closer` of the lens and as many back, the
+        /// latter only until the world is as far as without the lens.
+        count: u32,
+        /// How much nearer each step is, 1.01 to 10.
+        factor: f32,
+        /// 0 goes to a step at once, 1 is the slowest.
+        softness: f32,
+        /// The wheel goes through the steps, and the game does not get it.
+        wheel: bool,
+        /// Keys this mod registered with `keys`.
+        closer-key: option<string>,
+        farther-key: option<string>,
+        /// The lens begins with the step it was turned off with.
+        remember: bool,
+    }
+
+    enum spyglass-rule {
+        /// The spyglass and the lens do not know of each other; used together they add up.
+        apart,
+        /// A raised spyglass turns the lens on instead of bringing the world closer and slowing
+        /// the mouse down by itself.
+        instead,
+        /// Like `instead`, and the lens works only with a spyglass in one of the hands.
+        held,
+        /// Like `instead`, and the lens works only with a spyglass in the inventory.
+        carried,
+    }
+
+    /// When the round view of the spyglass is over the screen, in the first person.
+    enum scope-picture {
+        never,
+        /// While a spyglass is raised and, unless the rule is `apart`, while the lens is on with
+        /// one in a hand.
+        held,
+        /// While the lens is on with a spyglass in the inventory.
+        carried,
+        /// While the lens is on.
+        always,
+    }
+
+    /// When the lens sounds like a spyglass as it is turned on and off. A spyglass sounds only
+    /// once along with the lens it turns on.
+    enum scope-sound {
+        /// Nor does the spyglass itself.
+        never,
+        /// Only the spyglass itself and, unless the rule is `apart`, the lens with one in a hand.
+        held,
+        /// With the round view, unless the rule is `apart`. When that never shows, the spyglass
+        /// does not sound either.
+        picture,
+        always,
+    }
+
+    record spyglass {
+        rule: spyglass-rule,
+        picture: scope-picture,
+        sound: scope-sound,
+    }
+
+    record lens {
+        /// The key that turns the lens on, one this mod registered with `keys`. `none`: only `on`
+        /// does.
+        key: option<string>,
+        /// The key turns the lens on and off; else the lens is on while the key is held.
+        toggle: bool,
+        /// Turned on by the mod, whatever the key does. To turn it off again the mod sets its
+        /// lenses anew; they go on from where they are.
+        on: bool,
+        /// How many times closer, 1 to 100: the field of view is divided by it. With steps and
+        /// all lenses together it is at most 500.
+        closer: f32,
+        into: travel,
+        back: travel,
+        steps: option<steps>,
+        /// The hand comes closer as well.
+        hand: bool,
+        /// How much the mouse slows down, 0 to 2. The sensitivity of the options is divided by
+        /// 1 + `mouse` * (times closer - 1), so 0 leaves it as it is and 1 divides it by as much
+        /// as the world is closer.
+        mouse: f32,
+        /// How much the bob of the walk calms down, 0 to 1, reckoned as `mouse` is.
+        bob: f32,
+        /// More than 0 is the smooth camera of the game while the lens is on, up to 10. With 1 it
+        /// glides as far as the one of the game, with 2 twice as far.
+        glide: f32,
+        /// No HUD while the lens is on.
+        hide-hud: bool,
+        /// `none` leaves the spyglass as it is.
+        spyglass: option<spyglass>,
+    }
+
+    /// Replaces all lenses of this mod, at most 8. Those that stay at their place in the list go on
+    /// from where they are. Refused as a whole when one names a key the mod did not register.
+    set-lenses: func(lenses: list<lens>) -> result<_, string>;
+}
+
+/// Schematics: builds kept in files, shown in the world as a ghost and compared with it. The
+/// client does all the work: it reads the files, draws the ghost, finds what is missing, counts
+/// and builds. A mod says what stands where and how it looks, and only runs when that changes.
+/// Everything here ends when the player leaves the world. On the server all of it is refused or
+/// empty. Since 0.4.11.
+///
+/// Schematics and jobs have numbers of one kind. Reading a file, capturing, saving, counting,
+/// comparing and building happen in the background; `schematic-handler` tells when they are done.
+interface schematics {
+    use types.{block-pos, direction, identifier, vec3};
+
+    /// What a file can be written as: `.litematic`, Sponge's `.schem` and the game's `.nbt`. The
+    /// `.schematic` files of old are only read.
+    enum format {
+        litematic,
+        sponge,
+        structure,
+    }
+
+    record file-entry {
+        /// Without the folder.
+        name: string,
+        folder: bool,
+        size: u64,
+        /// Milliseconds since 1970.
+        modified: s64,
+    }
+
+    /// Seen from above.
+    enum turn {
+        none,
+        clockwise,
+        half,
+        counter-clockwise,
+    }
+
+    /// Mirrored before it is turned: `left-right` swaps north and south, `front-back` west and
+    /// east.
+    enum flip {
+        none,
+        left-right,
+        front-back,
+    }
+
+    enum axis {
+        x,
+        y,
+        z,
+    }
+
+    record region {
+        name: string,
+        /// Its first corner from the origin of the schematic.
+        position: block-pos,
+        /// From the first corner to the second, with the sign of the direction, never 0.
+        size: block-pos,
+        blocks: u64,
+    }
+
+    record details {
+        name: string,
+        author: string,
+        description: string,
+        /// Milliseconds since 1970, 0 when the file does not say.
+        created: s64,
+        modified: s64,
+        /// The data version of the file.
+        data-version: s32,
+        /// The box around all regions.
+        size: block-pos,
+        /// Blocks of all regions, with air and without.
+        volume: u64,
+        blocks: u64,
+        /// Blocks with data, such as chests, and entities.
+        block-data: u64,
+        entities: u64,
+        regions: list<region>,
+        /// The file it was read from or written to last, empty without one.
+        path: string,
+        /// Changed since then.
+        changed: bool,
+    }
+
+    /// A box by two of its corners.
+    record area {
+        name: string,
+        first: block-pos,
+        second: block-pos,
+    }
+
+    /// A region that is not where and how the schematic has it.
+    record region-placement {
+        /// Its place in `details.regions`.
+        region: u32,
+        /// Its first corner from the origin, before the placement turns it.
+        position: block-pos,
+        rotation: turn,
+        mirror: flip,
+        enabled: bool,
+    }
+
+    record placement {
+        /// The mod's own number for it.
+        id: u32,
+        schematic: u32,
+        dimension: identifier,
+        origin: block-pos,
+        rotation: turn,
+        mirror: flip,
+        /// The ghost has it. Boxes, counting and building work without.
+        shown: bool,
+        /// The regions that are different.
+        regions: list<region-placement>,
+    }
+
+    /// Where a region of a placement is in the world.
+    record placed-box {
+        placement: u32,
+        region: u32,
+        low: block-pos,
+        high: block-pos,
+        enabled: bool,
+    }
+
+    /// `0xAARRGGBB` for each kind of difference.
+    record mark-colors {
+        missing: u32,
+        extra: u32,
+        wrong-block: u32,
+        wrong-state: u32,
+    }
+
+    /// The blocks between two heights, or between two positions along another axis.
+    record layers {
+        axis: axis,
+        low: s32,
+        high: s32,
+    }
+
+    /// What counts where regions overlap.
+    enum overlap {
+        /// The later one, with its air.
+        later,
+        /// The later one, where it has a block.
+        later-blocks,
+        /// The first one that has a block.
+        first,
+    }
+
+    record look {
+        /// The ghost is there at all.
+        shown: bool,
+        /// Missing blocks are drawn.
+        blocks: bool,
+        /// Of those blocks, 0 to 1. Chests, signs and other blocks with models of their own are
+        /// always opaque.
+        opacity: f32,
+        /// Sides and edges of the blocks that are not right.
+        sides: option<mark-colors>,
+        lines: option<mark-colors>,
+        /// Width of the edges in pixels.
+        line-width: f32,
+        /// Sides and edges show through blocks in front of them.
+        through: bool,
+        /// No edges between blocks that lie flat against each other.
+        merged: bool,
+        /// Only this part of the placements counts: for the ghost, picking, placing and
+        /// `cell-at`, and where a job says so.
+        layers: option<layers>,
+        /// Fluids in the way of other blocks count as air.
+        ignore-fluids: bool,
+        /// The right block is right in any state.
+        ignore-states: bool,
+        overlap: overlap,
+    }
+
+    enum mark {
+        right,
+        /// The schematic has a block where the world has none.
+        missing,
+        /// The world has a block where the schematic has air.
+        extra,
+        wrong-block,
+        /// The right block in another state.
+        wrong-state,
+    }
+
+    /// A block as the shown placements want it and as it is.
+    record cell {
+        wanted: string,
+        found: string,
+        mark: mark,
+        placement: u32,
+        region: u32,
+    }
+
+    record aim {
+        pos: block-pos,
+        face: direction,
+        position: vec3,
+        cell: cell,
+    }
+
+    /// What came of `place-aimed`.
+    enum placed {
+        /// The player looks at no missing block in reach.
+        nothing,
+        done,
+        /// The player does not have the item.
+        no-item,
+        /// Nothing the player can click there makes the block that is wanted.
+        impossible,
+    }
+
+    /// What an edit of a schematic changes besides the block itself.
+    enum scope {
+        one,
+        /// Every block of the region in the same state.
+        same-state,
+        /// Every block of the same kind; the new one keeps the properties both have.
+        same-block,
+        /// Everything in the region but blocks of the same kind.
+        others,
+    }
+
+    /// What to count.
+    variant subject {
+        /// What the placements take and what is missing of it.
+        placements(list<u32>),
+        /// What a schematic takes.
+        schematic(u32),
+        /// The blocks that are in the world.
+        areas(list<area>),
+    }
+
+    record material {
+        /// What to bring: the item of the block, or a bucket for a fluid.
+        item: identifier,
+        total: u64,
+        /// Not there yet.
+        missing: u64,
+        /// Something else is there.
+        wrong: u64,
+    }
+
+    record mistake {
+        mark: mark,
+        wanted: string,
+        found: string,
+        count: u64,
+        /// The first of them, as many as `compare` was asked for.
+        places: list<block-pos>,
+    }
+
+    record report {
+        right: u64,
+        missing: u64,
+        extra: u64,
+        wrong-block: u64,
+        wrong-state: u64,
+        /// Chunk columns the placements reach, and those that are not loaded and not compared.
+        columns: u32,
+        not-loaded: u32,
+        /// The most frequent first, 4096 at most.
+        mistakes: list<mistake>,
+    }
+
+    /// How the world can be changed here.
+    enum builder {
+        /// Not at all: the player may not.
+        nobody,
+        /// With `/setblock` and `/fill`: the server does not know better. Without the contents
+        /// of chests and without entities.
+        commands,
+        /// The server builds by itself, quickly and exactly.
+        server,
+    }
+
+    /// Which blocks of the world building replaces.
+    enum replacing {
+        /// Everything, also by air.
+        all,
+        /// Everything, but not by air.
+        with-blocks,
+        /// Air alone.
+        air,
+    }
+
+    /// What a folder below `schematics` in the game's folder has: its folders and the files that
+    /// can be schematics, by name. The folder is empty or like `castles/old`.
+    files: func(folder: string) -> list<file-entry>;
+    make-folder: func(path: string) -> result<_, string>;
+    rename-file: func(path: string, to: string) -> result<_, string>;
+    /// A file, or a folder with nothing in it.
+    remove-file: func(path: string) -> result<_, string>;
+
+    /// Reads a file. The answer is the number the schematic will have.
+    load: func(path: string) -> result<u32, string>;
+    /// Makes a schematic of what is in the world around the player: one region for each box. With
+    /// `data`, the contents of chests and the entities are in it as far as the server tells them;
+    /// ours tells operators all of it.
+    capture: func(
+        areas: list<area>,
+        origin: block-pos,
+        name: string,
+        author: string,
+        data: bool,
+    ) -> result<u32, string>;
+    /// Lets go of a schematic and of the placements that have it.
+    unload: func(schematic: u32);
+    /// `none` while it is being read.
+    get-details: func(schematic: u32) -> option<details>;
+    set-details: func(
+        schematic: u32,
+        name: string,
+        author: string,
+        description: string,
+    ) -> result<_, string>;
+    rename-region: func(schematic: u32, region: u32, name: string) -> result<_, string>;
+    /// Writes a schematic into a file, as a job. A file that is there is only replaced with
+    /// `replace`. `sponge` and `structure` have one region: all of them become one.
+    save: func(schematic: u32, path: string, format: format, replace: bool) -> result<u32, string>;
+
+    /// All placements of this mod, in place of those before. Where they overlap, they count in
+    /// this order. The engine only works out again what is different. At most 1024.
+    place: func(placements: list<placement>) -> result<_, string>;
+    /// The boxes of the regions of this mod's placements, in every dimension.
+    boxes: func() -> list<placed-box>;
+    /// How the ghost looks from now on.
+    set-look: func(look: look);
+
+    /// What is wanted at a position and what is there; `none` where no shown placement is or the
+    /// chunk is not loaded.
+    cell-at: func(pos: block-pos) -> option<cell>;
+    /// The first wanted block on the player's line of sight, up to `reach` blocks away (256 at
+    /// most), whether it is there already or not. Blocks of the world in front of it hide it,
+    /// unless `through` is set.
+    aimed-at: func(reach: f32, through: bool) -> option<aim>;
+
+    /// Takes the item of a block into the main hand, as picking a block does: from the hotbar,
+    /// from the rest of the inventory into one of `slots` (0 to 8; none for the selected one), in
+    /// creative mode out of nothing. Whether the player holds it now.
+    hold: func(block: string, slots: list<u32>) -> bool;
+    /// Places the missing block the player looks at, as one click: takes its item as `hold` does
+    /// and clicks where the block comes out in the wanted state. Which way blocks such as
+    /// furnaces face still depends on where the player looks.
+    place-aimed: func(slots: list<u32>) -> placed;
+    /// Keeps the player from mistakes where this mod's placements are shown: with `placing` from
+    /// placing blocks that are not wanted there, with `breaking` from breaking blocks that are
+    /// right.
+    guard: func(placing: bool, breaking: bool);
+
+    /// Changes the schematic under a position of a shown placement, and with it every placement
+    /// of that schematic. `block` is how the block shall be in the world there. How many blocks
+    /// changed.
+    edit: func(pos: block-pos, block: string, scope: scope) -> result<u64, string>;
+
+    /// Counts materials, as a job; with `layered` only in the layers of `look`.
+    count: func(subject: subject, layered: bool) -> result<u32, string>;
+    /// What a finished count found, the largest totals first.
+    materials: func(job: u32) -> option<list<material>>;
+    /// How many of each item the player has, in shulker boxes and bundles too.
+    carried: func(items: list<identifier>) -> list<u64>;
+    /// Compares placements with the loaded chunks, as a job; `places` is how many positions each
+    /// kind of mistake lists, 4096 at most.
+    compare: func(placements: list<u32>, places: u32, layered: bool) -> result<u32, string>;
+    /// What a finished comparison found.
+    get-report: func(job: u32) -> option<report>;
+
+    get-builder: func() -> builder;
+    /// Builds placements into the world, as a job. With `entities` also theirs.
+    paste: func(
+        placements: list<u32>,
+        replacing: replacing,
+        entities: bool,
+        layered: bool,
+    ) -> result<u32, string>;
+    /// Fills boxes with a block, as a job. With `only` it replaces nothing but that block; one
+    /// without properties is meant in any state. With `entities` those inside are removed, but
+    /// no players.
+    fill: func(
+        areas: list<area>,
+        block: string,
+        only: option<string>,
+        entities: bool,
+    ) -> result<u32, string>;
+    /// Moves what is in boxes, with the contents of chests and the entities, as a job. Only where
+    /// the server builds.
+    move-areas: func(areas: list<area>, by: block-pos) -> result<u32, string>;
+    /// Ends a job, or lets go of what it found.
+    stop: func(job: u32);
+}
+
+/// An optional export: hears when values of the config file changed (not by `settings.set` of
+/// the same mod). Settings with `restart = true` wait for the next start. Since 0.4.5.
+interface settings-handler {
+    use types.{config-entry};
+
+    /// The changed values as they are now.
+    settings-changed: func(changed: list<config-entry>);
+}
+
+/// An optional export, on the client: adds lines to the tooltips of items. Since 0.4.5.
+interface tooltip-handler {
+    use types.{item-stack, text};
+
+    record tooltip {
+        item: item-stack,
+        /// Shift is held: mods like to show more then.
+        shift: bool,
+        /// Advanced tooltips are on (F3+H).
+        advanced: bool,
+    }
+
+    /// The lines below those of the game, 32 at most. The client keeps them while it shows the
+    /// tooltip and asks again when the stack or Shift changes, and otherwise once a second.
+    tooltip-lines: func(of: tooltip) -> list<text>;
+}
+
+/// An optional export, on the client: the mouse over the slots of menus, for mods that move items
+/// their own way. Since 0.4.9.
+///
+/// The client calls it when a button goes down or up and when the wheel turns over a slot, and
+/// while a button is held each time the mouse comes to another slot or leaves one. It does not
+/// call for frames or for moves inside a slot. A mouse that jumped between two of its events is
+/// followed over every slot in between. All about the slots comes with the call, and what the mod
+/// wants done goes back with the answer: nothing has to be asked.
+///
+/// Mods with a `gui-handler` get the mouse first. A wheel over a bundle with items in it picks one
+/// of them and does not get here. While the client still reads the rules of the menus (the first
+/// moments in a world) and in menus it has no rules for, nothing is called.
+interface slot-handler {
+    use menus.{click-kind};
+
+    enum gesture {
+        press,
+        /// The mouse came to another slot, or to none, with a button held.
+        enter,
+        release,
+        scroll,
+        /// The clicks of an answer with `more` are done, and this is what came of them.
+        more,
+    }
+
+    record slot-event {
+        gesture: gesture,
+        /// The slot under the mouse: its index in the menu.
+        slot: option<u32>,
+        /// 0 left, 1 right, 2 the button that picks blocks. The held one for `enter`, 0 for the
+        /// wheel.
+        button: u32,
+        /// How far the wheel turned, above 0 away from the player. Sensitivity is in it.
+        amount: f32,
+        shift: bool,
+        control: bool,
+        alt: bool,
+        /// The stack on the mouse as `slots` numbers stacks; 0 with none.
+        carried: u32,
+        carried-count: u32,
+        /// The size of a full stack of it.
+        carried-most: u32,
+        /// It is a bundle: clicks with it put items in and take them out.
+        carried-bundle: bool,
+    }
+
+    record slot-click {
+        slot: u32,
+        button: u32,
+        kind: click-kind,
+    }
+
+    record slot-answer {
+        /// Keeps the gesture from the game: a press with its release, the wheel. With `enter` the
+        /// game's own spreading of the carried stack ends without a trace.
+        taken: bool,
+        /// Clicks for the client to make now, in this order, 1024 at most. They do what the
+        /// player's own clicks do: the client shows the outcome at once and the server has the
+        /// last word.
+        clicks: list<slot-click>,
+        /// Calls again with `more` after the clicks, 64 times for one gesture at most.
+        more: bool,
+    }
+
+    /// `slots` has seven numbers for each slot on the screen, in the menu's order:
+    /// - its index in the menu
+    /// - x and y on the screen, as `s32`
+    /// - its stack: 0 without one, else the same number for stacks of the same item with the same
+    ///   components. The numbers are good for this call only.
+    /// - how many items it has
+    /// - how many of that item it holds at most; for an empty slot of the item under the mouse, or
+    ///   else of the carried one (0 without either)
+    /// - flags: 1 the slot is one of the player's inventory, 2 it shows what the menu makes, 4 it
+    ///   takes the carried stack, 8 it takes the stack under the mouse, 16 the player may take
+    ///   what is in it, 32 a click of either button swaps the carried stack for the one in it
+    ///
+    /// The creative screen shows the player's own slots only; the items to choose from are none.
+    /// A mod that neither takes the gesture nor clicks leaves it to the next mod.
+    on-slot: func(event: slot-event, slots: list<u32>) -> slot-answer;
+}
+
+/// An optional export, on the client: hears how the jobs of `schematics` go. Since 0.4.11.
+interface schematic-handler {
+    record progress {
+        job: u32,
+        /// 0 to 1.
+        part: f32,
+    }
+
+    record failure {
+        job: u32,
+        why: string,
+    }
+
+    record finish {
+        job: u32,
+        /// Blocks changed by building; 0 for other jobs.
+        blocks: u64,
+    }
+
+    variant schematic-event {
+        /// At most four times a second for each job.
+        progress(progress),
+        /// A schematic is ready, or a job is done.
+        done(finish),
+        failed(failure),
+    }
+
+    on-schematic: func(event: schematic-event);
+}
+
+/// An optional export, on the client: the keys and the mouse while the player plays, with no menu
+/// or chat open. For mods with tools that use the mouse and with combinations of keys; a single
+/// key is easier with `keys`. Since 0.4.11.
+interface input-handler {
+    variant world-input {
+        /// Names as in the key binds: `key.keyboard.m`, `key.mouse.left`. A key that is held
+        /// comes once.
+        press(string),
+        release(string),
+        /// How far the wheel turned, above 0 away from the player.
+        wheel(f32),
+    }
+
+    /// `held` are all keys and buttons that are down, in the order they went down, the one that
+    /// was pressed among them and the one that was released not. `true` keeps a press (with its
+    /// release) or the wheel from the game and from the mods after this one; for a release the
+    /// answer means nothing.
+    on-input: func(input: world-input, held: list<string>) -> bool;
+}
+
+/// Items that mods declared and what is in them: the charge, the inventory inside an item, the
+/// extra equipment slots, and using an item over time. `index` is a slot as in `inventory`; a
+/// stack that is not in a slot has its charge in `item-handler`'s records only. Since 0.4.8.
+interface items {
+    use types.{identifier, item-stack, hand};
+    use inventory.{owner, slot};
+
+    record holding {
+        hand: hand,
+        item: item-stack,
+        /// How long the player holds it already.
+        ticks: u32,
+    }
+
+    /// The charge of the item in a slot; none when the slot holds no item with a charge
+    /// (`[items.charge]` in `mod.toml`).
+    charge: func(owner: owner, index: s32) -> option<u32>;
+    /// Sets the charge, at most to the item's `max`; the charge it has now.
+    set-charge: func(owner: owner, index: s32, charge: u32) -> result<u32, string>;
+    /// Adds to the charge, or takes from it when `amount` is negative, as far as it goes: how
+    /// much it changed, 0 when the slot holds no item with a charge. Works for items of every
+    /// mod.
+    add-charge: func(owner: owner, index: s32, amount: s32) -> s32;
+    /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
+    /// something; none when the slot holds no such item.
+    contents: func(owner: owner, index: s32) -> option<list<slot>>;
+    /// Replaces what a slot inside an item holds; whether it took it.
+    set-content: func(owner: owner, index: s32, slot: s32, item: item-stack) -> result<bool, string>;
+    /// Adds a stack to the inventory inside an item; how many did not fit.
+    insert: func(owner: owner, index: s32, item: item-stack) -> result<u32, string>;
+    /// Opens the inventory inside the item in a slot of a player.
+    open: func(player: string, index: s32) -> result<_, string>;
+    /// What a player wears in the extra equipment slots that mods declared
+    /// (`[[equipment_slots]]`). `inventory` reaches these slots by the same indexes, and
+    /// `inventory.slot-index` knows them as `worn.<mod>:<slot>.<number>`, counted from 0.
+    worn: func(player: string) -> list<slot>;
+    /// How many ticks an item (and the ones that share its cooldown group) still cannot be used.
+    cooldown: func(player: string, item: identifier) -> u32;
+    /// Makes an item wait before its next use, as ender pearls do; 0 ends the wait.
+    set-cooldown: func(player: string, item: identifier, ticks: u32) -> result<_, string>;
+    /// The item a player is using right now: a drawn bow, food, a mod's item with `hold`.
+    using: func(player: string) -> option<holding>;
+    /// Ends that without an effect.
+    stop-using: func(player: string);
+}
+
+/// What the items a mod declared tell it. Optional: a mod that exports it is built for the world
+/// `item-mod`. Only the mod that declared the item is called, and not while it runs. The engine
+/// itself holds the item, draws and keeps the charge and opens the inventory; the mod decides
+/// what a use does. Since 0.4.8.
+interface item-handler {
+    use types.{player, entity, item-stack, hand};
+
+    /// An item in use.
+    record item-use {
+        player: player,
+        hand: hand,
+        /// The slot it is in, for `items` and `inventory`.
+        index: s32,
+        item: item-stack,
+        /// Its charge, 0 for items without one.
+        charge: u32,
+        /// How long it is held; 0 for the click.
+        ticks: u32,
+    }
+
+    enum reaction {
+        /// The engine goes on: it starts to hold the item (`[items.use]`), opens its inventory,
+        /// or the item does what the one it is `like` does.
+        pass,
+        /// The click is used up: the player swings the arm and nothing else happens.
+        done,
+        /// Nothing happens at all.
+        refuse,
+    }
+
+    enum ending {
+        /// The player let go of the button.
+        released,
+        /// It was held for the whole `hold`.
+        finished,
+        /// The player changed the item, died or left, or a mod stopped it.
+        interrupted,
+    }
+
+    record strike {
+        attacker: player,
+        /// The slot of the item, always the main hand.
+        index: s32,
+        item: item-stack,
+        charge: u32,
+        target: entity,
+        amount: f32,
+        /// The attack was fully ready and the player fell.
+        critical: bool,
+    }
+
+    enum place {
+        main-hand,
+        off-hand,
+        /// Armor and the extra equipment slots.
+        worn,
+        inventory,
+    }
+
+    record carried {
+        /// UUID of the player.
+        player: string,
+        index: s32,
+        item: item-stack,
+        charge: u32,
+        place: place,
+    }
+
+    record press {
+        player: player,
+        index: s32,
+        item: item-stack,
+        charge: u32,
+        /// The button's id in `mod.toml`.
+        button: string,
+    }
+
+    /// A player clicks with the item, in the air or at a block that did not react, after
+    /// `event.item-use`.
+    used: func(item: item-use) -> reaction;
+    /// Every `tick` ticks of `[items.use]` while the item is held; `false` lets go of it, which
+    /// ends as `interrupted`.
+    held: func(item: item-use) -> bool;
+    /// The player no longer holds the item in use.
+    ended: func(item: item-use, ending: ending);
+    /// A player hits something living with the item, before `event.entity-damage`: returns the
+    /// damage before armor; 0 or less refuses the hit.
+    hit: func(strike: strike) -> f32;
+    /// Every `tick` ticks of `[items.carried]`: all such items of all players in one call, at
+    /// most 1024 at a time.
+    tick: func(items: list<carried>);
+    /// A player pressed a button of the item's menu.
+    pressed: func(press: press);
+}
+
+/// More that happens in the world, for a handler of its own (`happening-handler`). The kinds are
+/// watched as events are subscribed to. Since 0.4.8.
+interface happenings {
+    use types.{identifier, block-pos, vec3, player, entity, item-stack};
+    use events.{filter};
+
+    record crafted {
+        player: player,
+        /// What was made; `count` is how many in this click.
+        item: item-stack,
+    }
+
+    record picked-up {
+        player: player,
+        item: item-stack,
+        /// The item entity on the ground.
+        entity: entity,
+    }
+
+    record dropped {
+        player: player,
+        item: item-stack,
+    }
+
+    record consumed {
+        player: player,
+        /// The stack before it was used up.
+        item: item-stack,
+    }
+
+    record equipment-change {
+        /// A player or a mob.
+        wearer: entity,
+        /// As `/item` names it: `armor.head`, `weapon.offhand`, or `worn.<mod>:<slot>.<number>`.
+        slot: string,
+        before: item-stack,
+        after: item-stack,
+    }
+
+    record explosion {
+        dimension: identifier,
+        center: vec3,
+        power: f32,
+        fire: bool,
+        /// Whether it breaks blocks.
+        breaks: bool,
+        /// What exploded: a creeper, TNT; none for beds, commands and mods.
+        source: option<entity>,
+    }
+
+    record blast {
+        explosion: explosion,
+        /// The blocks it is about to break.
+        blocks: list<block-pos>,
+    }
+
+    record projectile-hit {
+        projectile: entity,
+        /// Who shot or threw it.
+        owner: option<entity>,
+        point: vec3,
+        /// The block it hit, or none when it hit `target`.
+        block: option<block-pos>,
+        target: option<entity>,
+    }
+
+    record experience {
+        player: player,
+        /// Points, not levels.
+        amount: s32,
+    }
+
+    record advancement {
+        player: player,
+        advancement: identifier,
+    }
+
+    variant happening {
+        /// A player took the result of a crafting grid, a furnace, a stonecutter, a smithing
+        /// table or a trade.
+        item-crafted(crafted),
+        /// A player is about to pick up an item. Cancellable: it stays on the ground.
+        item-picked-up(picked-up),
+        /// A player throws an item out of the hand or the inventory. Cancellable: it goes back.
+        /// What falls out at death does not count.
+        item-dropped(dropped),
+        /// A player finished eating or drinking.
+        item-consumed(consumed),
+        /// What a player or a mob holds or wears is another item now. A change of the count,
+        /// the damage or the charge does not count.
+        equipment-changed(equipment-change),
+        /// Something is about to explode. Cancellable; `amount` sets the power.
+        explosion(explosion),
+        /// An explosion found the blocks it breaks, before it does. `spare` keeps some of them,
+        /// `cancel` keeps all; entities are hurt all the same.
+        blast(blast),
+        /// An arrow, a snowball or anything else shot or thrown hit something.
+        projectile-hit(projectile-hit),
+        /// A player is about to gain experience from orbs. Cancellable; `amount` changes it.
+        experience-gained(experience),
+        /// A player completed an advancement.
+        advancement-done(advancement),
+    }
+
+    enum happening-kind {
+        item-crafted,
+        item-picked-up,
+        item-dropped,
+        item-consumed,
+        equipment-changed,
+        explosion,
+        blast,
+        projectile-hit,
+        experience-gained,
+        advancement-done,
+    }
+
+    variant verdict {
+        pass,
+        /// Stop it, where the kind can be cancelled; later mods do not hear of it.
+        cancel,
+        /// `explosion`: the power. `experience-gained`: the points. Later mods see it.
+        amount(f32),
+        /// `blast`: these blocks stay. Later mods do not see them in the list.
+        spare(list<block-pos>),
+    }
+
+    /// Adds kinds the mod hears of. Valid only during `init`.
+    watch: func(kinds: list<happening-kind>);
+    /// Adds a kind the mod hears of only when the filter matches: `items` is the item (for
+    /// `equipment-changed` the one before or after), `entities` is the wearer, the source of the
+    /// explosion or the projectile, `blocks` never matches. Valid only during `init`.
+    watch-filtered: func(kind: happening-kind, filter: filter);
+}
+
+/// An optional export: hears what the mod watches with `happenings`. Since 0.4.8.
+interface happening-handler {
+    use happenings.{happening, verdict};
+
+    happened: func(happening: happening) -> verdict;
+}
+
+/// Maps of the land the player has seen. The client does all the work: it looks at chunks in the
+/// background as they come and change, keeps what it saw in files for each world, paints the maps
+/// and draws them in every frame, with mobs, players and markers on them. A mod says once what there
+/// is and how it looks, and runs again only when that changes or the player clicks on a map. Ignored
+/// on the server. Since 0.4.14.
+///
+/// Distances are in blocks, sizes in pixels of the GUI, colors `0xAARRGGBB`.
+interface maps {
+    use types.{identifier, vec3};
+
+    /// What the client takes down of the land.
+    record survey {
+        /// The land under the open sky.
+        surface: bool,
+        /// What is up to 8 chunks around the player in the layer of 16 blocks they are in, while
+        /// they are under a roof or in a dimension with a ceiling.
+        caves: bool,
+        /// Chunks around the player, 1 to 64; farther ones stay as they were seen last.
+        radius: u32,
+        /// Grass, flowers and the like cover what they grow on.
+        plants: bool,
+        crops: bool,
+    }
+
+    /// How maps are painted from what was taken down. Maps that are there already follow.
+    record look {
+        /// How much slopes are lit and shaded, 0 to 2; 1 is usual.
+        relief: f32,
+        /// The ground shows through the water, darker the deeper it is. Else water has one color.
+        clear-water: bool,
+        /// Caves are as dark as they are in the world; else everything in them can be seen.
+        dark-caves: bool,
+        /// Where a layer of caves has nothing, the land above shows dimly.
+        land-over-caves: bool,
+        /// Blocks between two lines of the topographic map, 1 to 64.
+        contour: u32,
+    }
+
+    /// Dimensions with a ceiling have no land under the sky: there `day`, `night` and `sun` are
+    /// `own-cave`, and the others show the layer the player is in.
+    variant kind {
+        /// The land by day and by night, with the light of lamps.
+        day,
+        night,
+        /// Day or night as it is in the world.
+        sun,
+        /// Heights in colors with lines between them.
+        topography,
+        biomes,
+        /// The layer of caves with this height divided by 16.
+        cave(s32),
+        /// The layer of caves the player is in.
+        own-cave,
+        /// `own-cave` under a roof and in dimensions with a ceiling, else `sun`.
+        automatic,
+    }
+
+    enum group {
+        hostile,
+        /// Animals and other peaceful mobs.
+        peaceful,
+        /// Villagers and wandering traders.
+        villagers,
+        /// Tame mobs.
+        pets,
+        /// Bats, fish and the like.
+        ambient,
+        players,
+    }
+
+    enum figure {
+        dot,
+        /// The face of the mob or the player; a dot for those without one.
+        face,
+    }
+
+    /// Mobs or players on a map.
+    record blip {
+        group: group,
+        figure: figure,
+        /// Of the dot, and of the edge around a face; 0 for none.
+        color: u32,
+        /// Width and height, 2 to 32.
+        size: f32,
+        /// An arrow shows where they look.
+        heading: bool,
+        /// Their names are written under them: never, those that were given one, all.
+        names: names,
+        /// The nearest ones, 1 to 1024.
+        most: u32,
+    }
+
+    enum names {
+        none,
+        given,
+        all,
+    }
+
+    record radar {
+        blips: list<blip>,
+        /// How far it reaches to the sides and up and down.
+        reach: f32,
+        height: f32,
+        /// Those who sneak are not shown. Invisible ones never are.
+        hide-sneaking: bool,
+        /// Who is higher or lower fades.
+        fade: bool,
+        /// Players out of the map are at its edge.
+        players-at-edge: bool,
+    }
+
+    record grid {
+        /// The lines between chunks; not shown when they would be closer than 4 pixels.
+        chunks: u32,
+        /// The lines between regions of 32 by 32 chunks.
+        regions: u32,
+    }
+
+    /// What every map may show.
+    record contents {
+        kind: kind,
+        radar: option<radar>,
+        grid: option<grid>,
+        /// The markers of this mod with their names.
+        markers: bool,
+        marker-names: bool,
+        /// Width and height of the pictures of markers, 4 to 32; since 0.4.15 up to 160.
+        marker-size: f32,
+        /// The arrow of the player, 4 to 32, and its color.
+        arrow-size: f32,
+        arrow-color: u32,
+        /// 0 to 1.
+        opacity: f32,
+        /// Where nothing was seen yet.
+        background: u32,
+    }
+
+    enum corner {
+        top-left,
+        top,
+        top-right,
+        left,
+        right,
+        bottom-left,
+        bottom,
+        bottom-right,
+    }
+
+    /// A ring of the frame around a map, from the map outwards.
+    record ring {
+        /// 1 to 16.
+        width: u32,
+        color: u32,
+    }
+
+    /// A line of text. In it stand for themselves:
+    ///
+    /// - `{x}`, `{y}`, `{z}`: the player's block; `{section}`: its height divided by 16
+    /// - `{chunk-x}`, `{chunk-z}`, `{region-x}`, `{region-z}`
+    /// - `{mouse-x}`, `{mouse-y}`, `{mouse-z}`, `{mouse-biome}`: the land under the mouse on the
+    ///   map of a window; `{mouse-y}` and `{mouse-biome}` are `?` where nothing was seen, and
+    ///   the line is not there while the mouse is not on the map
+    /// - `{biome}`, `{dimension}`: their names in the player's language
+    /// - `{time}`, `{time-12}`: the time of the day in the game; `{clock}`, `{clock-12}`: the one
+    ///   of the player's computer; `{day}`: the number of the day
+    /// - `{moon}`, `{weather}`: a word of `words`
+    /// - `{light}`: the light of blocks at the player's feet; `{fps}`; `{speed}`: blocks a second
+    ///
+    /// Since 0.4.15 also:
+    ///
+    /// - `{time:HH:mm:ss}`, `{clock:h:mm a}`: the same times in a format of `HH`, `H`, `hh`, `h`,
+    ///   `mm`, `ss` and `a`; `{ticks:mm:ss}`: minutes and seconds since the day began
+    /// - `{phase}`: `day`, `sunset`, `night` or `sunrise` as `set-phases` calls them
+    /// - `{sky-light}`, `{full-light}`: the light of the sky, and the stronger of both
+    /// - `{ground-speed}`: blocks a second to the sides, with two digits
+    /// - `{dimension-id}`, `{player}`, `{zoom}`: pixels for a region of 512 blocks
+    /// - `{mouse-block}`: the name of the block seen there; `{mouse-section}`, `{mouse-region-x}`,
+    ///   `{mouse-region-z}`
+    /// - `{mouse-block: at }`, `{mouse-biome:}`: with what is behind the colon after it, and nothing
+    ///   of it where nothing was seen
+    record info {
+        text: string,
+        color: u32,
+        /// Behind the text.
+        background: u32,
+        /// Over the map instead of under it.
+        above: bool,
+        /// 0.5 to 2, since 0.4.15 up to 5.
+        scale: f32,
+    }
+
+    record words {
+        /// From the full moon on, eight of them; others stay as empty texts.
+        moon: list<string>,
+        /// Clear, rain, thunder.
+        weather: list<string>,
+        /// North, east, south, west.
+        sides: list<string>,
+    }
+
+    /// A map on the HUD that has the player in its middle. It is hidden with the HUD and under F3.
+    record minimap {
+        contents: contents,
+        corner: corner,
+        /// From that corner to the map with its frame and infos, towards the middle of the screen.
+        /// In the upper right corner it goes out of the way of the icons of effects.
+        x: s32,
+        y: s32,
+        /// 32 to 1024, and never more than fits on the screen.
+        width: u32,
+        height: u32,
+        /// An ellipse instead of a rectangle.
+        round: bool,
+        /// The map turns so that the player looks up; else north is up.
+        turns: bool,
+        /// Pixels of the GUI for a block, 0.03125 to 16; since 0.4.15 1/256 to 32.
+        scale: f32,
+        frame: list<ring>,
+        /// The letters of the sides of the world on the frame; 0 for none.
+        side-color: u32,
+        /// Lines through the middle; 0 for none.
+        cross-color: u32,
+        infos: list<info>,
+        /// Also while a menu is open.
+        over-menus: bool,
+    }
+
+    /// A map in a window (`gui.draw`, operation 16). The client moves it with the left button and
+    /// zooms with the wheel at the mouse, without a call into the mod.
+    record sheet {
+        contents: contents,
+        dimension: identifier,
+        /// The middle of the map.
+        x: f64,
+        z: f64,
+        scale: f32,
+        /// Keeps the player in the middle until the map is moved.
+        follow: bool,
+        /// Over the lower edge of the map, those that are `above` at the upper one.
+        infos: list<info>,
+        /// The marker drawn bigger.
+        chosen: option<u32>,
+    }
+
+    record sheet-state {
+        dimension: identifier,
+        x: f64,
+        z: f64,
+        scale: f32,
+        follow: bool,
+    }
+
+    record spot {
+        dimension: identifier,
+        position: vec3,
+    }
+
+    /// A place with a name, on maps and in the world.
+    record marker {
+        /// Any number of the mod's own.
+        id: u32,
+        name: string,
+        /// Where it is in each dimension it shows in. The client does not convert positions.
+        spots: list<spot>,
+        color: u32,
+        /// A texture, tinted with the color (`mymod:textures/marker.png`); a diamond without one.
+        picture: option<identifier>,
+        /// Is drawn in the world, if `signs` are set.
+        in-world: bool,
+        /// Has a beam up to the sky there.
+        beam: bool,
+        /// Stays at the edge of maps it is not on.
+        at-edge: bool,
+    }
+
+    /// How markers show in the world.
+    record signs {
+        /// Width of the picture, 4 to 64; it is as big from everywhere.
+        size: f32,
+        /// 0.25 to 4; 0 for no text.
+        text-scale: f32,
+        /// `{name}` and `{distance}`.
+        text: string,
+        /// The text shows only within so many degrees around the crosshair; 180 for always.
+        text-angle: f32,
+        /// Markers nearer or farther do not show; 0 for no limit.
+        nearest: f32,
+        farthest: f32,
+        /// 0 to 1.
+        beam-opacity: f32,
+        opacity: f32,
+    }
+
+    /// What is taken down of blocks and their light. Since 0.4.15.
+    flags survey-options {
+        /// The ground under water counts, however deep it is.
+        bathymetry,
+        /// One sees through glass, water and the like.
+        see-through,
+        /// Water has the color of its biome.
+        biome-water,
+        /// Colors go over into each other where biomes meet.
+        mix-grass,
+        mix-foliage,
+        mix-water,
+        plant-shadows,
+        shadows,
+        /// Snow covers what it lies on.
+        snow,
+        /// A roof of glass does not make a cave.
+        glass-is-open,
+        /// Caves show only where there is light.
+        cave-light,
+        /// The same on the roof of the Nether.
+        nether-light,
+        /// Caves are taken down under the open sky too.
+        always-caves,
+        /// The land is taken down also while the player is in a cave.
+        always-surface,
+        /// Chunks are taken down in a circle around the player, not in a square.
+        in-circle,
+    }
+
+    /// Goes with `survey`. What was taken down already stays as it is. Since 0.4.15.
+    record survey-details {
+        options: survey-options,
+        /// Chunks around the player whose caves are taken down, 0 to 64; 0 is only their own.
+        cave-radius: u32,
+        /// Milliseconds a chunk that changed waits for more changes, 100 to 60000.
+        delay: u32,
+        /// So many blocks over the player make a cave, 1 to 100.
+        roof: u32,
+        /// The light of nights, 0 to 15; 3.5 is usual.
+        moonlight: f32,
+        /// Added to the light of days, 0 to 5; 0.06 is usual.
+        daylight: f32,
+        /// How much brighter than their textures lamps are, 0 to 5; 1.2 is usual.
+        lamps: f32,
+        /// The least light of water at night, 0 to 5; 0.25 is usual.
+        night-water: f32,
+        /// How much of its color water gives to the ground under it, 0 to 1; 0.5 is usual.
+        water-blend: f32,
+        /// Added to nights: in the Nether, in the End and everywhere else.
+        nether-tone: u32,
+        end-tone: u32,
+        tone: u32,
+    }
+
+    flags shading-options {
+        /// Flat ground beside a slope gets a little of its shadow.
+        smooth,
+        /// Where a layer of caves has nothing, the land above shows dimly.
+        land-over-caves,
+        /// Where a layer of caves has nothing, the map is clear and not black.
+        clear-caves,
+    }
+
+    /// How slopes are lit and heights are colored. Maps that are there already follow. With it the
+    /// `look` does not count. Since 0.4.15.
+    record shading {
+        options: shading-options,
+        /// What slopes multiply colors with: at least and at most, 0 to 5.
+        least: f32,
+        most: f32,
+        /// For ground that is lower than the one to the north-west, and for higher one.
+        down: f32,
+        up: f32,
+        /// The same for the ground beside slopes.
+        smooth-down: f32,
+        smooth-up: f32,
+        /// The height of the last color; 0 for the top of the world.
+        top: u32,
+        /// Colors from the height 0 up, at most 2048.
+        land: list<u32>,
+        water: list<u32>,
+        /// From the bottom of the world up to 0.
+        low-land: list<u32>,
+        low-water: list<u32>,
+        /// Between two colors, and along shores; none without.
+        land-line: option<u32>,
+        water-line: option<u32>,
+    }
+
+    /// A texture of the game or a mod, `mymod:textures/marker.png`, times a color. Since 0.4.15.
+    record tinted {
+        texture: identifier,
+        color: u32,
+        width: f32,
+        height: f32,
+    }
+
+    /// How a text looks. Since 0.4.15.
+    record writing {
+        /// 0 for the color of what it belongs to, where there is one.
+        color: u32,
+        /// Behind the text; 0 for none.
+        background: u32,
+        /// 0.25 to 8.
+        scale: f32,
+        shadow: bool,
+        bold: bool,
+    }
+
+    enum grid-lines {
+        none,
+        chunks,
+        chunks-and-regions,
+        regions,
+    }
+
+    /// Changes the colors of the land when it is drawn.
+    enum filter {
+        none,
+        grayscale,
+        sepia1,
+        sepia2,
+        sepia3,
+        brightness,
+    }
+
+    /// What one kind of map has of its own.
+    record kind-style {
+        grid: grid-lines,
+        grid-color: u32,
+        filter: filter,
+    }
+
+    enum blip-look {
+        dot,
+        icon,
+        /// With a black edge.
+        outlined-icon,
+        icon-on-pin,
+        outlined-icon-on-pin,
+    }
+
+    flags blip-options {
+        heading,
+        /// Who is higher or lower fades, down to a tenth 32 blocks away.
+        fade,
+        /// What is written: the name it was given, the one of its team, the one of its kind, and
+        /// the one of its kind where it has no icon.
+        given-name,
+        team-name,
+        kind-name,
+        name-without-icon,
+    }
+
+    record blip-style {
+        group: group,
+        look: blip-look,
+        color: u32,
+        name-color: u32,
+        /// 0.01 to 5.
+        scale: f32,
+        options: blip-options,
+        /// The nearest ones, 1 to 1024.
+        most: u32,
+    }
+
+    /// The pictures mobs and players are drawn with, turned to where they look. All are squares.
+    record blip-pictures {
+        dot: identifier,
+        dot-heading: identifier,
+        /// Over dots of those who are lower; upside down for those who are higher.
+        chevron: identifier,
+        /// Over an icon, and under it in the color of the group.
+        pin: identifier,
+        pin-back: identifier,
+        pin-heading: identifier,
+        pin-heading-back: identifier,
+        /// Around the faces of players.
+        outline: identifier,
+    }
+
+    flags radar-options {
+        hide-sneaking,
+        hide-spectators,
+        /// Mobs that carry someone are not shown.
+        hide-ridden,
+        team-colors,
+        players-at-edge,
+    }
+
+    record radar-style {
+        blips: list<blip-style>,
+        pictures: blip-pictures,
+        options: radar-options,
+        /// Half the width and half the height of the box around the player that it reaches.
+        reach: f32,
+        height: f32,
+        /// The color is that of the blip.
+        names: writing,
+    }
+
+    /// Two columns of text in the lower right corner of a map in a window. They pale under the mouse
+    /// and let it through. Since 0.4.15.
+    record notes {
+        /// At most 64.
+        rows: list<tuple<string, string>>,
+        /// Of the two columns.
+        colors: tuple<u32, u32>,
+        background: u32,
+        /// 0.25 to 8.
+        scale: f32,
+        /// To the right and to the lower edge.
+        margin: tuple<f32, f32>,
+        /// The upper and the right edge of a toolbar at the lower edge, in pixels of the GUI. The
+        /// notes are above it when they would reach it.
+        bar: option<tuple<f32, f32>>,
+    }
+
+    /// The look of a map that is drawn with pictures. With it the grid, the radar and the arrow of
+    /// the `contents` do not count, and all sizes and scales of the map are in pixels of the screen,
+    /// whatever the GUI scale is. `opacity` is the one of the land alone. Since 0.4.15.
+    record map-style {
+        day: kind-style,
+        night: kind-style,
+        topography: kind-style,
+        biomes: kind-style,
+        caves: kind-style,
+        /// Caves of a dimension with a ceiling.
+        nether: kind-style,
+        radar: option<radar-style>,
+        /// The player, turned to where they look: one picture over the other.
+        player: list<tinted>,
+        /// The names of markers, over them.
+        marker-names: writing,
+        /// On maps in windows behind the marker under the mouse or the `chosen` one, which is not
+        /// bigger then. The color 0 is that of the marker.
+        pointed: option<tinted>,
+        /// On maps in windows from the upper and the lower edge to the infos, in pixels of the GUI.
+        info-room: tuple<f32, f32>,
+        notes: option<notes>,
+    }
+
+    enum map-shape {
+        square,
+        /// As much wider than high as the window is, and the same on end.
+        wide,
+        tall,
+        circle,
+    }
+
+    variant map-place {
+        /// The `corner` of the minimap.
+        corner,
+        middle,
+        /// The upper left corner as parts of the window, 0 to 1.
+        free(tuple<f32, f32>),
+    }
+
+    enum map-top {
+        north,
+        west,
+        /// What the player looks at. Only circles turn.
+        ahead,
+    }
+
+    /// A picture over a whole round map.
+    record rim {
+        picture: tinted,
+        /// The land ends so far inside of the edge, as a part of the width, 0 to 0.2.
+        inset: f32,
+        /// It turns with the map.
+        turns: bool,
+    }
+
+    variant map-frame {
+        /// The rings of the minimap.
+        rings,
+        /// Eight pictures with their middles on the edge, from the upper left corner on clockwise.
+        /// The sides are stretched.
+        sides(list<tinted>),
+        rim(rim),
+    }
+
+    flags compass-sides {
+        north,
+        east,
+        south,
+        west,
+    }
+
+    record compass {
+        point: option<tinted>,
+        /// From the edge outwards.
+        offset: f32,
+        letters: writing,
+        sides: compass-sides,
+    }
+
+    /// Four lines that leave the middle open.
+    record reticle {
+        color: u32,
+        width: f32,
+        /// The line to the north, or ahead of the player.
+        heading-color: u32,
+        heading-width: f32,
+        /// From the middle and from the edge.
+        inner: f32,
+        outer: f32,
+        ahead: bool,
+    }
+
+    flags minimap-options {
+        /// Infos are on the map and not over or under it.
+        inside-above,
+        inside-below,
+        info-shadow,
+    }
+
+    /// The icons of effects on the HUD while the minimap is there.
+    record effect-icons {
+        hidden: bool,
+        /// How far they move; without it they are left of a minimap in the upper right corner.
+        offset: option<tuple<s32, s32>>,
+        /// Below each other, and from the other end.
+        vertical: bool,
+        reversed: bool,
+    }
+
+    /// Goes with `minimap`: its `width`, `height`, `round`, `turns`, `side-color`, `cross-color`, `x`
+    /// and `y` do not count. Since 0.4.15.
+    record minimap-style {
+        base: map-style,
+        shape: map-shape,
+        /// A part of the height of the window, 0.01 to 1; never less than 128 pixels.
+        size: f32,
+        place: map-place,
+        /// To the edge of the window, and to the infos.
+        margin: f32,
+        top: map-top,
+        frame: map-frame,
+        compass: option<compass>,
+        reticle: option<reticle>,
+        options: minimap-options,
+        /// Between two infos.
+        info-gap: f32,
+        /// `none` leaves them where they are.
+        effects: option<effect-icons>,
+    }
+
+    flags waypoint-parts {
+        on-map,
+        picture,
+        name,
+        /// `sign-style.deviation`.
+        deviation,
+        /// On the locator bar of the game.
+        on-bar,
+        /// The picture has its own colors.
+        untinted,
+    }
+
+    /// A marker with more to it. Since 0.4.15.
+    record waypoint {
+        marker: marker,
+        name-color: u32,
+        beam-color: u32,
+        parts: waypoint-parts,
+    }
+
+    flags beam-parts {
+        /// The inner part, which stands still, and the outer one, which turns. With one of them both
+        /// are drawn and turn or do not. None for no beams.
+        still,
+        turning,
+    }
+
+    /// Goes with `signs`: beams are those of beacons, sizes are in pixels of the screen, texts are over
+    /// the pictures, distances are those from the player's feet. Since 0.4.15.
+    record sign-style {
+        beam: beam-parts,
+        /// Who comes nearer than `signs.nearest` and so many blocks sees them fade.
+        fade: f32,
+        text: writing,
+        /// The text also needs to be within so many degrees up and down, 90 for always;
+        /// `signs.text-angle` is to the sides then.
+        height-angle: f32,
+        /// The picture shows within so many degrees to the sides, 180 for always.
+        picture-angle: f32,
+        /// Under the picture: `{dx}`, `{dy}`, `{dz}` from the player to the marker.
+        deviation: string,
+        /// What is farther than the player sees is drawn as if it were there.
+        in-view: bool,
+    }
+
+    /// Land from the files of the world that is being taken down.
+    record auto-map-state {
+        /// Regions of 32 by 32 chunks.
+        done: u32,
+        all: u32,
+        running: bool,
+    }
+
+    /// What was seen at a place.
+    record land {
+        /// Of the highest block, or of the water.
+        y: s32,
+        water-depth: u32,
+        biome: identifier,
+    }
+
+    /// `none` takes nothing down. What was seen already stays. With several mods each thing is
+    /// taken down that one of them asks for.
+    set-survey: func(survey: option<survey>);
+    /// With several mods the look of the first one counts.
+    set-look: func(look: look);
+    /// With several mods those of the first one count. Since 0.4.15.
+    set-survey-details: func(details: option<survey-details>);
+    /// With several mods the first one counts. A list without colors is an error. Since 0.4.15.
+    set-shading: func(shading: option<shading>) -> result<_, string>;
+    /// At most 8 infos and 8 rings.
+    set-minimap: func(minimap: option<minimap>) -> result<_, string>;
+    set-words: func(words: words);
+    /// The words for day, sunset, night and sunrise. Since 0.4.15.
+    set-phases: func(words: list<string>);
+    /// Replaces all markers of this mod, at most 4096, with 16 spots each.
+    set-markers: func(markers: list<marker>) -> result<_, string>;
+    set-signs: func(signs: option<signs>);
+
+    /// Since 0.4.15.
+    set-minimap-style: func(style: option<minimap-style>) -> result<_, string>;
+    /// Where the minimap is with its style as they were set last, also when it was not drawn yet:
+    /// x, y, width and height as in `gui.layout`. Since 0.4.15.
+    minimap-place: func() -> option<tuple<s32, s32, s32, s32>>;
+    /// For a map of `set-sheet`; it goes with the map. The wheel doubles and halves the scale then,
+    /// markers with `at-edge` stay at the edge, who is under the mouse has a tooltip, and the block of
+    /// a click is outlined until the mouse leaves it. Since 0.4.15.
+    set-sheet-style: func(id: u32, style: option<map-style>) -> result<_, string>;
+    /// Like `set-markers`, instead of them. Since 0.4.15.
+    set-waypoints: func(waypoints: list<waypoint>) -> result<_, string>;
+    /// Since 0.4.15.
+    set-sign-style: func(style: option<sign-style>);
+    /// Shows a picture or a text in the middle of the minimap for so many milliseconds, at most
+    /// 10000. Since 0.4.15.
+    flash: func(picture: option<tinted>, text: string, milliseconds: u32);
+
+    /// Makes or changes a map for windows, at most 8. The place, the scale and whether it follows
+    /// are those of the record, so begin with `sheet-state-of` to leave them as the player set them.
+    set-sheet: func(id: u32, sheet: option<sheet>) -> result<_, string>;
+    sheet-state-of: func(id: u32) -> option<sheet-state>;
+    /// The block under the mouse, x and z, while the mouse is on this map. Since 0.4.15.
+    pointed-at: func(id: u32) -> option<tuple<s32, s32>>;
+
+    /// The dimensions there are maps of in this world.
+    mapped: func() -> list<identifier>;
+    land-at: func(dimension: identifier, x: s32, z: s32) -> option<land>;
+    /// Forgets the maps of a dimension, or of all of them, in this world. They cannot be brought
+    /// back; what is around the player is taken down anew.
+    forget: func(dimension: option<identifier>);
+    /// Paints all that is known of a dimension into one PNG in the folder of screenshots, a pixel
+    /// for a block, or for 2, 4, ... blocks when it would have more than 65536 to a side or 2^30
+    /// in all. The map handler hears when it is done.
+    save-picture: func(dimension: identifier, kind: kind) -> result<_, string>;
+
+    /// Forgets one region of 512 by 512 blocks, by its number, in all its layers. Since 0.4.15.
+    forget-region: func(dimension: identifier, x: s32, z: s32);
+    /// The lowest and the highest block of a dimension. Since 0.4.15.
+    heights-of: func(dimension: identifier) -> tuple<s32, s32>;
+    /// Whether the player is in a cave, as the maps see it. Since 0.4.15.
+    in-cave: func() -> bool;
+    /// Takes down all chunks that the files of the player's own world have of the dimension they are
+    /// in, from the player outwards; with `layers` also all caves. Only in a world of this client.
+    /// Since 0.4.15.
+    auto-map: func(layers: bool) -> result<_, string>;
+    stop-auto-map: func();
+    /// `none` before the first one. Since 0.4.15.
+    auto-mapped: func() -> option<auto-map-state>;
+}
+
+/// What the player does on maps in windows. Optional: a mod that exports it is built for the world
+/// `map-mod`. Since 0.4.14.
+interface map-handler {
+    use types.{identifier};
+
+    record map-click {
+        sheet: u32,
+        dimension: identifier,
+        /// The block under the mouse, and its height if it was seen.
+        x: s32,
+        y: option<s32>,
+        z: s32,
+        /// The marker there.
+        marker: option<u32>,
+        /// 0 left, 1 right, 2 middle.
+        button: u32,
+        /// The second of two quick clicks at one place.
+        double: bool,
+        /// The mouse on the screen.
+        mouse-x: s32,
+        mouse-y: s32,
+        shift: bool,
+        control: bool,
+    }
+
+    variant map-event {
+        /// A button came up where it went down; moving a map is no click.
+        click(map-click),
+        /// The player moved or zoomed a map; at most once a tick.
+        moved(u32),
+        /// `save-picture` is done: the name of the file, or why there is none.
+        saved(result<string, string>),
+    }
+
+    on-map: func(event: map-event);
+}
+
+world game-mod {
+    import log;
+    import host;
+    import storage;
+    import scheduler;
+    import game;
+    import %world;
+    import entities;
+    import inventory;
+    import registries;
+    import commands;
+    import events;
+    import hud;
+    import mods;
+    import permissions;
+    import channel;
+    import keys;
+    import screens;
+    import machines;
+    import recipes;
+    import settings;
+    import view;
+    import textures;
+    import scene;
+    import food;
+    import overlays;
+    import lenses;
+    import networks;
+    export handler;
+}
+
+/// A mod with machines.
+world machine-mod {
+    include game-mod;
+    export machine-handler;
+}
+
+/// A mod that drives mobs of its own. Since 0.4.3.
+world mob-mod {
+    include game-mod;
+    import mobs;
+    export mob-handler;
+}
+
+/// A mod with both: machines and mobs of its own. Since 0.4.3.
+world machine-and-mob-mod {
+    include machine-mod;
+    include mob-mod;
+}
+
+/// A mod with an interface on the client. Since 0.4.6.
+world client-mod {
+    include game-mod;
+    import catalog;
+    import gui;
+    import menus;
+    import files;
+    export gui-handler;
+}
+
+/// A mod that hears when its settings change. Since 0.4.5. A mod that wants several handlers at
+/// once writes a world of its own: `include mcr:api/game-mod@0.4.0;` and an `export` for each.
+world settings-mod {
+    include game-mod;
+    export settings-handler;
+}
+
+/// A mod that adds lines to the tooltips of items. Since 0.4.5.
+world tooltip-mod {
+    include game-mod;
+    export tooltip-handler;
+}
+
+/// A mod that changes what the mouse does to the slots of menus. Since 0.4.9.
+world slot-mod {
+    include game-mod;
+    export slot-handler;
+}
+
+/// A mod that works with schematics and hears the keys and the mouse in the world. Since 0.4.11.
+world schematic-mod {
+    include client-mod;
+    import schematics;
+    export schematic-handler;
+    export input-handler;
+}
+
+/// A mod with maps that hears the clicks on them. Since 0.4.14.
+world map-mod {
+    include client-mod;
+    import maps;
+    export map-handler;
+}
+
+/// A mod with items that do something. Since 0.4.8.
+world item-mod {
+    include game-mod;
+    import items;
+    export item-handler;
+}
+
+/// A mod that hears of more than `events` has. Since 0.4.8.
+world happening-mod {
+    include game-mod;
+    import happenings;
+    export happening-handler;
+}

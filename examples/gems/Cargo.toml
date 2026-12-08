@@ -1,0 +1,13 @@
+[package]
+name = "gems"
+description = "Example mc-rust mod (gems), a WebAssembly component for mod API 0.3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen.workspace = true

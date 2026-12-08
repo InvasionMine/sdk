@@ -1,0 +1,10 @@
+# Selftest: /selftest tries the world API of 0.4 on a live server.
+[mod]
+id = "selftest"
+name = "Selftest"
+version = "0.1.0"
+api = "^0.4.8"
+environment = "server"
+entry = "selftest.wasm"
+description = "Команда /selftest проверяет вызовы API 0.4 на работающем сервере"
+authors = ["mc-rust"]

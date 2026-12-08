@@ -1,0 +1,10 @@
+# Lumber: breaking a log fells the tree above it (API 0.4).
+[mod]
+id = "lumber"
+name = "Lumber"
+version = "0.1.0"
+api = "^0.4"
+environment = "server"
+entry = "lumber.wasm"
+description = "Сломанное бревно валит дерево: фильтр событий, чтение и изменение мира, ответы другим модам"
+authors = ["mc-rust"]

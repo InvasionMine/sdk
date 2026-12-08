@@ -316,7 +316,7 @@ Sets many blocks in order, at most 32768; how many changed. Stops at the first o
 
 ### `break-block: func(dimension: identifier, pos: block-pos, drops: bool) -> bool`
 
-Breaks a block with its effects and, when `drops`, its loot. False for air.
+Breaks a block with its effects. With `drops` its loot falls and a container spills what it holds; without, both are gone. False for air.
 
 ### `block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>`
 
@@ -329,6 +329,8 @@ Merges an SNBT compound into the block entity's data, as `/data merge block` doe
 ### `biome: func(dimension: identifier, pos: block-pos) -> option<identifier>`
 
 ### `light: func(dimension: identifier, pos: block-pos) -> option<light-level>`
+
+The light as the last tick left it: a lamp set in this tick shines from the next one on, as for the game's own mechanics.
 
 ### `height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>`
 

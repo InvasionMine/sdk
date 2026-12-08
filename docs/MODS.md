@@ -476,9 +476,9 @@ fn command(inv: Invocation) -> Result<i32, String> {
 | `is_loaded(dim, pos)` | загружен ли чанк: блоки читаются и меняются только в загруженных |
 | `get_block(dim, pos)`, `get_blocks(dim, from, to)` | состояние блока или id блока мода; область до 32 768 блоков с палитрой |
 | `set_block(dim, pos, block)`, `set_blocks(dim, &changes)` | поставить блок; можно с данными, как в `/setblock` |
-| `break_block(dim, pos, drops)` | сломать с эффектами и, если нужно, с лутом |
+| `break_block(dim, pos, drops)` | сломать с эффектами; с `drops` выпадают лут и то, что лежало в контейнере, без него пропадает и то и другое |
 | `block_data(dim, pos, path)`, `merge_block_data(dim, pos, snbt)` | NBT блок-сущности |
-| `biome`, `light`, `height` | биом, свет блоков и неба, высота столбца |
+| `biome`, `light`, `height` | биом, свет блоков и неба, высота столбца. Свет — каким его оставил прошлый тик: лампа, поставленная в этом, светит со следующего, как и для механик игры |
 | `raycast(dim, from, to, fluids)` | первый блок на отрезке до 256 блоков: позиция, сторона, точка |
 | `play_sound`, `spawn_particles`, `drop_item` | звук, частицы (пишутся как в `/particle`), выпавший предмет |
 

@@ -318,7 +318,8 @@ interface %world {
     /// Sets many blocks in order, at most 32768; how many changed. Stops at the first one that
     /// fails; the ones before it stay.
     set-blocks: func(dimension: identifier, changes: list<block-change>) -> result<u32, string>;
-    /// Breaks a block with its effects and, when `drops`, its loot. False for air.
+    /// Breaks a block with its effects. With `drops` its loot falls and a container spills what
+    /// it holds; without, both are gone. False for air.
     break-block: func(dimension: identifier, pos: block-pos, drops: bool) -> bool;
     /// Data of the block entity as SNBT: all of it with an empty path, or what an NBT path
     /// (`Items[0].id`) finds first.
@@ -327,6 +328,8 @@ interface %world {
     merge-block-data: func(dimension: identifier, pos: block-pos, data: string) -> result<_, string>;
 
     biome: func(dimension: identifier, pos: block-pos) -> option<identifier>;
+    /// The light as the last tick left it: a lamp set in this tick shines from the next one on,
+    /// as for the game's own mechanics.
     light: func(dimension: identifier, pos: block-pos) -> option<light-level>;
     /// The y above the highest block of a column that counts for the heightmap.
     height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>;

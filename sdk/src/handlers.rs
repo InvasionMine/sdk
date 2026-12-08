@@ -173,6 +173,11 @@ impl<M: Mod> State<M> {
     }
 
     pub fn start(&self, config: Config) -> Result<(), String> {
+        // Without it the game's log has the functions a panic went through, but not its words.
+        #[cfg(target_arch = "wasm32")]
+        std::panic::set_hook(Box::new(|panic| {
+            crate::error!("{}", panic.to_string().replace('\n', " "));
+        }));
         let value = M::start(config)?;
         *self.0.borrow_mut() = Some(value);
         Ok(())

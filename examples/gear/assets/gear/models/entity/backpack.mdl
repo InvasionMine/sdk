@@ -1,0 +1,8 @@
+# The backpack on a player's back, in the engine's text format for models: 16 units are a block,
+# y points down and the front looks to -z. Its part `body` is named like the player's, so it moves
+# with the body; the pivot is the player's (between the shoulders).
+
+model backpack 64 32
+part body at 0 0 0
+  box 0 0  -3 1 2  6 10 3
+  box 0 16  -2 2 5  4 4 1

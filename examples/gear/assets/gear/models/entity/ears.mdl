@@ -1,0 +1,6 @@
+# Fox ears, a layer over the player's head that `/ears` gives and takes away.
+
+model ears 16 16
+part ears at 0 0 0
+  box 0 0  -4.5 -11 -1  3 3 1
+  box 0 0  1.5 -11 -1  3 3 1  mirror

@@ -248,6 +248,14 @@ Adds experience points, or whole levels; negative amounts take away.
 
 Runs a command; without a source, as the server with permission level 4 at the world spawn.
 
+### `show-layer: func(player: string, layer: identifier, shown: bool) -> result<bool, string>`
+
+Gives a player a layer over its model (`[[player_layers]]` of any mod) or takes it away; whether that changed anything (API 0.4.20). Players keep their layers in their file, and everyone with mc-rust's client sees them. Nothing on a client.
+
+### `player-layers: func(player: string) -> list<identifier>`
+
+The layers a player has, in the order it got them (API 0.4.20).
+
 ## Интерфейс `world`
 
 Blocks and everything else that has a place. Blocks are only read and changed in loaded chunks.
@@ -351,6 +359,14 @@ Shows particles to the players who are near. `particle` is written as in `/parti
 ### `drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>`
 
 Drops a stack as an item entity.
+
+### `force-chunk: func(dimension: identifier, x: s32, z: s32, keep: bool) -> result<bool, string>`
+
+Keeps a chunk loaded and ticking with nobody near, as `/forceload` does, or lets it go (`keep` false). `x` and `z` count chunks: a block's divided by 16, rounded down. The chunk stays held across restarts until the mod lets it go or is taken out of the server; while any mod or `/forceload` holds it, it stays. A mod holds at most 4096. Whether that changed anything. Ignored on the client. Since 0.4.19.
+
+### `forced-chunks: func(dimension: identifier) -> list<tuple<s32, s32>>`
+
+The chunks of a dimension the mod keeps loaded. Since 0.4.19.
 
 ## Интерфейс `entities`
 

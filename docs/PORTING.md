@@ -107,6 +107,12 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `BlockEntity`, меню со слотами | `[[machines]]`; ход всех машин — один вызов `machine-handler` | MODS «Машины в `mod.toml`» |
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
 | энергия, жидкости, трубы | `[[machines.ports]]`, `[[fluids]]`, `[[pipes]]` | MODS «Сети: энергия, жидкости, предметы» |
+| `FlowingFluid`, `LiquidBlock`, `BucketItem` | `[[fluids]]` с `flows` и `bucket`, ведро — предмет с `like = "minecraft:water_bucket"` | MODS «Жидкости» |
+| своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise` или `minecraft:flat` | MODS «Моды-данные» |
+| блок портала, `PortalShape`, телепорт в измерение | `[[portals]]`: рамка, чем зажечь, куда ведёт | MODS «Моды-данные», «Порталы» |
+| `ForgeChunkManager`, `ChunkTicketType`, якоря чанков | `world::force_chunk` | MODS «`world` — блоки и места» |
+| слоты Curios, Trinkets, Accessories | `[[equipment_slots]]`; слот как броня игры — `acts_as` | MODS «Предметы, которые что-то делают» |
+| `ICurioRenderer`, `TrinketRenderer`, `ArmorModel`, `RenderLayer` над игроком | `[items.worn]` с моделью `.mdl` или самим предметом на части тела; слои — `[[player_layers]]` и `game::show_layer` | MODS «Как выглядит надетое» |
 | свой тип рецептов | `[[recipe_types]]` и файлы в `data/` | MODS «`recipes` — рецепты» |
 | плагин JEI, REI, EMI | рецепты машин видны сами, остальное — `assets/<мод>/catalog/*.json` | MODS «Файлы для каталога» |
 | моб | `[[entities]]` с `like`, цели данными, остальное — `mob-handler` | MODS «Мобы в `mod.toml`» |
@@ -115,6 +121,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `MobEffect`, `Potion`, варка | `[[effects]]` и `[[potions]]` с `brew`, остальное — `effect-handler` | MODS «Эффекты, зелья и атрибуты в `mod.toml`» |
 | свой `Attribute` | `[[attributes]]`, модификаторы — как у атрибутов игры | там же |
 | свой `DamageType` | файл `damage_type/` и теги в `data/` | там же |
+| общие теги `c:` (`ConventionalItemTags`, `Tags.Items`), их файлы в дата-паке мода | ничего: теги Fabric и NeoForge уже есть; в паке мода — только то, что мод в них добавляет | MODS «Моды-данные» |
 | `LootTableEvents`, `GlobalLootModifier` | `loot_modifiers/` в `data/` | MODS «Моды-данные» |
 | события Fabric и NeoForge | `events` с фильтром и `happenings` | MODS «События» |
 | команды Brigadier | `Command` из SDK | MODS «Команды» |

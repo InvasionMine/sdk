@@ -1,13 +1,15 @@
 # Gear: items that do something. A wand that is drawn like a bow, a backpack with slots inside, a
 # vest that the sun charges and rings for equipment slots of the mod's own.
+# What players wear in those slots shows on them (API 0.4.20): the backpack on the back, the rings
+# on the hand, a hat or a helmet on the head; `/ears` gives fox ears.
 [mod]
 id = "gear"
 name = "Gear"
 version = "0.1.0"
-api = "^0.4.8"
+api = "^0.4.20"
 environment = "server"
 entry = "gear.wasm"
-description = "Жезл, рюкзак, солнечный жилет и кольца: предметы с удержанием, зарядом, инвентарём и свои слоты экипировки"
+description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
 authors = ["mc-rust"]
 
 # The player holds the button until they let go; the code gets `held` every five ticks and `ended`
@@ -48,6 +50,10 @@ x = 118
 y = 4
 width = 50
 height = 12
+# Worn, it hangs on the back: models/entity/backpack.mdl with textures/entity/backpack.png. Its part
+# `body` moves with the player's body.
+[items.worn]
+model = "backpack"
 
 # Takes half of every hit while its charge lasts; the sun fills it again.
 [[items]]
@@ -72,6 +78,21 @@ rarity = "rare"
 attribute_modifiers = [
     { type = "minecraft:movement_speed", id = "gear:speed_ring", amount = 0.1, operation = "add_multiplied_base", slot = "armor" },
 ]
+# Worn, the ring itself shows on the left hand, small: pixels from the shoulder, y down.
+[items.worn]
+part = "left_arm"
+at = [1, 10, -2.2]
+scale = 0.35
+
+# Nothing but its look: models/entity/top_hat.mdl, the whole of it on the head.
+[[items]]
+id = "top_hat"
+like = "minecraft:leather"
+name = "Top Hat"
+components = { max_stack_size = 1 }
+[items.worn]
+model = "top_hat"
+part = "head"
 
 # What goes in is in data/gear/tags/item: other mods can add to the tags.
 [[equipment_slots]]
@@ -84,3 +105,16 @@ id = "ring"
 name = "Ring"
 count = 2
 icon = "gear:container/slot/ring"
+
+# A hat over the helmet: the top hat, or any helmet. It acts as the helmet's slot, so a helmet
+# here protects, its enchantments count and the curse of binding holds it.
+[[equipment_slots]]
+id = "hat"
+name = "Hat"
+acts_as = "head"
+
+# Fox ears over the head. Nobody has them until the code gives them (`/ears`).
+[[player_layers]]
+id = "ears"
+model = "ears"
+part = "head"

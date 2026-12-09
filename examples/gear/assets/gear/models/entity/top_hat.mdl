@@ -1,0 +1,7 @@
+# The top hat. `[items.worn]` hangs the whole model on the head, from the pivot of the head (the
+# neck): the head goes from y = -8 to 0.
+
+model top_hat 64 32
+part hat at 0 0 0
+  box 0 0  -5 -8.5 -5  10 1 10
+  box 0 11  -3 -14.5 -3  6 6 6

@@ -1,0 +1,41 @@
+# Skylands: a world of floating islands behind a frame of glowstone, with mist that flows in it.
+# The engine generates the dimension, lights the portal and lets the mist flow by what is written
+# here and in data/; the code only holds chunks loaded.
+[mod]
+id = "skylands"
+name = "Skylands"
+version = "0.1.0"
+api = "^0.4.19"
+environment = "server"
+entry = "skylands.wasm"
+description = "Летающие острова за рамкой из светокамня, туман, который течёт, и якорь для чанков"
+authors = ["mc-rust"]
+
+# What fills a lit frame. It is a nether portal block of the mod: the engine draws and handles it
+# as that one.
+[[blocks]]
+id = "skylands_portal"
+like = "minecraft:nether_portal"
+name = "Skylands Portal"
+
+# A frame of glowstone, 4 to 23 blocks wide and 5 to 23 high as the nether portal's, lit with a
+# feather. It leads from the overworld to data/skylands/dimension/skylands.json and back.
+[[portals]]
+block = "skylands_portal"
+frame = ["minecraft:glowstone"]
+light = "minecraft:feather"
+to = "skylands"
+
+# Mist flows as water does and stays apart from it. It is drawn with the game's water pictures in
+# its own colour.
+[[fluids]]
+id = "mist"
+name = "Mist"
+color = "#d8e4ff"
+flows = "water"
+bucket = "mist_bucket"
+
+[[items]]
+id = "mist_bucket"
+like = "minecraft:water_bucket"
+name = "Bucket of Mist"

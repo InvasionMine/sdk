@@ -1,6 +1,7 @@
 //! Gear: items that do something (API 0.4.8). The engine holds the wand in use, keeps the charges,
 //! opens the backpack and has the slots for rings (see mod.toml); this code says what a shot, a
-//! hit and a sunny day do.
+//! hit and a sunny day do. What players wear in the slots shows on them without code (API 0.4.20);
+//! `/ears` gives the layer `gear:ears` and takes it away.
 
 use mcr_mod::api::inventory::Owner;
 use mcr_mod::prelude::*;
@@ -9,6 +10,8 @@ const WAND: &str = "gear:wand";
 const VEST: &str = "gear:vest";
 const BACKPACK: &str = "gear:backpack";
 const RING: &str = "gear:speed_ring";
+const HAT: &str = "gear:top_hat";
+const EARS: &str = "gear:ears";
 
 /// The chest among the slots of `/item`.
 const CHEST: i32 = 102;
@@ -122,11 +125,14 @@ impl Mod for Gear {
         subscribe_filtered(EventKind::EntityDamage, &players);
         let worn = Filter {
             blocks: Vec::new(),
-            items: vec![BACKPACK.into(), RING.into()],
+            items: vec![BACKPACK.into(), RING.into(), HAT.into()],
             entities: Vec::new(),
         };
         happenings::watch_filtered(HappeningKind::EquipmentChanged, &worn);
         Command::new("backpack", "Opens the backpack you wear")
+            .runs()
+            .register()?;
+        Command::new("ears", "Gives you fox ears, or takes them away")
             .runs()
             .register()?;
         Ok(Self {
@@ -153,6 +159,14 @@ impl Mod for Gear {
     }
 
     fn command(&mut self, call: Invocation) -> Result<i32, String> {
+        if call.command == "ears" {
+            let player = call.player.ok_or("only players have ears")?;
+            let has = game::player_layers(&player.uuid).iter().any(|l| l == EARS);
+            game::show_layer(&player.uuid, EARS, !has)?;
+            let said = if has { "message.gear.ears_off" } else { "message.gear.ears_on" };
+            reply(&Styled::translated(said, &[]).into());
+            return Ok(1);
+        }
         let player = call.player.ok_or("only players wear backpacks")?;
         let worn = items::worn(&player.uuid);
         let Some(backpack) = worn.iter().find(|slot| slot.item.item == BACKPACK) else {

@@ -106,6 +106,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | предмет с зарядом, инвентарём, удержанием | `charge`, `inventory`, `use`, `carried` и `item-handler` | MODS «Предметы, которые что-то делают» |
 | `BlockEntity`, меню со слотами | `[[machines]]`; ход всех машин — один вызов `machine-handler` | MODS «Машины в `mod.toml`» |
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
+| блок, который уносит содержимое в предмете (`copy_components` в луте, `BlockItem` с данными, «keeps inventory»); слот, где ведро наполняет бак | `keep = true` у `[[machines]]`; `bucket` и `out` у слота | MODS «Крышка и заряд», «Порты машин» |
 | энергия, жидкости, трубы | `[[machines.ports]]`, `[[fluids]]`, `[[pipes]]` | MODS «Сети: энергия, жидкости, предметы» |
 | `FlowingFluid`, `LiquidBlock`, `BucketItem` | `[[fluids]]` с `flows` и `bucket`, ведро — предмет с `like = "minecraft:water_bucket"` | MODS «Жидкости» |
 | своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise` или `minecraft:flat` | MODS «Моды-данные» |
@@ -128,6 +129,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | настройки, Cloth Config, YACL, Mod Menu | `[[settings]]`: экран и файл делает клиент | MODS «Настройки в `mod.toml`» |
 | `KeyMapping` | `keys::register`, для комбинаций — `input-handler` | MODS «`input-handler` — клавиши и мышь в мире» |
 | HUD | `hud::draw`, а значки шкал и строки F3 — `overlays` | MODS «`overlays` — шкалы, подсказки еды и F3» |
+| ездовой моб без седла и приручения (`AbstractHorse` с `isSaddled`/`isTamed`, всегда `true`, `PlayerRideable`, `ItemSteerable`) | `steered = true` у `[[entities]]` с `like` лошади, верблюда, свиньи, страйдера, счастливого гаста или наутилуса; скорость и прыжок — `attributes` | MODS «Транспорт» |
 | своя лодка, вагонетка (`Boat`, `AbstractMinecart`, `BoatItem`, `MinecartItem`) | `[[entities]]` с `like` лодки или вагонетки игры; предмет с тем же id движок делает сам | MODS «Транспорт» |
 | стул, скамья, сидячий блок (сущность-сиденье, `startRiding`) | `seat` у `[[blocks]]`; сажать на чужие блоки и куда угодно — `riding::sit` | MODS «Блоки и предметы в `mod.toml`», «`riding` — посадка и сиденья» |
 | `startRiding`, `stopRiding`, `getVehicle`, `getPassengers` | `riding::ride`, `dismount`, `vehicle`, `passengers` | MODS «`riding` — посадка и сиденья» |

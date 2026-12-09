@@ -1,13 +1,14 @@
-# Vehicles: a boat and a minecart with ids of their own, without code. They sail and roll as the
-# game's boat and minecart named in `like`; the mod brings textures, names and recipes. Each gets
-# an item with its own id that places it and that it drops when broken.
+# Vehicles: a boat, a minecart and a horse to steer with ids of their own, without code. They sail,
+# roll and run as the game's boat, minecart and horse named in `like`; the mod brings textures,
+# names and recipes. The boat and the cart get an item with its own id that places them and that
+# they drop when broken.
 [mod]
 id = "vehicles"
 name = "Vehicles"
 version = "0.1.0"
-api = "^0.4.23"
+api = "^0.4.25"
 environment = "server"
-description = "Расписная лодка и быстрая вагонетка: транспорт со своими id без кода"
+description = "Расписная лодка, быстрая вагонетка и заводная лошадка: транспорт со своими id без кода"
 authors = ["mc-rust"]
 
 # Sails like an oak boat; the texture is cut like the game's boat texture.
@@ -20,3 +21,14 @@ name = "Painted Boat"
 id = "ore_cart"
 like = "minecraft:minecart"
 name = "Ore Cart"
+
+# Runs and jumps like a horse, but anybody gets on and steers it at once: no saddle and no
+# taming (`steered`, API 0.4.25). Its speed, jump and health are its own.
+[[entities]]
+id = "wind_up_horse"
+like = "minecraft:horse"
+name = "Wind-Up Horse"
+steered = true
+attributes = { max_health = 30, movement_speed = 0.3, jump_strength = 0.8 }
+sounds = { ambient = "none", step = "block.wood.step" }
+drops = "minecraft:stick"

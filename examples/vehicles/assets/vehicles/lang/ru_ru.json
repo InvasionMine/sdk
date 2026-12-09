@@ -2,5 +2,7 @@
   "entity.vehicles.painted_boat": "Расписная лодка",
   "item.vehicles.painted_boat": "Расписная лодка",
   "entity.vehicles.ore_cart": "Рудная вагонетка",
-  "item.vehicles.ore_cart": "Рудная вагонетка"
+  "item.vehicles.ore_cart": "Рудная вагонетка",
+  "entity.vehicles.wind_up_horse": "Заводная лошадка",
+  "item.vehicles.wind_up_horse_spawn_egg": "Яйцо призыва заводной лошадки"
 }

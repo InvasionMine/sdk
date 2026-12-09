@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.13"
+api = "^0.4.24"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
@@ -142,11 +142,26 @@ flow = "out"
 max = 4000
 sides = ["up"]
 
-# A tank needs no code: it takes what is left over and gives what is missing.
+# A tank needs no code: it takes what is left over and gives what is missing. A bucket in its upper
+# slot pours into it or fills from it, and goes to the lower one. Broken, it keeps its water in
+# its item (API 0.4.24).
 [[machines]]
 id = "tank"
 tick = 0
+keep = true
 values = ["amount", "fluid"]
+[[machines.slots]]
+kind = "input"
+x = 44
+y = 18
+accepts = ["#c:buckets/empty", "#c:buckets/water", "#c:buckets/lava"]
+limit = 1
+bucket = "amount"
+out = 1
+[[machines.slots]]
+kind = "output"
+x = 44
+y = 52
 [[machines.ports]]
 value = "amount"
 kind = "fluid"

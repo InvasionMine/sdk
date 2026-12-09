@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:blaze_powder",
+    "G": "minecraft:gold_ingot",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " GB",
+    " SG",
+    "S  "
+  ],
+  "result": {
+    "id": "arsenal:ember_staff"
+  }
+}

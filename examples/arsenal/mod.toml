@@ -1,0 +1,142 @@
+# Arsenal: projectiles and particles of the mod's own. The engine flies them, hits with them and
+# draws them by what is written here; the code only says what else a grenade does.
+[mod]
+id = "arsenal"
+name = "Arsenal"
+version = "0.1.0"
+api = "^0.4.18"
+environment = "server"
+entry = "arsenal.wasm"
+description = "Огненный посох, прыгающая граната и морозные стрелы: свои снаряды и частицы"
+authors = ["mc-rust"]
+
+# The pause between two shots is a component of the game.
+[[items]]
+id = "ember_staff"
+like = "minecraft:stick"
+name = "Ember Staff"
+[items.components]
+max_stack_size = 1
+max_damage = 250
+damage = 0
+rarity = "uncommon"
+use_cooldown = { seconds = 0.5 }
+
+[[items]]
+id = "grenade"
+like = "minecraft:gunpowder"
+name = "Grenade"
+components = { max_stack_size = 16 }
+
+[[items]]
+id = "frost_arrow"
+like = "minecraft:arrow"
+name = "Frost Arrow"
+
+# Flies straight on for three seconds and sets on fire what it hits. Its model is `ember` in
+# assets/arsenal/models/entity/arsenal.mdl.
+[[projectiles]]
+id = "ember"
+name = "Ember"
+size = [0.4, 0.4]
+speed = 1.6
+spread = 0.5
+gravity = 0
+inertia = 1
+lifetime = 60
+damage = 5
+damage_type = "minecraft:indirect_magic"
+fire = 4
+glows = true
+sound = "minecraft:entity.blaze.shoot"
+trail = { particle = "ember", count = 3, spread = 0.05 }
+hit_particles = { particle = "ember", count = 24, spread = 0.1, speed = 0.12 }
+items = [{ item = "ember_staff", cost = "durability" }]
+
+# Jumps off the ground and the walls until its fuse is over, or until it hits somebody. It leaves
+# the blocks whole.
+[[projectiles]]
+id = "grenade"
+name = "Grenade"
+size = [0.3, 0.3]
+speed = 1.1
+fuse = 50
+bounces = 6
+bounciness = 0.5
+explosion = { power = 2, blocks = false }
+hit_particles = { particle = "shockwave", count = 1 }
+trail = { particle = "minecraft:smoke", every = 2 }
+sound = "minecraft:entity.snowball.throw"
+items = [{ item = "grenade" }]
+
+# What the code throws around a grenade. It has no model and looks like an item.
+[[projectiles]]
+id = "splinter"
+name = "Splinter"
+size = [0.2, 0.2]
+speed = 0.5
+damage = 2
+fire = 2
+item = "minecraft:blaze_powder"
+scale = 0.6
+glows = true
+trail = { particle = "ember" }
+hit_particles = { particle = "ember", count = 6, speed = 0.08 }
+
+# Bows, crossbows and dispensers shoot it. The picture is textures/entity/frost_arrow.png.
+[[projectiles]]
+id = "frost_arrow"
+name = "Frost Arrow"
+like = "minecraft:arrow"
+effects = [{ id = "frostbite", duration = 100 }]
+radius = 2.5
+trail = { particle = "flake", count = 2, spread = 0.05 }
+hit_particles = { particle = "flake", count = 30, spread = 0.5, speed = 0.05 }
+ammo = ["frost_arrow"]
+
+[[effects]]
+id = "frostbite"
+name = "Frostbite"
+category = "harmful"
+color = "#a0e0ff"
+particle = "flake"
+modifiers = [
+    { attribute = "minecraft:movement_speed", amount = -0.4, operation = "add_multiplied_total" },
+]
+
+# The pictures are textures/particle/ember_0.png and so on. They are grey: the colours come from
+# here and change as it burns out.
+[[particles]]
+id = "ember"
+lifetime = [12, 24]
+size = [0.12, 0.22]
+end_size = 0
+gravity = -0.05
+friction = 0.9
+scatter = 0.02
+colors = ["#fff0a0", "#ff9020", "#a02808"]
+glows = true
+frames = "random"
+
+[[particles]]
+id = "flake"
+lifetime = [20, 35]
+size = [0.12, 0.2]
+gravity = 0.06
+friction = 0.92
+scatter = 0.03
+collides = true
+alpha = [1, 1, 0]
+spin = 8
+turned = true
+
+# One big ring that lies flat and grows.
+[[particles]]
+id = "shockwave"
+lifetime = 10
+size = 1
+end_size = 7
+alpha = [0.9, 0]
+glows = true
+facing = "flat"
+far = true

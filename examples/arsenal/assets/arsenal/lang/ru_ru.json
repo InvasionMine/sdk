@@ -1,0 +1,13 @@
+{
+  "item.arsenal.ember_staff": "Огненный посох",
+  "item.arsenal.grenade": "Граната",
+  "item.arsenal.frost_arrow": "Морозная стрела",
+  "entity.arsenal.ember": "Огненный сгусток",
+  "entity.arsenal.grenade": "Граната",
+  "entity.arsenal.splinter": "Осколок",
+  "entity.arsenal.frost_arrow": "Морозная стрела",
+  "effect.arsenal.frostbite": "Обморожение",
+  "catalog.arsenal.ember_staff": "Правый клик выпускает огненный сгусток: он летит прямо и поджигает того, в кого попал.",
+  "catalog.arsenal.grenade": "Две с половиной секунды прыгает от стен, потом взрывается и разбрасывает осколки. Блоки остаются целы.",
+  "catalog.arsenal.frost_arrow": "Для луков, арбалетов и раздатчиков. Замедляет всех рядом с попаданием."
+}

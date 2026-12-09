@@ -1,0 +1,22 @@
+{
+  "info": [
+    {
+      "items": [
+        "arsenal:ember_staff"
+      ],
+      "text": "catalog.arsenal.ember_staff"
+    },
+    {
+      "items": [
+        "arsenal:grenade"
+      ],
+      "text": "catalog.arsenal.grenade"
+    },
+    {
+      "items": [
+        "arsenal:frost_arrow"
+      ],
+      "text": "catalog.arsenal.frost_arrow"
+    }
+  ]
+}

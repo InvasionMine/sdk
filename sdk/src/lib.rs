@@ -91,6 +91,7 @@ pub mod api {
                 import mcr:api/items@0.4.0;
                 import mcr:api/happenings@0.4.0;
                 import mcr:api/effects@0.4.0;
+                import mcr:api/projectiles@0.4.0;
                 import mcr:api/settings@0.4.0;
                 import mcr:api/view@0.4.0;
                 import mcr:api/textures@0.4.0;
@@ -321,8 +322,8 @@ pub mod prelude {
     pub use crate::api::{
         catalog, channel, effects, entities, files, food, game, gui, happenings, hud, inventory,
         items, keys, lenses, machines, maps, menus, mobs, mods, networks, overlays, permissions,
-        recipes, registries, scene, scheduler, schematics, screens, settings, storage, textures,
-        view, world,
+        projectiles, recipes, registries, scene, scheduler, schematics, screens, settings, storage,
+        textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:gunpowder",
+    "I": "minecraft:iron_nugget",
+    "F": "minecraft:flint"
+  },
+  "pattern": [
+    "IFI",
+    "GGG",
+    "III"
+  ],
+  "result": {
+    "id": "arsenal:grenade",
+    "count": 4
+  }
+}

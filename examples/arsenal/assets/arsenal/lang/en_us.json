@@ -1,0 +1,13 @@
+{
+  "item.arsenal.ember_staff": "Ember Staff",
+  "item.arsenal.grenade": "Grenade",
+  "item.arsenal.frost_arrow": "Frost Arrow",
+  "entity.arsenal.ember": "Ember",
+  "entity.arsenal.grenade": "Grenade",
+  "entity.arsenal.splinter": "Splinter",
+  "entity.arsenal.frost_arrow": "Frost Arrow",
+  "effect.arsenal.frostbite": "Frostbite",
+  "catalog.arsenal.ember_staff": "A right click shoots an ember that flies straight on and sets its target on fire.",
+  "catalog.arsenal.grenade": "Jumps off walls for two and a half seconds, then goes off and throws splinters. Blocks stay whole.",
+  "catalog.arsenal.frost_arrow": "For bows, crossbows and dispensers. Slows everybody near the hit."
+}

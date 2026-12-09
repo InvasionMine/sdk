@@ -2465,7 +2465,7 @@ More that happens in the world, for a handler of its own (`happening-handler`). 
 - `projectile: entity`
 - `owner: option<entity>` — Who shot or threw it.
 - `point: vec3`
-- `block: option<block-pos>` — The block it hit, or none when it hit `target`.
+- `block: option<block-pos>` — The block it hit, or none when it hit `target`. One of `[[projectiles]]` that jumps off blocks hits one each time; when its fuse is over there is neither block nor target.
 - `target: option<entity>`
 
 ### record `experience`
@@ -2569,6 +2569,28 @@ An optional export: hears what happens to effects. Since 0.4.17.
 ### `on-effects: func(moments: list<moment>)`
 
 What happened in the last tick to the mod's own effects with `code = true` and to those it watches, in all dimensions: one call, with at most 1024 at a time. Ticks in which nothing happened bring no call.
+
+## Интерфейс `projectiles`
+
+Projectiles of `[[projectiles]]` in `mod.toml`, shot by code, on the server. The engine flies them and does what the entry says when they hit. Items, dispensers and mobs shoot them without code. Who wants to hear of hits watches `projectile-hit` of `happenings`. Since 0.4.18.
+
+### record `shot`
+
+- `projectile: identifier` — The full id of an entry of this or another mod: `arms:bolt`.
+- `dimension: identifier`
+- `position: vec3`
+- `direction: vec3` — Where it flies to. The length does not matter, but it must have one.
+- `speed: option<f32>` — Blocks a tick; what `mod.toml` says when absent.
+- `spread: option<f32>` — How far it may miss the aim; what `mod.toml` says when absent.
+- `shooter: option<string>` — The UUID of who is to blame for what it does. It does not hit them while it leaves them.
+
+### `shoot: func(shot: shot) -> result<entity, string>`
+
+Shoots one. An error says what is wrong: an id nobody declared, a place that is not loaded. The sound of the launch is heard where it starts.
+
+### `shoot-from: func(shooter: string, projectile: identifier, speed: option<f32>, spread: option<f32>) -> result<entity, string>`
+
+Shoots one from before the eyes of a player or a mob to where they look, with their own motion added, as a click with an item does. It costs them nothing.
 
 ## Интерфейс `maps`
 
@@ -3344,6 +3366,12 @@ A mod that hears what happens to effects. Since 0.4.17.
 - include `game-mod`
 - import `effects`
 - export `effect-handler`
+## Мир `projectile-mod`
+
+A mod that shoots projectiles by itself and hears of hits. Since 0.4.18.
+
+- include `happening-mod`
+- import `projectiles`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.

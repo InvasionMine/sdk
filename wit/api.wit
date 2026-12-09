@@ -1879,12 +1879,16 @@ interface food {
     hunger-of: func(player: string) -> option<hunger>;
 }
 
-/// Things the client draws by itself into its own interface: icons on the health and food bars,
-/// rows of icons in the tooltips of food and lines on the F3 screen. A mod describes them once, in
-/// `init` or when its settings change. The engine fills in the numbers and draws them every frame
-/// without a call into the mod. Each function replaces all that this mod set with it; an empty
-/// list takes it away. A list with a name the engine does not know is refused as a whole.
-/// Ignored on the server. Since 0.4.10.
+/// Things the client draws by itself into its own interface: icons on the bars of the game and on
+/// bars of mods, rows of icons in the tooltips of food and lines on the F3 screen. A mod describes
+/// them once, in `init` or when its settings change. The engine fills in the numbers and draws them
+/// every frame without a call into the mod. Each function that sets a list replaces all that this
+/// mod set with it; an empty list takes it away. A list with a name the engine does not know is
+/// refused as a whole. Ignored on the server, but for `set-amount`. Since 0.4.10.
+///
+/// Amounts of mods (0.4.21) are numbers of a player that a mod gives with `set-amount` and calls
+/// `<mod>:<id>`: what a bar shows, what its conditions ask and what F3 lines print. One that was
+/// never given is 0.
 interface overlays {
     use types.{identifier};
 
@@ -1937,21 +1941,26 @@ interface overlays {
         strip(strip),
     }
 
-    /// Something on the health or the food bar, in their place and size (icons of 9 by 9).
+    /// Something on a bar, in the place and size of its icons (9 by 9).
     ///
     /// Amounts: `health`, `max-health`, `food`, `saturation`, `exhaustion`, and `health-after`,
     /// `food-after`, `saturation-after`. Those are what the player has after eating the food in
     /// the main hand or, if that holds none that can be eaten now, in the off hand; without such
     /// food they are the same as before. `health-after` counts natural regeneration as far as the
     /// food lasts, and the regeneration effect of the food. Health is rounded up, as the hearts
-    /// show it.
+    /// show it. Since 0.4.21 also `armor`, `air` (20 is all of it, two to a
+    /// bubble, as health and food count), `level` and `experience` (of the level, 0 to 1), amounts of mods (`thirst:water`) and
+    /// numbers written out (`20`, `0.5`).
     ///
     /// Conditions, each also with `!` before it for the opposite: `hardcore`, `peaceful`,
     /// `main-hand-food` and `off-hand-food` (the food in that hand is the one that counts),
     /// `harmful-food` (that food is `harmful`), `well-fed` (18 or more food: health comes back by
-    /// itself), `effect:<id>` (the player has the effect).
+    /// itself), `effect:<id>` (the player has the effect). Since 0.4.21 also `underwater` (the
+    /// eyes are) and an amount of a mod (`thirst:shown`), which holds when it is more than 0.
     record bar-layer {
-        /// `health` or `food`.
+        /// `health` or `food`; since 0.4.21 also `armor` and `air`, the game's rows that show
+        /// only now and then (armour that is not 0, air under water or not full), and a bar of a
+        /// mod (`<mod>:<id>`, see `bar`). Layers of a bar no mod has are left out.
         bar: string,
         /// Under the icons of the game instead of over them.
         behind: bool,
@@ -1969,6 +1978,27 @@ interface overlays {
         pulse: bool,
         /// Shakes along with the icons of the game.
         shakes: bool,
+    }
+
+    /// Which side of the hotbar a bar of a mod is on.
+    enum bar-side {
+        /// Above health and armour; the icons go from the left, strips grow from the left.
+        left,
+        /// Above food and air, or the health of the mount; from the right, as food.
+        right,
+    }
+
+    /// A row of a mod's own: ten places for icons of 9 by 9 above the game's rows on its side,
+    /// as mods for NeoForge and Fabric have them. It shows nothing by itself; `bar-layer`s with
+    /// its id draw on it. Rows of all mods go up in the order of the mods and of their lists, and
+    /// take room only while their conditions hold. Like the game's bars, they are not there in
+    /// creative and spectator mode. Since 0.4.21.
+    record bar {
+        /// `a-z 0-9 _ - /`; it is `<mod>:<id>`.
+        id: string,
+        side: bar-side,
+        /// Conditions of `bar-layer`; all must hold.
+        when: list<string>,
     }
 
     /// A row of icons below the lines of a tooltip. Only items with nutrition have them.
@@ -1994,7 +2024,8 @@ interface overlays {
     record debug-line {
         id: string,
         /// `{food}` stands for an amount of `bar-layer` with up to two digits after the point,
-        /// `{exhaustion:2}` for one with exactly two (0 to 4).
+        /// `{exhaustion:2}` for one with exactly two (0 to 4), `{thirst:water:1}` for an amount of
+        /// a mod with one.
         text: string,
     }
 
@@ -2004,6 +2035,15 @@ interface overlays {
     set-tooltip-rows: func(rows: list<tooltip-row>) -> result<_, string>;
     /// At most 16.
     set-debug-lines: func(lines: list<debug-line>) -> result<_, string>;
+    /// At most 16 bars of this mod, from the bottom up. Since 0.4.21.
+    set-bars: func(bars: list<bar>) -> result<_, string>;
+    /// Gives an amount of this mod (`<id>` or `<mod>:<id>`, `a-z 0-9 _ - /`) to a player. On the
+    /// server it goes to the player's client if it is ours (clients of the game hear nothing), when
+    /// it changed, at the end of the tick; on the client it is for the client's own player alone,
+    /// and comes before what the server gives. Amounts are not kept: they are gone when the player
+    /// leaves, and a mod gives them again when it joins. At most 64 a mod for a player.
+    /// Since 0.4.21.
+    set-amount: func(player: string, id: string, value: f32) -> result<_, string>;
 }
 
 /// Lenses bring the world closer, as a spyglass does, while the player plays. A mod describes them
@@ -3059,6 +3099,32 @@ interface projectiles {
     shoot-from: func(shooter: string, projectile: identifier, speed: option<f32>, spread: option<f32>) -> result<entity, string>;
 }
 
+/// Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its
+/// riders, the controlling one steers what can be steered, and a player gets off by sneaking.
+/// Blocks with `[blocks.seat]` in `mod.toml` seat players without code. Since 0.4.22.
+interface riding {
+    use types.{vec3};
+
+    /// Puts `rider` on `vehicle` as `/ride <rider> mount <vehicle>` does: off what it rode, even
+    /// when the vehicle would not take it by a click. False when it cannot: a player as the
+    /// vehicle, the rider itself, what already rides the rider, one of them gone.
+    ride: func(rider: string, vehicle: string) -> bool;
+    /// Takes the rider off its vehicle, to the side, as the game does; false when it rode nothing.
+    dismount: func(rider: string) -> bool;
+    /// What it rides.
+    vehicle: func(uuid: string) -> option<string>;
+    /// Who rides it, the one who steers first.
+    passengers: func(uuid: string) -> list<string>;
+    /// Seats a player at `position`, in its dimension, on an invisible seat: an `item-display`
+    /// with the tag `mcr_seat`, which any client knows. The point is where the player's seat is,
+    /// as the top of a chair. `yaw` turns the player that way. With `on-block` the seat goes away
+    /// with the block it is in, or the block under it when it is on top of one. A seat goes away
+    /// when its player gets off. An error says why not: no such player online, a player who
+    /// sneaks or sleeps, a place that is not loaded, a seat taken there. A player who rides
+    /// something gets off it first.
+    sit: func(player: string, position: vec3, yaw: option<f32>, on-block: bool) -> result<string, string>;
+}
+
 /// Maps of the land the player has seen. The client does all the work: it looks at chunks in the
 /// background as they come and change, keeps what it saw in files for each world, paints the maps
 /// and draws them in every frame, with mobs, players and markers on them. A mod says once what there
@@ -3980,6 +4046,12 @@ world effect-mod {
 world projectile-mod {
     include happening-mod;
     import projectiles;
+}
+
+/// A mod that puts players and mobs on vehicles and seats. Since 0.4.22.
+world riding-mod {
+    include game-mod;
+    import riding;
 }
 
 /// A mod that hears of more than `events` has. Since 0.4.8.

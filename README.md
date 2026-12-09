@@ -40,7 +40,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.20" }
+mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.23" }
 
 [profile.release]
 opt-level = "s"
@@ -102,8 +102,8 @@ SDK не обязателен: подойдёт любой язык, котор�
 
 Что показывает пример, написано в начале его `mod.toml` и `src/lib.rs`. С чего начать:
 
-- на SDK: `scout` — мод клиента, `factory` — машины, `works` — сети энергии, жидкостей и предметов, `gear` — предметы, которые что-то делают, и надетое, видное на игроке, `alchemy` — эффекты, зелья, атрибут и добавка к луту, `arsenal` — снаряды и частицы, `skylands` — измерение, портал, жидкость в мире и чанки;
-- без кода: `minerals` — руда, блоки и кирка, `recipes-datapack` — дата-пак;
+- на SDK: `scout` — мод клиента, `factory` — машины, `works` — сети энергии, жидкостей и предметов, `gear` — предметы, которые что-то делают, и надетое, видное на игроке, `alchemy` — эффекты, зелья, атрибут и добавка к луту, `arsenal` — снаряды и частицы, `skylands` — измерение, портал, жидкость в мире и чанки, `thirst` — своя шкала и число, которое даёт сервер, `furniture` — сиденья;
+- без кода: `minerals` — руда, блоки и кирка, `vehicles` — лодка и вагонетка со своими id, `recipes-datapack` — дата-пак;
 - прямо на `wit-bindgen`: `lumber` — события и блоки мира, `snails` — свой моб, `selftest` — почти каждый вызов API по разу.
 
 Все сразу собирает `cargo build --release --target wasm32-wasip2` в папке `examples`.

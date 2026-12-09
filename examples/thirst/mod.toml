@@ -1,0 +1,13 @@
+# Thirst: water that a player drinks and loses, as survival mods have it (API 0.4.21). The server
+# counts it and gives it to the player's client with `overlays::set_amount`; the client half draws
+# it on a bar of its own above food and prints it on F3. Water lasts about 13 minutes; a bottle
+# gives 6, milk 4, soups and melon 2. Dry, the player is slow.
+[mod]
+id = "thirst"
+name = "Thirst"
+version = "0.1.0"
+api = "^0.4.21"
+environment = "both"
+entry = "thirst.wasm"
+description = "Жажда: вода тратится и пьётся, своя строка капель над едой и число на F3"
+authors = ["mc-rust"]

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["minecraft:minecart", "minecraft:raw_iron"],
+  "result": { "id": "vehicles:ore_cart" }
+}

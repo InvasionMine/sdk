@@ -1,0 +1,22 @@
+# Vehicles: a boat and a minecart with ids of their own, without code. They sail and roll as the
+# game's boat and minecart named in `like`; the mod brings textures, names and recipes. Each gets
+# an item with its own id that places it and that it drops when broken.
+[mod]
+id = "vehicles"
+name = "Vehicles"
+version = "0.1.0"
+api = "^0.4.23"
+environment = "server"
+description = "Расписная лодка и быстрая вагонетка: транспорт со своими id без кода"
+authors = ["mc-rust"]
+
+# Sails like an oak boat; the texture is cut like the game's boat texture.
+[[entities]]
+id = "painted_boat"
+like = "minecraft:oak_boat"
+name = "Painted Boat"
+
+[[entities]]
+id = "ore_cart"
+like = "minecraft:minecart"
+name = "Ore Cart"

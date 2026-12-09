@@ -128,6 +128,10 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | настройки, Cloth Config, YACL, Mod Menu | `[[settings]]`: экран и файл делает клиент | MODS «Настройки в `mod.toml`» |
 | `KeyMapping` | `keys::register`, для комбинаций — `input-handler` | MODS «`input-handler` — клавиши и мышь в мире» |
 | HUD | `hud::draw`, а значки шкал и строки F3 — `overlays` | MODS «`overlays` — шкалы, подсказки еды и F3» |
+| своя лодка, вагонетка (`Boat`, `AbstractMinecart`, `BoatItem`, `MinecartItem`) | `[[entities]]` с `like` лодки или вагонетки игры; предмет с тем же id движок делает сам | MODS «Транспорт» |
+| стул, скамья, сидячий блок (сущность-сиденье, `startRiding`) | `seat` у `[[blocks]]`; сажать на чужие блоки и куда угодно — `riding::sit` | MODS «Блоки и предметы в `mod.toml`», «`riding` — посадка и сиденья» |
+| `startRiding`, `stopRiding`, `getVehicle`, `getPassengers` | `riding::ride`, `dismount`, `vehicle`, `passengers` | MODS «`riding` — посадка и сиденья» |
+| своя шкала (`GuiLayer` с `leftHeight`/`rightHeight`, жажда, мана) и её число с сервера | `overlays::set_bars` и слои на ней; число — `overlays::set_amount` с сервера, без своего пакета | MODS «Свои шкалы и числа» |
 | рисование в мире | `scene` | MODS «`scene` — рисование в мире» |
 | экран, окно поверх меню | `gui` и `gui-handler`, простое окно — `screens` | MODS «Интерфейс над меню» |
 | мышь над слотами | `slot-handler` | MODS «Интерфейс над меню» |

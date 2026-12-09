@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["minecraft:oak_boat", "minecraft:blue_dye"],
+  "result": { "id": "vehicles:painted_boat" }
+}

@@ -1,0 +1,22 @@
+# Furniture: a chair a click seats you on without code, stairs that are benches by code, and /sit
+# (API 0.4.22). Seats are invisible entities of the game, so the game's client sees players sit too.
+[mod]
+id = "furniture"
+name = "Furniture"
+version = "0.1.0"
+api = "^0.4.22"
+environment = "server"
+entry = "furniture.wasm"
+description = "Стул, на который садятся щелчком, ступени-скамейки и /sit"
+authors = ["mc-rust"]
+
+# The engine seats a player who clicks it with an empty hand, half a block up, looking where the
+# chair's front is. The front faces the one who placed it.
+[[blocks]]
+id = "oak_chair"
+like = "minecraft:oak_planks"
+name = "Oak Chair"
+turns = "player"
+transparent = true
+shape = [[2, 0, 2, 14, 9, 14]]
+seat = { y = 9 }

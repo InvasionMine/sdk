@@ -1,0 +1,11 @@
+{
+  "item.alchemy.frost_powder": "Frost Powder",
+  "item.alchemy.ember_charm": "Ember Charm",
+  "attribute.name.alchemy.cold_guard": "Cold Guard",
+  "effect.alchemy.chill": "Chill",
+  "effect.alchemy.recall": "Recall",
+  "death.attack.alchemy.chill": "%1$s was chilled to the bone",
+  "death.attack.alchemy.chill.player": "%1$s was chilled to the bone whilst fighting %2$s",
+  "catalog.alchemy.frost_powder": "Strays drop it. In a brewing stand it makes a Potion of Chill of an Awkward Potion.",
+  "catalog.alchemy.ember_charm": "In the off hand it holds off half of the cold."
+}

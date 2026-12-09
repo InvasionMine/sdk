@@ -9,9 +9,9 @@ use crate::api::machines::{Ticking, Update};
 use crate::api::mobs::Mob;
 use crate::api::types::Text;
 use crate::events::{
-    Arrival, Carried, Click, Death, Ending, GuiEvent, Happening, Hit, ItemPress, ItemReaction,
-    ItemUse, MachineEvent, MapEvent, Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike,
-    Tooltip, Verdict, WorldInput,
+    Arrival, Carried, Click, Death, EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress,
+    ItemReaction, ItemUse, MachineEvent, MapEvent, Reaction, SchematicEvent, SlotAnswer, SlotEvent,
+    Strike, Tooltip, Verdict, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -120,6 +120,13 @@ pub trait Happenings: Mod {
     fn happened(&mut self, happening: Happening) -> Verdict;
 }
 
+/// Hears what happens to the mod's effects with `code = true` and to those it watches with
+/// `effects::watch`: `run!(MyMod, effects)`.
+pub trait Effects: Mod {
+    /// Everything of the last tick, at most 1024 at a time.
+    fn on_effects(&mut self, moments: Vec<EffectMoment>);
+}
+
 /// Menus and windows on the client: `run!(MyMod, gui)`.
 pub trait Gui: Mod {
     /// What happens around the menus. `true` keeps clicks, scrolling and keys from the game.
@@ -193,7 +200,7 @@ impl<M: Mod> State<M> {
 }
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
-/// follow: `machines`, `mobs`, `items`, `happenings`, `gui`, `settings`, `tooltips`,
+/// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`.
 #[macro_export]
 macro_rules! run {
@@ -330,6 +337,17 @@ macro_rules! __part {
 
         $crate::exports::happenings::export_happenings!(
             $component with_types_in $crate::exports::happenings
+        );
+    };
+    (effects, $component:ident, $state:ident) => {
+        impl $crate::exports::effects::exports::mcr::api::effect_handler::Guest for $component {
+            fn on_effects(moments: ::std::vec::Vec<$crate::events::EffectMoment>) {
+                $state.with(|m| m.call(|m| $crate::Effects::on_effects(m, moments), || ()))
+            }
+        }
+
+        $crate::exports::effects::export_effects!(
+            $component with_types_in $crate::exports::effects
         );
     };
     (gui, $component:ident, $state:ident) => {

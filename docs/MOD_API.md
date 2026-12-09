@@ -2525,6 +2525,51 @@ An optional export: hears what the mod watches with `happenings`. Since 0.4.8.
 
 ### `happened: func(happening: happening) -> verdict`
 
+## Интерфейс `effects`
+
+Status effects of players and mobs, on the server. `entities` gives them and takes them away. An effect of the mod's own is an entry of `[[effects]]` in `mod.toml`: the engine keeps it, shows it, changes attributes with it, heals and hurts. Code is for what it does besides. Since 0.4.17.
+
+### record `status`
+
+An effect somebody has.
+
+- `effect: identifier`
+- `amplifier: s32` — 0 is level I.
+- `duration: s32` — The ticks left; -1 has no end.
+- `ambient: bool` — From a beacon or a conduit: its particles are faint.
+- `particles: bool` — It has particles.
+- `icon: bool` — The player sees its icon.
+
+### enum `stage`
+
+- `started` — Somebody got it, or the one they had became stronger or longer.
+- `acted` — It did what it does: at once for an instant effect, else every `every` ticks of `[effects.act]`.
+- `ended` — It ran out or was taken away. Nobody hears this of those who died or left the world: for them there is `event.entity-death`.
+
+### record `moment`
+
+- `entity: entity` — Who has the effect, as they are now.
+- `effect: identifier`
+- `amplifier: s32` — 0 is level I.
+- `duration: s32` — The ticks that were left; -1 has no end.
+- `stage: stage`
+
+### `of-entity: func(uuid: string) -> list<status>`
+
+The effects an entity has. None on the client.
+
+### `watch: func(effects: list<identifier>)`
+
+Has `effect-handler` hear when these effects of the game or of other mods start and end. The mod's own need `code = true` in `mod.toml` instead. Valid only during `init`.
+
+## Интерфейс `effect-handler`
+
+An optional export: hears what happens to effects. Since 0.4.17.
+
+### `on-effects: func(moments: list<moment>)`
+
+What happened in the last tick to the mod's own effects with `code = true` and to those it watches, in all dimensions: one call, with at most 1024 at a time. Ticks in which nothing happened bring no call.
+
 ## Интерфейс `maps`
 
 Maps of the land the player has seen. The client does all the work: it looks at chunks in the background as they come and change, keeps what it saw in files for each world, paints the maps and draws them in every frame, with mobs, players and markers on them. A mod says once what there is and how it looks, and runs again only when that changes or the player clicks on a map. Ignored on the server. Since 0.4.14.  Distances are in blocks, sizes in pixels of the GUI, colors `0xAARRGGBB`.
@@ -3292,6 +3337,13 @@ A mod with items that do something. Since 0.4.8.
 - include `game-mod`
 - import `items`
 - export `item-handler`
+## Мир `effect-mod`
+
+A mod that hears what happens to effects. Since 0.4.17.
+
+- include `game-mod`
+- import `effects`
+- export `effect-handler`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.

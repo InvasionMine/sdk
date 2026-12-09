@@ -40,7 +40,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.16" }
+mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.17" }
 
 [profile.release]
 opt-level = "s"
@@ -102,7 +102,7 @@ SDK не обязателен: подойдёт любой язык, котор�
 
 Что показывает пример, написано в начале его `mod.toml` и `src/lib.rs`. С чего начать:
 
-- на SDK: `scout` — мод клиента, `factory` — машины, `works` — сети энергии, жидкостей и предметов, `gear` — предметы, которые что-то делают;
+- на SDK: `scout` — мод клиента, `factory` — машины, `works` — сети энергии, жидкостей и предметов, `gear` — предметы, которые что-то делают, `alchemy` — эффекты, зелья, атрибут и добавка к луту;
 - без кода: `minerals` — руда, блоки и кирка, `recipes-datapack` — дата-пак;
 - прямо на `wit-bindgen`: `lumber` — события и блоки мира, `snails` — свой моб, `selftest` — почти каждый вызов API по разу.
 

@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_table",
+  "conditions": [
+    {
+      "type": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:entities/stray"
+    }
+  ],
+  "table": "alchemy:frost"
+}

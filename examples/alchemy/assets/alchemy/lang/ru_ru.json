@@ -1,0 +1,19 @@
+{
+  "item.alchemy.frost_powder": "Морозный порошок",
+  "item.alchemy.ember_charm": "Оберег с угольком",
+  "attribute.name.alchemy.cold_guard": "Защита от холода",
+  "effect.alchemy.chill": "Холод",
+  "effect.alchemy.recall": "Возвращение",
+  "item.minecraft.potion.effect.chill": "Зелье холода",
+  "item.minecraft.splash_potion.effect.chill": "Взрывное зелье холода",
+  "item.minecraft.lingering_potion.effect.chill": "Туманное зелье холода",
+  "item.minecraft.tipped_arrow.effect.chill": "Стрела холода",
+  "item.minecraft.potion.effect.recall": "Зелье возвращения",
+  "item.minecraft.splash_potion.effect.recall": "Взрывное зелье возвращения",
+  "item.minecraft.lingering_potion.effect.recall": "Туманное зелье возвращения",
+  "item.minecraft.tipped_arrow.effect.recall": "Стрела возвращения",
+  "death.attack.alchemy.chill": "%1$s продрог до костей",
+  "death.attack.alchemy.chill.player": "%1$s продрог до костей, сражаясь с %2$s",
+  "catalog.alchemy.frost_powder": "Выпадает из зимогоров. В варочной стойке превращает грубое зелье в зелье холода.",
+  "catalog.alchemy.ember_charm": "В левой руке удерживает половину урона от холода."
+}

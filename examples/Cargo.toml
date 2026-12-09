@@ -5,7 +5,7 @@
 # This is its own workspace: mods build for wasm32-wasip2, not for the engine's target.
 [workspace]
 resolver = "3"
-members = ["clock", "factory", "gear", "gems", "hello-wasm", "homes", "lumber", "protect", "scout", "selftest", "snails", "tour", "waypoints", "welcome", "works"]
+members = ["alchemy", "clock", "factory", "gear", "gems", "hello-wasm", "homes", "lumber", "protect", "scout", "selftest", "snails", "tour", "waypoints", "welcome", "works"]
 
 [workspace.package]
 version = "0.1.0"

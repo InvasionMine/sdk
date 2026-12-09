@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:magma_cream",
+    "minecraft:gold_ingot",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "alchemy:ember_charm"
+  }
+}

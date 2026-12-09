@@ -1,0 +1,16 @@
+{
+  "info": [
+    {
+      "items": [
+        "alchemy:frost_powder"
+      ],
+      "text": "catalog.alchemy.frost_powder"
+    },
+    {
+      "items": [
+        "alchemy:ember_charm"
+      ],
+      "text": "catalog.alchemy.ember_charm"
+    }
+  ]
+}

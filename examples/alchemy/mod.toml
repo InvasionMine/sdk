@@ -1,0 +1,91 @@
+# Alchemy: effects, potions, an attribute and a damage type of the mod's own. The engine does all
+# that is written here and in data/; the code is for what it cannot know.
+[mod]
+id = "alchemy"
+name = "Alchemy"
+version = "0.1.0"
+api = "^0.4.17"
+environment = "server"
+entry = "alchemy.wasm"
+description = "Холод и Возвращение: свои эффекты, зелья, атрибут, тип урона и добавка к луту зимогоров"
+authors = ["mc-rust"]
+
+# Strays drop it: data/alchemy/loot_modifiers/stray.json.
+[[items]]
+id = "frost_powder"
+like = "minecraft:sugar"
+name = "Frost Powder"
+
+# Attributes of mods change like those of the game.
+[[items]]
+id = "ember_charm"
+like = "minecraft:gold_nugget"
+name = "Ember Charm"
+[items.components]
+max_stack_size = 1
+rarity = "uncommon"
+attribute_modifiers = [
+    { type = "alchemy:cold_guard", id = "alchemy:ember_charm", amount = 0.5, operation = "add_value", slot = "offhand" },
+]
+
+# The share of the cold's damage that does not get through. The engine only keeps the number, the
+# code makes something of it.
+[[attributes]]
+id = "cold_guard"
+name = "Cold Guard"
+default = 0.0
+min = 0.0
+max = 1.0
+
+# No code: slower, a point of damage every two seconds, twice as often with each level. The damage
+# type is data/alchemy/damage_type/chill.json, with the tags that say what it is like.
+[[effects]]
+id = "chill"
+name = "Chill"
+category = "harmful"
+color = "#8fd0ff"
+particle = "minecraft:snowflake"
+sound = "minecraft:entity.player.hurt_freeze"
+immune = ["#minecraft:freeze_immune_entity_types"]
+modifiers = [
+    { attribute = "minecraft:movement_speed", amount = -0.15, operation = "add_multiplied_total" },
+]
+[effects.act]
+every = 40
+damage = 1
+damage_type = "chill"
+
+# Only code: it ends where it began.
+[[effects]]
+id = "recall"
+name = "Recall"
+category = "beneficial"
+color = "#b060ff"
+code = true
+
+[[potions]]
+id = "chill"
+name = "Chill"
+effects = [{ id = "chill", duration = 600 }]
+brew = [{ from = "minecraft:awkward", with = "frost_powder" }]
+
+# The long and the strong form are called like the plain one.
+[[potions]]
+id = "long_chill"
+name = "Chill"
+key = "chill"
+effects = [{ id = "chill", duration = 1200 }]
+brew = [{ from = "chill", with = "minecraft:redstone" }]
+
+[[potions]]
+id = "strong_chill"
+name = "Chill"
+key = "chill"
+effects = [{ id = "chill", duration = 300, amplifier = 1 }]
+brew = [{ from = "chill", with = "minecraft:glowstone_dust" }]
+
+[[potions]]
+id = "recall"
+name = "Recall"
+effects = [{ id = "recall", duration = 1200 }]
+brew = [{ from = "minecraft:awkward", with = "minecraft:echo_shard" }]

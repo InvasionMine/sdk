@@ -1,6 +1,6 @@
 # Моды для mc-rust: руководство автора
 
-Мод для mc-rust — это папка или файл `.mcrmod` с манифестом `mod.toml`, кодом (WebAssembly-компонент) и данными (`data/` в формате дата-пака); код и данные необязательны. Код пишется на любом языке, который собирается в компонент `wasm32-wasip2`; для Rust есть SDK. Интерфейс между модом и игрой описан на WIT: [wit/api.wit](../wit/api.wit), пакет `mcr:api@0.4.0`, мир `game-mod` (с машинами — `machine-mod`, со своими мобами — `mob-mod`, с тем и другим — `machine-and-mob-mod`, с интерфейсом над меню — `client-mod`, с предметами, которые что-то делают, — `item-mod`, с `happenings` — `happening-mod`, с другими обработчиками — см. «Несколько обработчиков»). Что нового в 0.3 и 0.4 и почему API устроено так — [MODDING.md](MODDING.md); справочник всех функций, созданный из WIT, — [MOD_API.md](MOD_API.md); как перенести мод с Minecraft, самому или с ИИ-помощником, — [PORTING.md](PORTING.md).
+Мод для mc-rust — это папка или файл `.mcrmod` с манифестом `mod.toml`, кодом (WebAssembly-компонент) и данными (`data/` в формате дата-пака); код и данные необязательны. Код пишется на любом языке, который собирается в компонент `wasm32-wasip2`; для Rust есть SDK. Интерфейс между модом и игрой описан на WIT: [wit/api.wit](../wit/api.wit), пакет `mcr:api@0.4.0`, мир `game-mod` (с машинами — `machine-mod`, со своими мобами — `mob-mod`, с тем и другим — `machine-and-mob-mod`, с интерфейсом над меню — `client-mod`, с предметами, которые что-то делают, — `item-mod`, с `happenings` — `happening-mod`, с эффектами — `effect-mod`, с другими обработчиками — см. «Несколько обработчиков»). Что нового в 0.3 и 0.4 и почему API устроено так — [MODDING.md](MODDING.md); справочник всех функций, созданный из WIT, — [MOD_API.md](MOD_API.md); как перенести мод с Minecraft, самому или с ИИ-помощником, — [PORTING.md](PORTING.md).
 
 Готовые примеры лежат в [examples](../examples):
 
@@ -20,6 +20,7 @@
 | `factory` | API 0.4.13, на SDK: генератор и дробилка — машины со слотами, энергией, меню и своим типом рецептов; на дробилке двигается пресс и видны предметы |
 | `works` | API 0.4.13, на SDK: генератор, кабель, насос, бак без кода и трубы — сети энергии, жидкостей и предметов |
 | `gear` | API 0.4.8, на SDK: жезл с удержанием и зарядом, рюкзак со слотами и кнопкой, жилет, который тратит заряд на защиту, кольца и свои слоты экипировки |
+| `alchemy` | API 0.4.17, на SDK: эффекты «Холод» и «Возвращение», зелья с варкой, атрибут и оберег с ним, свой тип урона с сообщением о смерти, добавка к луту зимогоров |
 | `snails` | API 0.4.3: моб со своим id, моделью, анимациями и поведением из кода |
 | `selftest` | API 0.4.8: `/selftest` проверяет почти каждый вызов 0.4 в том измерении, где её выполнили; нужен мод `lumber`. Он меняет мир вокруг, не пускает зомби, отнимает опыт и пишет в чат о каждом событии, поэтому это мод для проверки, а не для игры |
 | `scout` | API 0.4.5, клиент, на SDK: чтение мира, рисование в мире и своя текстура, строки в подсказках предметов, настройки из `mod.toml` |
@@ -115,7 +116,7 @@ mcr_mod::run!(Greeter);
 - Интерфейсы API — модули с теми же именами, что в [MOD_API.md](MOD_API.md): `game`, `world`, `inventory` и так далее; почти всё есть в `prelude`, остальное в `mcr_mod::api`.
 - `Config` даёт значения по ключу со значением по умолчанию: `text`, `integer`, `number`, `flag`, `color`, `texts`. `Command`, `literal` и `argument` описывают команду деревом, аргументы берутся по имени (`call.integer_at("count")`). `Styled` — цветной текст с подсказкой и действием по щелчку, `Drawing` — рисование в мире (`scene`), `info!`, `warn!`, `error!` и `debug!` пишут в лог.
 - `run!` делает компонент только для `wasm32`. Для своего компьютера тот же крейт собирается как обычная библиотека, и логику, которая не зовёт игру, проверяют тесты: `cargo test --target host-tuple`. Без `--target` тест в моде из шаблона не запустится: `.cargo/config.toml` велит собирать всё для WebAssembly.
-- Примеры на SDK — `scout`, `factory`, `works` и `gear`; остальные примеры пользуются `wit-bindgen` напрямую, и так тоже можно.
+- Примеры на SDK — `scout`, `factory`, `works`, `gear` и `alchemy`; остальные примеры пользуются `wit-bindgen` напрямую, и так тоже можно.
 
 Чего в SDK нет: построителя списков для `gui` и `hud`. На crates.io крейта нет, поэтому шаблон кладёт его копию в мод.
 
@@ -494,7 +495,7 @@ fn command(inv: Invocation) -> Result<i32, String> {
 | `damage(uuid, amount, cause, attacker)` | урон с типом, `minecraft:magic` |
 | `data(uuid, path)`, `merge_data(uuid, snbt)` | NBT; у игроков только чтение |
 | `attribute`, `set_attribute_base`, `add_attribute_modifier`, `remove_attribute_modifier` | атрибуты и модификаторы |
-| `add_effect`, `remove_effect` | эффекты |
+| `add_effect`, `remove_effect` | дать и снять эффект, и свой тоже; какие есть — `effects::of_entity` (0.4.17) |
 | `add_tag`, `remove_tag`, `has_tag` | метки `/tag` |
 
 ### `mobs` — мобы модов
@@ -642,7 +643,7 @@ Event::Scheduled(tag) if tag == "reminder" => { broadcast(&Text::Plain("Мину
 ### `log`, `host`, `hud`
 
 - `log::write(Level::Info, "текст")` — строка в лог сервера с id мода.
-- `host::current_side()`, `host::api_version()` (`"0.4.16"`), `host::mod_id()`, `host::current_tick()`.
+- `host::current_side()`, `host::api_version()` (`"0.4.17"`), `host::mod_id()`, `host::current_tick()`.
 - `hud::set_text(text)` — строка мода в левом верхнем углу экрана клиента (только у клиентских модов; на сервере ничего не делает). Пустая строка убирает её.
 
 ## Блоки и предметы в `mod.toml`
@@ -922,6 +923,114 @@ mcr_mod::run!(Gear, items);
 - Предмет с инвентарём открывают из руки; правый щелчок по нему в меню его не открывает.
 
 Пример — `examples/gear`.
+
+## Эффекты, зелья и атрибуты в `mod.toml`
+
+С API 0.4.17 мод добавляет свои эффекты, зелья и атрибуты. Это настоящие записи реестров: их знают `/effect`, `/attribute`, `/give`, подсказки команд, компоненты предметов, чары, таблицы лута и сохранения. Время, уровни, частицы, значок на экране и в инвентаре, изменения атрибутов, лечение и урон ведёт движок, без вызовов мода. Как и с блоками через `like`, на сервер с такими записями заходит только наш клиент, а изменения в них действуют после перезапуска сервера.
+
+```toml
+[[attributes]]
+id = "cold_guard"                   # alchemy:cold_guard
+name = "Cold Guard"                 # или перевод attribute.name.alchemy.cold_guard
+default = 0.0
+min = 0.0
+max = 1.0
+# synced = false                    # клиенту значение не нужно; по умолчанию он его знает
+# sentiment = "positive"            # цвет строки в подсказке: positive | neutral | negative
+
+[[effects]]
+id = "chill"                        # значок — assets/alchemy/textures/mob_effect/chill.png, 18×18
+name = "Chill"                      # или перевод effect.alchemy.chill
+category = "harmful"                # beneficial | harmful | neutral
+color = "#8fd0ff"                   # цвет частиц и зелья
+particle = "minecraft:snowflake"    # вместо цветных завитков; только частицы без параметров
+sound = "minecraft:entity.player.hurt_freeze"  # слышно, когда эффект получил игрок
+immune = ["#minecraft:freeze_immune_entity_types"]  # на кого не действует: типы и #теги
+modifiers = [
+    { attribute = "minecraft:movement_speed", amount = -0.15, operation = "add_multiplied_total" },
+]
+# instant = true                    # действует один раз и сразу, как исцеление
+# code = true                       # о нём слышит код, см. ниже
+[effects.act]
+every = 40                          # раз в сколько тиков
+damage = 1
+damage_type = "chill"               # по умолчанию minecraft:magic
+# spares = true                     # урон оставляет половину сердца, как яд
+# heal = 1, food = 1, saturation = 0.5, exhaustion = 0.1   # голод — только у игроков
+# levels = "faster"                 # что дают уровни: faster — вдвое чаще, stronger — во столько же раз сильнее, same — ничего
+
+[[potions]]
+id = "chill"
+name = "Chill"                      # «Potion of Chill», «Splash Potion of Chill» и так далее
+effects = [{ id = "chill", duration = 600 }]    # тики; по умолчанию 3 минуты
+brew = [{ from = "minecraft:awkward", with = "frost_powder" }]
+
+[[potions]]
+id = "strong_chill"
+name = "Chill"
+key = "chill"                       # называется так же, как простое
+effects = [{ id = "chill", duration = 300, amplifier = 1 }]
+brew = [{ from = "chill", with = "minecraft:glowstone_dust" }]
+```
+
+Id без пространства имён — свои. `amount` у `modifiers` — для уровня I, каждый следующий уровень прибавляет столько же; `operation` — `add_value` (по умолчанию), `add_multiplied_base` или `add_multiplied_total`. У мгновенного эффекта нет `every` и `modifiers`, а `levels` по умолчанию `stronger`. Ошибка в `mod.toml` (нет такой частицы без параметров, нет атрибута) называется в логе сервера, остальное работает.
+
+**Зелье** — сразу четыре предмета: обычное, взрывное и туманное зелье и стрела, все есть в творческом инвентаре. Переводы — `item.minecraft.potion.effect.<key>`, `item.minecraft.splash_potion.effect.<key>`, `item.minecraft.lingering_potion.effect.<key>` и `item.minecraft.tipped_arrow.effect.<key>`, где `key` — по умолчанию id без пространства имён. Без перевода имя собирается из `name` по-английски.
+
+**Варка.** `brew` перечисляет, из какого зелья (`from`) и с каким предметом или `#тегом` (`with`) оно варится, сразу для всех трёх бутылок. Порох и драконье дыхание превращают любое зелье мода во взрывное и туманное без записей. Всё это обычные рецепты `data/<мод>/recipe/brewing/<зелье>/{potion,splash_potion,lingering_potion,to_splash,to_lingering}.json` (у второго и следующих `brew` — `potion_2` и так далее): файл с тем же именем в `data/` мода или пака их заменяет. Рецепт со сложным условием пишут таким файлом и сами, тип `minecraft:brewing`.
+
+**Атрибут** есть у каждого живого существа. Движок хранит число, складывает модификаторы предметов, эффектов, чар и команд и показывает их в подсказках, а что число значит, решает код: `entities::attribute(uuid, "alchemy:cold_guard")`. Предмет меняет его обычным компонентом:
+
+```toml
+[items.components]
+attribute_modifiers = [
+    { type = "alchemy:cold_guard", id = "alchemy:ember_charm", amount = 0.5, operation = "add_value", slot = "offhand" },
+]
+```
+
+**Свой тип урона** — файл `data/<мод>/damage_type/<имя>.json`, как в дата-паке, кода для него не нужно:
+
+```json
+{ "message_id": "alchemy.chill", "scaling": "never", "exhaustion": 0.0, "effects": "freezing" }
+```
+
+Что это за урон, говорят теги в `data/minecraft/tags/damage_type/`: `bypasses_armor`, `is_freezing`, `no_knockback` и остальные теги игры. Сообщение о смерти — перевод `death.attack.<message_id>`, а `death.attack.<message_id>.player` — когда жертва перед этим с кем-то дралась. Тип работает в `[effects.act]`, в `entities::damage`, в `/damage` и в компоненте `damage_type` предметов; моды видят его id в `cause` событий `EntityDamage` и `EntityDeath`.
+
+### `effect-handler` — что ещё делает эффект
+
+Код нужен для того, чего нет в списке выше. Он слышит об эффектах с `code = true`, а после `effects::watch` в `start` — и об эффектах игры и других модов:
+
+```rust
+impl Effects for Alchemy {
+    fn on_effects(&mut self, moments: Vec<EffectMoment>) {
+        for moment in moments {
+            match moment.stage {
+                EffectStage::Started => remember(&moment.entity),
+                EffectStage::Acted => {}
+                EffectStage::Ended => bring_back(&moment.entity),
+            }
+        }
+    }
+}
+
+mcr_mod::run!(Alchemy, effects);
+```
+
+| Стадия | Когда |
+|---|---|
+| `Started` | эффект получен, или прежний стал сильнее либо дольше |
+| `Acted` | эффект подействовал: мгновенный — сразу, остальные — раз в `every`. Только для своих эффектов |
+| `Ended` | время вышло или эффект сняли (молоко, `/effect clear`) |
+
+Всё, что случилось за тик во всех измерениях, приходит в начале следующего одним вызовом, до 1024 записей за раз; в тики, когда ничего не случилось, вызова нет. `moment.entity` — кто под эффектом, каким он стал сейчас; `duration` −1 — без конца. О тех, кто умер или покинул мир, не сообщается: для смерти есть событие `EntityDeath`. Запретить эффект код не может, для этого есть `immune`; снять — `entities::remove_effect`. `effects::of_entity(uuid)` перечисляет эффекты существа с уровнем, временем и флагами, выдаёт их `entities::add_effect`.
+
+Что не работает:
+
+- Если мод убрать, его эффекты и изменения его атрибутов пропадут из сохранения, когда существо сохранится снова.
+- У зелья и стрелы вид обычный, цвета эффекта: свою картинку даёт ресурс-пак.
+- Своих частиц у эффекта быть не может, только частицы игры без параметров.
+
+Пример — `examples/alchemy`.
 
 ## Машины в `mod.toml`
 
@@ -1492,7 +1601,7 @@ count = [1, 3]
 | `experience` | опыт за убийство игроком |
 | `sounds` | `ambient`, `hurt`, `death`, `step`: id звука игры или мода, `none` — тишина |
 | `drops` | предмет, который выпадает, или `none`. Таблица `data/<мод>/loot_table/entities/<id>.json` важнее |
-| `food` | чем его приманивают, разводят и растят |
+| `food` | чем его приманивают, разводят и растят; похожего на лошадь — ещё лечат и приручают |
 | `egg`, `egg_name` | `egg = false` — без предмета `<id>_spawn_egg`; имя яйца, до 64 знаков, как и `name` |
 | `spawns`, `spawn_like` | где появляется сам; чьи правила света и опоры при этом действуют (по умолчанию `like`) |
 | `goals`, `tick` | см. ниже |
@@ -1673,15 +1782,50 @@ end
 |---|---|
 | `recipe/` | верстак, печи, камнерез (вместе с тегами предметов из паков); рецепты типов из `[[recipe_types]]` — для `recipes.find` |
 | `loot_table/` | лут блоков и мобов |
+| `loot_modifiers/` (0.4.17) | добавки к чужому луту, см. ниже |
+| `damage_type/` | свои типы урона, см. «Эффекты, зелья и атрибуты в `mod.toml`» |
 | `function/*.mcfunction` | команда `/function`; теги `#minecraft:load` (один раз, на первом тике) и `#minecraft:tick` (каждый тик) выполняются с уровнем прав 2 без вывода, как в игре |
 | `tags/function/` | теги функций |
 | `tags/item/`, `tags/block/` и теги других реестров | селекторы и предикаты команд, рецепты, механики предметов, фильтры и `registries` модов |
 | `advancement/` | достижения: критерии, награды и объявления на сервере (`progress`), рецепты открываются наградами |
+| `structure/*.nbt`, `worldgen/structure`, `structure_set`, `template_pool`, `processor_list` | свои структуры, см. ниже |
 | `worldgen/` и другие реестры игры | заменяют или дополняют файлы игры до запуска сервера; изменённые записи реестров, которые знает клиент (биомы), уходят всем игрокам, и ванильным тоже |
 | `dimension/`, `dimension_type/` (0.4.16) | новые измерения, см. ниже |
 | `neoforge/biome_modifier/`, `forge/biome_modifier/` | `add_features` и `remove_features`: добавляют и убирают генерацию в существующих биомах (id, список, `#тег` или все), не заменяя файл биома; `add_spawns` и `remove_spawns`: то же со спавном мобов |
 
-То же относится к дата-пакам мира. Теги блоков из паков видят и симуляция, и мобы. Всё, кроме рецептов, лута, функций и их тегов, читается один раз при запуске: если отключить пак командой `/datapack`, его биомы и теги останутся до перезапуска. Другие виды `biome_modifier` не работают, сервер пишет о них в лог. Фильтр `filter` из `pack.mcmeta` пока не поддерживается. Мод может состоять только из данных: тогда `entry` в манифесте не нужен (см. `examples/recipes-datapack`).
+То же относится к дата-пакам мира. Теги блоков из паков видят и симуляция, и мобы. Всё, кроме рецептов, лута, функций и их тегов, читается один раз при запуске: если отключить пак командой `/datapack`, его биомы и теги останутся до перезапуска. Другие виды `biome_modifier` не работают, сервер пишет о них в лог. Наложения `overlays` из `pack.mcmeta` работают: папки, подходящие формату данных 26.3, ложатся поверх `data/`. Фильтр `filter` оттуда пока не поддерживается. Мод может состоять только из данных: тогда `entry` в манифесте не нужен (см. `examples/recipes-datapack`).
+
+**Добавки к чужому луту** (0.4.17) меняют то, что дала любая таблица, не заменяя её файла, поэтому моды друг другу не мешают. Вид тот же, что в NeoForge. Список — `data/neoforge/loot_modifiers/global_loot_modifiers.json` (годится и `data/forge/`):
+
+```json
+{ "entries": ["alchemy:stray"] }
+```
+
+Сама добавка — `data/alchemy/loot_modifiers/stray.json`:
+
+```json
+{
+  "type": "neoforge:add_table",
+  "conditions": [{ "type": "neoforge:loot_table_id", "loot_table_id": "minecraft:entities/stray" }],
+  "table": "alchemy:frost"
+}
+```
+
+| Тип | Что делает |
+|---|---|
+| `neoforge:add_table` | добавляет к луту всё, что даст таблица `table` |
+| `mcr:change_loot` | `items` — какие стаки менять (предикат предмета, без него — все); `modifier` — функция лута над ними (`{"type": "set_count", "count": 2}`) или `"remove": true` — убрать их; `table` — что добавить, id или сама таблица. «Вместо говядины — баранина» — это `items`, `remove` и `table` вместе |
+
+`conditions` — условия таблиц лута игры и `neoforge:loot_table_id`; без условий добавка действует на каждую таблицу. Добавки идут по порядку списка, и следующая видит сделанное предыдущей; на таблицы, которые вложены в другие или добавлены добавкой, они отдельно не действуют. Списки разных модов складываются, `"replace": true` отбрасывает то, что было ниже. Каталог показывает такие источники предметов. Типов с кодом других модов нет: сервер пишет о них в лог и пропускает.
+
+**Свои структуры** создаются из тех же файлов, что в дата-паке игры: шаблоны `.nbt`, пулы, процессоры, набор с размещением. Подходят и шаблоны, сохранённые старыми версиями игры: их блоки и предметы обновляются при запуске. Почему структура не появится (нет тега биомов, неизвестный тип), сказано в логе сервера, а `/locate structure <id>` и `/place structure <id>` помогают проверить. Не работают:
+
+- блоки, которых нет ни в игре, ни в модах сервера: на их месте воздух;
+- типы структур, размещений и процессоров, написанные кодом другого мода. Типы игры (`jigsaw` и остальные; `random_spread`, `concentric_rings`, `dimension_origin`) есть все;
+- `size` больше 20 и `max_distance_from_center` больше 128, как и в игре;
+- структуры в своих измерениях.
+
+Новые структуры появляются только в новых чанках. На дальнем рельефе видны наборы `random_spread` со `spacing` не меньше 8.
 
 **Своё измерение** (0.4.16) — файл `data/<мод>/dimension/<имя>.json` в формате игры:
 
@@ -1714,9 +1858,9 @@ end
 
 ## Версии API
 
-- Пакет WIT версионируется по semver: `mcr:api@0.4.0`. В манифесте `api = "^0.4"` значит «работает с 0.4.x». Подходит любое требование, совпадающее с одной из версий, которые движок поддерживает (сейчас 0.1.0, 0.2.0, 0.3.0 и 0.4.16). 0.4.1 добавила `like` в `mod.toml`, 0.4.2 — `[[machines]]`, `[[recipe_types]]`, интерфейсы `machines` и `recipes` и мир `machine-mod`, 0.4.3 — `[[entities]]`, интерфейсы `mobs` и `mob-handler` и миры `mob-mod` и `machine-and-mob-mod`, 0.4.5 — `[machines.look]`, `[[settings]]`, интерфейсы `settings`, `view`, `textures` и `scene`, обработчики `settings-handler` и `tooltip-handler` и чтение мира на клиенте, 0.4.6 — интерфейсы `catalog`, `gui`, `menus` и `files`, обработчик `gui-handler`, мир `client-mod` и `recipes` у `[[machines]]`, 0.4.7 — `details` и `views` в `catalog` и файлы `assets/<namespace>/catalog`, 0.4.8 — `use`, `charge`, `inventory` и `carried` у `[[items]]`, `[[equipment_slots]]`, интерфейсы `items` и `happenings`, обработчики `item-handler` и `happening-handler` и миры `item-mod` и `happening-mod`, 0.4.9 — обработчик `slot-handler` и мир `slot-mod`, 0.4.10 — интерфейсы `food` и `overlays`, 0.4.11 — интерфейс `schematics`, обработчики `schematic-handler` и `input-handler` и мир `schematic-mod`, 0.4.12 — интерфейс `lenses`, 0.4.13 — порты машин, `[[fluids]]`, `[[pipes]]`, стороны по `facing` и интерфейс `networks`, 0.4.14 — интерфейс `maps`, обработчик `map-handler`, мир `map-mod`, операция 16 у `gui::draw` и `gui::open_chat`, 0.4.15 — вид карт с картинками, точки с лучами маяка, автокарта и другие функции `maps`, операция 17 у `gui::draw`, 0.4.16 — `turns`, `checker`, `joins`, `buds`, `push` и `light_signal` у `[[blocks]]`, `intrinsic` у `[[items]]`, `bar` и `stacks` у заряда, `lid` и `charge` у `[[machines]]`, картинки и кнопки-переключатели в меню машин, модели блоков, жидкости и условия в `[machines.look]`, машины движка (`runs`), кабели с частями (`bus`, `part`), терминал в меню машин и предметов (`terminal`), свой предел заряда у стака, слоты `shown` и `config`, меню без инвентаря (`alone`), числа `{имя~}` и измерения модов. Пакет WIT остался `mcr:api@0.4.0`, поэтому моды, собранные для 0.4, работают без переходника; мод, которому нужно новое, пишет версию, где оно появилось: `api = "^0.4.16"`. Версии 0.4.4 не было.
+- Пакет WIT версионируется по semver: `mcr:api@0.4.0`. В манифесте `api = "^0.4"` значит «работает с 0.4.x». Подходит любое требование, совпадающее с одной из версий, которые движок поддерживает (сейчас 0.1.0, 0.2.0, 0.3.0 и 0.4.17). 0.4.1 добавила `like` в `mod.toml`, 0.4.2 — `[[machines]]`, `[[recipe_types]]`, интерфейсы `machines` и `recipes` и мир `machine-mod`, 0.4.3 — `[[entities]]`, интерфейсы `mobs` и `mob-handler` и миры `mob-mod` и `machine-and-mob-mod`, 0.4.5 — `[machines.look]`, `[[settings]]`, интерфейсы `settings`, `view`, `textures` и `scene`, обработчики `settings-handler` и `tooltip-handler` и чтение мира на клиенте, 0.4.6 — интерфейсы `catalog`, `gui`, `menus` и `files`, обработчик `gui-handler`, мир `client-mod` и `recipes` у `[[machines]]`, 0.4.7 — `details` и `views` в `catalog` и файлы `assets/<namespace>/catalog`, 0.4.8 — `use`, `charge`, `inventory` и `carried` у `[[items]]`, `[[equipment_slots]]`, интерфейсы `items` и `happenings`, обработчики `item-handler` и `happening-handler` и миры `item-mod` и `happening-mod`, 0.4.9 — обработчик `slot-handler` и мир `slot-mod`, 0.4.10 — интерфейсы `food` и `overlays`, 0.4.11 — интерфейс `schematics`, обработчики `schematic-handler` и `input-handler` и мир `schematic-mod`, 0.4.12 — интерфейс `lenses`, 0.4.13 — порты машин, `[[fluids]]`, `[[pipes]]`, стороны по `facing` и интерфейс `networks`, 0.4.14 — интерфейс `maps`, обработчик `map-handler`, мир `map-mod`, операция 16 у `gui::draw` и `gui::open_chat`, 0.4.15 — вид карт с картинками, точки с лучами маяка, автокарта и другие функции `maps`, операция 17 у `gui::draw`, 0.4.16 — `turns`, `checker`, `joins`, `buds`, `push` и `light_signal` у `[[blocks]]`, `intrinsic` у `[[items]]`, `bar` и `stacks` у заряда, `lid` и `charge` у `[[machines]]`, картинки и кнопки-переключатели в меню машин, модели блоков, жидкости и условия в `[machines.look]`, машины движка (`runs`), кабели с частями (`bus`, `part`), терминал в меню машин и предметов (`terminal`), свой предел заряда у стака, слоты `shown` и `config`, меню без инвентаря (`alone`), числа `{имя~}` и измерения модов, 0.4.17 — `[[effects]]`, `[[potions]]`, `[[attributes]]`, интерфейс `effects`, обработчик `effect-handler`, мир `effect-mod` и `loot_modifiers`. Пакет WIT остался `mcr:api@0.4.0`, поэтому моды, собранные для 0.4, работают без переходника; мод, которому нужно новое, пишет версию, где оно появилось: `api = "^0.4.17"`. Версии 0.4.4 не было.
 - Движок узнаёт версию по экспорту компонента (`mcr:api/handler@0.4.0`, `@0.3.0`, `@0.2.0` или `@0.1.0`). Моды API 0.3 и 0.2 (`wit/v0.3/api.wit`, `v0.2/api.wit`) получают события своей версии и не видят новых; их `set-block`, `spawn-entity` и данные блоков относятся к верхнему миру. Моды API 0.1 (`wit/v0.1/api.wit`) работают через адаптер: получают `server-tick`, `block-broken` и свои команды (`register-command` даёт команду с хвостом аргументов `args`), их хранилище — то же хранилище движка.
-- Новые функции добавляются в младших версиях и в исправлениях (0.4.2, 0.4.3, 0.4.5, 0.4.6, 0.4.7, 0.4.8, 0.4.9, 0.4.10, 0.4.11, 0.4.12, 0.4.13, 0.4.14, 0.4.15, 0.4.16); ломающие изменения меняют версию пакета, а старая версия продолжает работать через адаптер.
+- Новые функции добавляются в младших версиях и в исправлениях (0.4.2, 0.4.3, 0.4.5, 0.4.6, 0.4.7, 0.4.8, 0.4.9, 0.4.10, 0.4.11, 0.4.12, 0.4.13, 0.4.14, 0.4.15, 0.4.16, 0.4.17); ломающие изменения меняют версию пакета, а старая версия продолжает работать через адаптер.
 
 ## Клиентские моды
 

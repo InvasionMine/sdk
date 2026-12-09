@@ -35,7 +35,7 @@
 //! mcr_mod::run!(Greeter);
 //! ```
 //!
-//! The handlers a mod needs besides ([`Machines`], [`Mobs`], [`Items`], [`Happenings`], [`Gui`],
+//! The handlers a mod needs besides ([`Machines`], [`Mobs`], [`Items`], [`Happenings`], [`Effects`], [`Gui`],
 //! [`Settings`], [`Tooltips`], [`Slots`], [`Schematics`], [`Maps`], [`Input`]) are traits of the same type, named after it:
 //! `mcr_mod::run!(Greeter, machines, tooltips);`. The interfaces of the API are the modules of
 //! [`api`], one to one with `wit/api.wit` and `docs/MOD_API.md`.
@@ -54,7 +54,8 @@ pub use draw::{Drawing, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Gui, Happenings, Input, Items, Machines, Maps, Mobs, Mod, Schematics, Settings, Slots, Tooltips,
+    Effects, Gui, Happenings, Input, Items, Machines, Maps, Mobs, Mod, Schematics, Settings, Slots,
+    Tooltips,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -89,6 +90,7 @@ pub mod api {
                 import mcr:api/mobs@0.4.0;
                 import mcr:api/items@0.4.0;
                 import mcr:api/happenings@0.4.0;
+                import mcr:api/effects@0.4.0;
                 import mcr:api/settings@0.4.0;
                 import mcr:api/view@0.4.0;
                 import mcr:api/textures@0.4.0;
@@ -186,6 +188,20 @@ pub mod exports {
             export_macro_name: "export_happenings",
         });
     }
+    pub mod effects {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-effects; world effects { export mcr:api/effect-handler@0.4.0; }",
+            world: "mcr:sdk-effects/effects",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/effects@0.4.0": crate::api::effects,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_effects",
+        });
+    }
     pub mod gui {
         wit_bindgen::generate!({
             path: "../wit/api.wit",
@@ -265,6 +281,7 @@ pub mod exports {
 
 /// What the handlers get beside the types of [`api`].
 pub mod events {
+    pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
@@ -302,15 +319,15 @@ pub mod prelude {
         Side, Text, Vec3,
     };
     pub use crate::api::{
-        catalog, channel, entities, files, food, game, gui, happenings, hud, inventory, items,
-        keys, lenses, machines, maps, menus, mobs, mods, networks, overlays, permissions, recipes,
-        registries, scene, scheduler, schematics, screens, settings, storage, textures, view,
-        world,
+        catalog, channel, effects, entities, files, food, game, gui, happenings, hud, inventory,
+        items, keys, lenses, machines, maps, menus, mobs, mods, networks, overlays, permissions,
+        recipes, registries, scene, scheduler, schematics, screens, settings, storage, textures,
+        view, world,
     };
     pub use crate::events::*;
     pub use crate::{
-        Command, Config, Drawing, Gui, Happenings, Input, Items, Machines, Maps, MenuSlot, Mobs,
-        Mod, Schematics, Settings, Slots, Styled, Tooltips, argument, flags, literal,
+        Command, Config, Drawing, Effects, Gui, Happenings, Input, Items, Machines, Maps, MenuSlot,
+        Mobs, Mod, Schematics, Settings, Slots, Styled, Tooltips, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

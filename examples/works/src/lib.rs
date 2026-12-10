@@ -1,5 +1,5 @@
-//! Works: what a generator and a pump do in their turns. Cables, pipes, tubes and the tank are
-//! only in mod.toml: the engine moves energy, fluids and items without this code.
+//! Works: what a generator, a pump, a miner and a masher do in their turns. Cables, pipes, tubes and the
+//! tank are only in mod.toml: the engine moves energy, fluids and items without this code.
 
 use mcr_mod::api::inventory::Slot;
 use mcr_mod::api::machines::{Machine, Ticking, Update};
@@ -15,6 +15,13 @@ const BUCKET: i32 = 1000;
 const LIFT: i32 = 200;
 /// What a pump holds.
 const PUMP: i32 = 4000;
+
+/// Energy a miner uses for a block, and how deep it reaches: at most 16 blocks from the machine.
+const DIG: i32 = 100;
+const DEEP: i32 = 16;
+
+/// Energy a masher uses for a hit.
+const STRIKE: i32 = 50;
 
 /// The fluids a pump knows, with their numbers in this game.
 struct Works {
@@ -49,6 +56,112 @@ fn generator(index: u32, turn: &Ticking) -> Update {
         state: String::new(),
         // Without a fire it waits for coal, or for somebody to use what it has.
         next: (burning == 0).then_some(0),
+    }
+}
+
+/// Digs the next block under the miner with the pickaxe in its first slot, as a player would
+/// (API 0.4.32). What the block leaves goes into the other nine slots. The engine wears the
+/// pickaxe in its slot, so the update leaves that slot alone.
+fn miner(index: u32, machine: &Machine) -> Update {
+    let [energy, depth] = machine.values[..] else {
+        return asleep(index);
+    };
+    let depth = depth.max(1);
+    let held = |i: i32| machine.slots.iter().find(|s| s.index == i).map(|s| &s.item);
+    let mut outputs: Vec<Option<ItemStack>> = (1..10).map(|i| held(i).cloned()).collect();
+    // It wakes with energy, a pickaxe or room; under the deepest block it is done.
+    let full = outputs.iter().all(Option::is_some);
+    if energy < DIG || depth > DEEP || held(0).is_none() || full {
+        return asleep(index);
+    }
+    let hand = machines::Hand {
+        machine: machine.block.clone(),
+        slot: 0,
+        at: machine.block.pos.offset(0, -depth, 0),
+        face: Direction::Up,
+    };
+    // Air, water and what no pickaxe breaks: on to the next block.
+    let Some(drops) = machines::dig(&hand) else {
+        return Update {
+            index,
+            values: vec![energy, depth + 1],
+            slots: Vec::new(),
+            state: String::new(),
+            next: None,
+        };
+    };
+    let mut slots = Vec::new();
+    for drop in drops {
+        // Onto a stack of the same, else into an empty slot. A block seldom leaves more kinds
+        // than there are empty slots; what has no room is lost.
+        let fits = |o: &Option<ItemStack>| {
+            o.as_ref()
+                .is_some_and(|o| o.same_item(&drop) && o.count + drop.count <= 64)
+        };
+        let place = outputs.iter().position(fits);
+        let place = place.or_else(|| outputs.iter().position(Option::is_none));
+        let Some(place) = place else {
+            continue;
+        };
+        let count = outputs[place].as_ref().map_or(0, |o| o.count) + drop.count;
+        let item = drop.with_count(count);
+        outputs[place] = Some(item.clone());
+        slots.push(Slot {
+            index: place as i32 + 1,
+            item,
+        });
+    }
+    Update {
+        index,
+        values: vec![energy - DIG, depth],
+        slots,
+        state: String::new(),
+        next: None,
+    }
+}
+
+/// Hits one living thing on the masher with the sword in its first slot, as a player would, and
+/// picks up what lies there: items into the other nine slots, experience into its value.
+fn masher(index: u32, machine: &Machine) -> Update {
+    let [mut energy, experience] = machine.values[..] else {
+        return asleep(index);
+    };
+    let BlockPos { x, y, z } = machine.block.pos;
+    let (x, y, z) = (f64::from(x), f64::from(y), f64::from(z));
+    let min = Vec3 { x, y: y + 1.0, z };
+    let max = Vec3 {
+        x: x + 1.0,
+        y: y + 3.0,
+        z: z + 1.0,
+    };
+    let block = &machine.block;
+    let outputs: Vec<u32> = (1..10).collect();
+    machines::pick_up(block, &outputs, min, max);
+    let points = machines::pick_up_experience(block, min, max);
+    let sword = machine.slots.iter().any(|s| s.index == 0);
+    if energy >= STRIKE && sword {
+        let near = entities::in_box(&block.dimension, min, max, &[]);
+        let living = |e: &&Entity| {
+            e.health.is_some() && e.player.is_none() && e.kind != "minecraft:armor_stand"
+        };
+        if let Some(target) = near.iter().find(living) {
+            let blow = machines::Blow {
+                machine: block.clone(),
+                slot: 0,
+                target: target.uuid.clone(),
+            };
+            if machines::strike(&blow) {
+                energy -= STRIKE;
+            }
+        }
+    }
+    // The slots are as the engine left them: the sword wore, what fell went in.
+    Update {
+        index,
+        values: vec![energy, experience.saturating_add_unsigned(points)],
+        slots: Vec::new(),
+        state: String::new(),
+        next: None,
     }
 }
 
@@ -125,6 +238,8 @@ impl Machines for Works {
             .map(|(index, turn)| match turn.machine.kind.as_str() {
                 "works:generator" => generator(index, turn),
                 "works:pump" => self.pump(index, &turn.machine),
+                "works:miner" => miner(index, &turn.machine),
+                "works:masher" => masher(index, &turn.machine),
                 _ => asleep(index),
             })
             .collect()

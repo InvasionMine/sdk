@@ -1,6 +1,8 @@
 {
   "block.works.generator": "Coal Generator",
   "block.works.pump": "Pump",
+  "block.works.miner": "Miner",
+  "block.works.masher": "Masher",
   "block.works.tank": "Tank",
   "block.works.cable": "Cable",
   "block.works.pipe": "Pipe",

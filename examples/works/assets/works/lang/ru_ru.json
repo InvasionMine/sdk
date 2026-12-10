@@ -1,6 +1,8 @@
 {
   "block.works.generator": "Угольный генератор",
   "block.works.pump": "Насос",
+  "block.works.miner": "Бур",
+  "block.works.masher": "Мясорубка",
   "block.works.tank": "Бак",
   "block.works.cable": "Кабель",
   "block.works.pipe": "Труба",

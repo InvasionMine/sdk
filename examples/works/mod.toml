@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.29"
+api = "^0.4.33"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
@@ -31,6 +31,18 @@ sound = "metal"
 id = "pump"
 like = "minecraft:stone"
 name = "Pump"
+sound = "metal"
+
+[[blocks]]
+id = "miner"
+like = "minecraft:stone"
+name = "Miner"
+sound = "metal"
+
+[[blocks]]
+id = "masher"
+like = "minecraft:stone"
+name = "Masher"
 sound = "metal"
 
 [[blocks]]
@@ -171,6 +183,76 @@ fluids = ["minecraft:water", "minecraft:lava"]
 flow = "out"
 max = 4000
 sides = ["up"]
+
+# A miner (API 0.4.32) digs the blocks under it one after another, down to 16 blocks, with the
+# pickaxe in its first slot, as a player would: the pickaxe wears, its enchantments count, and what
+# the blocks leave goes into the other nine slots. Each block costs energy.
+[[machines]]
+id = "miner"
+tick = 10
+values = ["energy", "depth"]
+[[machines.slots]]
+kind = "input"
+x = 44
+y = 35
+accepts = ["#minecraft:pickaxes"]
+limit = 1
+[[machines.slots]]
+kind = "output"
+grid = [3, 3]
+x = 80
+y = 17
+[[machines.ports]]
+value = "energy"
+carries = "energy"
+flow = "in"
+max = 1000
+[machines.menu]
+[[machines.menu.bars]]
+value = "energy"
+max = 1000
+toward = "up"
+x = 10
+y = 18
+width = 12
+height = 50
+color = "#d03030"
+tooltip = "{energy} / 1000"
+
+# A masher (API 0.4.33) hits what lives on it with the sword in its first slot, as a player
+# would: the sword wears, its enchantments count, and a death leaves what a player's kill leaves.
+# What falls goes into the other nine slots, the experience into a value. Each hit costs energy.
+[[machines]]
+id = "masher"
+tick = 20
+values = ["energy", "experience"]
+[[machines.slots]]
+kind = "input"
+x = 44
+y = 35
+accepts = ["#minecraft:swords"]
+limit = 1
+[[machines.slots]]
+kind = "output"
+grid = [3, 3]
+x = 80
+y = 17
+[[machines.ports]]
+value = "energy"
+carries = "energy"
+flow = "in"
+max = 1000
+[machines.menu]
+[[machines.menu.bars]]
+value = "energy"
+max = 1000
+toward = "up"
+x = 10
+y = 18
+width = 12
+height = 50
+color = "#d03030"
+tooltip = "{energy} / 1000"
 
 # A tank needs no code: it takes what is left over and gives what is missing. A bucket in its upper
 # slot pours into it or fills from it, and goes to the lower one. Broken, it keeps its water in

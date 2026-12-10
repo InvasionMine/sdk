@@ -568,6 +568,47 @@ Gives a machine its next turn after this many ticks (at least 1), however long i
 
 Opens the machine's menu for a player, however far away in the same dimension; false when it has none.
 
+### record `hand`
+
+The item a machine works with as a player would (API 0.4.32): that in one of its slots, on a block near it in its dimension.
+
+- `machine: block-ref`
+- `slot: u32` — The slot, counting from 0.
+- `at: block-pos` — The block it works on, at most 16 blocks from the machine along each axis.
+- `face: direction` — The face of `at` it works from, as the face a player clicks: a block placed there turns as for a player who stands on that side and looks at `at` from above.
+
+### `place: func(hand: hand) -> bool`
+
+Places the block of the item in the slot at `at`, where a player could place it, with its block entity and the data the item carries; takes one item from the slot. False when the slot holds no block, `at` is taken, something stands in the way or the chunk is not loaded.
+
+### `use-on: func(hand: hand) -> bool`
+
+Uses the item in the slot on the block at `at`: a hoe, an axe or a shovel changes it and wears, a bucket pours or fills, flint and steel lights, bone meal grows, shears and a brush work as in a dispenser, honeycomb waxes copper. What the item becomes stays in the slot. Whether something happened.
+
+### `dig: func(hand: hand) -> option<list<item-stack>>`
+
+Breaks the block at `at` with the item in the slot as a tool, or with an empty hand: the tool wears and its enchantments count, and a block that needs the right tool leaves nothing without it. What the block leaves comes back here and is not dropped; what a container in it held falls. None when the block does not break: air, fluids, bedrock and the like, or a slot that is not there.
+
+### record `blow`
+
+A machine's hit (API 0.4.33): the item in one of its slots, on an entity whose position is at most 16 blocks from the machine along each axis, in its dimension.
+
+- `machine: block-ref`
+- `slot: u32` — The slot, counting from 0.
+- `target: string` — The UUID of a living entity; players and armor stands are refused.
+
+### `strike: func(blow: blow) -> bool`
+
+Hits as a player hits at full strength with the item in the slot in the main hand: the damage and knockback of the item, its enchantments (sharpness, smite, fire aspect, knockback and those of mods), the damage type of the item. The weapon wears. The hit counts as a player's: a death leaves what only a player's kill leaves and experience, looting counts, and it all falls where the entity died. No critical hits, no sweeps, no smash of a mace. Whether it hurt.
+
+### `pick-up: func(machine: block-ref, slots: list<u32>, min: vec3, max: vec3) -> u32`
+
+Takes the items that lie in the box from `min` to `max`, clipped to 16 blocks from the machine along each axis, into the given slots, as much as fits by the size of the stacks and the limits of the slots; what is left stays on the ground. Kinds and filters of the slots do not count: the machine fills them itself. How many items it took.
+
+### `pick-up-experience: func(machine: block-ref, min: vec3, max: vec3) -> u32`
+
+Takes the experience orbs in that box out of the world: their points.
+
 ## Интерфейс `networks`
 
 Energy, fluids and things on their way between machines (`[[machines.ports]]`, `[[fluids]]` and `[[pipes]]` in `mod.toml`). The engine moves them without a call into a mod; here a mod looks at them. The amounts are values of the machines: a turn or `machines.set-value` changes them. Nothing to see on the client. Since 0.4.13.

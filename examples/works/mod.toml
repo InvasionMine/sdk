@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.33"
+api = "^0.4.34"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
@@ -109,12 +109,14 @@ id = "cable"
 carries = "energy"
 rate = 200
 width = 4
+side = "tube_side"
 
 [[pipes]]
 id = "pipe"
 carries = "fluid"
 rate = 100
 width = 8
+side = "tube_side"
 
 [[pipes]]
 id = "tube"
@@ -330,8 +332,9 @@ width = 18
 height = 50
 tooltip = "{fluid}: {amount} / 64000"
 
-# A side of a tube or an extractor, set up with the wrench. The engine runs it: nine filter slots,
-# who gets things first, whether the side pulls, and redstone. It has no block and no code.
+# A side of a tube, an extractor, a cable or a pipe, set up with the wrench (cables and pipes
+# since API 0.4.34). The engine runs it: nine filter slots (for fluids, buckets of what passes),
+# who gets first, whether the side only pulls, and redstone. It has no block and no code.
 [[machines]]
 id = "tube_side"
 runs = "pipe_side"

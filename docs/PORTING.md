@@ -112,7 +112,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `FakePlayer`: машина бьёт мобов оружием, мобы умирают «от игрока»; пылесос предметов и опыта | `machines::strike`, `machines::pick_up`, `machines::pick_up_experience` | MODS «`machines` — машины» |
 | слот зарядки или батарейки в машине: предмет с `IEnergyStorage` или `ENERGY` capability заряжается от машины или питает её | `charges` или `drains` у слота с `rate` и `out`; предмет — `[items.charge]` | MODS «Порты машин» |
 | настройка сторон машины игроком, авто-выталкивание, режим редстоуна в меню машины | `[machines.faces]` и `redstone` у `[[machines]]`, кнопки меню с `value` | MODS «Стороны и редстоун» |
-| гаечный ключ, закрытые стороны труб, фильтры и приоритеты труб для предметов | ключ — любой предмет в `c:tools/wrench`; `side` у `[[pipes]]` и машина `runs = "pipe_side"` | MODS «Трубы и провода» |
+| гаечный ключ, закрытые стороны труб, фильтры и приоритеты труб для предметов, энергии и жидкостей | ключ — любой предмет в `c:tools/wrench`; `side` у `[[pipes]]` и машина `runs = "pipe_side"` | MODS «Трубы и провода» |
 | `FlowingFluid`, `LiquidBlock`, `BucketItem` | `[[fluids]]` с `flows` и `bucket`, ведро — предмет с `like = "minecraft:water_bucket"` | MODS «Жидкости» |
 | бутылка жидкости, наполнение бака из бутылки и раздатчиком, котёл на трубе | `bottle` у `[[fluids]]`; бутылки, раздатчики и котлы работают без кода | MODS «Порты машин», «Трубы и провода» |
 | рецепт с жидкостями (`FluidIngredient`, `SizedFluidIngredient`, `FluidStack` в результате) | `{"fluid": …, "amount": …}` в `ingredients` и `results` файла рецепта; `recipes::find_with_fluids` с баками машины | MODS «`recipes` — рецепты» |

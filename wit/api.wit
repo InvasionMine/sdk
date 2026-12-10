@@ -623,10 +623,37 @@ interface recipes {
     /// or `ingredient` and a `count`. Of several recipes that fit, the one with more ingredients
     /// wins, then the one whose id comes first. Inputs may be left over. Recipes with a pattern
     /// or fields of their own in place of these never fit.
+    /// Recipes that take fluids never fit here, and the fluids a recipe makes are not in
+    /// `results`: see `find-with-fluids`.
     find: func(kind: identifier, inputs: list<item-stack>) -> option<found>;
     /// Crafts in a grid of `width` times `height` slots (81 at most), row by row, as a crafting
     /// table does. An empty slot is `minecraft:air`.
     craft: func(width: u32, height: u32, grid: list<item-stack>) -> option<crafted>;
+
+    /// A fluid and how much of it, in thousandths of a bucket. Since 0.4.30.
+    record fluid-amount {
+        /// Its number, as in `networks.fluids` and in the value `kind` of a port.
+        fluid: s32,
+        amount: u32,
+    }
+
+    /// A recipe that fits items and fluids. Since 0.4.30.
+    record found-with-fluids {
+        recipe: recipe,
+        /// Items out of `inputs`.
+        taken: list<taken>,
+        /// Fluids out of `fluids`: `input` is the place there, `count` thousandths of a bucket.
+        drained: list<taken>,
+        results: list<item-stack>,
+        /// The fluids it makes, in the order of the file.
+        fluid-results: list<fluid-amount>,
+    }
+
+    /// As `find`, with the fluids at hand, a tank each. An ingredient or a result that is an
+    /// object with `fluid` (an id, a `#tag` of fluids or a list of them) or with `amount` is a
+    /// fluid: `amount` thousandths of a bucket, a bucket without it. Every fluid ingredient takes
+    /// from one tank. Recipes with a fluid nobody has, as a result, never fit. Since 0.4.30.
+    find-with-fluids: func(kind: identifier, inputs: list<item-stack>, fluids: list<fluid-amount>) -> option<found-with-fluids>;
 }
 
 /// Commands built from Brigadier-style nodes: literals and typed arguments.
@@ -1293,7 +1320,7 @@ interface machine-handler {
 /// only recipes know. Big answers are a few long texts and lists of numbers on purpose: they
 /// cross into the mod at once, however many stacks there are. Empty on the server. Since 0.4.6.
 interface catalog {
-    use types.{item-stack};
+    use types.{identifier, item-stack};
 
     /// What a stack can be found by. Texts are in lower case, with `е` for `ё`.
     enum field {
@@ -1442,6 +1469,21 @@ interface catalog {
     details: func() -> recipe-details;
     /// The kinds machines of mods make (`recipes` in `mod.toml`) and where. Since 0.4.7.
     views: func() -> list<kind-view>;
+
+    /// An input or an output of a recipe that is a fluid. Its group is the fluid's bucket, or an
+    /// empty bucket when it has none, and its count thousandths of a bucket. Since 0.4.30.
+    record recipe-fluid {
+        /// The recipe, counted from 0 in `recipe-table.recipes`.
+        recipe: u32,
+        /// Among its inputs and then its outputs, counted from 0.
+        place: u32,
+        fluid: identifier,
+        /// In the player's language.
+        name: string,
+    }
+
+    /// The fluids of the recipes, in their order. Since 0.4.30.
+    recipe-fluids: func() -> list<recipe-fluid>;
 }
 
 /// Drawing over the game's menus and in windows of the mod's own. What a mod draws stays until

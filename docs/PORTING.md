@@ -112,6 +112,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | гаечный ключ, закрытые стороны труб, фильтры и приоритеты труб для предметов | ключ — любой предмет в `c:tools/wrench`; `side` у `[[pipes]]` и машина `runs = "pipe_side"` | MODS «Трубы и провода» |
 | `FlowingFluid`, `LiquidBlock`, `BucketItem` | `[[fluids]]` с `flows` и `bucket`, ведро — предмет с `like = "minecraft:water_bucket"` | MODS «Жидкости» |
 | бутылка жидкости, наполнение бака из бутылки и раздатчиком, котёл на трубе | `bottle` у `[[fluids]]`; бутылки, раздатчики и котлы работают без кода | MODS «Порты машин», «Трубы и провода» |
+| рецепт с жидкостями (`FluidIngredient`, `SizedFluidIngredient`, `FluidStack` в результате) | `{"fluid": …, "amount": …}` в `ingredients` и `results` файла рецепта; `recipes::find_with_fluids` с баками машины | MODS «`recipes` — рецепты» |
 | многоблочная машина: контроллер, рисунок из блоков (`BlockPattern`), бак или реактор из корпуса, люки и клапаны | `[machines.structure]`: `pattern` с `key` или коробка `walls`, `frame`, `inside`; `hatches`, `formed`, `size`, `count` | MODS «Машины в `mod.toml`», «Машины из нескольких блоков» |
 | своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise` или `minecraft:flat` | MODS «Моды-данные» |
 | блок портала, `PortalShape`, телепорт в измерение | `[[portals]]`: рамка, чем зажечь, куда ведёт | MODS «Моды-данные», «Порталы» |

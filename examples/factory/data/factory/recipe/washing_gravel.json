@@ -1,0 +1,17 @@
+{
+  "type": "factory:crushing",
+  "ingredients": [
+    "minecraft:gravel",
+    {
+      "fluid": "minecraft:water",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:clay_ball",
+      "count": 2
+    }
+  ],
+  "ticks": 100
+}

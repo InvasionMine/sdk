@@ -15,6 +15,9 @@ const USED: i32 = 20;
 const BURN_TICKS: i32 = 1600;
 /// Ticks a recipe takes that does not say.
 const CRUSH_TICKS: i32 = 200;
+/// The values of the crusher's water: how much, and which fluid (API 0.4.30).
+const WATER: usize = 10;
+const FLUID: usize = 11;
 
 struct Factory;
 
@@ -46,7 +49,14 @@ fn crusher(index: u32, turn: &Ticking) -> Update {
     let mut total = 0;
     let mut slots = Vec::new();
     let input = held(machine, 0);
-    let found = input.and_then(|i| recipes::find("factory:crushing", std::slice::from_ref(i)));
+    let (mut water, mut fluid) = (machine.values[WATER], machine.values[FLUID]);
+    let tank = [recipes::FluidAmount {
+        fluid,
+        amount: water.max(0) as u32,
+    }];
+    let found = input.and_then(|i| {
+        recipes::find_with_fluids("factory:crushing", std::slice::from_ref(i), &tank)
+    });
     let result = found.as_ref().and_then(|f| f.results.first());
     let output = held(machine, 1);
     let room = |result: &ItemStack| match output {
@@ -67,6 +77,10 @@ fn crusher(index: u32, turn: &Ticking) -> Update {
         if progress >= total {
             progress = 0;
             let taken = found.taken.first().map_or(1, |t| t.count);
+            water -= found.drained.first().map_or(0, |d| d.count as i32);
+            if water <= 0 {
+                (water, fluid) = (0, 0);
+            }
             let there = output.map_or(0, |o| o.count);
             slots.push(Slot {
                 index: 0,
@@ -83,6 +97,7 @@ fn crusher(index: u32, turn: &Ticking) -> Update {
     // The other numbers are the faces and redstone, which the player sets.
     let mut values = machine.values.clone();
     values[..3].copy_from_slice(&[progress, total, energy]);
+    (values[WATER], values[FLUID]) = (water, fluid);
     Update {
         index,
         values,

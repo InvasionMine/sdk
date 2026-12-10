@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.27"
+api = "^0.4.30"
 environment = "server"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -48,7 +48,7 @@ light = 13
 [[machines]]
 id = "crusher"
 recipes = ["crushing"]
-values = ["progress", "total", "energy", "front", "back", "left", "right", "up", "down", "redstone"]
+values = ["progress", "total", "energy", "front", "back", "left", "right", "up", "down", "redstone", "water", "fluid"]
 # API 0.4.27: the player sets what each face does with the buttons on the left of the menu, and
 # when redstone lets the crusher work. Energy comes in through every face.
 redstone = "redstone"
@@ -65,6 +65,15 @@ value = "energy"
 carries = "energy"
 flow = "in"
 max = 10000
+# API 0.4.30: water for recipes that wash what they crush (washing_gravel.json). Pipes, buckets
+# and bottles fill it through every face.
+[[machines.ports]]
+value = "water"
+kind = "fluid"
+carries = "fluid"
+fluids = ["minecraft:water"]
+flow = "in"
+max = 4000
 [machines.faces]
 values = ["front", "back", "left", "right", "up", "down"]
 start = [0, 1, 1, 1, 1, 2]          # the front closed, the ore in at the top and the sides, the dust out below
@@ -98,6 +107,15 @@ width = 12
 height = 50
 color = "#d03030"
 tooltip = "{energy} / 10000"
+[[machines.menu.bars]]
+value = "water"
+max = 4000
+toward = "up"
+x = 28
+y = 18
+width = 12
+height = 50
+tooltip = "{fluid}: {water} / 4000"
 [[machines.menu.buttons]]
 id = "clear"
 text = "gui.factory.reset"

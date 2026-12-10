@@ -637,11 +637,32 @@ Every recipe of a type, by id.
 
 ### `find: func(kind: identifier, inputs: list<item-stack>) -> option<found>`
 
-The recipe of a type these inputs are enough for. Its `ingredient` or `ingredients` each take from one input: an item id, a `#tag`, a list of ids, or an object with `item`, `tag` or `ingredient` and a `count`. Of several recipes that fit, the one with more ingredients wins, then the one whose id comes first. Inputs may be left over. Recipes with a pattern or fields of their own in place of these never fit.
+The recipe of a type these inputs are enough for. Its `ingredient` or `ingredients` each take from one input: an item id, a `#tag`, a list of ids, or an object with `item`, `tag` or `ingredient` and a `count`. Of several recipes that fit, the one with more ingredients wins, then the one whose id comes first. Inputs may be left over. Recipes with a pattern or fields of their own in place of these never fit. Recipes that take fluids never fit here, and the fluids a recipe makes are not in `results`: see `find-with-fluids`.
 
 ### `craft: func(width: u32, height: u32, grid: list<item-stack>) -> option<crafted>`
 
 Crafts in a grid of `width` times `height` slots (81 at most), row by row, as a crafting table does. An empty slot is `minecraft:air`.
+
+### record `fluid-amount`
+
+A fluid and how much of it, in thousandths of a bucket. Since 0.4.30.
+
+- `fluid: s32` — Its number, as in `networks.fluids` and in the value `kind` of a port.
+- `amount: u32`
+
+### record `found-with-fluids`
+
+A recipe that fits items and fluids. Since 0.4.30.
+
+- `recipe: recipe`
+- `taken: list<taken>` — Items out of `inputs`.
+- `drained: list<taken>` — Fluids out of `fluids`: `input` is the place there, `count` thousandths of a bucket.
+- `results: list<item-stack>`
+- `fluid-results: list<fluid-amount>` — The fluids it makes, in the order of the file.
+
+### `find-with-fluids: func(kind: identifier, inputs: list<item-stack>, fluids: list<fluid-amount>) -> option<found-with-fluids>`
+
+As `find`, with the fluids at hand, a tank each. An ingredient or a result that is an object with `fluid` (an id, a `#tag` of fluids or a list of them) or with `amount` is a fluid: `amount` thousandths of a bucket, a bucket without it. Every fluid ingredient takes from one tank. Recipes with a fluid nobody has, as a result, never fit. Since 0.4.30.
 
 ## Интерфейс `commands`
 
@@ -1333,6 +1354,19 @@ More about the recipes of `recipes`. Since 0.4.7.
 ### `views: func() -> list<kind-view>`
 
 The kinds machines of mods make (`recipes` in `mod.toml`) and where. Since 0.4.7.
+
+### record `recipe-fluid`
+
+An input or an output of a recipe that is a fluid. Its group is the fluid's bucket, or an empty bucket when it has none, and its count thousandths of a bucket. Since 0.4.30.
+
+- `recipe: u32` — The recipe, counted from 0 in `recipe-table.recipes`.
+- `place: u32` — Among its inputs and then its outputs, counted from 0.
+- `fluid: identifier`
+- `name: string` — In the player's language.
+
+### `recipe-fluids: func() -> list<recipe-fluid>`
+
+The fluids of the recipes, in their order. Since 0.4.30.
 
 ## Интерфейс `gui`
 

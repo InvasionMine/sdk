@@ -108,13 +108,14 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
 | блок, который уносит содержимое в предмете (`copy_components` в луте, `BlockItem` с данными, «keeps inventory»); слот, где ведро наполняет бак | `keep = true` у `[[machines]]`; `bucket` и `out` у слота | MODS «Крышка и заряд», «Порты машин» |
 | энергия, жидкости, трубы | `[[machines.ports]]`, `[[fluids]]`, `[[pipes]]` | MODS «Сети: энергия, жидкости, предметы» |
+| слот зарядки или батарейки в машине: предмет с `IEnergyStorage` или `ENERGY` capability заряжается от машины или питает её | `charges` или `drains` у слота с `rate` и `out`; предмет — `[items.charge]` | MODS «Порты машин» |
 | настройка сторон машины игроком, авто-выталкивание, режим редстоуна в меню машины | `[machines.faces]` и `redstone` у `[[machines]]`, кнопки меню с `value` | MODS «Стороны и редстоун» |
 | гаечный ключ, закрытые стороны труб, фильтры и приоритеты труб для предметов | ключ — любой предмет в `c:tools/wrench`; `side` у `[[pipes]]` и машина `runs = "pipe_side"` | MODS «Трубы и провода» |
 | `FlowingFluid`, `LiquidBlock`, `BucketItem` | `[[fluids]]` с `flows` и `bucket`, ведро — предмет с `like = "minecraft:water_bucket"` | MODS «Жидкости» |
 | бутылка жидкости, наполнение бака из бутылки и раздатчиком, котёл на трубе | `bottle` у `[[fluids]]`; бутылки, раздатчики и котлы работают без кода | MODS «Порты машин», «Трубы и провода» |
 | рецепт с жидкостями (`FluidIngredient`, `SizedFluidIngredient`, `FluidStack` в результате) | `{"fluid": …, "amount": …}` в `ingredients` и `results` файла рецепта; `recipes::find_with_fluids` с баками машины | MODS «`recipes` — рецепты» |
 | многоблочная машина: контроллер, рисунок из блоков (`BlockPattern`), бак или реактор из корпуса, люки и клапаны | `[machines.structure]`: `pattern` с `key` или коробка `walls`, `frame`, `inside`; `hatches`, `formed`, `size`, `count` | MODS «Машины в `mod.toml`», «Машины из нескольких блоков» |
-| своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise` или `minecraft:flat` | MODS «Моды-данные» |
+| своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise`, `minecraft:flat` или `minecraft:debug` | MODS «Моды-данные» |
 | блок портала, `PortalShape`, телепорт в измерение | `[[portals]]`: рамка, чем зажечь, куда ведёт | MODS «Моды-данные», «Порталы» |
 | `ForgeChunkManager`, `ChunkTicketType`, якоря чанков | `world::force_chunk` | MODS «`world` — блоки и места» |
 | слоты Curios, Trinkets, Accessories | `[[equipment_slots]]`; слот как броня игры — `acts_as` | MODS «Предметы, которые что-то делают» |

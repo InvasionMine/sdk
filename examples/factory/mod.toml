@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.30"
+api = "^0.4.31"
 environment = "server"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -23,6 +23,15 @@ name = "Iron Dust"
 id = "gold_dust"
 like = "minecraft:gunpowder"
 name = "Gold Dust"
+
+# API 0.4.31: the generator charges it in its second slot, the crusher runs on it in its third.
+[[items]]
+id = "battery"
+like = "minecraft:stick"
+name = "Battery"
+[items.charge]
+max = 10000
+color = "#40c0f0"
 
 # Glazed terracotta gives the block its `facing`; `lit` is the mod's own.
 [[blocks]]
@@ -60,6 +69,14 @@ y = 35
 kind = "output"
 x = 116
 y = 35
+# API 0.4.31: a battery here gives its charge to the energy port.
+[[machines.slots]]
+kind = "input"
+x = 56
+y = 53
+accepts = ["factory:battery"]
+limit = 1
+drains = "energy"
 [[machines.ports]]
 value = "energy"
 carries = "energy"
@@ -219,6 +236,15 @@ kind = "input"
 x = 80
 y = 44
 accepts = ["#minecraft:coals"]
+# API 0.4.31: a battery here is charged from the energy, 50 a tick.
+[[machines.slots]]
+kind = "input"
+x = 44
+y = 44
+accepts = ["factory:battery"]
+limit = 1
+charges = "energy"
+rate = 50
 [[machines.ports]]
 value = "energy"
 carries = "energy"

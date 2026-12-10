@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.34"
+api = "^0.4.35"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
@@ -263,7 +263,9 @@ tooltip = "{energy} / 1000"
 id = "tank"
 tick = 0
 keep = true
-values = ["amount", "fluid"]
+values = ["amount", "fluid", "front", "back", "left", "right", "up", "down"]
+# API 0.4.35: a face set to push gives all the tank holds to the tank or machine it touches, or
+# into the pipe there, as a pump would. Two tanks that touch pass nothing without it.
 [[machines.slots]]
 kind = "input"
 x = 44
@@ -282,6 +284,14 @@ kind = "fluid"
 carries = "fluid"
 flow = "both"
 max = 16000
+[machines.faces]
+values = ["front", "back", "left", "right", "up", "down"]
+[[machines.faces.modes]]            # 0: fluid in and out, as pipes and machines ask
+ports = ["amount"]
+[[machines.faces.modes]]            # 1: fluid pushed out into what the face touches
+ports = ["amount"]
+flow = "out"
+eject = true
 [machines.menu]
 [[machines.menu.bars]]
 value = "amount"
@@ -299,6 +309,66 @@ x = 112
 y = 34
 width = 56
 height = 16
+[[machines.menu.buttons]]
+id = "face_front"
+value = "front"
+steps = 2
+text = "F"
+x = -17
+y = 4
+width = 16
+height = 16
+tooltips = ["gui.works.front\ngui.works.open", "gui.works.front\ngui.works.push"]
+[[machines.menu.buttons]]
+id = "face_back"
+value = "back"
+steps = 2
+text = "B"
+x = -17
+y = 22
+width = 16
+height = 16
+tooltips = ["gui.works.back\ngui.works.open", "gui.works.back\ngui.works.push"]
+[[machines.menu.buttons]]
+id = "face_left"
+value = "left"
+steps = 2
+text = "L"
+x = -17
+y = 40
+width = 16
+height = 16
+tooltips = ["gui.works.left\ngui.works.open", "gui.works.left\ngui.works.push"]
+[[machines.menu.buttons]]
+id = "face_right"
+value = "right"
+steps = 2
+text = "R"
+x = -17
+y = 58
+width = 16
+height = 16
+tooltips = ["gui.works.right\ngui.works.open", "gui.works.right\ngui.works.push"]
+[[machines.menu.buttons]]
+id = "face_up"
+value = "up"
+steps = 2
+text = "U"
+x = -17
+y = 76
+width = 16
+height = 16
+tooltips = ["gui.works.up\ngui.works.open", "gui.works.up\ngui.works.push"]
+[[machines.menu.buttons]]
+id = "face_down"
+value = "down"
+steps = 2
+text = "D"
+x = -17
+y = 94
+width = 16
+height = 16
+tooltips = ["gui.works.down\ngui.works.open", "gui.works.down\ngui.works.push"]
 
 # A vat is a tank of several blocks (API 0.4.29): a hollow box of casing from 3 to 7 blocks a side,
 # with the vat in one of its walls. Valves and glass may stand in the walls too; a valve is the vat

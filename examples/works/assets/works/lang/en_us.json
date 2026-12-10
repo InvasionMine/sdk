@@ -6,5 +6,15 @@
   "block.works.pipe": "Pipe",
   "block.works.tube": "Item Tube",
   "block.works.extractor": "Item Extractor",
-  "gui.works.network": "Network"
+  "gui.works.network": "Network",
+  "item.works.wrench": "Wrench",
+  "container.works.tube_side": "Tube Side",
+  "gui.works.priority": "Priority",
+  "gui.works.allow": "Lets through only what is in the filter",
+  "gui.works.deny": "Lets through all but what is in the filter",
+  "gui.works.gives": "Gives into what it touches",
+  "gui.works.pulls": "Pulls from what it touches",
+  "gui.works.always": "Always works",
+  "gui.works.powered": "Works with a redstone signal",
+  "gui.works.unpowered": "Works without a redstone signal"
 }

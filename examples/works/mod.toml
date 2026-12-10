@@ -6,11 +6,20 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.24"
+api = "^0.4.26"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
 authors = ["mc-rust"]
+
+# A wrench sets up the sides of tubes (API 0.4.26): with Shift it closes a side or opens it again,
+# without Shift it opens the menu of that side. Any item of the tag `c:tools/wrench` does.
+[[items]]
+id = "wrench"
+like = "minecraft:stick"
+inherit_tags = false
+components = { max_stack_size = 1 }
+name = "Wrench"
 
 [[blocks]]
 id = "generator"
@@ -79,6 +88,7 @@ width = 8
 [[pipes]]
 id = "tube"
 carries = "items"
+side = "tube_side"
 
 # Takes things out of what it touches; tubes bring them to everything else.
 [[pipes]]
@@ -86,6 +96,7 @@ id = "extractor"
 carries = "items"
 pulls = true
 rate = 8
+side = "tube_side"
 
 [[machines]]
 id = "generator"
@@ -185,3 +196,63 @@ x = 112
 y = 34
 width = 56
 height = 16
+
+# A side of a tube or an extractor, set up with the wrench. The engine runs it: nine filter slots,
+# who gets things first, whether the side pulls, and redstone. It has no block and no code.
+[[machines]]
+id = "tube_side"
+runs = "pipe_side"
+name = "Tube Side"
+values = ["priority", "deny", "pulls", "redstone"]
+[[machines.slots]]
+kind = "config"
+grid = [9, 1]
+x = 8
+y = 18
+[machines.menu]
+[[machines.menu.texts]]
+text = "gui.works.priority"
+x = 88
+y = 40
+centered = true
+[[machines.menu.numbers]]
+value = "priority"
+min = -100
+max = 100
+x = 68
+y = 54
+width = 40
+steps = [1, 10]
+shift_steps = [1, 10]
+minus = [8, 50]
+plus = [112, 50]
+[[machines.menu.buttons]]
+id = "deny"
+value = "deny"
+steps = 2
+text = "F"
+x = -17
+y = 4
+width = 16
+height = 16
+tooltips = ["gui.works.allow", "gui.works.deny"]
+[[machines.menu.buttons]]
+id = "pulls"
+value = "pulls"
+steps = 2
+text = "P"
+x = -17
+y = 24
+width = 16
+height = 16
+tooltips = ["gui.works.gives", "gui.works.pulls"]
+[[machines.menu.buttons]]
+id = "redstone"
+value = "redstone"
+steps = 3
+text = "R"
+x = -17
+y = 44
+width = 16
+height = 16
+tooltips = ["gui.works.always", "gui.works.powered", "gui.works.unpowered"]

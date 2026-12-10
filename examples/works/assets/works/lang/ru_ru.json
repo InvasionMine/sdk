@@ -6,5 +6,15 @@
   "block.works.pipe": "Труба",
   "block.works.tube": "Труба для предметов",
   "block.works.extractor": "Извлекатель предметов",
-  "gui.works.network": "Сеть"
+  "gui.works.network": "Сеть",
+  "item.works.wrench": "Гаечный ключ",
+  "container.works.tube_side": "Сторона трубы",
+  "gui.works.priority": "Очередь",
+  "gui.works.allow": "Пропускает только то, что в фильтре",
+  "gui.works.deny": "Пропускает всё, кроме того, что в фильтре",
+  "gui.works.gives": "Отдаёт в то, что рядом",
+  "gui.works.pulls": "Тянет из того, что рядом",
+  "gui.works.always": "Работает всегда",
+  "gui.works.powered": "Работает с сигналом редстоуна",
+  "gui.works.unpowered": "Работает без сигнала редстоуна"
 }

@@ -108,6 +108,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
 | блок, который уносит содержимое в предмете (`copy_components` в луте, `BlockItem` с данными, «keeps inventory»); слот, где ведро наполняет бак | `keep = true` у `[[machines]]`; `bucket` и `out` у слота | MODS «Крышка и заряд», «Порты машин» |
 | энергия, жидкости, трубы | `[[machines.ports]]`, `[[fluids]]`, `[[pipes]]` | MODS «Сети: энергия, жидкости, предметы» |
+| гаечный ключ, закрытые стороны труб, фильтры и приоритеты труб для предметов | ключ — любой предмет в `c:tools/wrench`; `side` у `[[pipes]]` и машина `runs = "pipe_side"` | MODS «Трубы и провода» |
 | `FlowingFluid`, `LiquidBlock`, `BucketItem` | `[[fluids]]` с `flows` и `bucket`, ведро — предмет с `like = "minecraft:water_bucket"` | MODS «Жидкости» |
 | своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise` или `minecraft:flat` | MODS «Моды-данные» |
 | блок портала, `PortalShape`, телепорт в измерение | `[[portals]]`: рамка, чем зажечь, куда ведёт | MODS «Моды-данные», «Порталы» |

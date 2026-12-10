@@ -372,17 +372,18 @@ tooltips = ["gui.works.down\ngui.works.open", "gui.works.down\ngui.works.push"]
 
 # A vat is a tank of several blocks (API 0.4.29): a hollow box of casing from 3 to 7 blocks a side,
 # with the vat in one of its walls. Valves and glass may stand in the walls too; a valve is the vat
-# for pipes, hoppers and players. Until the box is whole the vat takes and gives nothing.
+# for pipes, hoppers and players. Until the box is whole the vat takes and gives nothing. It holds
+# 16 buckets for each block inside the box (API 0.4.37).
 [[machines]]
 id = "vat"
 tick = 0
-values = ["formed", "sx", "sy", "sz", "amount", "fluid"]
+values = ["formed", "sx", "sy", "sz", "amount", "fluid", "room"]
 [[machines.ports]]
 value = "amount"
 kind = "fluid"
 carries = "fluid"
 flow = "both"
-max = 64000
+max = "room"
 [machines.structure]
 frame = "casing"
 walls = ["casing", "valve", "minecraft:glass"]
@@ -391,16 +392,17 @@ max = [7, 7]
 hatches = "valve"
 formed = "formed"
 size = ["sx", "sy", "sz"]
+volume = { room = 16000 }
 [machines.menu]
 [[machines.menu.bars]]
 value = "amount"
-max = 64000
+max = "room"
 toward = "up"
 x = 79
 y = 18
 width = 18
 height = 50
-tooltip = "{fluid}: {amount} / 64000"
+tooltip = "{fluid}: {amount} / {room}"
 
 # A side of a tube, an extractor, a cable or a pipe, set up with the wrench (cables and pipes
 # since API 0.4.34). The engine runs it: nine filter slots (for fluids, buckets of what passes),

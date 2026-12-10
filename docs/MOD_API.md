@@ -246,7 +246,7 @@ Adds experience points, or whole levels; negative amounts take away.
 
 ### `run-command: func(command: string, source: option<command-source>) -> command-result`
 
-Runs a command; without a source, as the server with permission level 4 at the world spawn.
+Runs a command; without a source, as the server with permission level 4 at the world spawn. It runs at once and returns its result even when called in the middle of another command (from a function or a hook a command set off), like Minecraft's `dispatcher.execute`: it does not wait in that command's queue and does not count against its `max_command_sequence_length`.
 
 ### `show-layer: func(player: string, layer: identifier, shown: bool) -> result<bool, string>`
 

@@ -247,7 +247,10 @@ interface game {
     /// Adds experience points, or whole levels; negative amounts take away.
     add-experience: func(player: string, amount: s32, levels: bool);
     /// Runs a command; without a source, as the server with permission level 4 at the world
-    /// spawn.
+    /// spawn. It runs at once and returns its result even when called in the middle of another
+    /// command (from a function or a hook a command set off), like Minecraft's
+    /// `dispatcher.execute`: it does not wait in that command's queue and does not count against
+    /// its `max_command_sequence_length`.
     run-command: func(command: string, source: option<command-source>) -> command-result;
     /// Gives a player a layer over its model (`[[player_layers]]` of any mod) or takes it away;
     /// whether that changed anything (API 0.4.20). Players keep their layers in their file, and

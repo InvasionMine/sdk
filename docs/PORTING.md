@@ -107,7 +107,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `BlockEntity`, меню со слотами | `[[machines]]`; ход всех машин — один вызов `machine-handler` | MODS «Машины в `mod.toml`» |
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
 | блок, который уносит содержимое в предмете (`copy_components` в луте, `BlockItem` с данными, «keeps inventory»); слот, где ведро наполняет бак | `keep = true` у `[[machines]]`; `bucket` и `out` у слота | MODS «Крышка и заряд», «Порты машин» |
-| энергия, жидкости, трубы | `[[machines.ports]]`, `[[fluids]]`, `[[pipes]]` | MODS «Сети: энергия, жидкости, предметы» |
+| энергия, жидкости, трубы; предметы и жидкость, видные в прозрачных трубах | `[[machines.ports]]`, `[[fluids]]`, `[[pipes]]`; `shows` и `pace` у трубы | MODS «Сети: энергия, жидкости, предметы» |
 | `FakePlayer`: машина ставит блоки, применяет предметы к блокам, ломает их инструментом | `machines::place`, `machines::use_on`, `machines::dig` с предметом из слота машины | MODS «`machines` — машины» |
 | `FakePlayer`: машина бьёт мобов оружием, мобы умирают «от игрока»; пылесос предметов и опыта | `machines::strike`, `machines::pick_up`, `machines::pick_up_experience` | MODS «`machines` — машины» |
 | слот зарядки или батарейки в машине: предмет с `IEnergyStorage` или `ENERGY` capability заряжается от машины или питает её | `charges` или `drains` у слота с `rate` и `out`; предмет — `[items.charge]` | MODS «Порты машин» |

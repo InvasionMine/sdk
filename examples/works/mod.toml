@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.35"
+api = "^0.4.38"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
@@ -111,17 +111,20 @@ rate = 200
 width = 4
 side = "tube_side"
 
+# Players with our client see the fluid in pipes and things going through tubes (API 0.4.38).
 [[pipes]]
 id = "pipe"
 carries = "fluid"
 rate = 100
 width = 8
 side = "tube_side"
+shows = true
 
 [[pipes]]
 id = "tube"
 carries = "items"
 side = "tube_side"
+shows = true
 
 # Takes things out of what it touches; tubes bring them to everything else.
 [[pipes]]

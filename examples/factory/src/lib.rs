@@ -80,9 +80,12 @@ fn crusher(index: u32, turn: &Ticking) -> Update {
     } else {
         progress = 0;
     }
+    // The other numbers are the faces and redstone, which the player sets.
+    let mut values = machine.values.clone();
+    values[..3].copy_from_slice(&[progress, total, energy]);
     Update {
         index,
-        values: vec![progress, total, energy],
+        values,
         slots,
         state: lit(machine, works),
         // Nothing to do until something is put in or taken out, or energy comes.
@@ -139,8 +142,10 @@ impl Machines for Factory {
     }
 
     fn machine_event(&mut self, event: MachineEvent) -> bool {
-        if let MachineEvent::Pressed(pressed) = event {
-            // The only button: "clear" of the crusher.
+        // "clear" of the crusher; the engine itself turns the buttons of the faces.
+        if let MachineEvent::Pressed(pressed) = event
+            && pressed.button == "clear"
+        {
             machines::set_value(&pressed.machine.block, "progress", 0);
         }
         false

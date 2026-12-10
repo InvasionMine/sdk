@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.26"
+api = "^0.4.29"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
@@ -69,6 +69,25 @@ like = "minecraft:stone"
 name = "Item Extractor"
 hardness = 0.5
 requires_tool = false
+sound = "metal"
+
+# The walls of a vat: casing, and valves where pipes, hoppers and players get at it.
+[[blocks]]
+id = "casing"
+like = "minecraft:stone"
+name = "Vat Casing"
+sound = "metal"
+
+[[blocks]]
+id = "valve"
+like = "minecraft:stone"
+name = "Vat Valve"
+sound = "metal"
+
+[[blocks]]
+id = "vat"
+like = "minecraft:stone"
+name = "Vat"
 sound = "metal"
 
 # A pipe gets the six properties `down` to `east` and its shape by itself. Its look is made from
@@ -196,6 +215,38 @@ x = 112
 y = 34
 width = 56
 height = 16
+
+# A vat is a tank of several blocks (API 0.4.29): a hollow box of casing from 3 to 7 blocks a side,
+# with the vat in one of its walls. Valves and glass may stand in the walls too; a valve is the vat
+# for pipes, hoppers and players. Until the box is whole the vat takes and gives nothing.
+[[machines]]
+id = "vat"
+tick = 0
+values = ["formed", "sx", "sy", "sz", "amount", "fluid"]
+[[machines.ports]]
+value = "amount"
+kind = "fluid"
+carries = "fluid"
+flow = "both"
+max = 64000
+[machines.structure]
+frame = "casing"
+walls = ["casing", "valve", "minecraft:glass"]
+min = [3, 3]
+max = [7, 7]
+hatches = "valve"
+formed = "formed"
+size = ["sx", "sy", "sz"]
+[machines.menu]
+[[machines.menu.bars]]
+value = "amount"
+max = 64000
+toward = "up"
+x = 79
+y = 18
+width = 18
+height = 50
+tooltip = "{fluid}: {amount} / 64000"
 
 # A side of a tube or an extractor, set up with the wrench. The engine runs it: nine filter slots,
 # who gets things first, whether the side pulls, and redstone. It has no block and no code.

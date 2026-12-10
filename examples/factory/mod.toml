@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.13"
+api = "^0.4.27"
 environment = "server"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -48,22 +48,37 @@ light = 13
 [[machines]]
 id = "crusher"
 recipes = ["crushing"]
-values = ["progress", "total", "energy"]
+values = ["progress", "total", "energy", "front", "back", "left", "right", "up", "down", "redstone"]
+# API 0.4.27: the player sets what each face does with the buttons on the left of the menu, and
+# when redstone lets the crusher work. Energy comes in through every face.
+redstone = "redstone"
 [[machines.slots]]
 kind = "input"
 x = 56
 y = 35
-sides = ["up", "side"]
 [[machines.slots]]
 kind = "output"
 x = 116
 y = 35
-sides = ["down"]
 [[machines.ports]]
 value = "energy"
 carries = "energy"
 flow = "in"
 max = 10000
+[machines.faces]
+values = ["front", "back", "left", "right", "up", "down"]
+start = [0, 1, 1, 1, 1, 2]          # the front closed, the ore in at the top and the sides, the dust out below
+[[machines.faces.modes]]            # 0: closed
+[[machines.faces.modes]]            # 1: the ore in
+slots = [0]
+flow = "in"
+[[machines.faces.modes]]            # 2: the dust out
+slots = [1]
+flow = "out"
+[[machines.faces.modes]]            # 3: the dust out, pushed into the block in front
+slots = [1]
+flow = "out"
+eject = true
 [machines.menu]
 [[machines.menu.bars]]
 value = "progress"
@@ -90,6 +105,76 @@ x = 128
 y = 60
 width = 40
 height = 16
+[[machines.menu.buttons]]
+id = "face_front"
+value = "front"
+steps = 4
+text = "F"
+x = -17
+y = 4
+width = 16
+height = 16
+tooltips = ["gui.factory.front\ngui.factory.closed", "gui.factory.front\ngui.factory.input", "gui.factory.front\ngui.factory.output", "gui.factory.front\ngui.factory.eject"]
+[[machines.menu.buttons]]
+id = "face_back"
+value = "back"
+steps = 4
+text = "B"
+x = -17
+y = 22
+width = 16
+height = 16
+tooltips = ["gui.factory.back\ngui.factory.closed", "gui.factory.back\ngui.factory.input", "gui.factory.back\ngui.factory.output", "gui.factory.back\ngui.factory.eject"]
+[[machines.menu.buttons]]
+id = "face_left"
+value = "left"
+steps = 4
+text = "L"
+x = -17
+y = 40
+width = 16
+height = 16
+tooltips = ["gui.factory.left\ngui.factory.closed", "gui.factory.left\ngui.factory.input", "gui.factory.left\ngui.factory.output", "gui.factory.left\ngui.factory.eject"]
+[[machines.menu.buttons]]
+id = "face_right"
+value = "right"
+steps = 4
+text = "R"
+x = -17
+y = 58
+width = 16
+height = 16
+tooltips = ["gui.factory.right\ngui.factory.closed", "gui.factory.right\ngui.factory.input", "gui.factory.right\ngui.factory.output", "gui.factory.right\ngui.factory.eject"]
+[[machines.menu.buttons]]
+id = "face_up"
+value = "up"
+steps = 4
+text = "U"
+x = -17
+y = 76
+width = 16
+height = 16
+tooltips = ["gui.factory.up\ngui.factory.closed", "gui.factory.up\ngui.factory.input", "gui.factory.up\ngui.factory.output", "gui.factory.up\ngui.factory.eject"]
+[[machines.menu.buttons]]
+id = "face_down"
+value = "down"
+steps = 4
+text = "D"
+x = -17
+y = 94
+width = 16
+height = 16
+tooltips = ["gui.factory.down\ngui.factory.closed", "gui.factory.down\ngui.factory.input", "gui.factory.down\ngui.factory.output", "gui.factory.down\ngui.factory.eject"]
+[[machines.menu.buttons]]
+id = "redstone"
+value = "redstone"
+steps = 3
+text = "RS"
+x = 178
+y = 4
+width = 20
+height = 16
+tooltips = ["gui.factory.always", "gui.factory.powered", "gui.factory.unpowered"]
 # What everybody near sees: a press on the block that moves with the work, the ore under it and
 # the dust over it. The model is assets/factory/models/entity/crusher.mdl, its picture
 # textures/entity/crusher.png.

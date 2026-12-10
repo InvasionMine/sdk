@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C",
+    "P",
+    "C"
+  ],
+  "key": {
+    "C": "works:casing",
+    "P": "works:pipe"
+  },
+  "result": {
+    "id": "works:valve",
+    "count": 2
+  }
+}

@@ -7,5 +7,18 @@
   "catalog.factory.crushing": "Crushing",
   "catalog.factory.crusher": "Crushes raw metals into twice the dust. It needs energy: put a generator right next to it or lay a cable.",
   "catalog.factory.crusher.names": "grinder macerator",
-  "catalog.factory.generator": "Burns coal or charcoal and gives the energy to the machines that touch it and to cables."
+  "catalog.factory.generator": "Burns coal or charcoal and gives the energy to the machines that touch it and to cables.",
+  "gui.factory.front": "Front",
+  "gui.factory.back": "Back",
+  "gui.factory.left": "Left",
+  "gui.factory.right": "Right",
+  "gui.factory.up": "Top",
+  "gui.factory.down": "Bottom",
+  "gui.factory.closed": "Closed",
+  "gui.factory.input": "Ore in",
+  "gui.factory.output": "Dust out",
+  "gui.factory.eject": "Dust pushed into the block in front",
+  "gui.factory.always": "Always works",
+  "gui.factory.powered": "Works with a redstone signal",
+  "gui.factory.unpowered": "Works without a redstone signal"
 }

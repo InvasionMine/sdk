@@ -7,5 +7,18 @@
   "catalog.factory.crushing": "Дробление",
   "catalog.factory.crusher": "Дробит рудные металлы: пыли выходит вдвое больше. Нужна энергия: поставьте генератор вплотную или подведите кабель.",
   "catalog.factory.crusher.names": "измельчитель мацератор",
-  "catalog.factory.generator": "Сжигает уголь, обычный и древесный, и отдаёт энергию машинам, которые его касаются, и в кабели."
+  "catalog.factory.generator": "Сжигает уголь, обычный и древесный, и отдаёт энергию машинам, которые его касаются, и в кабели.",
+  "gui.factory.front": "Перед",
+  "gui.factory.back": "Зад",
+  "gui.factory.left": "Левая сторона",
+  "gui.factory.right": "Правая сторона",
+  "gui.factory.up": "Верх",
+  "gui.factory.down": "Низ",
+  "gui.factory.closed": "Закрыто",
+  "gui.factory.input": "Руда внутрь",
+  "gui.factory.output": "Пыль наружу",
+  "gui.factory.eject": "Пыль выталкивается в соседний блок",
+  "gui.factory.always": "Работает всегда",
+  "gui.factory.powered": "Работает с сигналом редстоуна",
+  "gui.factory.unpowered": "Работает без сигнала редстоуна"
 }

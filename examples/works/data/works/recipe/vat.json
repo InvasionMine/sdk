@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CTC",
+    "CCC"
+  ],
+  "key": {
+    "C": "works:casing",
+    "T": "works:tank"
+  },
+  "result": {
+    "id": "works:vat"
+  }
+}

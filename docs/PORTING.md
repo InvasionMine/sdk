@@ -106,6 +106,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | предмет с зарядом, инвентарём, удержанием | `charge`, `inventory`, `use`, `carried` и `item-handler` | MODS «Предметы, которые что-то делают» |
 | `BlockEntity`, меню со слотами | `[[machines]]`; ход всех машин — один вызов `machine-handler` | MODS «Машины в `mod.toml`» |
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
+| звук работающей машины (`TickableSoundInstance` у блок-сущности, гул по кругу, пока машина активна), дым и искры в `animateTick` | `[machines.working]`: звук каждые `every` тиков, звуки начала и конца, частицы, пока число машины не 0 | MODS «Звук и частицы работы» |
 | блок, который уносит содержимое в предмете (`copy_components` в луте, `BlockItem` с данными, «keeps inventory»); слот, где ведро наполняет бак | `keep = true` у `[[machines]]`; `bucket` и `out` у слота | MODS «Крышка и заряд», «Порты машин» |
 | энергия, жидкости, трубы; предметы и жидкость, видные в прозрачных трубах | `[[machines.ports]]`, `[[fluids]]`, `[[pipes]]`; `shows` и `pace` у трубы | MODS «Сети: энергия, жидкости, предметы» |
 | `FakePlayer`: машина ставит блоки, применяет предметы к блокам, ломает их инструментом | `machines::place`, `machines::use_on`, `machines::dig` с предметом из слота машины | MODS «`machines` — машины» |

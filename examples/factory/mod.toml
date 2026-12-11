@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.31"
+api = "^0.4.40"
 environment = "server"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -57,7 +57,7 @@ light = 13
 [[machines]]
 id = "crusher"
 recipes = ["crushing"]
-values = ["progress", "total", "energy", "front", "back", "left", "right", "up", "down", "redstone", "water", "fluid"]
+values = ["progress", "total", "energy", "front", "back", "left", "right", "up", "down", "redstone", "water", "fluid", "busy"]
 # API 0.4.27: the player sets what each face does with the buttons on the left of the menu, and
 # when redstone lets the crusher work. Energy comes in through every face.
 redstone = "redstone"
@@ -105,6 +105,15 @@ flow = "out"
 slots = [1]
 flow = "out"
 eject = true
+[machines.working]                  # while it crushes: the grindstone's sound and a little smoke
+value = "busy"
+sound = "minecraft:block.grindstone.use"
+every = 16
+volume = 0.4
+[[machines.working.particles]]
+particle = "minecraft:smoke"
+spread = [0.15, 0, 0.15]
+every = 8
 [machines.menu]
 [[machines.menu.bars]]
 value = "progress"

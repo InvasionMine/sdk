@@ -18,6 +18,8 @@ const CRUSH_TICKS: i32 = 200;
 /// The values of the crusher's water: how much, and which fluid (API 0.4.30).
 const WATER: usize = 10;
 const FLUID: usize = 11;
+/// 1 while the crusher crushes: it hums and smokes (`[machines.working]`).
+const BUSY: usize = 12;
 
 struct Factory;
 
@@ -98,6 +100,9 @@ fn crusher(index: u32, turn: &Ticking) -> Update {
     let mut values = machine.values.clone();
     values[..3].copy_from_slice(&[progress, total, energy]);
     (values[WATER], values[FLUID]) = (water, fluid);
+    if let Some(busy) = values.get_mut(BUSY) {
+        *busy = i32::from(works);
+    }
     Update {
         index,
         values,

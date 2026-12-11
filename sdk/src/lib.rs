@@ -54,8 +54,8 @@ pub use draw::{Drawing, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Effects, Gui, Happenings, Input, Items, Machines, Maps, Mobs, Mod, Schematics, Settings, Slots,
-    Tooltips,
+    Effects, Gui, Happenings, Input, Items, Logins, Machines, Maps, Mobs, Mod, Schematics,
+    Settings, Slots, Tooltips,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -107,6 +107,8 @@ pub mod api {
                 import mcr:api/files@0.4.0;
                 import mcr:api/schematics@0.4.0;
                 import mcr:api/maps@0.4.0;
+                import mcr:api/logins@0.4.0;
+                import mcr:api/database@0.4.0;
             }
         ",
         world: "mcr:sdk/calls",
@@ -279,6 +281,17 @@ pub mod exports {
             export_macro_name: "export_input",
         });
     }
+    pub mod logins {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-logins; world logins { export mcr:api/login-handler@0.4.0; }",
+            world: "mcr:sdk-logins/logins",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_logins",
+        });
+    }
 }
 
 /// What the handlers get beside the types of [`api`].
@@ -292,6 +305,9 @@ pub mod events {
     pub use crate::exports::items::exports::mcr::api::item_handler::{
         Carried, Ending, ItemUse, Place as CarriedPlace, Press as ItemPress,
         Reaction as ItemReaction, Strike,
+    };
+    pub use crate::exports::logins::exports::mcr::api::login_handler::{
+        Attempt as LoginAttempt, Verdict as LoginVerdict,
     };
     pub use crate::exports::machines::exports::mcr::api::machine_handler::{
         MachineEvent, Placed, Pressed, Used,
@@ -321,15 +337,16 @@ pub mod prelude {
         Side, Text, Vec3,
     };
     pub use crate::api::{
-        catalog, channel, effects, entities, files, food, game, gui, happenings, hud, inventory,
-        items, keys, lenses, machines, maps, menus, mobs, mods, networks, overlays, permissions,
-        projectiles, recipes, registries, riding, scene, scheduler, schematics, screens, settings,
-        storage, textures, view, world,
+        catalog, channel, database, effects, entities, files, food, game, gui, happenings, hud,
+        inventory, items, keys, lenses, logins, machines, maps, menus, mobs, mods, networks,
+        overlays, permissions, projectiles, recipes, registries, riding, scene, scheduler,
+        schematics, screens, settings, storage, textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
-        Command, Config, Drawing, Effects, Gui, Happenings, Input, Items, Machines, Maps, MenuSlot,
-        Mobs, Mod, Schematics, Settings, Slots, Styled, Tooltips, argument, flags, literal,
+        Command, Config, Drawing, Effects, Gui, Happenings, Input, Items, Logins, Machines, Maps,
+        MenuSlot, Mobs, Mod, Schematics, Settings, Slots, Styled, Tooltips, argument, flags,
+        literal,
     };
     pub use crate::{debug, error, info, warn};
 }

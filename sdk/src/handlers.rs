@@ -10,8 +10,8 @@ use crate::api::mobs::Mob;
 use crate::api::types::Text;
 use crate::events::{
     Arrival, Carried, Click, Death, EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress,
-    ItemReaction, ItemUse, MachineEvent, MapEvent, Reaction, SchematicEvent, SlotAnswer, SlotEvent,
-    Strike, Tooltip, Verdict, WorldInput,
+    ItemReaction, ItemUse, LoginAttempt, LoginVerdict, MachineEvent, MapEvent, Reaction,
+    SchematicEvent, SlotAnswer, SlotEvent, Strike, Tooltip, Verdict, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -162,6 +162,23 @@ pub trait Maps: Mod {
     fn map_event(&mut self, event: MapEvent);
 }
 
+/// Decides how players come in and hears the custom actions of dialogs, on the server:
+/// `run!(MyMod, logins)`. The mod's world is `login-mod` (API 0.4.39).
+pub trait Logins: Mod {
+    /// Before the player is let in. The first refusal of any mod wins, then `premium` over
+    /// `auto` over `offline`.
+    fn login(&mut self, attempt: LoginAttempt) -> LoginVerdict {
+        let _ = attempt;
+        LoginVerdict::Offline
+    }
+
+    /// A player clicked a `minecraft:custom` action (in a dialog or a text); `payload` is the
+    /// dialog's inputs as JSON.
+    fn action(&mut self, player: String, id: String, payload: Option<String>) {
+        let _ = (player, id, payload);
+    }
+}
+
 /// The keys and the mouse while the player plays, on the client: `run!(MyMod, input)`.
 pub trait Input: Mod {
     /// `held` are the keys and buttons that are down. `true` keeps a press or the wheel from the
@@ -201,7 +218,7 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `slots`, `schematics`, `maps`, `input`.
+/// `slots`, `schematics`, `maps`, `input`, `logins`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -423,6 +440,26 @@ macro_rules! __part {
 
         $crate::exports::maps::export_maps!(
             $component with_types_in $crate::exports::maps
+        );
+    };
+    (logins, $component:ident, $state:ident) => {
+        impl $crate::exports::logins::exports::mcr::api::login_handler::Guest for $component {
+            fn on_login(attempt: $crate::events::LoginAttempt) -> $crate::events::LoginVerdict {
+                let offline = || $crate::events::LoginVerdict::Offline;
+                $state.with(|m| m.call(|m| $crate::Logins::login(m, attempt), offline))
+            }
+
+            fn on_action(
+                player: ::std::string::String,
+                id: ::std::string::String,
+                payload: ::std::option::Option<::std::string::String>,
+            ) {
+                $state.with(|m| m.call(|m| $crate::Logins::action(m, player, id, payload), || ()))
+            }
+        }
+
+        $crate::exports::logins::export_logins!(
+            $component with_types_in $crate::exports::logins
         );
     };
     (input, $component:ident, $state:ident) => {

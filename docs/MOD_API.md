@@ -3396,6 +3396,86 @@ What the player does on maps in windows. Optional: a mod that exports it is buil
 
 ### `on-map: func(event: map-event)`
 
+## Интерфейс `logins`
+
+Server logins for a mod that lets players in (`login-handler`): how a player came in, and what keeps a player who has not signed in yet out of the game. With an offline server (no `online-mode`) such a mod decides per name whether Mojang's session server must confirm the account. Vanilla clients need nothing for any of it. None of it works on the client. Since 0.4.39.
+
+### record `login-info`
+
+How a player came in.
+
+- `premium: bool` — Mojang's session server confirmed the account: the server is in online mode, or `login-handler.on-login` asked for it. Otherwise the UUID is the offline UUID of the name, and anyone may have typed that name.
+- `address: string` — The player's address without the port; behind a proxy that forwards players, the address the proxy gave.
+
+### `info: func(player: string) -> option<login-info>`
+
+None when the player is not online.
+
+### `kick: func(player: string, reason: text) -> bool`
+
+Disconnects a player with this reason on their screen, as `/kick` does; whether they were online.
+
+### `hold: func(player: string, held: bool) -> bool`
+
+Holds a player in place or lets them go; whether the player is online. A held player does not move: every move puts them back where they were held, as the game corrects a move it does not accept (they may still look around). Their inventory is kept but shown to them empty, so they cannot use, drop or move what is in it; letting go shows it again. Holding ends when they leave.
+
+### `show-dialog: func(player: string, dialog: string) -> result<_, string>`
+
+Shows a dialog to a player, written as `/dialog show` takes it: the id of a dialog of the data packs (`minecraft:server_links`) or one inline as SNBT. Buttons with the action `{type: "minecraft:custom", id: ..., payload: ...}` come back to `login-handler.on-action`, with what the player typed in the dialog's inputs in the payload.
+
+### `close-dialog: func(player: string) -> bool`
+
+Closes the dialog a player sees; whether they are online.
+
+## Интерфейс `database`
+
+SQLite databases of a mod on the server, for data that other programs read too (an AuthMe database, for example). A database is a file in the mod's folder of configs, `config/<mod id>/<file>`, made when it is missing. Statements run at once on the game's thread: keep them small. None of it works on the client, nor in `init`, before the game is there: make tables at the first tick. Since 0.4.39.
+
+### variant `value`
+
+A value of a column or of a parameter.
+
+- `null`
+- `integer(s64)`
+- `real(f64)`
+- `text(string)`
+- `blob(list<u8>)`
+
+### `execute: func(file: string, sql: string, params: list<value>) -> result<u64, string>`
+
+Runs statements that change data (`INSERT`, `UPDATE`, `CREATE TABLE`...) with the parameters `?1`, `?2`...: how many rows they changed. `file` is a plain file name such as `authme.db`; an error says what is wrong.
+
+### `query: func(file: string, sql: string, params: list<value>) -> result<list<list<value>>, string>`
+
+Runs a query: its rows, each with the values of the columns in their order.
+
+## Интерфейс `login-handler`
+
+An optional export of a server mod: decides who comes in and how, and hears the custom actions of dialogs (`logins.show-dialog`). Since 0.4.39.
+
+### record `attempt`
+
+A player who wants to come in, before the server checks bans, the whitelist and the player limit. Players a proxy forwards do not come here: the proxy let them in.
+
+- `name: string` — The name as the client sent it.
+- `address: string` — The address without the port.
+- `offline-uuid: string` — The UUID the player gets without Mojang's check.
+
+### variant `verdict`
+
+- `offline` — In without Mojang's check, with the offline UUID of the name.
+- `premium` — Only with Mojang's account of that name: the session server must confirm it, as in online mode, and the player gets the account's UUID and skin. A client that cannot prove it is turned away, as online mode turns it away.
+- `auto` — `premium` when Mojang has an account of that name, else `offline`. Without an answer from Mojang, `offline`.
+- `refuse(text)` — Turned away with this reason on the client's screen.
+
+### `on-login: func(attempt: attempt) -> verdict`
+
+Asked only on a server in offline mode that takes players directly: in online mode and behind a proxy someone else checked them already. Every mod that exports this is asked, in load order. The first `refuse` turns the player away; otherwise `premium` wins over `auto` and `auto` over `offline`. A mod that fails or does not answer counts as `offline`.
+
+### `on-action: func(player: string, id: string, payload: option<string>)`
+
+A player pressed a button of a dialog with the action `minecraft:custom` or `minecraft:dynamic/custom` (or clicked such a text): its id, and its payload as JSON (a dialog's inputs: `{"password": "..."}`), when it has one. Every mod that exports this hears it.
+
 ## Мир `game-mod`
 
 
@@ -3516,6 +3596,14 @@ A mod that puts players and mobs on vehicles and seats. Since 0.4.22.
 
 - include `game-mod`
 - import `riding`
+## Мир `login-mod`
+
+A server mod that lets players in: logins, its databases and dialogs. Since 0.4.39.
+
+- include `game-mod`
+- import `logins`
+- import `database`
+- export `login-handler`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.

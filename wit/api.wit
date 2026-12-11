@@ -2246,7 +2246,9 @@ interface overlays {
         /// out. Since 0.4.58 also `experience`: the bar of experience, 182 pixels wide and 5 high,
         /// while it shows (not while the locator bar or the jump bar of a mount is in its place).
         /// Its icons are 20 places of 9 by 9 from the left, the middle of them on the bar; a strip
-        /// grows from the left with the middle of its height on the bar.
+        /// grows from the left with the middle of its height on the bar. Since 0.4.69 also
+        /// `locator` and `jump`: the locator bar and the jump bar of a mount (also the dash of a
+        /// camel or a nautilus) in the same place while they show, with the icons and strips of `experience`.
         bar: string,
         /// Under the icons of the game instead of over them.
         behind: bool,
@@ -4463,6 +4465,38 @@ interface structure-handler {
     process: func(run: processor-run) -> list<option<string>>;
 }
 
+/// Dimensions whose chunks the mod's code makes: the generator
+/// `{"type": "mcr:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its
+/// pack. The world is generated on threads of its own, and there each thread has an instance of
+/// the mod of its own: `init` is not called in it, and every call of the API traps. `fill` has
+/// only what it is given: the same request must give the same chunk, for a chunk may be asked for
+/// more than once and by any thread. Since 0.4.69.
+interface generator-handler {
+    use types.{identifier};
+
+    /// One chunk of a dimension of the mod.
+    record chunk-request {
+        /// `generator` of the dimension file: `<mod>:<name>`.
+        generator: string,
+        /// The generator's object as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The world's seed.
+        seed: s64,
+        chunk-x: s32,
+        chunk-z: s32,
+        /// The lowest y of the dimension and how many blocks it is high.
+        min-y: s32,
+        height: u32,
+    }
+
+    /// The blocks of the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Each column
+    /// is a list of runs from `min-y` up, `place << 16 | count`: `count` blocks of the `place`-th
+    /// block of `blocks` in the dimension file. A place beyond the list is air, and so is all
+    /// above the last run; what is above the dimension is left out.
+    fill: func(request: chunk-request) -> list<list<u32>>;
+}
+
 world game-mod {
     import log;
     import host;
@@ -4595,6 +4629,11 @@ world login-mod {
 world structure-mod {
     include game-mod;
     export structure-handler;
+}
+
+world generator-mod {
+    include game-mod;
+    export generator-handler;
 }
 
 /// A mod that hears of more than `events` has. Since 0.4.8.

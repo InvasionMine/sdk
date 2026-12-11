@@ -1918,7 +1918,7 @@ A picture that shows more of itself the bigger the amount is. It grows from the 
 
 Something on a bar, in the place and size of its icons (9 by 9).  Amounts: `health`, `max-health`, `food`, `saturation`, `exhaustion`, and `health-after`, `food-after`, `saturation-after`. Those are what the player has after eating the food in the main hand or, if that holds none that can be eaten now, in the off hand; without such food they are the same as before. `health-after` counts natural regeneration as far as the food lasts, and the regeneration effect of the food. Health is rounded up, as the hearts show it. Since 0.4.21 also `armor`, `air` (20 is all of it, two to a bubble, as health and food count), `level` and `experience` (of the level, 0 to 1), amounts of mods (`thirst:water`) and numbers written out (`20`, `0.5`).  Conditions, each also with `!` before it for the opposite: `hardcore`, `peaceful`, `main-hand-food` and `off-hand-food` (the food in that hand is the one that counts), `harmful-food` (that food is `harmful`), `well-fed` (18 or more food: health comes back by itself), `effect:<id>` (the player has the effect). Since 0.4.21 also `underwater` (the eyes are) and an amount of a mod (`thirst:shown`), which holds when it is more than 0.
 
-- `bar: string` — `health` or `food`; since 0.4.21 also `armor` and `air`, the game's rows that show only now and then (armour that is not 0, air under water or not full), and a bar of a mod (`<mod>:<id>`, see `bar` and `placed-bar`). Layers of a bar no mod has are left out. Since 0.4.58 also `experience`: the bar of experience, 182 pixels wide and 5 high, while it shows (not while the locator bar or the jump bar of a mount is in its place). Its icons are 20 places of 9 by 9 from the left, the middle of them on the bar; a strip grows from the left with the middle of its height on the bar.
+- `bar: string` — `health` or `food`; since 0.4.21 also `armor` and `air`, the game's rows that show only now and then (armour that is not 0, air under water or not full), and a bar of a mod (`<mod>:<id>`, see `bar` and `placed-bar`). Layers of a bar no mod has are left out. Since 0.4.58 also `experience`: the bar of experience, 182 pixels wide and 5 high, while it shows (not while the locator bar or the jump bar of a mount is in its place). Its icons are 20 places of 9 by 9 from the left, the middle of them on the bar; a strip grows from the left with the middle of its height on the bar. Since 0.4.69 also `locator` and `jump`: the locator bar and the jump bar of a mount (also the dash of a camel or a nautilus) in the same place while they show, with the icons and strips of `experience`.
 - `behind: bool` — Under the icons of the game instead of over them.
 - `start: option<string>` — Shows from the icon with this amount on (`none`: from the first) ...
 - `end: string` — ... to the one with this. Nothing shows when it is not more than the start. A strip has this amount alone.
@@ -3724,6 +3724,27 @@ The blocks of one chunk of a structure; those beyond the chunk or the box are le
 
 One answer per block, in order: a block to put instead (before turning, as `world.set-block` takes it), its own state to keep it, or none to give back what the world had. A list of another length changes nothing.
 
+## Интерфейс `generator-handler`
+
+Dimensions whose chunks the mod's code makes: the generator `{"type": "mcr:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its pack. The world is generated on threads of its own, and there each thread has an instance of the mod of its own: `init` is not called in it, and every call of the API traps. `fill` has only what it is given: the same request must give the same chunk, for a chunk may be asked for more than once and by any thread. Since 0.4.69.
+
+### record `chunk-request`
+
+One chunk of a dimension of the mod.
+
+- `generator: string` — `generator` of the dimension file: `<mod>:<name>`.
+- `settings: string` — The generator's object as written (JSON), with fields of the mod's own.
+- `dimension: identifier`
+- `seed: s64` — The world's seed.
+- `chunk-x: s32`
+- `chunk-z: s32`
+- `min-y: s32` — The lowest y of the dimension and how many blocks it is high.
+- `height: u32`
+
+### `fill: func(request: chunk-request) -> list<list<u32>>`
+
+The blocks of the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Each column is a list of runs from `min-y` up, `place << 16 | count`: `count` blocks of the `place`-th block of `blocks` in the dimension file. A place beyond the list is air, and so is all above the last run; what is above the dimension is left out.
+
 ## Мир `game-mod`
 
 
@@ -3858,6 +3879,12 @@ A mod whose code builds structures and runs template processors. Since 0.4.67.
 
 - include `game-mod`
 - export `structure-handler`
+## Мир `generator-mod`
+
+
+
+- include `game-mod`
+- export `generator-handler`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.

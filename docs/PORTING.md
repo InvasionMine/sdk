@@ -133,7 +133,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | бутылка жидкости, наполнение бака из бутылки и раздатчиком, котёл на трубе | `bottle` у `[[fluids]]`; бутылки, раздатчики и котлы работают без кода | MODS «Порты машин», «Трубы и провода» |
 | рецепт с жидкостями (`FluidIngredient`, `SizedFluidIngredient`, `FluidStack` в результате) | `{"fluid": …, "amount": …}` в `ingredients` и `results` файла рецепта; `recipes::find_with_fluids` с баками машины | MODS «`recipes` — рецепты» |
 | многоблочная машина: контроллер, рисунок из блоков (`BlockPattern`), бак или реактор из корпуса, люки и клапаны | `[machines.structure]`: `pattern` с `key` или коробка `walls`, `frame`, `inside`; `hatches`, `formed`, `size`, `count`; бак размером с коробку — `volume` и `max = "<число>"` у порта; одна модель на всю машину — `whole = true` в `[machines.look]` | MODS «Машины в `mod.toml`», «Машины из нескольких блоков», «Одна модель на всю машину» |
-| своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise`, `minecraft:flat` или `minecraft:debug` | MODS «Моды-данные» |
+| своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise`, `minecraft:flat` или `minecraft:debug`; свой `ChunkGenerator` (`fillFromNoise`, `buildSurface`) — генератор `mcr:code` и `generator-handler` (0.4.69): блоки чанка считает код, биом, украшения и структуры — как у плоского мира | MODS «Моды-данные», «Своё измерение» |
 | блок портала, `PortalShape`, телепорт в измерение | `[[portals]]`: рамка, чем зажечь, куда ведёт | MODS «Моды-данные», «Порталы» |
 | `ForgeChunkManager`, `ChunkTicketType`, якоря чанков | `world::force_chunk` | MODS «`world` — блоки и места» |
 | слоты Curios, Trinkets, Accessories | `[[equipment_slots]]`; слот как броня игры — `acts_as`; меню открывает своя клавиша, чары для любого слота действуют и без `acts_as` | MODS «Предметы, которые что-то делают» |
@@ -144,7 +144,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `IGhostIngredientHandler` JEI в окне, которое мод рисует сам | область `gui::draw` с флагом 2; стак приходит в `MouseUp` с кнопкой 3 | MODS «Интерфейс над меню» |
 | моб | `[[entities]]` с `like`, цели данными, остальное — `mob-handler` | MODS «Мобы в `mod.toml`» |
 | свой `Goal` в `registerGoals` (`canUse`, `tick`, `setFlags`) | `{ do = "code", id, controls }` в `goals`; `canUse` — `mobs::want_goal`, `tick` — `mob-handler` | MODS «Мобы в `mod.toml`» |
-| своё поведение в `Brain` (`BehaviorControl`, `Activity`) жителя или пиглина | `mobs::want_goal` с любым именем: пока он хочет, мозг делает только основное, а двигает моба код | там же |
+| своё поведение в `Brain` (`BehaviorControl`, `Activity`) жителя или пиглина | у моба мода — `behaviors = [{ id, activity, priority }]` (0.4.69): поведение идёт в своём занятии, пока `mobs::want_goal` его хочет, а мозг делает остальное; у моба игры — `mobs::want_goal` с любым именем: пока он хочет, мозг делает только основное, а двигает моба код | там же |
 | снаряд: `Projectile`, `ThrowableItemProjectile`, `AbstractArrow` | `[[projectiles]]`: полёт, попадание, вид и предметы; остальное — `happenings` с `ProjectileHit` | MODS «Снаряды и частицы в `mod.toml`» |
 | самонаводящийся снаряд (`tick` с поворотом `setDeltaMovement` к цели) | `homing` у `[[projectiles]]`; цель из кода — `projectiles::home_on` | там же |
 | `ParticleType`, `ParticleProvider` | `[[particles]]` и картинки в `textures/particle/` | там же, «Частицы» |
@@ -163,11 +163,11 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | HUD | `hud::draw`, а значки шкал и строки F3 — `overlays` | MODS «`overlays` — шкалы, подсказки еды и F3» |
 | ездовой моб без седла и приручения (`AbstractHorse` с `isSaddled`/`isTamed`, всегда `true`, `PlayerRideable`, `ItemSteerable`) | `steered = true` у `[[entities]]` с `like` лошади, верблюда, свиньи, страйдера, счастливого гаста или наутилуса; скорость и прыжок — `attributes` | MODS «Транспорт» |
 | своя лодка, вагонетка (`Boat`, `AbstractMinecart`, `BoatItem`, `MinecartItem`) | `[[entities]]` с `like` лодки или вагонетки игры; предмет с тем же id движок делает сам | MODS «Транспорт» |
-| машина, корабль, самолёт со своей физикой (`Entity` с `tick`, `travel` и `getControllingPassenger`) | `drive` у `[[entities]]` с `like` лодки: `on = "ground"`, `"water"` или `"air"` и числа | MODS «Транспорт» |
+| машина, корабль, самолёт со своей физикой (`Entity` с `tick`, `travel` и `getControllingPassenger`) | `drive` у `[[entities]]` с `like` лодки: `on = "ground"`, `"water"` или `"air"` и числа; наклон по ходу (крен самолёта, нос машины по склону) клиент рисует сам с 0.4.69, `lean = false` оставляет его модели мода | MODS «Транспорт» |
 | стул, скамья, сидячий блок (сущность-сиденье, `startRiding`) | `seat` у `[[blocks]]`; сажать на чужие блоки и куда угодно — `riding::sit` | MODS «Блоки и предметы в `mod.toml`», «`riding` — посадка и сиденья» |
 | `startRiding`, `stopRiding`, `getVehicle`, `getPassengers` | `riding::ride`, `dismount`, `vehicle`, `passengers` | MODS «`riding` — посадка и сиденья» |
 | своя шкала (`GuiLayer` с `leftHeight`/`rightHeight`, жажда, мана) и её число с сервера | `overlays::set_bars` и слои на ней; число — `overlays::set_amount` с сервера, без своего пакета | MODS «Свои шкалы и числа» |
-| шкала в углу экрана или поверх полосы опыта (`GuiLayer` со своими координатами, `EXPERIENCE_BAR`) | `overlays::set_placed_bars`; слои с `bar = "experience"` | MODS «Свои шкалы и числа» |
+| шкала в углу экрана или поверх полосы опыта (`GuiLayer` со своими координатами, `EXPERIENCE_BAR`), поверх полосы прыжка или локатора | `overlays::set_placed_bars`; слои с `bar = "experience"`, с 0.4.69 и `"jump"`, `"locator"` | MODS «Свои шкалы и числа» |
 | рисование в мире | `scene` | MODS «`scene` — рисование в мире» |
 | сканер руд, подсветка блоков и предметов сквозь стены (рендер без теста глубины) | `scene`, операции 7 и 8 с флагом 1 | MODS «`scene` — рисование в мире» |
 | экран, окно поверх меню | `gui` и `gui-handler`, простое окно — `screens` | MODS «Интерфейс над меню» |

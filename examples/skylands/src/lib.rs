@@ -5,6 +5,11 @@
 //! It also builds the shrines that float over cherry groves (API 0.4.67):
 //! `data/skylands/worldgen/structure/shrine.json` is of `"type": "mcr:code"`, so the generator
 //! places its box and the server asks [`Structures::build`] for its blocks, chunk by chunk.
+//!
+//! The dimension `skylands:terraces` is made by the code itself (API 0.4.69): its generator in
+//! `data/skylands/dimension/terraces.json` is of `"type": "mcr:code"`, and the server asks
+//! [`Generators::fill`] for the blocks of every chunk. Go there with
+//! `/execute in skylands:terraces run tp @s ~ 120 ~`.
 
 use mcr_mod::prelude::*;
 
@@ -114,4 +119,56 @@ impl Structures for Skylands {
     }
 }
 
-mcr_mod::run!(Skylands, structures);
+/// A number field of the generator's JSON, as `"name":4` stands in it.
+fn number(settings: &str, name: &str) -> Option<f64> {
+    let from = settings.find(&format!("\"{name}\":"))? + name.len() + 3;
+    let rest = &settings[from..];
+    let end = rest.find([',', '}']).unwrap_or(rest.len());
+    rest[..end].trim().parse().ok()
+}
+
+/// Places in the generator's `"blocks"`.
+const BEDROCK: u16 = 0;
+const STONE: u16 = 1;
+const DIRT: u16 = 2;
+const GRASS: u16 = 3;
+const WATER: u16 = 4;
+
+impl Generators for Skylands {
+    /// Grassy terraces `step` blocks high over stone, with lakes up to `sea_level`. Only from
+    /// the request: every thread that makes the world has an instance of its own.
+    fn fill(request: ChunkRequest) -> Vec<Vec<u32>> {
+        if request.generator != "skylands:terraces" {
+            return Vec::new();
+        }
+        let step = number(&request.settings, "step").unwrap_or(4.0).max(1.0);
+        let sea = number(&request.settings, "sea_level").unwrap_or(62.0) as i32;
+        // The seed moves the waves, so that worlds differ.
+        let shift_x = (request.seed & 0xffff) as f64;
+        let shift_z = ((request.seed >> 16) & 0xffff) as f64;
+        let mut columns = Vec::with_capacity(256);
+        for z in 0..16 {
+            for x in 0..16 {
+                let wx = f64::from(request.chunk_x * 16 + x) + shift_x;
+                let wz = f64::from(request.chunk_z * 16 + z) + shift_z;
+                let wave = (wx / 37.0).sin() + (wz / 29.0).cos() + ((wx + wz) / 53.0).sin() / 2.0;
+                // From 49 to 95, cut into steps.
+                let top = ((72.0 + wave * 9.0) / step).floor() * step;
+                let top = (top as i32).max(request.min_y + 5);
+                let mut column = Column::new();
+                column
+                    .put(BEDROCK, 1)
+                    .put(STONE, (top - 4 - request.min_y) as u32)
+                    .put(DIRT, 3)
+                    .put(GRASS, 1);
+                if top < sea {
+                    column.put(WATER, (sea - top) as u32);
+                }
+                columns.push(column.runs());
+            }
+        }
+        columns
+    }
+}
+
+mcr_mod::run!(Skylands, structures, generators);

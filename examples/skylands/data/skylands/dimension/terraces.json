@@ -1,0 +1,18 @@
+{
+  "type": "skylands:skylands",
+  "generator": {
+    "type": "mcr:code",
+    "generator": "skylands:terraces",
+    "blocks": [
+      "minecraft:bedrock",
+      "minecraft:stone",
+      "minecraft:dirt",
+      "minecraft:grass_block[snowy=false]",
+      "minecraft:water"
+    ],
+    "biome": "minecraft:plains",
+    "features": true,
+    "sea_level": 62,
+    "step": 4
+  }
+}

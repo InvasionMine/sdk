@@ -9,10 +9,10 @@ use crate::api::machines::{Ticking, Update};
 use crate::api::mobs::Mob;
 use crate::api::types::Text;
 use crate::events::{
-    Arrival, Carried, Click, Death, EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress,
-    ItemReaction, ItemUse, LoginAttempt, LoginVerdict, MachineEvent, MapEvent, ProcessorRun,
-    Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike, StructureBlock, StructureBuild,
-    Tooltip, Verdict, WorldInput,
+    Arrival, Carried, ChunkRequest, Click, Death, EffectMoment, Ending, GuiEvent, Happening, Hit,
+    ItemPress, ItemReaction, ItemUse, LoginAttempt, LoginVerdict, MachineEvent, MapEvent,
+    ProcessorRun, Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike, StructureBlock,
+    StructureBuild, Tooltip, Verdict, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -177,6 +177,61 @@ pub trait Structures: Mod {
     }
 }
 
+/// Makes the chunks of dimensions whose generator is `{"type": "mcr:code", "generator":
+/// "<mod>:<name>", "blocks": [...]}`, on the server: `run!(MyMod, generators)`. The mod's world is
+/// `generator-mod` (API 0.4.69).
+///
+/// The world is made on threads of its own, each with an instance of the mod of its own: `start`
+/// does not run there and the mod's value does not exist, the functions of the game (`world`,
+/// `storage`, logging...) stop the call. Everything comes from `request`: the same request must
+/// give the same chunk.
+pub trait Generators: Mod {
+    /// 256 columns, x fastest, then z, each made with [`Column`]; a column that is missing is
+    /// air.
+    fn fill(request: ChunkRequest) -> Vec<Vec<u32>>;
+}
+
+/// One column of a chunk from the dimension's lowest y up, for [`Generators::fill`]: runs of one
+/// block of the generator's `"blocks"` (0 is the first). What goes above the dimension is cut off.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Column(Vec<u32>);
+
+impl Column {
+    /// A place in `"blocks"` that is air.
+    pub const AIR: u16 = u16::MAX;
+
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// `count` blocks of `"blocks"[place]` on top of what is there.
+    pub fn put(&mut self, place: u16, mut count: u32) -> &mut Self {
+        while count > 0 {
+            let here = count.min(u32::from(u16::MAX));
+            match self.0.last_mut() {
+                Some(last)
+                    if *last >> 16 == u32::from(place) && (*last & 0xffff) + here <= 0xffff =>
+                {
+                    *last += here;
+                }
+                _ => self.0.push(u32::from(place) << 16 | here),
+            }
+            count -= here;
+        }
+        self
+    }
+
+    /// `count` blocks of air.
+    pub fn skip(&mut self, count: u32) -> &mut Self {
+        self.put(Self::AIR, count)
+    }
+
+    /// The runs as the game takes them.
+    pub fn runs(&self) -> Vec<u32> {
+        self.0.clone()
+    }
+}
+
 /// Hears the clicks on the maps of `maps`, on the client: `run!(MyMod, maps)`.
 pub trait Maps: Mod {
     fn map_event(&mut self, event: MapEvent);
@@ -227,6 +282,14 @@ impl<M: Mod> State<M> {
         Ok(())
     }
 
+    /// Asks the generator; the mod's value is not needed.
+    pub fn fill(&self, request: crate::events::ChunkRequest) -> Vec<Vec<u32>>
+    where
+        M: Generators,
+    {
+        M::fill(request)
+    }
+
     /// Calls the mod; `otherwise` when it did not start.
     pub fn call<R>(&self, call: impl FnOnce(&mut M) -> R, otherwise: impl FnOnce() -> R) -> R {
         match self.0.borrow_mut().as_mut() {
@@ -238,7 +301,7 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`.
+/// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -501,6 +564,21 @@ macro_rules! __part {
 
         $crate::exports::structures::export_structures!(
             $component with_types_in $crate::exports::structures
+        );
+    };
+    (generators, $component:ident, $state:ident) => {
+        impl $crate::exports::generators::exports::mcr::api::generator_handler::Guest
+            for $component
+        {
+            fn fill(
+                request: $crate::events::ChunkRequest,
+            ) -> ::std::vec::Vec<::std::vec::Vec<u32>> {
+                $state.with(|m| m.fill(request))
+            }
+        }
+
+        $crate::exports::generators::export_generators!(
+            $component with_types_in $crate::exports::generators
         );
     };
     (input, $component:ident, $state:ident) => {

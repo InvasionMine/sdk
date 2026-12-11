@@ -1,0 +1,21 @@
+# The empty shell, a thing of the mod (API 0.4.68): the snail's shell with its opening to -z, on
+# the ground. The same texture as the snail's, one copy for each id.
+
+model shell 64 32
+part shell at 0 24 0
+  box 32 0  -2.5 -7 -3.5  5 7 7
+part shell/stripes
+  box 32 14  -2.5 -7 -3.5  5 7 7  grow 0.05
+anim
+  # What the code sets: `aim` is where the opening looks, in degrees; `striped` shows the
+  # stripes; `knock` is the animation of a hit.
+  shell.ry = rad(aim)
+  stripes.visible = striped
+  when knock
+    play wobble at knock
+  end
+end
+
+motion wobble 10 at 20
+  shell turn: 0 0 | 3 z15 | 6 z-10 | 10 0
+end

@@ -1,12 +1,13 @@
-# Snails: a mob with an id, a model and a behaviour of its own (API 0.4.3).
+# Snails: a mob with an id, a model and a behaviour of its own (API 0.4.3), and an empty shell, a
+# thing that is no mob (API 0.4.68).
 [mod]
 id = "snails"
 name = "Snails"
 version = "0.1.0"
-api = "^0.4.3"
+api = "^0.4.68"
 environment = "server"
 entry = "snails.wasm"
-description = "Улитки: моб мода со своей моделью, который прячется в раковину и дружит за ягоды"
+description = "Улитки: моб мода со своей моделью, который прячется в раковину и дружит за ягоды, и пустая раковина, которая смотрит на игрока"
 authors = ["mc-rust"]
 
 # The look is in assets/: models/entity/snail.mdl, textures/entity/snail.png and the egg's
@@ -39,3 +40,14 @@ tick = 10
 biomes = ["#minecraft:is_forest", "minecraft:swamp"]
 weight = 10
 count = [1, 3]
+
+# A thing, not a mob (API 0.4.68): it stands where its egg put it, with no health, goals, sounds
+# or drops. The game's clients see an invisible interaction box of `size`; ours draw
+# models/entity/shell.mdl on it. The code turns its opening to the nearest player, counts
+# right clicks and wobbles at left clicks.
+[[entities]]
+id = "shell"
+like = "minecraft:interaction"
+name = "Empty Shell"
+size = [0.5, 0.5]
+tick = 5

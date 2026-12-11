@@ -163,7 +163,11 @@ impl Mod for Gear {
             let player = call.player.ok_or("only players have ears")?;
             let has = game::player_layers(&player.uuid).iter().any(|l| l == EARS);
             game::show_layer(&player.uuid, EARS, !has)?;
-            let said = if has { "message.gear.ears_off" } else { "message.gear.ears_on" };
+            let said = if has {
+                "message.gear.ears_off"
+            } else {
+                "message.gear.ears_on"
+            };
             reply(&Styled::translated(said, &[]).into());
             return Ok(1);
         }

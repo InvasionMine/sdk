@@ -1,14 +1,15 @@
 # Skylands: a world of floating islands behind a frame of glowstone, with mist that flows in it.
 # The engine generates the dimension, lights the portal and lets the mist flow by what is written
-# here and in data/; the code only holds chunks loaded.
+# here and in data/; the code holds chunks loaded and builds the shrines over cherry groves
+# (data/skylands/worldgen/structure/shrine.json, API 0.4.67).
 [mod]
 id = "skylands"
 name = "Skylands"
 version = "0.1.0"
-api = "^0.4.19"
+api = "^0.4.67"
 environment = "server"
 entry = "skylands.wasm"
-description = "Летающие острова за рамкой из светокамня, туман, который течёт, и якорь для чанков"
+description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков и святилища, которые строит код"
 authors = ["mc-rust"]
 
 # What fills a lit frame. It is a nether portal block of the mod: the engine draws and handles it

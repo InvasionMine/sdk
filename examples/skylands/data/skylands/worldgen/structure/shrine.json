@@ -1,0 +1,11 @@
+{
+  "type": "mcr:code",
+  "builder": "skylands:shrine",
+  "biomes": "#skylands:has_shrine",
+  "step": "surface_structures",
+  "size": [7, 6, 7],
+  "height": 100,
+  "floor": "minecraft:smooth_quartz",
+  "pillars": "minecraft:glowstone",
+  "roof": "minecraft:cherry_slab[type=bottom]"
+}

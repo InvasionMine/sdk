@@ -6,7 +6,12 @@
 //!   the damage.
 //! - A snail fed with its food makes friends with the player and follows them. Every third meal
 //!   it leaves a slime ball. Friend and meals are kept with the snail (`mobs.set-data`).
-//! - `/snails` counts the loaded snails.
+//! - `/snails` counts the loaded snails and shells.
+//!
+//! The empty shell is a thing, not a mob (`like = "minecraft:interaction"`, API 0.4.68): the same
+//! handlers get it, with health 0. It turns its opening to the nearest player in survival within
+//! eight blocks (the model's variable `aim`), counts right clicks (kept with it) and wobbles at
+//! left clicks, which do it no harm.
 //!
 //! `config/snails.toml`: `food = "minecraft:sweet_berries"`, `hide_ticks = 100`.
 
@@ -28,6 +33,7 @@ use mcr::api::types::{ConfigEntry, ConfigValue, GameMode, ItemStack, Text, Vec3}
 use mcr::api::{entities, game, mobs, world};
 
 const KIND: &str = "snails:snail";
+const SHELL: &str = "snails:shell";
 
 thread_local! {
     static FOOD: RefCell<String> = RefCell::new("minecraft:sweet_berries".into());
@@ -46,6 +52,13 @@ fn set_number(uuid: &str, key: &str, value: i64) {
 
 fn friend(uuid: &str) -> Option<String> {
     String::from_utf8(mobs::get_data(uuid, "friend")?).ok()
+}
+
+/// Where a shell's opening looks at `to`, in degrees of the game's yaw from its own.
+fn aim(shell: &Mob, to: Vec3) -> f32 {
+    let (dx, dz) = (to.x - shell.position.x, to.z - shell.position.z);
+    let yaw = dz.atan2(dx).to_degrees() as f32 - 90.0;
+    (yaw - shell.rotation.yaw + 540.0).rem_euclid(360.0) - 180.0
 }
 
 fn distance(a: Vec3, b: Vec3) -> f64 {
@@ -97,7 +110,12 @@ impl MobGuest for Snails {
 
     fn tick(snails: Vec<Mob>) {
         let now = world::game_time();
-        for snail in &snails {
+        for shell in snails.iter().filter(|m| m.kind == SHELL) {
+            if let Some(player) = mobs::nearest_player(&shell.uuid, 8.0, false) {
+                mobs::set_variable(&shell.uuid, "aim", aim(shell, player.position));
+            }
+        }
+        for snail in snails.iter().filter(|m| m.kind == KIND) {
             match number(&snail.uuid, "hidden_until") {
                 Some(until) if now >= until => come_out(&snail.uuid),
                 Some(_) => {}
@@ -112,6 +130,10 @@ impl MobGuest for Snails {
 
     fn hurt(hit: Hit) -> f32 {
         let uuid = &hit.mob.uuid;
+        if hit.mob.kind == SHELL {
+            mobs::play(uuid, "knock");
+            return 0.0;
+        }
         let hidden = number(uuid, "hidden_until").is_some();
         hide(uuid);
         if hidden { hit.amount / 4.0 } else { hit.amount }
@@ -119,6 +141,13 @@ impl MobGuest for Snails {
 
     fn interact(click: Click) -> Reaction {
         let uuid = &click.mob.uuid;
+        if click.mob.kind == SHELL {
+            let clicks = number(uuid, "clicks").unwrap_or(0) + 1;
+            set_number(uuid, "clicks", clicks);
+            let text = Text::Plain(format!("The shell was clicked {clicks} times"));
+            game::send_action_bar(&click.player.uuid, &text);
+            return Reaction::Done;
+        }
         if FOOD.with_borrow(|food| click.item.item != *food) {
             return Reaction::Pass;
         }
@@ -178,7 +207,7 @@ impl Guest for Snails {
                 permission: 0,
                 suggestions: Vec::new(),
             }],
-            description: "Counts the loaded snails".into(),
+            description: "Counts the loaded snails and shells".into(),
         })
     }
 
@@ -193,9 +222,15 @@ impl Guest for Snails {
             .iter()
             .filter(|s| mobs::variable(&s.uuid, "hidden") == Some(1.0))
             .count();
+        let shells = mobs::loaded(SHELL);
+        let clicks: i64 = shells
+            .iter()
+            .filter_map(|s| number(&s.uuid, "clicks"))
+            .sum();
         reply(&Text::Plain(format!(
-            "Snails: {}, with a friend: {friends}, hidden: {hidden}",
-            snails.len()
+            "Snails: {}, with a friend: {friends}, hidden: {hidden}, shells: {}, clicked: {clicks}",
+            snails.len(),
+            shells.len()
         )));
         Ok(snails.len() as i32)
     }

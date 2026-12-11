@@ -10,8 +10,9 @@ use crate::api::mobs::Mob;
 use crate::api::types::Text;
 use crate::events::{
     Arrival, Carried, Click, Death, EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress,
-    ItemReaction, ItemUse, LoginAttempt, LoginVerdict, MachineEvent, MapEvent, Reaction,
-    SchematicEvent, SlotAnswer, SlotEvent, Strike, Tooltip, Verdict, WorldInput,
+    ItemReaction, ItemUse, LoginAttempt, LoginVerdict, MachineEvent, MapEvent, ProcessorRun,
+    Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike, StructureBlock, StructureBuild,
+    Tooltip, Verdict, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -157,6 +158,25 @@ pub trait Schematics: Mod {
     fn schematic_event(&mut self, event: SchematicEvent);
 }
 
+/// Builds the structures of `"type": "mcr:code"` and runs the processors of
+/// `"processor_type": "mcr:code"` of the mod's pack, on the server: `run!(MyMod, structures)`.
+/// The mod's world is `structure-mod` (API 0.4.67).
+pub trait Structures: Mod {
+    /// The blocks of one chunk of a structure, at places from 0 to `size` - 1 before turning.
+    /// Called for every chunk the structure reaches: draw from `build.seed`, not from a random
+    /// of your own, so that the parts fit.
+    fn build(&mut self, build: StructureBuild) -> Vec<StructureBlock> {
+        let _ = build;
+        Vec::new()
+    }
+
+    /// One answer per block of `run.blocks`: a block instead, its own state, or `None` for
+    /// what the world had.
+    fn process(&mut self, run: ProcessorRun) -> Vec<Option<String>> {
+        run.blocks.into_iter().map(|b| Some(b.state)).collect()
+    }
+}
+
 /// Hears the clicks on the maps of `maps`, on the client: `run!(MyMod, maps)`.
 pub trait Maps: Mod {
     fn map_event(&mut self, event: MapEvent);
@@ -218,7 +238,7 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `slots`, `schematics`, `maps`, `input`, `logins`.
+/// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -460,6 +480,27 @@ macro_rules! __part {
 
         $crate::exports::logins::export_logins!(
             $component with_types_in $crate::exports::logins
+        );
+    };
+    (structures, $component:ident, $state:ident) => {
+        impl $crate::exports::structures::exports::mcr::api::structure_handler::Guest
+            for $component
+        {
+            fn build(
+                build: $crate::events::StructureBuild,
+            ) -> ::std::vec::Vec<$crate::events::StructureBlock> {
+                $state.with(|m| m.call(|m| $crate::Structures::build(m, build), ::std::vec::Vec::new))
+            }
+
+            fn process(
+                run: $crate::events::ProcessorRun,
+            ) -> ::std::vec::Vec<::std::option::Option<::std::string::String>> {
+                $state.with(|m| m.call(|m| $crate::Structures::process(m, run), ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::structures::export_structures!(
+            $component with_types_in $crate::exports::structures
         );
     };
     (input, $component:ident, $state:ident) => {

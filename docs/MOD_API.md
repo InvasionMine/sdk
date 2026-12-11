@@ -1104,7 +1104,7 @@ Mobs under a mod's control: the kinds mods declare in `mod.toml` (`[[entities]]`
 
 ### record `mob`
 
-What a mod needs to know of a mob to decide, in one piece.
+What a mod needs to know of a mob to decide, in one piece. A thing of a mod (since 0.4.68) has health 0, no target and never walks.
 
 - `uuid: string`
 - `kind: identifier` — The kind's own id, `foxes:arctic_fox`.
@@ -1242,7 +1242,7 @@ Every `tick` ticks of `mod.toml`: all loaded mobs of a kind in one call.
 
 ### `hurt: func(hit: hit) -> f32`
 
-A mob is about to be hurt, after `event.entity-damage`: returns the damage it takes before armor; 0 or less refuses the hit.
+A mob is about to be hurt, after `event.entity-damage`: returns the damage it takes before armor; 0 or less refuses the hit. A thing of a mod (`like = "minecraft:interaction"`, since 0.4.68) hears of a player's left click as of a hit of 1 by `minecraft:player_attack`; the answer changes nothing, for it has no health.
 
 ### `interact: func(click: click) -> reaction`
 
@@ -1417,6 +1417,98 @@ An input or an output of a recipe that is a fluid. Its group is the fluid's buck
 
 The fluids of the recipes, in their order. Since 0.4.30.
 
+### `colors: func() -> list<u32>`
+
+The main colours of each stack's picture in menus, two numbers per stack: the colour most of it has and the next one, `0xRRGGBB` with `0x1000000` added. A colour that is not there (a second one under a fifth of the picture, a stack without a picture) is 0. Empty until the client has drawn them all, which takes a moment after `catalog-ready`. Since 0.4.66.
+
+### record `look-spot`
+
+A place on a recipe, from its top left corner. Since 0.4.66.
+
+- `x: s32`
+- `y: s32`
+
+### record `look-label`
+
+A text a recipe viewer writes on a recipe, with what it knows of the recipe put in: `{seconds}` and `{ticks}` it takes, `{amount}` (the experience of cooking, the chance of composting: the `f32` of `recipe-table`) and `{note}` (its line of `recipe-details.notes`). Since 0.4.66.
+
+- `x: s32`
+- `y: s32`
+- `color: u32` — `0xAARRGGBB`.
+- `flags: u32` — As those of the operation 4 of `gui.draw`: 1 a shadow, 2 x is the middle, 4 x is the right edge.
+- `widest: u32` — A text wider than this ends with three dots; 0 is no limit.
+- `text: string`
+
+### record `look-area`
+
+A place of a recipe that shows lines while the mouse is on it. Since 0.4.66.
+
+- `x: s32`
+- `y: s32`
+- `width: s32`
+- `height: s32`
+- `tooltip: string`
+
+### record `look-progress`
+
+A GUI sprite that fills up over the ticks the recipe takes (two seconds when it takes none), as the operation 14 of `gui.draw`. Since 0.4.66.
+
+- `x: s32`
+- `y: s32`
+- `width: s32`
+- `height: s32`
+- `flags: u32` — 0 from left to right, 1 from the top down, 2 disappears from the top down.
+- `sprite: string` — `minecraft:container/furnace/burn_progress`.
+
+### record `kind-look`
+
+How recipe viewers draw every recipe of a kind, in place of their own way: the recipe category of a mod. Since 0.4.66.
+
+- `kind: string` — The kind, a line of `recipe-table.kinds`: `mymod:grinding`.
+- `width: s32` — The size of one recipe, from 1 by 1 to 160 by 120.
+- `height: s32`
+- `ops: list<u32>` — What is under the items: operations of `gui.draw` from the top left corner of the recipe and their texts. Without areas, buttons, fields, maps and the operations 18 and 19, items and groups only with area 0, every clip closed again. At most 4096 numbers and 16 KiB of text.
+- `text: string`
+- `inputs: list<look-spot>` — The top left corners of the slots of the inputs and the outputs, in the order of the recipe's. The viewer draws a slot there and the item in it; an input or output without a place is not shown.
+- `outputs: list<look-spot>`
+- `progress: option<look-progress>`
+- `labels: list<look-label>`
+- `areas: list<look-area>`
+
+### record `recipe-look`
+
+More to draw over one recipe of a kind with a look, after it: the energy it takes, say. The same rules as for `kind-look`. Since 0.4.66.
+
+- `recipe: string` — Its line of `recipe-table.ids`.
+- `ops: list<u32>`
+- `text: string`
+- `labels: list<look-label>`
+- `areas: list<look-area>`
+
+### `set-kind-look: func(look: kind-look) -> result<_, string>`
+
+Gives a kind of recipes a look, or another one. Works while the mod runs, also over worlds; a kind that two mods give a look has that of the one that gave it last. At most 256 kinds a mod. Fails, and changes nothing, when the look breaks the rules. Since 0.4.66.
+
+### `remove-kind-look: func(kind: string)`
+
+Takes this mod's look of a kind away. Since 0.4.66.
+
+### `set-recipe-look: func(look: recipe-look) -> result<_, string>`
+
+Draws more over a recipe. At most 4096 recipes a mod. Since 0.4.66.
+
+### `remove-recipe-look: func(recipe: string)`
+
+### `kind-looks: func() -> list<kind-look>`
+
+The looks of all mods, one per kind and recipe, for recipe viewers. Since 0.4.66.
+
+### `recipe-looks: func() -> list<recipe-look>`
+
+### `looks-version: func() -> u32`
+
+Grows whenever a look comes, changes or goes, so a viewer knows when to read them again. Since 0.4.66.
+
 ## Интерфейс `gui`
 
 Drawing over the game's menus and in windows of the mod's own. What a mod draws stays until it draws something else, and the client answers hovering by itself, so a mod only runs when something happens. Positions are GUI pixels from the top left corner. Ignored on the server. Since 0.4.6.
@@ -1447,7 +1539,7 @@ What is on the screen.
 
 ### `draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>`
 
-Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down. - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
+Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down. - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
 
 ### `open-window: func()`
 
@@ -3578,6 +3670,60 @@ Asked only on a server in offline mode that takes players directly: in online mo
 
 A player pressed a button of a dialog with the action `minecraft:custom` or `minecraft:dynamic/custom` (or clicked such a text): its id, and its payload as JSON (a dialog's inputs: `{"password": "..."}`), when it has one. Every mod that exports this hears it.
 
+## Интерфейс `structure-handler`
+
+Structures and template processors that the mod's code builds (`"type": "mcr:code"` of `worldgen/structure` and `"processor_type": "mcr:code"` of a processor list in its pack). The world is generated on threads that cannot call a mod: the generator notes what is to be built in each chunk, and the server calls these when the chunk comes in, for each chunk the structure reaches. A chunk built while the mod did not run stays without it. Since 0.4.67.
+
+### record `structure-build`
+
+One chunk of a structure of the mod.
+
+- `structure: identifier` — Its id, as `/locate structure` takes it.
+- `builder: string` — `builder` of its file: `<mod>:<name>`.
+- `settings: string` — The structure's file as written (JSON), with fields of the mod's own.
+- `dimension: identifier`
+- `origin: block-pos` — The lowest north-west corner of its box in the world.
+- `size: block-pos` — Width (x), height and depth (z) before turning.
+- `turn: u8` — Quarter turns clockwise, from 0 to 3, about the box.
+- `seed: s64` — The same in every chunk of one structure, different between structures: for a random that draws the same structure in every chunk.
+- `chunk-x: s32` — The chunk being built: blocks outside it are left out.
+- `chunk-z: s32`
+
+### record `structure-block`
+
+A block of a structure.
+
+- `pos: block-pos` — From 0 to `size` - 1, before turning.
+- `block: string` — As `world.set-block` takes it: `minecraft:chest[facing=north]{LootTable:"..."}` or a block of a mod. Its facing turns with the structure.
+
+### record `processed-block`
+
+A block of a template that the processor got.
+
+- `pos: block-pos` — Where it stands in the world.
+- `state: string` — The template's state after the game's processors of the list, before turning.
+- `was: string` — What the world had there before.
+
+### record `processor-run`
+
+The blocks one template put into one chunk, for one processor of the mod.
+
+- `processor: string` — `processor` of the entry: `<mod>:<name>`.
+- `settings: string` — The entry as written (JSON).
+- `dimension: identifier`
+- `origin: block-pos` — Where the template's corner was placed.
+- `turn: u8` — Quarter turns clockwise of the template.
+- `mirror: u8` — 0 none, 1 left to right, 2 front to back.
+- `blocks: list<processed-block>`
+
+### `build: func(build: structure-build) -> list<structure-block>`
+
+The blocks of one chunk of a structure; those beyond the chunk or the box are left out.
+
+### `process: func(run: processor-run) -> list<option<string>>`
+
+One answer per block, in order: a block to put instead (before turning, as `world.set-block` takes it), its own state to keep it, or none to give back what the world had. A list of another length changes nothing.
+
 ## Мир `game-mod`
 
 
@@ -3706,6 +3852,12 @@ A server mod that lets players in: logins, its databases and dialogs. Since 0.4.
 - import `logins`
 - import `database`
 - export `login-handler`
+## Мир `structure-mod`
+
+A mod whose code builds structures and runs template processors. Since 0.4.67.
+
+- include `game-mod`
+- export `structure-handler`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.

@@ -1,6 +1,6 @@
 [package]
 name = "skylands"
-description = "Example mc-rust mod (skylands), a WebAssembly component for mod API 0.4.19"
+description = "Example mc-rust mod (skylands), a WebAssembly component for mod API 0.4.67"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

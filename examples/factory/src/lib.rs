@@ -1,9 +1,12 @@
 //! Factory: a generator and a crusher. The engine keeps their slots and numbers, moves items with
 //! hoppers, hands the energy over and shows their menus (see mod.toml); this code says what happens
-//! in their turns.
+//! in their turns. On the client it tells recipe viewers how crushing looks (API 0.4.66).
 
+use mcr_mod::Gui;
+use mcr_mod::api::catalog::{self, KindLook, LookArea, LookLabel, LookProgress, LookSpot};
 use mcr_mod::api::inventory::Slot;
 use mcr_mod::api::machines::{Machine, Ticking, Update};
+use mcr_mod::events::GuiEvent;
 use mcr_mod::prelude::*;
 
 /// Energy a machine holds.
@@ -181,4 +184,55 @@ impl Machines for Factory {
     }
 }
 
-mcr_mod::run!(Factory, machines);
+/// How recipe viewers draw crushing (API 0.4.66): the raw metal, an arrow that fills over the
+/// recipe's ticks, the dust, the seconds under the arrow and what it costs over it.
+fn crushing_look() -> KindLook {
+    let spot = |x, y| LookSpot { x, y };
+    KindLook {
+        kind: "factory:crushing".into(),
+        width: 110,
+        height: 36,
+        // Operations of `gui.draw`: a grey panel with a dark edge (1 fill, 3 outline).
+        ops: vec![1, 0, 0, 110, 36, 0xFFC6_C6C6, 3, 0, 0, 110, 36, 0xFF55_5555],
+        text: String::new(),
+        inputs: vec![spot(12, 6)],
+        outputs: vec![spot(80, 6)],
+        progress: Some(LookProgress {
+            x: 43,
+            y: 7,
+            width: 24,
+            height: 16,
+            flags: 0,
+            sprite: "minecraft:container/furnace/burn_progress".into(),
+        }),
+        labels: vec![LookLabel {
+            x: 55,
+            y: 26,
+            color: 0xFF40_4040,
+            flags: 2,
+            widest: 0,
+            text: "{seconds} s".into(),
+        }],
+        areas: vec![LookArea {
+            x: 43,
+            y: 7,
+            width: 24,
+            height: 16,
+            tooltip: format!("{USED} energy a tick, {{ticks}} ticks"),
+        }],
+    }
+}
+
+impl Gui for Factory {
+    fn gui_event(&mut self, event: GuiEvent) -> bool {
+        // On the client: there is no catalogue in `start`, nor on the server.
+        if matches!(event, GuiEvent::CatalogReady) {
+            if let Err(err) = catalog::set_kind_look(&crushing_look()) {
+                mcr_mod::api::log::write(mcr_mod::api::log::Level::Warn, &err);
+            }
+        }
+        false
+    }
+}
+
+mcr_mod::run!(Factory, machines, gui);

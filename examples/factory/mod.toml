@@ -4,8 +4,8 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.52"
-environment = "server"
+api = "^0.4.66"
+environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
 authors = ["mc-rust"]

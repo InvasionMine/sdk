@@ -55,7 +55,7 @@ pub use draw::{Drawing, flags};
 pub use handlers::State;
 pub use handlers::{
     Effects, Gui, Happenings, Input, Items, Logins, Machines, Maps, Mobs, Mod, Schematics,
-    Settings, Slots, Tooltips,
+    Settings, Slots, Structures, Tooltips,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -292,6 +292,17 @@ pub mod exports {
             export_macro_name: "export_logins",
         });
     }
+    pub mod structures {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-structures; world structures { export mcr:api/structure-handler@0.4.0; }",
+            world: "mcr:sdk-structures/structures",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_structures",
+        });
+    }
 }
 
 /// What the handlers get beside the types of [`api`].
@@ -322,6 +333,9 @@ pub mod events {
     pub use crate::exports::slots::exports::mcr::api::slot_handler::{
         Gesture, SlotAnswer, SlotClick, SlotEvent,
     };
+    pub use crate::exports::structures::exports::mcr::api::structure_handler::{
+        ProcessedBlock, ProcessorRun, StructureBlock, StructureBuild,
+    };
     pub use crate::exports::tooltips::exports::mcr::api::tooltip_handler::Tooltip;
 }
 
@@ -345,8 +359,8 @@ pub mod prelude {
     pub use crate::events::*;
     pub use crate::{
         Command, Config, Drawing, Effects, Gui, Happenings, Input, Items, Logins, Machines, Maps,
-        MenuSlot, Mobs, Mod, Schematics, Settings, Slots, Styled, Tooltips, argument, flags,
-        literal,
+        MenuSlot, Mobs, Mod, Schematics, Settings, Slots, Structures, Styled, Tooltips, argument,
+        flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

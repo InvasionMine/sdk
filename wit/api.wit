@@ -1652,6 +1652,18 @@ interface gui {
     open-chat: func(text: string);
     /// The sound of a pressed button.
     click-sound: func();
+
+    /// A place of the open menu whose click shows recipes, as the arrow of a furnace does in
+    /// recipe viewers (`[[machines.menu.recipes]]` in `mod.toml`). Since 0.4.52.
+    record recipe-area {
+        /// On the screen, as `layout.window`.
+        area: rect,
+        /// Recipe types, as `catalog.recipes` names them.
+        types: list<string>,
+    }
+
+    /// The places of the open menu that show recipes; empty without them. Since 0.4.52.
+    recipe-areas: func() -> list<recipe-area>;
 }
 
 /// The menu the player has open, or their own inventory, as the client sees it. Ignored on the
@@ -2849,6 +2861,24 @@ interface items {
     /// much it changed, 0 when the slot holds no item with a charge. Works for items of every
     /// mod.
     add-charge: func(owner: owner, index: s32, amount: s32) -> s32;
+
+    /// The fluid inside an item (`[items.fluid]` in `mod.toml`). Since 0.4.50.
+    record item-fluid {
+        /// Empty when there is none.
+        fluid: identifier,
+        /// Millibuckets; a bucket is 1000.
+        amount: u32,
+        /// The most it holds.
+        capacity: u32,
+    }
+
+    /// The fluid in the item in a slot; none when the slot holds no item with `[items.fluid]`.
+    /// Since 0.4.50.
+    fluid: func(owner: owner, index: s32) -> option<item-fluid>;
+    /// Puts `amount` of a fluid in it, at most its `capacity`; 0 or an empty id empties it. How
+    /// much it holds now. Refused for a fluid the item does not take, for one nobody declared and
+    /// for a stack of more than one. Since 0.4.50.
+    set-fluid: func(owner: owner, index: s32, fluid: identifier, amount: u32) -> result<u32, string>;
     /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
     /// something; none when the slot holds no such item.
     contents: func(owner: owner, index: s32) -> option<list<slot>>;

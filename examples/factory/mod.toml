@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.44"
+api = "^0.4.52"
 environment = "server"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -158,6 +158,9 @@ bar = { value = "water", max = 4000, color = "#3050d0" }
 text = "factory.probe.busy"
 when = "busy"
 [machines.menu]
+# API 0.4.52: a click on the progress bar shows the crushing recipes in the catalogue.
+[[machines.menu.recipes]]
+at = [80, 39, 24, 8]
 [[machines.menu.bars]]
 value = "progress"
 max = "total"

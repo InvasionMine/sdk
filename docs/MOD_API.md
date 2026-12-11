@@ -1483,6 +1483,17 @@ Closes the mod's window and opens the chat with this text in its line, a message
 
 The sound of a pressed button.
 
+### record `recipe-area`
+
+A place of the open menu whose click shows recipes, as the arrow of a furnace does in recipe viewers (`[[machines.menu.recipes]]` in `mod.toml`). Since 0.4.52.
+
+- `area: rect` — On the screen, as `layout.window`.
+- `types: list<string>` — Recipe types, as `catalog.recipes` names them.
+
+### `recipe-areas: func() -> list<recipe-area>`
+
+The places of the open menu that show recipes; empty without them. Since 0.4.52.
+
 ## Интерфейс `menus`
 
 The menu the player has open, or their own inventory, as the client sees it. Ignored on the server. Since 0.4.6.
@@ -2407,6 +2418,22 @@ Sets the charge, at most to the item's `max`; the charge it has now.
 ### `add-charge: func(owner: owner, index: s32, amount: s32) -> s32`
 
 Adds to the charge, or takes from it when `amount` is negative, as far as it goes: how much it changed, 0 when the slot holds no item with a charge. Works for items of every mod.
+
+### record `item-fluid`
+
+The fluid inside an item (`[items.fluid]` in `mod.toml`). Since 0.4.50.
+
+- `fluid: identifier` — Empty when there is none.
+- `amount: u32` — Millibuckets; a bucket is 1000.
+- `capacity: u32` — The most it holds.
+
+### `fluid: func(owner: owner, index: s32) -> option<item-fluid>`
+
+The fluid in the item in a slot; none when the slot holds no item with `[items.fluid]`. Since 0.4.50.
+
+### `set-fluid: func(owner: owner, index: s32, fluid: identifier, amount: u32) -> result<u32, string>`
+
+Puts `amount` of a fluid in it, at most its `capacity`; 0 or an empty id empties it. How much it holds now. Refused for a fluid the item does not take, for one nobody declared and for a stack of more than one. Since 0.4.50.
 
 ### `contents: func(owner: owner, index: s32) -> option<list<slot>>`
 

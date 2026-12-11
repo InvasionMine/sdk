@@ -3,6 +3,7 @@
   "block.factory.generator": "Generator",
   "item.factory.iron_dust": "Iron Dust",
   "item.factory.battery": "Battery",
+  "item.factory.speed_upgrade": "Speed Upgrade",
   "item.factory.gold_dust": "Gold Dust",
   "gui.factory.reset": "Reset",
   "catalog.factory.crushing": "Crushing",

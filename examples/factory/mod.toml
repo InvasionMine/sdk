@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.41"
+api = "^0.4.44"
 environment = "server"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -33,6 +33,12 @@ name = "Battery"
 max = 10000
 color = "#40c0f0"
 
+# API 0.4.44: in the crusher's fourth slot it makes the crusher faster and hungrier.
+[[items]]
+id = "speed_upgrade"
+like = "minecraft:stick"
+name = "Speed Upgrade"
+
 # Glazed terracotta gives the block its `facing`; `lit` is the mod's own.
 [[blocks]]
 id = "crusher"
@@ -57,7 +63,7 @@ light = 13
 [[machines]]
 id = "crusher"
 recipes = ["crushing"]
-values = ["progress", "total", "energy", "front", "back", "left", "right", "up", "down", "redstone", "water", "fluid", "busy"]
+values = ["progress", "total", "energy", "front", "back", "left", "right", "up", "down", "redstone", "water", "fluid", "busy", "speed", "use"]
 # API 0.4.27: the player sets what each face does with the buttons on the left of the menu, and
 # when redstone lets the crusher work. Energy comes in through every face.
 redstone = "redstone"
@@ -77,6 +83,13 @@ y = 53
 accepts = ["factory:battery"]
 limit = 1
 drains = "energy"
+# API 0.4.44: up to four speed upgrades. The engine makes `speed` and `use` out of them (see
+# [[machines.upgrades]] below), and the code reads those numbers instead of constants.
+[[machines.slots]]
+x = 152
+y = 35
+accepts = ["factory:speed_upgrade"]
+limit = 4
 [[machines.ports]]
 value = "energy"
 carries = "energy"
@@ -91,6 +104,18 @@ carries = "fluid"
 fluids = ["minecraft:water"]
 flow = "in"
 max = 4000
+# Each upgrade takes 30% off the time a recipe takes and adds 30% to the energy of a tick.
+[[machines.upgrades]]
+value = "speed"                     # thousandths of the ticks of the recipe
+base = 1000
+slots = [3]
+times = { "factory:speed_upgrade" = 0.7 }
+least = 100
+[[machines.upgrades]]
+value = "use"                       # energy a tick
+base = 20
+slots = [3]
+times = { "factory:speed_upgrade" = 1.3 }
 [machines.faces]
 values = ["front", "back", "left", "right", "up", "down"]
 start = [0, 1, 1, 1, 1, 2]          # the front closed, the ore in at the top and the sides, the dust out below

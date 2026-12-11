@@ -20,6 +20,10 @@ const WATER: usize = 10;
 const FLUID: usize = 11;
 /// 1 while the crusher crushes: it hums and smokes (`[machines.working]`).
 const BUSY: usize = 12;
+/// What the speed upgrades in its slot make (API 0.4.44): thousandths of the ticks of a recipe,
+/// and the energy of a tick. A crusher saved before it had them reads 0: then the constants.
+const SPEED: usize = 13;
+const USE: usize = 14;
 
 struct Factory;
 
@@ -69,8 +73,13 @@ fn crusher(index: u32, turn: &Ticking) -> Update {
     if let (Some(input), Some(found), Some(result)) = (input, &found, result)
         && room(result)
     {
-        total = ticks_of(&found.recipe.json).unwrap_or(CRUSH_TICKS);
-        let cost = USED * turn.elapsed as i32;
+        let number = |place: usize, or: i32| match machine.values.get(place) {
+            Some(n) if *n > 0 => *n,
+            _ => or,
+        };
+        let ticks = ticks_of(&found.recipe.json).unwrap_or(CRUSH_TICKS);
+        total = (ticks * number(SPEED, 1000) / 1000).max(1);
+        let cost = number(USE, USED) * turn.elapsed as i32;
         works = energy >= cost;
         if works {
             energy -= cost;

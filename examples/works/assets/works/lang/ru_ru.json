@@ -5,6 +5,8 @@
   "block.works.masher": "Мясорубка",
   "block.works.tank": "Бак",
   "block.works.cable": "Кабель",
+  "block.works.red_cable": "Красный кабель",
+  "block.works.blue_cable": "Синий кабель",
   "block.works.pipe": "Труба",
   "block.works.tube": "Труба для предметов",
   "block.works.extractor": "Извлекатель предметов",

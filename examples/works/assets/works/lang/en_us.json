@@ -5,6 +5,8 @@
   "block.works.masher": "Masher",
   "block.works.tank": "Tank",
   "block.works.cable": "Cable",
+  "block.works.red_cable": "Red Cable",
+  "block.works.blue_cable": "Blue Cable",
   "block.works.pipe": "Pipe",
   "block.works.tube": "Item Tube",
   "block.works.extractor": "Item Extractor",

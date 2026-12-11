@@ -70,6 +70,24 @@ hardness = 0.5
 requires_tool = false
 sound = "metal"
 
+# Cable in two colours (API 0.4.45): cables of different colours run side by side and do not
+# join. A red or blue dye paints a cable; its look is textures/block/<id>.png as for any pipe.
+[[blocks]]
+id = "red_cable"
+like = "minecraft:stone"
+name = "Red Cable"
+hardness = 0.5
+requires_tool = false
+sound = "metal"
+
+[[blocks]]
+id = "blue_cable"
+like = "minecraft:stone"
+name = "Blue Cable"
+hardness = 0.5
+requires_tool = false
+sound = "metal"
+
 [[blocks]]
 id = "pipe"
 like = "minecraft:stone"
@@ -121,6 +139,7 @@ carries = "energy"
 rate = 200
 width = 4
 side = "tube_side"
+colors = { red = "red_cable", blue = "blue_cable" }
 
 # Players with our client see the fluid in pipes and things going through tubes (API 0.4.38).
 [[pipes]]

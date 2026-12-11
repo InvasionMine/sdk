@@ -2703,6 +2703,10 @@ The effects an entity has. None on the client.
 
 Has `effect-handler` hear when these effects of the game or of other mods start and end. The mod's own need `code = true` in `mod.toml` instead. Valid only during `init`.
 
+### `ward: func(uuid: string, effect: identifier, ticks: s32) -> bool`
+
+Keeps `effect` off the entity, as if it were immune: it loses the effect now and gets it from nobody until the ward ends. `ticks` is how long, -1 with no end; 0 lifts the ward. Instant effects of the game (healing, harming) still act, as on the immune in the game. False when there is no such entity or effect, or for 0 when there was no ward. Wards are kept while the server runs and are not saved with the world. Since 0.4.56.
+
 ## Интерфейс `effect-handler`
 
 An optional export: hears what happens to effects. Since 0.4.17.
@@ -2732,6 +2736,10 @@ Shoots one. An error says what is wrong: an id nobody declared, a place that is 
 ### `shoot-from: func(shooter: string, projectile: identifier, speed: option<f32>, spread: option<f32>) -> result<entity, string>`
 
 Shoots one from before the eyes of a player or a mob to where they look, with their own motion added, as a click with an item does. It costs them nothing.
+
+### `home-on: func(projectile: string, target: option<string>) -> bool`
+
+Sends a flying projectile with `homing` after `target`, which must be in its dimension, or with none after the nearest it sees. False when it does not home, is gone or the target is not there. Since 0.4.54.
 
 ## Интерфейс `riding`
 

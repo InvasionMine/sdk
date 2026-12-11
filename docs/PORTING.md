@@ -122,6 +122,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | загрузчики чанков (Chunk Loader Mekanism, ChickenChunks, `ForgeChunkManager`/`TicketController` у блоков) | `loads_chunks` у `[[machines]]`; включать и выключать из кода — `world::force_chunk` | MODS «Чанки без игроков» |
 | угольные генераторы, динамо Thermal, генераторы на топливе (`getBurnDuration`/`AbstractFurnaceBlockEntity.getFuel`) | `[machines.generator]`: слоты `fuel`, число `burning`, энергия `makes` за тик; время — как у печи или из рецептов типа мода | MODS «Генератор без кода» |
 | переносные баки и ячейки жидкостей (`IFluidHandlerItem`, `FluidUtil` у предметов), наполнение в слотах бака | `[items.fluid]`; слоты с `charges`/`drains` порта жидкости; из кода — `items::fluid`, `items::set_fluid` | MODS «Предметы, которые что-то делают» |
+| `FluidUtil.interactWithFluidHandler`, `FluidUtil.tryPickUpFluid`/`tryPlaceFluid`: бак в руке по жидкости в мире, котлу или машине | ничего: предмет с `[items.fluid]` в руке работает как ведро | MODS «Предметы, которые что-то делают» |
 | ящики 2×2 Storage Drawers, замок и улучшение пустоты | `count`, `input`, `output` списками, `lock` и `void` у `[machines.drawer]` | MODS «Ящики» |
 | области щелчка рецептов JEI/REI/EMI (`IGuiHandlerRegistration.addRecipeClickArea`) | `[[machines.menu.recipes]]` с `at` и `types` | MODS «Машины в `mod.toml`» |
 | слоты улучшений Mekanism (`IUpgradeTile`, скорость и энергия), аугменты Thermal, улучшения ёмкости | `[[machines.upgrades]]`: число машины от предметов в слотах (`base`, `plus`, `times`), порт с `max = "<число>"`; время и расход код берёт из чисел | MODS «Улучшения» |
@@ -141,8 +142,12 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | плагин JEI, REI, EMI | рецепты машин видны сами, остальное — `assets/<мод>/catalog/*.json` | MODS «Файлы для каталога» |
 | моб | `[[entities]]` с `like`, цели данными, остальное — `mob-handler` | MODS «Мобы в `mod.toml`» |
 | снаряд: `Projectile`, `ThrowableItemProjectile`, `AbstractArrow` | `[[projectiles]]`: полёт, попадание, вид и предметы; остальное — `happenings` с `ProjectileHit` | MODS «Снаряды и частицы в `mod.toml`» |
+| самонаводящийся снаряд (`tick` с поворотом `setDeltaMovement` к цели) | `homing` у `[[projectiles]]`; цель из кода — `projectiles::home_on` | там же |
 | `ParticleType`, `ParticleProvider` | `[[particles]]` и картинки в `textures/particle/` | там же, «Частицы» |
+| `ParticleOptions` с цветом и размером, `DustParticleOptions` | параметры `color` и `scale` у своих частиц: `mod:spark{color:[1,0,0],scale:2}` | там же, «Частицы» |
 | `MobEffect`, `Potion`, варка | `[[effects]]` и `[[potions]]` с `brew`, остальное — `effect-handler` | MODS «Эффекты, зелья и атрибуты в `mod.toml`» |
+| `canBeAffected`, `MobEffectEvent.Applicable` (запрет эффекта одному существу) | `effects::ward`; для целого типа — `immune` | там же |
+| оверлей эффекта на экране (`GuiLayer`, `RenderGuiOverlayEvent` под эффектом) | `[effects.screen]`: цвет или картинка во весь экран | там же |
 | свой `Attribute` | `[[attributes]]`, модификаторы — как у атрибутов игры | там же |
 | свой `DamageType` | файл `damage_type/` и теги в `data/` | там же |
 | общие теги `c:` (`ConventionalItemTags`, `Tags.Items`), их файлы в дата-паке мода | ничего: теги Fabric и NeoForge уже есть; в паке мода — только то, что мод в них добавляет | MODS «Моды-данные» |

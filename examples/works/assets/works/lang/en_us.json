@@ -13,6 +13,7 @@
   "block.works.vat": "Vat",
   "gui.works.network": "Network",
   "item.works.wrench": "Wrench",
+  "item.works.settings_card": "Settings Card",
   "container.works.tube_side": "Tube Side",
   "gui.works.priority": "Priority",
   "gui.works.allow": "Lets through only what is in the filter",

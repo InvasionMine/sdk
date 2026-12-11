@@ -13,6 +13,7 @@
   "block.works.vat": "Чан",
   "gui.works.network": "Сеть",
   "item.works.wrench": "Гаечный ключ",
+  "item.works.settings_card": "Карта настроек",
   "container.works.tube_side": "Сторона трубы",
   "gui.works.priority": "Очередь",
   "gui.works.allow": "Пропускает только то, что в фильтре",

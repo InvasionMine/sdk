@@ -14,12 +14,23 @@ authors = ["mc-rust"]
 
 # A wrench sets up the sides of tubes (API 0.4.26): with Shift it closes a side or opens it again,
 # without Shift it opens the menu of that side. Any item of the tag `c:tools/wrench` does.
+# Since API 0.4.42 it also turns the machines of any mod and, with Shift, takes them into the
+# inventory, with what is in them when they `keep` it.
 [[items]]
 id = "wrench"
 like = "minecraft:stick"
 inherit_tags = false
 components = { max_stack_size = 1 }
 name = "Wrench"
+
+# A card of settings (API 0.4.43, the tag `mcr:settings_cards` in data/): with Shift it copies the
+# faces of a tank, without Shift it sets them on another tank.
+[[items]]
+id = "settings_card"
+like = "minecraft:paper"
+inherit_tags = false
+components = { max_stack_size = 1 }
+name = "Settings Card"
 
 [[blocks]]
 id = "generator"

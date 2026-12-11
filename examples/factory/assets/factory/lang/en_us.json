@@ -21,5 +21,8 @@
   "gui.factory.eject": "Dust pushed into the block in front",
   "gui.factory.always": "Always works",
   "gui.factory.powered": "Works with a redstone signal",
-  "gui.factory.unpowered": "Works without a redstone signal"
+  "gui.factory.unpowered": "Works without a redstone signal",
+  "factory.probe.energy": "Energy: {energy} / 10000 FE",
+  "factory.probe.water": "{fluid}: {water} / 4000 mB",
+  "factory.probe.busy": "Crushing"
 }

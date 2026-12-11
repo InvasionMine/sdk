@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.40"
+api = "^0.4.41"
 environment = "server"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -114,6 +114,24 @@ volume = 0.4
 particle = "minecraft:smoke"
 spread = [0.15, 0, 0.15]
 every = 8
+# API 0.4.41: a full signal out of the back while it crushes; comparators read its energy, and
+# players who look at it read how much energy and water it has.
+[machines.signal]
+value = "busy"
+max = 1
+sides = ["back"]
+[machines.comparator]
+value = "energy"
+max = 10000
+[[machines.probe]]
+text = "factory.probe.energy"
+bar = { value = "energy", max = 10000, color = "#c03030" }
+[[machines.probe]]
+text = "factory.probe.water"
+bar = { value = "water", max = 4000, color = "#3050d0" }
+[[machines.probe]]
+text = "factory.probe.busy"
+when = "busy"
 [machines.menu]
 [[machines.menu.bars]]
 value = "progress"

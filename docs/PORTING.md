@@ -107,6 +107,9 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `BlockEntity`, меню со слотами | `[[machines]]`; ход всех машин — один вызов `machine-handler` | MODS «Машины в `mod.toml`» |
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
 | звук работающей машины (`TickableSoundInstance` у блок-сущности, гул по кругу, пока машина активна), дым и искры в `animateTick` | `[machines.working]`: звук каждые `every` тиков, звуки начала и конца, частицы, пока число машины не 0 | MODS «Звук и частицы работы» |
+| `isSignalSource`, `getSignal`, `getDirectSignal`, `canConnectRedstone` машины (уровень заряда, «работает» на выход) | `[machines.signal]`: сигнал по числу машины или по его доле от `max`, стороны как у портов, `strong` | MODS «Сигнал редстоуна» |
+| `hasAnalogOutputSignal`, `getAnalogOutputSignal` по энергии или баку (`ItemHandlerHelper.calcRedstoneFromInventory` — это уже по умолчанию) | `[machines.comparator]`: число машины из `max` | MODS «Что читает компаратор» |
+| провайдеры Jade (`IBlockComponentProvider`, `IServerDataProvider`) и The One Probe (`IProbeInfoProvider`): энергия, жидкость, ход работы у прицела | `[[machines.probe]]`: строки с `{числами}`, полосы, `when`; данные шлёт сервер, пока игрок смотрит | MODS «Сведения при взгляде» |
 | блок, который уносит содержимое в предмете (`copy_components` в луте, `BlockItem` с данными, «keeps inventory»); слот, где ведро наполняет бак | `keep = true` у `[[machines]]`; `bucket` и `out` у слота | MODS «Крышка и заряд», «Порты машин» |
 | энергия, жидкости, трубы; предметы и жидкость, видные в прозрачных трубах | `[[machines.ports]]`, `[[fluids]]`, `[[pipes]]`; `shows` и `pace` у трубы | MODS «Сети: энергия, жидкости, предметы» |
 | `FakePlayer`: машина ставит блоки, применяет предметы к блокам, ломает их инструментом | `machines::place`, `machines::use_on`, `machines::dig` с предметом из слота машины | MODS «`machines` — машины» |

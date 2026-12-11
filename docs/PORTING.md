@@ -136,10 +136,11 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise`, `minecraft:flat` или `minecraft:debug` | MODS «Моды-данные» |
 | блок портала, `PortalShape`, телепорт в измерение | `[[portals]]`: рамка, чем зажечь, куда ведёт | MODS «Моды-данные», «Порталы» |
 | `ForgeChunkManager`, `ChunkTicketType`, якоря чанков | `world::force_chunk` | MODS «`world` — блоки и места» |
-| слоты Curios, Trinkets, Accessories | `[[equipment_slots]]`; слот как броня игры — `acts_as` | MODS «Предметы, которые что-то делают» |
+| слоты Curios, Trinkets, Accessories | `[[equipment_slots]]`; слот как броня игры — `acts_as`; меню открывает своя клавиша, чары для любого слота действуют и без `acts_as` | MODS «Предметы, которые что-то делают» |
 | `ICurioRenderer`, `TrinketRenderer`, `ArmorModel`, `RenderLayer` над игроком | `[items.worn]` с моделью `.mdl` или самим предметом на части тела; слои — `[[player_layers]]` и `game::show_layer` | MODS «Как выглядит надетое» |
 | свой тип рецептов | `[[recipe_types]]` и файлы в `data/` | MODS «`recipes` — рецепты» |
 | плагин JEI, REI, EMI | рецепты машин видны сами, остальное — `assets/<мод>/catalog/*.json` | MODS «Файлы для каталога» |
+| `IGhostIngredientHandler` JEI: предмет из списка в слот-фильтр | слоты `config` у машины; каталог перетаскивает в них сам, свой список — `menus::picture_slots` и `menus::set_picture` | MODS «`menus` — слоты» |
 | моб | `[[entities]]` с `like`, цели данными, остальное — `mob-handler` | MODS «Мобы в `mod.toml`» |
 | снаряд: `Projectile`, `ThrowableItemProjectile`, `AbstractArrow` | `[[projectiles]]`: полёт, попадание, вид и предметы; остальное — `happenings` с `ProjectileHit` | MODS «Снаряды и частицы в `mod.toml`» |
 | самонаводящийся снаряд (`tick` с поворотом `setDeltaMovement` к цели) | `homing` у `[[projectiles]]`; цель из кода — `projectiles::home_on` | там же |
@@ -162,7 +163,9 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | стул, скамья, сидячий блок (сущность-сиденье, `startRiding`) | `seat` у `[[blocks]]`; сажать на чужие блоки и куда угодно — `riding::sit` | MODS «Блоки и предметы в `mod.toml`», «`riding` — посадка и сиденья» |
 | `startRiding`, `stopRiding`, `getVehicle`, `getPassengers` | `riding::ride`, `dismount`, `vehicle`, `passengers` | MODS «`riding` — посадка и сиденья» |
 | своя шкала (`GuiLayer` с `leftHeight`/`rightHeight`, жажда, мана) и её число с сервера | `overlays::set_bars` и слои на ней; число — `overlays::set_amount` с сервера, без своего пакета | MODS «Свои шкалы и числа» |
+| шкала в углу экрана или поверх полосы опыта (`GuiLayer` со своими координатами, `EXPERIENCE_BAR`) | `overlays::set_placed_bars`; слои с `bar = "experience"` | MODS «Свои шкалы и числа» |
 | рисование в мире | `scene` | MODS «`scene` — рисование в мире» |
+| сканер руд, подсветка блоков и предметов сквозь стены (рендер без теста глубины) | `scene`, операции 7 и 8 с флагом 1 | MODS «`scene` — рисование в мире» |
 | экран, окно поверх меню | `gui` и `gui-handler`, простое окно — `screens` | MODS «Интерфейс над меню» |
 | мышь над слотами | `slot-handler` | MODS «Интерфейс над меню» |
 | подсказки предметов | `tooltip-handler` | MODS «`tooltip-handler` — подсказки предметов» |

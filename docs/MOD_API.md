@@ -1550,6 +1550,14 @@ Whether `give` works: the player is in creative mode or may use `/give`.
 
 Gives the player a stack, onto the mouse if they are in creative mode and `carry` is set, else into the inventory.
 
+### `picture-slots: func() -> list<u32>`
+
+The slots of the open menu that only hold a picture of a thing, the `config` slots of machines (filters, the things a bus or a pattern asks for): a player sets them with a click without giving the thing away, and a recipe viewer can drop a stack of `catalog` on them (JEI's ghost ingredients). Their indexes in the menu, as `slots` has them; a slot hidden now is among them, but not among `slots`. Empty when no menu is open. Since 0.4.60.
+
+### `set-picture: func(slot: u32, stack: u32, count: u32) -> result<_, string>`
+
+Makes such a slot the picture of a stack of `catalog`, as a click with it in the hand would, in any game mode and without the stack: its item without components, `count` of it in a slot that counts (more than the slot takes is as much as it takes), else one. The server decides, as with clicks: a slot that does not take the item stays as it was. Only mc-rust servers have such slots. Since 0.4.60.
+
 ## Интерфейс `files`
 
 Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the server, which has `storage`. Since 0.4.6.
@@ -1706,7 +1714,7 @@ Drawing in the world, on the client. What a mod draws stays until it draws somet
 
 ### `draw: func(`
 
-Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows in one dimension. `ops` are drawing operations one after the other, a code and its numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`, so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at most 262144 numbers together.  Flags: 1 also shows through everything in front of it; 2 has the light of its place instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera; 8 turns slowly about itself.  - 1 line: from, to, color, width in pixels, flags (1) - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1) - 3 box: lower corner, upper corner, color, flags (1, 2) - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture, length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of `textures`. Without one (length 0) the quad has only its color, else the color tints it. - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture, length - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line breaks work. - 7 item: middle, size, degrees about the y axis, flags (2, 8), id, length - 8 block: lower corner, size, flags (2), block, length. `minecraft:oak_stairs[facing=east]`
+Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows in one dimension. `ops` are drawing operations one after the other, a code and its numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`, so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at most 262144 numbers together.  Flags: 1 also shows through everything in front of it; 2 has the light of its place instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera; 8 turns slowly about itself.  - 1 line: from, to, color, width in pixels, flags (1) - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1) - 3 box: lower corner, upper corner, color, flags (1, 2) - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture, length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of `textures`. Without one (length 0) the quad has only its color, else the color tints it. - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture, length - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line breaks work. - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]`  Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then they are fully bright whatever flag 2 says, without the shading of their sides, and only their sides turned to the camera show, so a block that is not a box (stairs) may show a side through another one of its own. Ore scanners and highlights of machines draw so.
 
 ## Интерфейс `food`
 
@@ -1788,7 +1796,7 @@ A picture that shows more of itself the bigger the amount is. It grows from the 
 
 Something on a bar, in the place and size of its icons (9 by 9).  Amounts: `health`, `max-health`, `food`, `saturation`, `exhaustion`, and `health-after`, `food-after`, `saturation-after`. Those are what the player has after eating the food in the main hand or, if that holds none that can be eaten now, in the off hand; without such food they are the same as before. `health-after` counts natural regeneration as far as the food lasts, and the regeneration effect of the food. Health is rounded up, as the hearts show it. Since 0.4.21 also `armor`, `air` (20 is all of it, two to a bubble, as health and food count), `level` and `experience` (of the level, 0 to 1), amounts of mods (`thirst:water`) and numbers written out (`20`, `0.5`).  Conditions, each also with `!` before it for the opposite: `hardcore`, `peaceful`, `main-hand-food` and `off-hand-food` (the food in that hand is the one that counts), `harmful-food` (that food is `harmful`), `well-fed` (18 or more food: health comes back by itself), `effect:<id>` (the player has the effect). Since 0.4.21 also `underwater` (the eyes are) and an amount of a mod (`thirst:shown`), which holds when it is more than 0.
 
-- `bar: string` — `health` or `food`; since 0.4.21 also `armor` and `air`, the game's rows that show only now and then (armour that is not 0, air under water or not full), and a bar of a mod (`<mod>:<id>`, see `bar`). Layers of a bar no mod has are left out.
+- `bar: string` — `health` or `food`; since 0.4.21 also `armor` and `air`, the game's rows that show only now and then (armour that is not 0, air under water or not full), and a bar of a mod (`<mod>:<id>`, see `bar` and `placed-bar`). Layers of a bar no mod has are left out. Since 0.4.58 also `experience`: the bar of experience, 182 pixels wide and 5 high, while it shows (not while the locator bar or the jump bar of a mount is in its place). Its icons are 20 places of 9 by 9 from the left, the middle of them on the bar; a strip grows from the left with the middle of its height on the bar.
 - `behind: bool` — Under the icons of the game instead of over them.
 - `start: option<string>` — Shows from the icon with this amount on (`none`: from the first) ...
 - `end: string` — ... to the one with this. Nothing shows when it is not more than the start. A strip has this amount alone.
@@ -1811,6 +1819,31 @@ A row of a mod's own: ten places for icons of 9 by 9 above the game's rows on it
 
 - `id: string` — `a-z 0-9 _ - /`; it is `<mod>:<id>`.
 - `side: bar-side`
+- `when: list<string>` — Conditions of `bar-layer`; all must hold.
+
+### enum `bar-anchor`
+
+Where on the screen a `placed-bar` is: a corner, the middle of a side, or the middle of the screen.
+
+- `top-left`
+- `top`
+- `top-right`
+- `left`
+- `center`
+- `right`
+- `bottom-left`
+- `bottom`
+- `bottom-right`
+
+### record `placed-bar`
+
+A row of a mod's own anywhere on the screen, not above the game's rows: ten places for icons of 9 by 9, 81 pixels wide and 9 high, as `bar` has them. The row lies against its anchor (in the corner `top-left` its upper left corner is the screen's, under `top` the middle of its upper side is the middle of the screen's) and then moves by `x` and `y` pixels of the interface, to the right and down. Such rows do not push one another away. Like `bar`, it shows nothing by itself and is not there in creative and spectator mode, nor with the interface hidden (F1). Since 0.4.58.
+
+- `id: string` — `a-z 0-9 _ - /`; it is `<mod>:<id>`, not the id of a `bar` of the same mod.
+- `anchor: bar-anchor`
+- `x: s32`
+- `y: s32`
+- `from-right: bool` — Its icons go from the right and strips grow from the right, as food does.
 - `when: list<string>` — Conditions of `bar-layer`; all must hold.
 
 ### record `tooltip-row`
@@ -1846,6 +1879,10 @@ At most 16.
 ### `set-bars: func(bars: list<bar>) -> result<_, string>`
 
 At most 16 bars of this mod, from the bottom up. Since 0.4.21.
+
+### `set-placed-bars: func(bars: list<placed-bar>) -> result<_, string>`
+
+At most 16 rows of this mod anywhere on the screen. Since 0.4.58.
 
 ### `set-amount: func(player: string, id: string, value: f32) -> result<_, string>`
 

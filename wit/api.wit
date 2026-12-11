@@ -1726,6 +1726,19 @@ interface menus {
     /// Gives the player a stack, onto the mouse if they are in creative mode and `carry` is set,
     /// else into the inventory.
     give: func(stack: u32, count: u32, carry: bool) -> result<_, string>;
+
+    /// The slots of the open menu that only hold a picture of a thing, the `config` slots of
+    /// machines (filters, the things a bus or a pattern asks for): a player sets them with a
+    /// click without giving the thing away, and a recipe viewer can drop a stack of `catalog`
+    /// on them (JEI's ghost ingredients). Their indexes in the menu, as `slots` has them; a slot
+    /// hidden now is among them, but not among `slots`. Empty when no menu is open. Since 0.4.60.
+    picture-slots: func() -> list<u32>;
+    /// Makes such a slot the picture of a stack of `catalog`, as a click with it in the hand
+    /// would, in any game mode and without the stack: its item without components, `count` of
+    /// it in a slot that counts (more than the slot takes is as much as it takes), else one.
+    /// The server decides, as with clicks: a slot that does not take the item stays as it was.
+    /// Only mc-rust servers have such slots. Since 0.4.60.
+    set-picture: func(slot: u32, stack: u32, count: u32) -> result<_, string>;
 }
 
 /// Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the
@@ -1943,8 +1956,13 @@ interface scene {
     /// - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text
     ///   color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line
     ///   breaks work.
-    /// - 7 item: middle, size, degrees about the y axis, flags (2, 8), id, length
-    /// - 8 block: lower corner, size, flags (2), block, length. `minecraft:oak_stairs[facing=east]`
+    /// - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length
+    /// - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]`
+    ///
+    /// Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then
+    /// they are fully bright whatever flag 2 says, without the shading of their sides, and only
+    /// their sides turned to the camera show, so a block that is not a box (stairs) may show a
+    /// side through another one of its own. Ore scanners and highlights of machines draw so.
     draw: func(
         layer: u32,
         dimension: identifier,
@@ -2072,7 +2090,11 @@ interface overlays {
     record bar-layer {
         /// `health` or `food`; since 0.4.21 also `armor` and `air`, the game's rows that show
         /// only now and then (armour that is not 0, air under water or not full), and a bar of a
-        /// mod (`<mod>:<id>`, see `bar`). Layers of a bar no mod has are left out.
+        /// mod (`<mod>:<id>`, see `bar` and `placed-bar`). Layers of a bar no mod has are left
+        /// out. Since 0.4.58 also `experience`: the bar of experience, 182 pixels wide and 5 high,
+        /// while it shows (not while the locator bar or the jump bar of a mount is in its place).
+        /// Its icons are 20 places of 9 by 9 from the left, the middle of them on the bar; a strip
+        /// grows from the left with the middle of its height on the bar.
         bar: string,
         /// Under the icons of the game instead of over them.
         behind: bool,
@@ -2113,6 +2135,39 @@ interface overlays {
         when: list<string>,
     }
 
+    /// Where on the screen a `placed-bar` is: a corner, the middle of a side, or the middle of
+    /// the screen.
+    enum bar-anchor {
+        top-left,
+        top,
+        top-right,
+        left,
+        center,
+        right,
+        bottom-left,
+        bottom,
+        bottom-right,
+    }
+
+    /// A row of a mod's own anywhere on the screen, not above the game's rows: ten places for
+    /// icons of 9 by 9, 81 pixels wide and 9 high, as `bar` has them. The row lies against its
+    /// anchor (in the corner `top-left` its upper left corner is the screen's, under `top` the
+    /// middle of its upper side is the middle of the screen's) and then moves by `x` and `y`
+    /// pixels of the interface, to the right and down. Such rows do not push one another away.
+    /// Like `bar`, it shows nothing by itself and is not there in creative and spectator mode,
+    /// nor with the interface hidden (F1). Since 0.4.58.
+    record placed-bar {
+        /// `a-z 0-9 _ - /`; it is `<mod>:<id>`, not the id of a `bar` of the same mod.
+        id: string,
+        anchor: bar-anchor,
+        x: s32,
+        y: s32,
+        /// Its icons go from the right and strips grow from the right, as food does.
+        from-right: bool,
+        /// Conditions of `bar-layer`; all must hold.
+        when: list<string>,
+    }
+
     /// A row of icons below the lines of a tooltip. Only items with nutrition have them.
     ///
     /// Amounts: `nutrition`, `saturation`. Conditions, each also with `!`: `shift` (the key is
@@ -2149,6 +2204,8 @@ interface overlays {
     set-debug-lines: func(lines: list<debug-line>) -> result<_, string>;
     /// At most 16 bars of this mod, from the bottom up. Since 0.4.21.
     set-bars: func(bars: list<bar>) -> result<_, string>;
+    /// At most 16 rows of this mod anywhere on the screen. Since 0.4.58.
+    set-placed-bars: func(bars: list<placed-bar>) -> result<_, string>;
     /// Gives an amount of this mod (`<id>` or `<mod>:<id>`, `a-z 0-9 _ - /`) to a player. On the
     /// server it goes to the player's client if it is ours (clients of the game hear nothing), when
     /// it changed, at the end of the tick; on the client it is for the client's own player alone,

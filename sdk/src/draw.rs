@@ -114,7 +114,8 @@ impl Drawing {
         self.string(text);
     }
 
-    /// An item, turned by `degrees` about the y axis. Flags: `LIT`, `TURNING`.
+    /// An item, turned by `degrees` about the y axis. Flags: `THROUGH` (since 0.4.59, then fully
+    /// bright), `LIT`, `TURNING`.
     pub fn item(&mut self, middle: [f32; 3], size: f32, degrees: f32, flags: u32, item: &str) {
         let [x, y, z] = middle;
         self.op(7, &[x, y, z, size, degrees]);
@@ -122,7 +123,8 @@ impl Drawing {
         self.string(item);
     }
 
-    /// A block: `minecraft:oak_stairs[facing=east]`. Flags: `LIT`.
+    /// A block: `minecraft:oak_stairs[facing=east]`. Flags: `THROUGH` (since 0.4.59, then fully
+    /// bright), `LIT`.
     pub fn block(&mut self, min: [f32; 3], size: f32, flags: u32, block: &str) {
         let [x, y, z] = min;
         self.op(8, &[x, y, z, size]);

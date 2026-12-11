@@ -141,11 +141,14 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | свой тип рецептов | `[[recipe_types]]` и файлы в `data/` | MODS «`recipes` — рецепты» |
 | плагин JEI, REI, EMI | рецепты машин видны сами, остальное — `assets/<мод>/catalog/*.json` | MODS «Файлы для каталога» |
 | `IGhostIngredientHandler` JEI: предмет из списка в слот-фильтр | слоты `config` у машины; каталог перетаскивает в них сам, свой список — `menus::picture_slots` и `menus::set_picture` | MODS «`menus` — слоты» |
+| `IGhostIngredientHandler` JEI в окне, которое мод рисует сам | область `gui::draw` с флагом 2; стак приходит в `MouseUp` с кнопкой 3 | MODS «Интерфейс над меню» |
 | моб | `[[entities]]` с `like`, цели данными, остальное — `mob-handler` | MODS «Мобы в `mod.toml`» |
+| свой `Goal` в `registerGoals` (`canUse`, `tick`, `setFlags`) | `{ do = "code", id, controls }` в `goals`; `canUse` — `mobs::want_goal`, `tick` — `mob-handler` | MODS «Мобы в `mod.toml`» |
+| своё поведение в `Brain` (`BehaviorControl`, `Activity`) жителя или пиглина | `mobs::want_goal` с любым именем: пока он хочет, мозг делает только основное, а двигает моба код | там же |
 | снаряд: `Projectile`, `ThrowableItemProjectile`, `AbstractArrow` | `[[projectiles]]`: полёт, попадание, вид и предметы; остальное — `happenings` с `ProjectileHit` | MODS «Снаряды и частицы в `mod.toml`» |
 | самонаводящийся снаряд (`tick` с поворотом `setDeltaMovement` к цели) | `homing` у `[[projectiles]]`; цель из кода — `projectiles::home_on` | там же |
 | `ParticleType`, `ParticleProvider` | `[[particles]]` и картинки в `textures/particle/` | там же, «Частицы» |
-| `ParticleOptions` с цветом и размером, `DustParticleOptions` | параметры `color` и `scale` у своих частиц: `mod:spark{color:[1,0,0],scale:2}` | там же, «Частицы» |
+| `ParticleOptions` с цветом и размером, `DustParticleOptions`, `DustColorTransitionOptions`, свои поля частицы (`lifetime`, `gravity`, `alpha`) | параметры у своих частиц: `color`, `scale`, с 0.4.61 `lifetime`, `gravity`, `friction`, `alpha`, `spin`, `to_color`: `mod:spark{color:[1,0,0],to_color:[0,0,1],lifetime:30}` | там же, «Частицы» |
 | `MobEffect`, `Potion`, варка | `[[effects]]` и `[[potions]]` с `brew`, остальное — `effect-handler` | MODS «Эффекты, зелья и атрибуты в `mod.toml`» |
 | `canBeAffected`, `MobEffectEvent.Applicable` (запрет эффекта одному существу) | `effects::ward`; для целого типа — `immune` | там же |
 | оверлей эффекта на экране (`GuiLayer`, `RenderGuiOverlayEvent` под эффектом) | `[effects.screen]`: цвет или картинка во весь экран | там же |
@@ -160,6 +163,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | HUD | `hud::draw`, а значки шкал и строки F3 — `overlays` | MODS «`overlays` — шкалы, подсказки еды и F3» |
 | ездовой моб без седла и приручения (`AbstractHorse` с `isSaddled`/`isTamed`, всегда `true`, `PlayerRideable`, `ItemSteerable`) | `steered = true` у `[[entities]]` с `like` лошади, верблюда, свиньи, страйдера, счастливого гаста или наутилуса; скорость и прыжок — `attributes` | MODS «Транспорт» |
 | своя лодка, вагонетка (`Boat`, `AbstractMinecart`, `BoatItem`, `MinecartItem`) | `[[entities]]` с `like` лодки или вагонетки игры; предмет с тем же id движок делает сам | MODS «Транспорт» |
+| машина, корабль, самолёт со своей физикой (`Entity` с `tick`, `travel` и `getControllingPassenger`) | `drive` у `[[entities]]` с `like` лодки: `on = "ground"`, `"water"` или `"air"` и числа | MODS «Транспорт» |
 | стул, скамья, сидячий блок (сущность-сиденье, `startRiding`) | `seat` у `[[blocks]]`; сажать на чужие блоки и куда угодно — `riding::sit` | MODS «Блоки и предметы в `mod.toml`», «`riding` — посадка и сиденья» |
 | `startRiding`, `stopRiding`, `getVehicle`, `getPassengers` | `riding::ride`, `dismount`, `vehicle`, `passengers` | MODS «`riding` — посадка и сиденья» |
 | своя шкала (`GuiLayer` с `leftHeight`/`rightHeight`, жажда, мана) и её число с сервера | `overlays::set_bars` и слои на ней; число — `overlays::set_amount` с сервера, без своего пакета | MODS «Свои шкалы и числа» |

@@ -350,7 +350,10 @@ interface %world {
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
     play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
     /// Shows particles to the players who are near. `particle` is written as in `/particle`:
-    /// `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`.
+    /// `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a
+    /// mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`,
+    /// `alpha`, `spin` (degrees a tick) and `to_color` in place of what its declaration says:
+    /// `magic:spark{lifetime:40,gravity:-0.1,to_color:[0.2,0.4,1.0]}`.
     spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>;
     /// Drops a stack as an item entity.
     drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>;
@@ -1254,6 +1257,17 @@ interface mobs {
     /// Switches what the mob does by itself (its goals) off or on again; paths, looks and jumps
     /// a mod asked for go on. Saved with the mob.
     set-goals: func(uuid: string, on: bool) -> bool;
+    /// Lets a goal of code of the mob run, or stops it (`do = "code"` in `goals` of `mod.toml`).
+    /// It runs at its place in the list like any goal: the goals after it that want the same
+    /// controls keep still, those before it may interrupt it, and it runs again once they are
+    /// done. Meanwhile the mod moves the mob itself. A mob with a brain of the game (like a
+    /// villager, a piglin, a frog) and without `goals` takes any name: while the mod wants any,
+    /// its brain does only its core activity (swimming, looking, doors, panic) and forgets where
+    /// it was walking. Saved with the mob. False when there is no such mob, or it has no such
+    /// goal and no brain. Since 0.4.63.
+    want-goal: func(uuid: string, goal: string, on: bool) -> bool;
+    /// The goals of code that run now; of a mob with a brain, those the mod wants. Since 0.4.63.
+    running-goals: func(uuid: string) -> list<string>;
 
     /// Starts an animation from its beginning for everyone who sees the mob: the input `name` of
     /// its model script holds the seconds since then. Loops and ends are the script's business.
@@ -1601,7 +1615,8 @@ interface gui {
     /// - 8 clip: x, y, width, height. What follows shows only there, until
     /// - 9 unclip.
     /// - 10 area: x, y, width, height, area, flags. Something to hover and click without a look
-    ///   of its own. Flags: 1 lights up like a slot.
+    ///   of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto
+    ///   it (`drop-stack`, since 0.4.62).
     /// - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those
     ///   of the item.
     /// - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed,
@@ -1664,6 +1679,15 @@ interface gui {
 
     /// The places of the open menu that show recipes; empty without them. Since 0.4.52.
     recipe-areas: func() -> list<recipe-area>;
+
+    /// Where other mods take a stack dragged from a recipe viewer: their areas with flag 2 on
+    /// the layer that can be clicked now, cut to what is shown. A recipe viewer lights them up
+    /// while it drags. Since 0.4.62.
+    drop-targets: func() -> list<rect>;
+    /// Drops a stack of `catalog` at a place: the mod whose area with flag 2 is on top there
+    /// gets `mouse-up` with button 3, its area and the stack in `at`, once this call of this
+    /// mod is over. False when no other mod takes stacks there. Since 0.4.62.
+    drop-stack: func(x: s32, y: s32, stack: u32) -> bool;
 }
 
 /// The menu the player has open, or their own inventory, as the client sees it. Ignored on the
@@ -1739,6 +1763,23 @@ interface menus {
     /// The server decides, as with clicks: a slot that does not take the item stays as it was.
     /// Only mc-rust servers have such slots. Since 0.4.60.
     set-picture: func(slot: u32, stack: u32, count: u32) -> result<_, string>;
+
+    /// The block whose use opened the menu. Since 0.4.62.
+    record menu-block {
+        /// `minecraft:overworld`.
+        dimension: string,
+        x: s32,
+        y: s32,
+        z: s32,
+        /// `minecraft:chest`, as it was when the menu opened.
+        block: string,
+    }
+
+    /// The block the player used just before the open menu came, within a second: a chest,
+    /// a furnace, a machine. For a big chest, the half that was clicked. None for the player's
+    /// own inventory, a mount, a menu the server opened by itself or with a command, and when
+    /// no menu is open. Recipe viewers remember what lies where by it. Since 0.4.62.
+    opened-at: func() -> option<menu-block>;
 }
 
 /// Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the
@@ -1778,7 +1819,8 @@ interface gui-handler {
 
     record press {
         at: pointer,
-        /// 0 left, 1 right, 2 middle.
+        /// 0 left, 1 right, 2 middle; 3 a stack another mod dropped on an area of this one
+        /// that takes them (`gui.drop-stack`, since 0.4.62), only with `mouse-up`.
         button: u32,
     }
 

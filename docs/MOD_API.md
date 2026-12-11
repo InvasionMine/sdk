@@ -354,7 +354,7 @@ Plays a sound for the players near enough to hear it. `category` is one of the g
 
 ### `spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>`
 
-Shows particles to the players who are near. `particle` is written as in `/particle`: `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`.
+Shows particles to the players who are near. `particle` is written as in `/particle`: `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`, `alpha`, `spin` (degrees a tick) and `to_color` in place of what its declaration says: `magic:spark{lifetime:40,gravity:-0.1,to_color:[0.2,0.4,1.0]}`.
 
 ### `drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>`
 
@@ -1168,6 +1168,14 @@ One hit with the mob's attack damage and what it holds, with the swing of the ar
 
 Switches what the mob does by itself (its goals) off or on again; paths, looks and jumps a mod asked for go on. Saved with the mob.
 
+### `want-goal: func(uuid: string, goal: string, on: bool) -> bool`
+
+Lets a goal of code of the mob run, or stops it (`do = "code"` in `goals` of `mod.toml`). It runs at its place in the list like any goal: the goals after it that want the same controls keep still, those before it may interrupt it, and it runs again once they are done. Meanwhile the mod moves the mob itself. A mob with a brain of the game (like a villager, a piglin, a frog) and without `goals` takes any name: while the mod wants any, its brain does only its core activity (swimming, looking, doors, panic) and forgets where it was walking. Saved with the mob. False when there is no such mob, or it has no such goal and no brain. Since 0.4.63.
+
+### `running-goals: func(uuid: string) -> list<string>`
+
+The goals of code that run now; of a mob with a brain, those the mod wants. Since 0.4.63.
+
 ### `play: func(uuid: string, name: string) -> bool`
 
 Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 32 names per mob, of `a-z 0-9 _`.
@@ -1439,7 +1447,7 @@ What is on the screen.
 
 ### `draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>`
 
-Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot. - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down. - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
+Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down. - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
 
 ### `open-window: func()`
 
@@ -1493,6 +1501,14 @@ A place of the open menu whose click shows recipes, as the arrow of a furnace do
 ### `recipe-areas: func() -> list<recipe-area>`
 
 The places of the open menu that show recipes; empty without them. Since 0.4.52.
+
+### `drop-targets: func() -> list<rect>`
+
+Where other mods take a stack dragged from a recipe viewer: their areas with flag 2 on the layer that can be clicked now, cut to what is shown. A recipe viewer lights them up while it drags. Since 0.4.62.
+
+### `drop-stack: func(x: s32, y: s32, stack: u32) -> bool`
+
+Drops a stack of `catalog` at a place: the mod whose area with flag 2 is on top there gets `mouse-up` with button 3, its area and the stack in `at`, once this call of this mod is over. False when no other mod takes stacks there. Since 0.4.62.
 
 ## Интерфейс `menus`
 
@@ -1558,6 +1574,20 @@ The slots of the open menu that only hold a picture of a thing, the `config` slo
 
 Makes such a slot the picture of a stack of `catalog`, as a click with it in the hand would, in any game mode and without the stack: its item without components, `count` of it in a slot that counts (more than the slot takes is as much as it takes), else one. The server decides, as with clicks: a slot that does not take the item stays as it was. Only mc-rust servers have such slots. Since 0.4.60.
 
+### record `menu-block`
+
+The block whose use opened the menu. Since 0.4.62.
+
+- `dimension: string` — `minecraft:overworld`.
+- `x: s32`
+- `y: s32`
+- `z: s32`
+- `block: string` — `minecraft:chest`, as it was when the menu opened.
+
+### `opened-at: func() -> option<menu-block>`
+
+The block the player used just before the open menu came, within a second: a chest, a furnace, a machine. For a big chest, the half that was clicked. None for the player's own inventory, a mount, a menu the server opened by itself or with a command, and when no menu is open. Recipe viewers remember what lies where by it. Since 0.4.62.
+
 ## Интерфейс `files`
 
 Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the server, which has `storage`. Since 0.4.6.
@@ -1598,7 +1628,7 @@ Where the mouse is and which keys are held.
 ### record `press`
 
 - `at: pointer`
-- `button: u32` — 0 left, 1 right, 2 middle.
+- `button: u32` — 0 left, 1 right, 2 middle; 3 a stack another mod dropped on an area of this one that takes them (`gui.drop-stack`, since 0.4.62), only with `mouse-up`.
 
 ### record `scroll`
 

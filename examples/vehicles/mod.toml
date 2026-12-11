@@ -1,4 +1,4 @@
-# Vehicles: a boat, a minecart and a horse to steer with ids of their own, without code. They sail,
+# Vehicles: a boat, a minecart, a horse and a car to steer with ids of their own, without code. They sail,
 # roll and run as the game's boat, minecart and horse named in `like`; the mod brings textures,
 # names and recipes. The boat and the cart get an item with its own id that places them and that
 # they drop when broken.
@@ -6,9 +6,9 @@
 id = "vehicles"
 name = "Vehicles"
 version = "0.1.0"
-api = "^0.4.25"
+api = "^0.4.64"
 environment = "server"
-description = "Расписная лодка, быстрая вагонетка и заводная лошадка: транспорт со своими id без кода"
+description = "Расписная лодка, быстрая вагонетка, заводная лошадка и игрушечная машина: транспорт со своими id без кода"
 authors = ["mc-rust"]
 
 # Sails like an oak boat; the texture is cut like the game's boat texture.
@@ -32,3 +32,11 @@ steered = true
 attributes = { max_health = 30, movement_speed = 0.3, jump_strength = 0.8 }
 sounds = { ambient = "none", step = "block.wood.step" }
 drops = "minecraft:stick"
+
+# Drives on wheels of its own (`drive`, API 0.4.64): it keeps the boat's hull, seat and item, but
+# speeds up to 14 blocks a second on land, backs up, turns as fast as it goes and climbs steps.
+[[entities]]
+id = "toy_car"
+like = "minecraft:oak_boat"
+name = "Toy Car"
+drive = { on = "ground", speed = 14, reverse = 4, turn = 90 }

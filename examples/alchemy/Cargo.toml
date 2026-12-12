@@ -1,6 +1,6 @@
 [package]
 name = "alchemy"
-description = "Example mc-rust mod (alchemy), a WebAssembly component for mod API 0.4.17"
+description = "Example mc-rust mod (alchemy), a WebAssembly component for mod API 0.4.71"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

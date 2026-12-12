@@ -4,7 +4,7 @@
 id = "alchemy"
 name = "Alchemy"
 version = "0.1.0"
-api = "^0.4.17"
+api = "^0.4.71"
 environment = "server"
 entry = "alchemy.wasm"
 description = "Холод и Возвращение: свои эффекты, зелья, атрибут, тип урона и добавка к луту зимогоров"
@@ -54,6 +54,10 @@ modifiers = [
 every = 40
 damage = 1
 damage_type = "chill"
+# The world through the cold: assets/alchemy/shaders/effect_screen/chill.wgsl (API 0.4.71).
+[effects.screen]
+shader = true
+alpha = 0.8
 
 # Only code: it ends where it began.
 [[effects]]

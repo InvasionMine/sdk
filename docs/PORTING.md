@@ -154,6 +154,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `MobEffect`, `Potion`, варка | `[[effects]]` и `[[potions]]` с `brew`, остальное — `effect-handler` | MODS «Эффекты, зелья и атрибуты в `mod.toml`» |
 | `canBeAffected`, `MobEffectEvent.Applicable` (запрет эффекта одному существу) | `effects::ward`; для целого типа — `immune` | там же |
 | оверлей эффекта на экране (`GuiLayer`, `RenderGuiOverlayEvent` под эффектом) | `[effects.screen]`: цвет или картинка во весь экран | там же |
+| постэффект под эффектом (`PostChain`, `GameRenderer.loadEffect`, шейдер Satin или Veil, пока у игрока эффект) | `[effects.screen]` с `shader = true`: функция `effect` на WGSL получает цвет мира в точке и читает любые другие; GLSL переписать на WGSL | там же |
 | свой `Attribute` | `[[attributes]]`, модификаторы — как у атрибутов игры | там же |
 | свой `DamageType` | файл `damage_type/` и теги в `data/` | там же |
 | общие теги `c:` (`ConventionalItemTags`, `Tags.Items`), их файлы в дата-паке мода | ничего: теги Fabric и NeoForge уже есть; в паке мода — только то, что мод в них добавляет | MODS «Моды-данные» |

@@ -347,6 +347,14 @@ fn minds(c: &mut Checks, id: &str) -> Result<(), String> {
         panic.is_some_and(|g| g.place == "goals" && !g.removed && !g.running),
     )?;
     c.is("nobody's goals", mobs::goals("nobody").is_empty())?;
+    c.is("a goal taken away", mobs::remove_goal(id, "panic", true))?;
+    let removed = |name: &str| mobs::goals(id).iter().any(|g| g.name == name && g.removed);
+    c.is("it shows", removed("panic"))?;
+    c.is("not a name", !mobs::remove_goal(id, "Panic Goal", true))?;
+    c.is(
+        "given back",
+        mobs::remove_goal(id, "panic", false) && !removed("panic"),
+    )?;
     c.is("goals off", mobs::set_goals(id, false))?;
     c.is("and on", mobs::set_goals(id, true))?;
     c.is("not its own target", !mobs::set_target(id, Some(id)))?;

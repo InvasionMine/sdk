@@ -1190,6 +1190,10 @@ One of a mob's goals, or a behaviour of its brain. Since 0.4.72.
 
 Every goal of a mob in the order it runs them, or every behaviour of its brain: what there is to take away or to put a goal of code between. Empty when there is no such mob. Since 0.4.72.
 
+### `remove-goal: func(uuid: string, goal: string, removed: bool) -> bool`
+
+Takes a goal or a brain behaviour away from this one mob by its name (as `goals` gives it), or gives it back with `removed` false: as `remove` of `[[game_mobs]]` does for a whole kind, it never starts, and one that runs stops at the mob's next step. Any mob, a mod's too; every goal with that name, in both lists. Saved with the mob. False when there is no such mob, it has no goals, or the name is not 1 to 32 of `a-z 0-9 _`. Since 0.4.73.
+
 ### `play: func(uuid: string, name: string) -> bool`
 
 Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 32 names per mob, of `a-z 0-9 _`.

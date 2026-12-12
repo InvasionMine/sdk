@@ -28,6 +28,7 @@ use mcr::api::commands::{
 };
 use mcr::api::entities::ModifierOperation;
 use mcr::api::events::{Event, EventKind, Filter, Outcome, subscribe, subscribe_filtered};
+use mcr::api::food::{self, FoodChange};
 use mcr::api::game::{CommandSource, broadcast};
 use mcr::api::happenings::{Happening, HappeningKind, Verdict, watch, watch_filtered};
 use mcr::api::inventory::{BlockRef, Owner};
@@ -458,6 +459,55 @@ fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     )
 }
 
+/// What eating a golden apple gives, changed for one player and for everyone (API 0.4.75).
+fn food_values(c: &mut Checks, uuid: &str) -> Result<(), String> {
+    const APPLE: &str = "minecraft:golden_apple";
+    let apple = stack(APPLE, 1);
+    let nutrition = |value: Option<food::FoodValue>| value.map(|v| v.nutrition);
+    let base = nutrition(food::value_of(&apple));
+    c.is("an apple is food", base.is_some())?;
+    let change = |nutrition| {
+        Some(FoodChange {
+            nutrition,
+            saturation: 0.5,
+        })
+    };
+    food::change_value(APPLE, Some(uuid), change(1))?;
+    c.same(
+        "the player's own",
+        nutrition(food::value_for(&apple, uuid)),
+        Some(1),
+    )?;
+    c.same("not everyone's", nutrition(food::value_of(&apple)), base)?;
+    food::change_value(APPLE, None, change(7))?;
+    c.same("everyone's", nutrition(food::value_of(&apple)), Some(7))?;
+    c.same(
+        "the player's still",
+        nutrition(food::value_for(&apple, uuid)),
+        Some(1),
+    )?;
+    food::change_value(APPLE, Some(uuid), None)?;
+    c.same(
+        "then everyone's",
+        nutrition(food::value_for(&apple, uuid)),
+        Some(7),
+    )?;
+    food::change_value(APPLE, None, None)?;
+    c.same(
+        "all taken back",
+        nutrition(food::value_for(&apple, uuid)),
+        base,
+    )?;
+    c.is(
+        "no such item",
+        food::change_value("no:item", None, change(1)).is_err(),
+    )?;
+    c.is(
+        "no such player",
+        food::change_value(APPLE, Some("Nobody"), change(1)).is_err(),
+    )
+}
+
 fn players(c: &mut Checks, dim: &str, uuid: &str) -> Result<(), String> {
     let me = game::get_player(uuid).ok_or("failed: the player is online")?;
     c.same("the player's dimension", me.dimension.as_str(), dim)?;
@@ -512,6 +562,7 @@ fn players(c: &mut Checks, dim: &str, uuid: &str) -> Result<(), String> {
             game::set_game_mode(uuid, GameMode::Creative),
         )?;
     }
+    food_values(c, uuid)?;
     let count = mods::call("lumber", "count", uuid.as_bytes())?;
     c.same("lumber answers", count.len(), 4)?;
     c.is("or refuses", mods::call("lumber", "nothing", b"").is_err())?;

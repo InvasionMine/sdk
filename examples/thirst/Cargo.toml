@@ -1,6 +1,6 @@
 [package]
 name = "thirst"
-description = "Example mc-rust mod (thirst), a WebAssembly component for mod API 0.4.21"
+description = "Example mc-rust mod (thirst), a WebAssembly component for mod API 0.4.75"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

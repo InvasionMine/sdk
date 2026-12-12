@@ -1879,11 +1879,26 @@ What eating one item does.
 
 ### `value-of: func(item: item-stack) -> option<food-value>`
 
-`none` for what cannot be eaten.
+`none` for what cannot be eaten. Since 0.4.75 with the changes of mods (`change-value`) for everyone; on the client with those of its own player as well.
 
 ### `hunger-of: func(player: string) -> option<hunger>`
 
 On the server of any player online, on the client only of its own player. The client knows exhaustion and the game rule only if a mod shows something with `overlays` and the server sends them: ours does, and servers with the AppleSkin mod. Elsewhere they are 0 and true.
+
+### record `food-change`
+
+What eating gives in place of what the item says.
+
+- `nutrition: s32` — Food points; may be 0 or less, which takes food away.
+- `saturation: f32` — Added to saturation, which stays at most the food level.
+
+### `change-value: func(item: identifier, player: option<string>, change: option<food-change>) -> result<_, string>`
+
+Changes what eating `item` gives: for the player of that UUID while it is online, or with `none` for everyone until the server stops. A player's own change beats everyone's; `none` as `change` takes it back. Only nutrition and saturation change, and only of items that can be eaten already: whether and how long they are eaten, their effects and what is left of them stay. Any mod sees and changes the same values; the last change wins. Nothing is saved: a mod sets them again when it starts and when a player joins. Our clients learn them and show them in tooltips and on the bars of `overlays`; clients of the game see the food bar the server fills. At most 1024 for everyone and 1024 of one player. On the server only. Since 0.4.75.
+
+### `value-for: func(item: item-stack, player: string) -> option<food-value>`
+
+`value-of` for one player, with its own changes; on the client only of its own player. Since 0.4.75.
 
 ## Интерфейс `overlays`
 

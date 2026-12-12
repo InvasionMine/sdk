@@ -3,8 +3,12 @@
 //! mod's storage and gives it to the player's client with `overlays::set_amount`. The client half
 //! describes once how it looks: a row of drops above food and a line on F3. The engine draws them
 //! every frame; the client half is not called again.
+//!
+//! Dry food is hard to eat without water (API 0.4.75): while a player has none, bread, cookies and
+//! dried kelp give it half what they give, with `food::change_value` for that player alone. The
+//! game's food bar, the tooltips and the bars of other mods show the same.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use mcr_mod::api::happenings::{Happening, HappeningKind, Verdict, watch};
 use mcr_mod::api::overlays::{
@@ -20,6 +24,12 @@ const MOST: f32 = 20.0;
 /// Water a second costs: all of it in about 13 minutes.
 const COST: f32 = 0.025;
 const DRIES: &str = "minecraft:slowness";
+/// What gives half without water.
+const DRY_FOOD: [&str; 3] = [
+    "minecraft:bread",
+    "minecraft:cookie",
+    "minecraft:dried_kelp",
+];
 
 const TEXTURE: &str = "thirst:textures/hud.png";
 
@@ -44,15 +54,45 @@ fn load(uuid: &str) -> f32 {
     saved.map_or(MOST, f32::from_le_bytes)
 }
 
-/// The players' water, on the server.
+/// The players' water, on the server, and who has none.
 struct Thirst {
     water: HashMap<String, f32>,
+    dry: HashSet<String>,
+}
+
+/// Halves what dry food gives the player, or takes that back.
+fn dry_food(uuid: &str, dry: bool) {
+    for item in DRY_FOOD {
+        let stack = ItemStack {
+            item: item.into(),
+            count: 1,
+            components: String::new(),
+        };
+        // What it gives everyone, other mods' changes counted.
+        let half = food::value_of(&stack)
+            .filter(|_| dry)
+            .map(|value| food::FoodChange {
+                nutrition: value.nutrition / 2,
+                saturation: value.saturation / 2.0,
+            });
+        if let Err(e) = food::change_value(item, Some(uuid), half) {
+            warn!("{e}");
+        }
+    }
 }
 
 impl Thirst {
     fn give(&mut self, uuid: &str, water: f32) {
         let water = water.clamp(0.0, MOST);
         self.water.insert(uuid.to_owned(), water);
+        let dry = water <= 0.0;
+        if dry != self.dry.contains(uuid) {
+            match dry {
+                true => self.dry.insert(uuid.to_owned()),
+                false => self.dry.remove(uuid),
+            };
+            dry_food(uuid, dry);
+        }
         // Kept with the world: the amount itself is gone when the player leaves.
         storage::set(&key(uuid), &water.to_le_bytes());
         if let Err(e) = overlays::set_amount(uuid, WATER, water) {
@@ -135,6 +175,7 @@ impl Mod for Thirst {
         }
         Ok(Self {
             water: HashMap::new(),
+            dry: HashSet::new(),
         })
     }
 
@@ -149,8 +190,10 @@ impl Mod for Thirst {
             }
             // Like hunger, thirst starts over after a death.
             Event::PlayerRespawn(player) => self.give(&player.uuid, MOST),
+            // The server forgets the player's food values when it leaves.
             Event::PlayerLeave(leave) => {
                 self.water.remove(&leave.player.uuid);
+                self.dry.remove(&leave.player.uuid);
             }
             _ => {}
         }

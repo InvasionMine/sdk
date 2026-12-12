@@ -3745,6 +3745,27 @@ One chunk of a dimension of the mod.
 
 The blocks of the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Each column is a list of runs from `min-y` up, `place << 16 | count`: `count` blocks of the `place`-th block of `blocks` in the dimension file. A place beyond the list is air, and so is all above the last run; what is above the dimension is left out.
 
+## Интерфейс `biome-handler`
+
+Biomes whose places the mod's code chooses: the biome source `{"type": "mcr:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a dimension file in its pack, the generator `mcr:code` among them. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same biomes. Since 0.4.70.
+
+### record `biome-request`
+
+One chunk of a dimension whose biomes the mod chooses.
+
+- `generator: string` — `generator` of the biome source: `<mod>:<name>`.
+- `settings: string` — The biome source's object as written (JSON), with fields of the mod's own.
+- `dimension: identifier`
+- `seed: s64` — The world's seed.
+- `chunk-x: s32`
+- `chunk-z: s32`
+- `min-y: s32` — The lowest y of the dimension and how many blocks it is high.
+- `height: u32`
+
+### `biomes: func(request: biome-request) -> list<u32>`
+
+The biomes of a chunk, one per cell of 4×4×4 blocks: x fastest (4), then z (4), then y, from `min-y` up (`height / 4` layers), each the place of its biome in `biomes` of the biome source. The request's `generator` and `settings` are those of the biome source. A place beyond the list, and every cell the list leaves out, is the first biome.
+
 ## Мир `game-mod`
 
 
@@ -3885,6 +3906,19 @@ A mod whose code builds structures and runs template processors. Since 0.4.67.
 
 - include `game-mod`
 - export `generator-handler`
+## Мир `biome-mod`
+
+A mod whose code chooses the biomes of dimensions. Since 0.4.70.
+
+- include `game-mod`
+- export `biome-handler`
+## Мир `generator-and-biome-mod`
+
+A mod whose code makes the ground and the biomes of its dimensions. Since 0.4.70.
+
+- include `game-mod`
+- export `generator-handler`
+- export `biome-handler`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.

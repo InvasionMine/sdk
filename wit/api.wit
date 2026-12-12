@@ -4497,6 +4497,37 @@ interface generator-handler {
     fill: func(request: chunk-request) -> list<list<u32>>;
 }
 
+/// Biomes whose places the mod's code chooses: the biome source
+/// `{"type": "mcr:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a
+/// dimension file in its pack, the generator `mcr:code` among them. It runs as `generator-handler`
+/// does: on threads of the world's own, without `init`, and every call of the API traps there. The
+/// same request must give the same biomes. Since 0.4.70.
+interface biome-handler {
+    use types.{identifier};
+
+    /// One chunk of a dimension whose biomes the mod chooses.
+    record biome-request {
+        /// `generator` of the biome source: `<mod>:<name>`.
+        generator: string,
+        /// The biome source's object as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The world's seed.
+        seed: s64,
+        chunk-x: s32,
+        chunk-z: s32,
+        /// The lowest y of the dimension and how many blocks it is high.
+        min-y: s32,
+        height: u32,
+    }
+
+    /// The biomes of a chunk, one per cell of 4×4×4 blocks: x fastest (4), then z (4), then y,
+    /// from `min-y` up (`height / 4` layers), each the place of its biome in `biomes` of the
+    /// biome source. The request's `generator` and `settings` are those of the biome source. A
+    /// place beyond the list, and every cell the list leaves out, is the first biome.
+    biomes: func(request: biome-request) -> list<u32>;
+}
+
 world game-mod {
     import log;
     import host;
@@ -4634,6 +4665,19 @@ world structure-mod {
 world generator-mod {
     include game-mod;
     export generator-handler;
+}
+
+/// A mod whose code chooses the biomes of dimensions. Since 0.4.70.
+world biome-mod {
+    include game-mod;
+    export biome-handler;
+}
+
+/// A mod whose code makes the ground and the biomes of its dimensions. Since 0.4.70.
+world generator-and-biome-mod {
+    include game-mod;
+    export generator-handler;
+    export biome-handler;
 }
 
 /// A mod that hears of more than `events` has. Since 0.4.8.

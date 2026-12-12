@@ -8,7 +8,9 @@
 //!
 //! The dimension `skylands:terraces` is made by the code itself (API 0.4.69): its generator in
 //! `data/skylands/dimension/terraces.json` is of `"type": "mcr:code"`, and the server asks
-//! [`Generators::fill`] for the blocks of every chunk. Go there with
+//! [`Generators::fill`] for the blocks of every chunk. Its biomes come from the code too (API
+//! 0.4.70): the biome source `skylands:heights` asks [`Biomes::biomes`], and the carvers of those
+//! biomes cut caves into the terraces (`"carvers": true`). Go there with
 //! `/execute in skylands:terraces run tp @s ~ 120 ~`.
 
 use mcr_mod::prelude::*;
@@ -134,27 +136,31 @@ const DIRT: u16 = 2;
 const GRASS: u16 = 3;
 const WATER: u16 = 4;
 
+/// The height of the grass of the terraces at a column: waves from 49 to 95, cut into steps of
+/// `step`. The seed moves the waves, so that worlds differ.
+fn terrace_top(seed: i64, step: f64, x: i32, z: i32, min_y: i32) -> i32 {
+    let wx = f64::from(x) + (seed & 0xffff) as f64;
+    let wz = f64::from(z) + ((seed >> 16) & 0xffff) as f64;
+    let wave = (wx / 37.0).sin() + (wz / 29.0).cos() + ((wx + wz) / 53.0).sin() / 2.0;
+    let top = ((72.0 + wave * 9.0) / step).floor() * step;
+    (top as i32).max(min_y + 5)
+}
+
 impl Generators for Skylands {
-    /// Grassy terraces `step` blocks high over stone, with lakes up to `sea_level`. Only from
-    /// the request: every thread that makes the world has an instance of its own.
+    /// Grassy terraces `step` blocks high over stone, with lakes up to `lakes`. Only from the
+    /// request: every thread that makes the world has an instance of its own. The dimension's
+    /// `sea_level` is 0, so that the caves the carvers cut stay dry.
     fn fill(request: ChunkRequest) -> Vec<Vec<u32>> {
         if request.generator != "skylands:terraces" {
             return Vec::new();
         }
         let step = number(&request.settings, "step").unwrap_or(4.0).max(1.0);
-        let sea = number(&request.settings, "sea_level").unwrap_or(62.0) as i32;
-        // The seed moves the waves, so that worlds differ.
-        let shift_x = (request.seed & 0xffff) as f64;
-        let shift_z = ((request.seed >> 16) & 0xffff) as f64;
+        let sea = number(&request.settings, "lakes").unwrap_or(62.0) as i32;
         let mut columns = Vec::with_capacity(256);
         for z in 0..16 {
             for x in 0..16 {
-                let wx = f64::from(request.chunk_x * 16 + x) + shift_x;
-                let wz = f64::from(request.chunk_z * 16 + z) + shift_z;
-                let wave = (wx / 37.0).sin() + (wz / 29.0).cos() + ((wx + wz) / 53.0).sin() / 2.0;
-                // From 49 to 95, cut into steps.
-                let top = ((72.0 + wave * 9.0) / step).floor() * step;
-                let top = (top as i32).max(request.min_y + 5);
+                let (wx, wz) = (request.chunk_x * 16 + x, request.chunk_z * 16 + z);
+                let top = terrace_top(request.seed, step, wx, wz, request.min_y);
                 let mut column = Column::new();
                 column
                     .put(BEDROCK, 1)
@@ -171,4 +177,34 @@ impl Generators for Skylands {
     }
 }
 
-mcr_mod::run!(Skylands, structures, generators);
+impl Biomes for Skylands {
+    /// The biomes of the terraces by their height, the same at every y of a column: the first of
+    /// `"biomes"` under the lakes, the third on the high terraces from `high` up, the second
+    /// between.
+    fn biomes(request: BiomeRequest) -> Vec<u32> {
+        if request.generator != "skylands:heights" {
+            return Vec::new();
+        }
+        let step = number(&request.settings, "step").unwrap_or(4.0).max(1.0);
+        let sea = number(&request.settings, "lakes").unwrap_or(62.0) as i32;
+        let high = number(&request.settings, "high").unwrap_or(80.0) as i32;
+        let mut layer = Vec::with_capacity(16);
+        for z in 0..4 {
+            for x in 0..4 {
+                // The middle of the cell's column.
+                let wx = request.chunk_x * 16 + x * 4 + 2;
+                let wz = request.chunk_z * 16 + z * 4 + 2;
+                let top = terrace_top(request.seed, step, wx, wz, request.min_y);
+                layer.push(match top {
+                    top if top < sea => 0,
+                    top if top >= high => 2,
+                    _ => 1,
+                });
+            }
+        }
+        let layers = (request.height / 4) as usize;
+        layer.repeat(layers)
+    }
+}
+
+mcr_mod::run!(Skylands, structures, generators, biomes);

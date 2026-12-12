@@ -54,8 +54,8 @@ pub use draw::{Drawing, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Column, Effects, Generators, Gui, Happenings, Input, Items, Logins, Machines, Maps, Mobs, Mod,
-    Schematics, Settings, Slots, Structures, Tooltips,
+    Biomes, Column, Effects, Generators, Gui, Happenings, Input, Items, Logins, Machines, Maps,
+    Mobs, Mod, Schematics, Settings, Slots, Structures, Tooltips,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -314,12 +314,25 @@ pub mod exports {
             export_macro_name: "export_generators",
         });
     }
+
+    pub mod biomes {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-biomes; world biomes { export mcr:api/biome-handler@0.4.0; }",
+            world: "mcr:sdk-biomes/biomes",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_biomes",
+        });
+    }
 }
 
 /// What the handlers get beside the types of [`api`].
 pub mod events {
     pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
+    pub use crate::exports::biomes::exports::mcr::api::biome_handler::BiomeRequest;
     pub use crate::exports::generators::exports::mcr::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
@@ -370,9 +383,9 @@ pub mod prelude {
     };
     pub use crate::events::*;
     pub use crate::{
-        Column, Command, Config, Drawing, Effects, Generators, Gui, Happenings, Input, Items,
-        Logins, Machines, Maps, MenuSlot, Mobs, Mod, Schematics, Settings, Slots, Structures,
-        Styled, Tooltips, argument, flags, literal,
+        Biomes, Column, Command, Config, Drawing, Effects, Generators, Gui, Happenings, Input,
+        Items, Logins, Machines, Maps, MenuSlot, Mobs, Mod, Schematics, Settings, Slots,
+        Structures, Styled, Tooltips, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

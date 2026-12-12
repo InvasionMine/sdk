@@ -9,10 +9,10 @@ use crate::api::machines::{Ticking, Update};
 use crate::api::mobs::Mob;
 use crate::api::types::Text;
 use crate::events::{
-    Arrival, Carried, ChunkRequest, Click, Death, EffectMoment, Ending, GuiEvent, Happening, Hit,
-    ItemPress, ItemReaction, ItemUse, LoginAttempt, LoginVerdict, MachineEvent, MapEvent,
-    ProcessorRun, Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike, StructureBlock,
-    StructureBuild, Tooltip, Verdict, WorldInput,
+    Arrival, BiomeRequest, Carried, ChunkRequest, Click, Death, EffectMoment, Ending, GuiEvent,
+    Happening, Hit, ItemPress, ItemReaction, ItemUse, LoginAttempt, LoginVerdict, MachineEvent,
+    MapEvent, ProcessorRun, Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike,
+    StructureBlock, StructureBuild, Tooltip, Verdict, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -191,6 +191,18 @@ pub trait Generators: Mod {
     fn fill(request: ChunkRequest) -> Vec<Vec<u32>>;
 }
 
+/// Chooses the biomes of dimensions whose biome source is `{"type": "mcr:code", "generator":
+/// "<mod>:<name>", "biomes": [...]}`, on the server: `run!(MyMod, biomes)`. The mod's world is
+/// `biome-mod`, or `generator-and-biome-mod` with [`Generators`] (API 0.4.70).
+///
+/// It runs as [`Generators`] does: on the world's threads, without `start` and the mod's value,
+/// and the functions of the game stop the call. The same request must give the same biomes.
+pub trait Biomes: Mod {
+    /// One place in `"biomes"` per cell of 4×4×4 blocks: x fastest (4), then z (4), then y from
+    /// `request.min_y` up (`request.height / 4` layers). Cells left out take the first biome.
+    fn biomes(request: BiomeRequest) -> Vec<u32>;
+}
+
 /// One column of a chunk from the dimension's lowest y up, for [`Generators::fill`]: runs of one
 /// block of the generator's `"blocks"` (0 is the first). What goes above the dimension is cut off.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -290,6 +302,14 @@ impl<M: Mod> State<M> {
         M::fill(request)
     }
 
+    /// Asks the biome source; the mod's value is not needed.
+    pub fn biomes(&self, request: crate::events::BiomeRequest) -> Vec<u32>
+    where
+        M: Biomes,
+    {
+        M::biomes(request)
+    }
+
     /// Calls the mod; `otherwise` when it did not start.
     pub fn call<R>(&self, call: impl FnOnce(&mut M) -> R, otherwise: impl FnOnce() -> R) -> R {
         match self.0.borrow_mut().as_mut() {
@@ -301,7 +321,7 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`.
+/// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -579,6 +599,17 @@ macro_rules! __part {
 
         $crate::exports::generators::export_generators!(
             $component with_types_in $crate::exports::generators
+        );
+    };
+    (biomes, $component:ident, $state:ident) => {
+        impl $crate::exports::biomes::exports::mcr::api::biome_handler::Guest for $component {
+            fn biomes(request: $crate::events::BiomeRequest) -> ::std::vec::Vec<u32> {
+                $state.with(|m| m.biomes(request))
+            }
+        }
+
+        $crate::exports::biomes::export_biomes!(
+            $component with_types_in $crate::exports::biomes
         );
     };
     (input, $component:ident, $state:ident) => {

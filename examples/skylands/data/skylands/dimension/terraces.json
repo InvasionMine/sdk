@@ -10,9 +10,18 @@
       "minecraft:grass_block[snowy=false]",
       "minecraft:water"
     ],
-    "biome": "minecraft:plains",
+    "biome_source": {
+      "type": "mcr:code",
+      "generator": "skylands:heights",
+      "biomes": ["minecraft:river", "minecraft:plains", "minecraft:meadow"],
+      "step": 4,
+      "lakes": 62,
+      "high": 80
+    },
     "features": true,
-    "sea_level": 62,
+    "carvers": true,
+    "sea_level": 0,
+    "lakes": 62,
     "step": 4
   }
 }

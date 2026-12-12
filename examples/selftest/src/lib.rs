@@ -340,6 +340,13 @@ fn minds(c: &mut Checks, id: &str) -> Result<(), String> {
     c.is("not too much", mobs::set_data(id, "note", &huge).is_err())?;
     c.is("data goes", mobs::remove_data(id, "note"))?;
     c.is("all of it", mobs::get_data(id, "note").is_none())?;
+    let goals = mobs::goals(id);
+    let panic = goals.iter().find(|g| g.name == "panic");
+    c.is(
+        "its goals by name",
+        panic.is_some_and(|g| g.place == "goals" && !g.removed && !g.running),
+    )?;
+    c.is("nobody's goals", mobs::goals("nobody").is_empty())?;
     c.is("goals off", mobs::set_goals(id, false))?;
     c.is("and on", mobs::set_goals(id, true))?;
     c.is("not its own target", !mobs::set_target(id, Some(id)))?;

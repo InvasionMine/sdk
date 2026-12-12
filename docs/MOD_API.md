@@ -1176,6 +1176,20 @@ Lets a goal of code of the mob run, or stops it (`do = "code"` in `goals` of `mo
 
 The goals of code that run now; of a mob with a brain, those the mod wants. Since 0.4.63.
 
+### record `mob-goal`
+
+One of a mob's goals, or a behaviour of its brain. Since 0.4.72.
+
+- `name: string` — The game's name, which `remove` of `[[game_mobs]]` takes: `melee_attack`, `nearest_attackable_target`, `count_down_cooldown_ticks`; `mcr:code` for a goal of code.
+- `place: string` — `goals` or `targets` (the two lists of a mob with goals), or the activity of a brain's behaviour: `core`, `idle`, `work`, `fight`...
+- `priority: s32`
+- `running: bool`
+- `removed: bool` — A mod took it away from the game's mob: it never starts.
+
+### `goals: func(uuid: string) -> list<mob-goal>`
+
+Every goal of a mob in the order it runs them, or every behaviour of its brain: what there is to take away or to put a goal of code between. Empty when there is no such mob. Since 0.4.72.
+
 ### `play: func(uuid: string, name: string) -> bool`
 
 Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 32 names per mob, of `a-z 0-9 _`.

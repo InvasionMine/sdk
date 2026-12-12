@@ -2,5 +2,6 @@
   "block.skylands.skylands_portal": "Skylands Portal",
   "block.skylands.mist": "Mist",
   "fluid.skylands.mist": "Mist",
-  "item.skylands.mist_bucket": "Bucket of Mist"
+  "item.skylands.mist_bucket": "Bucket of Mist",
+  "biome.skylands.hollows": "Hollows"
 }

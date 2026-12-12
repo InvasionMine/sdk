@@ -13,7 +13,7 @@
     "biome_source": {
       "type": "mcr:code",
       "generator": "skylands:heights",
-      "biomes": ["minecraft:river", "minecraft:plains", "minecraft:meadow"],
+      "biomes": ["minecraft:river", "minecraft:plains", "skylands:hollows"],
       "step": 4,
       "lakes": 62,
       "high": 80

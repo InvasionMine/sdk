@@ -9,9 +9,9 @@ use crate::api::machines::{Ticking, Update};
 use crate::api::mobs::Mob;
 use crate::api::types::Text;
 use crate::events::{
-    Arrival, BiomeRequest, Carried, ChunkRequest, Click, Death, EffectMoment, Ending, GuiEvent,
-    Happening, Hit, ItemPress, ItemReaction, ItemUse, LoginAttempt, LoginVerdict, MachineEvent,
-    MapEvent, ProcessorRun, Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike,
+    Arrival, BiomeRequest, Carried, CarveRequest, ChunkRequest, Click, Death, EffectMoment, Ending,
+    GuiEvent, Happening, Hit, ItemPress, ItemReaction, ItemUse, LoginAttempt, LoginVerdict,
+    MachineEvent, MapEvent, ProcessorRun, Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike,
     StructureBlock, StructureBuild, Tooltip, Verdict, WorldInput,
 };
 use crate::slots::MenuSlot;
@@ -203,6 +203,91 @@ pub trait Biomes: Mod {
     fn biomes(request: BiomeRequest) -> Vec<u32>;
 }
 
+/// Cuts the caves of carvers of `{"type": "mcr:code", "carver": "<mod>:<name>", "probability":
+/// ...}` in `worldgen/carver` of the mod's pack, on the server: `run!(MyMod, carvers)`. The mod's
+/// world is `carver-mod`, or `generator-biome-and-carver-mod` with [`Generators`] and [`Biomes`]
+/// (API 0.4.74).
+///
+/// It runs as [`Generators`] does: on the world's threads, without `start` and the mod's value,
+/// and the functions of the game stop the call. The same request must give the same blocks.
+pub trait Carvers: Mod {
+    /// What the carver's starts around the chunk (`request.starts`) cut into it: 256 columns, x
+    /// fastest, then z, most easily made with [`Cuts`].
+    fn carve(request: CarveRequest) -> Vec<Vec<u32>>;
+}
+
+/// The blocks a carver of code cuts into one chunk, for [`Carvers::carve`]: mark them by place
+/// and the runs come out as the game takes them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cuts {
+    min_y: i32,
+    height: u32,
+    /// By column (`z * 16 + x`), one bit per block from `min_y` up.
+    bits: Vec<Vec<u64>>,
+}
+
+impl Cuts {
+    /// Nothing cut yet in a chunk whose carving starts at `request.min_y` and is
+    /// `request.height` high.
+    pub fn new(request: &CarveRequest) -> Self {
+        Self {
+            min_y: request.min_y,
+            height: request.height,
+            bits: vec![Vec::new(); 256],
+        }
+    }
+
+    /// Cuts the block at `x` and `z` from 0 to 15 in the chunk and at height `y`; places beyond
+    /// the chunk or the carving's heights are left.
+    pub fn cut(&mut self, x: i32, y: i32, z: i32) -> &mut Self {
+        if let Some((column, i)) = self.place(x, y, z) {
+            let words = &mut self.bits[column];
+            if words.len() <= i / 64 {
+                words.resize(i / 64 + 1, 0);
+            }
+            words[i / 64] |= 1 << (i % 64);
+        }
+        self
+    }
+
+    /// Whether the block is cut.
+    pub fn is_cut(&self, x: i32, y: i32, z: i32) -> bool {
+        self.place(x, y, z).is_some_and(|(column, i)| {
+            (self.bits[column].get(i / 64)).is_some_and(|w| w & 1 << (i % 64) != 0)
+        })
+    }
+
+    fn place(&self, x: i32, y: i32, z: i32) -> Option<(usize, usize)> {
+        let i = y.checked_sub(self.min_y)?;
+        let inside = (0..16).contains(&x) && (0..16).contains(&z) && i >= 0;
+        (inside && (i as u32) < self.height).then(|| ((z * 16 + x) as usize, i as usize))
+    }
+
+    /// 256 columns of runs from the lowest y up, `cut << 16 | count`.
+    pub fn runs(&self) -> Vec<Vec<u32>> {
+        let runs = |words: &Vec<u64>| {
+            let mut out: Vec<u32> = Vec::new();
+            let mut at = 0;
+            let top = words.len() * 64;
+            while at < top {
+                let cut = words[at / 64] & 1 << (at % 64) != 0;
+                let mut count = 0;
+                while at < top && count < 0xffff && (words[at / 64] & 1 << (at % 64) != 0) == cut {
+                    at += 1;
+                    count += 1;
+                }
+                out.push(u32::from(cut) << 16 | count);
+            }
+            // What is left above the last cut needs no run.
+            while out.last().is_some_and(|run| run >> 16 == 0) {
+                out.pop();
+            }
+            out
+        };
+        self.bits.iter().map(runs).collect()
+    }
+}
+
 /// One column of a chunk from the dimension's lowest y up, for [`Generators::fill`]: runs of one
 /// block of the generator's `"blocks"` (0 is the first). What goes above the dimension is cut off.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -310,6 +395,14 @@ impl<M: Mod> State<M> {
         M::biomes(request)
     }
 
+    /// Asks the carver; the mod's value is not needed.
+    pub fn carve(&self, request: crate::events::CarveRequest) -> Vec<Vec<u32>>
+    where
+        M: Carvers,
+    {
+        M::carve(request)
+    }
+
     /// Calls the mod; `otherwise` when it did not start.
     pub fn call<R>(&self, call: impl FnOnce(&mut M) -> R, otherwise: impl FnOnce() -> R) -> R {
         match self.0.borrow_mut().as_mut() {
@@ -321,7 +414,8 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`.
+/// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
+/// `carvers`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -612,6 +706,19 @@ macro_rules! __part {
             $component with_types_in $crate::exports::biomes
         );
     };
+    (carvers, $component:ident, $state:ident) => {
+        impl $crate::exports::carvers::exports::mcr::api::carver_handler::Guest for $component {
+            fn carve(
+                request: $crate::events::CarveRequest,
+            ) -> ::std::vec::Vec<::std::vec::Vec<u32>> {
+                $state.with(|m| m.carve(request))
+            }
+        }
+
+        $crate::exports::carvers::export_carvers!(
+            $component with_types_in $crate::exports::carvers
+        );
+    };
     (input, $component:ident, $state:ident) => {
         impl $crate::exports::input::exports::mcr::api::input_handler::Guest for $component {
             fn on_input(
@@ -626,4 +733,43 @@ macro_rules! __part {
             $component with_types_in $crate::exports::input
         );
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request() -> CarveRequest {
+        CarveRequest {
+            carver: "test:galleries".into(),
+            settings: "{}".into(),
+            dimension: "minecraft:overworld".into(),
+            seed: 1,
+            chunk_x: 0,
+            chunk_z: 0,
+            min_y: -63,
+            height: 376,
+            starts: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn cuts_become_runs_from_the_bottom() {
+        let mut cuts = Cuts::new(&request());
+        for y in 20..25 {
+            cuts.cut(1, y, 2);
+        }
+        cuts.cut(1, -63, 2).cut(15, 100, 15);
+        // Beyond the chunk or the carving's heights: left.
+        cuts.cut(16, 0, 0)
+            .cut(0, -64, 0)
+            .cut(0, 313, 0)
+            .cut(-1, 0, 0);
+        assert!(cuts.is_cut(1, 22, 2) && !cuts.is_cut(1, 25, 2) && !cuts.is_cut(0, -64, 0));
+        let runs = cuts.runs();
+        assert_eq!(runs.len(), 256);
+        assert_eq!(runs[2 * 16 + 1], vec![1 << 16 | 1, 82, 1 << 16 | 5]);
+        assert_eq!(runs[255], vec![163, 1 << 16 | 1]);
+        assert!(runs.iter().filter(|r| !r.is_empty()).count() == 2);
+    }
 }

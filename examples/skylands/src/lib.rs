@@ -12,6 +12,10 @@
 //! 0.4.70): the biome source `skylands:heights` asks [`Biomes::biomes`], and the carvers of those
 //! biomes cut caves into the terraces (`"carvers": true`). Go there with
 //! `/execute in skylands:terraces run tp @s ~ 120 ~`.
+//!
+//! The high terraces are a biome of the mod's own, `skylands:hollows`, and the carver
+//! `skylands:galleries` it lists is of code (API 0.4.74): the server asks [`Carvers::carve`] which
+//! blocks of a chunk its starts around cut, and straight galleries run through the stone there.
 
 use mcr_mod::prelude::*;
 
@@ -207,4 +211,46 @@ impl Biomes for Skylands {
     }
 }
 
-mcr_mod::run!(Skylands, structures, generators, biomes);
+impl Carvers for Skylands {
+    /// Two straight galleries through the middle of every chunk the carver starts in, one along
+    /// x and one along z, `reach` blocks each way and `radius` round, at `level` give or take
+    /// `spread` by the start's seed.
+    fn carve(request: CarveRequest) -> Vec<Vec<u32>> {
+        if request.carver != "skylands:galleries" {
+            return Vec::new();
+        }
+        let level = number(&request.settings, "level").unwrap_or(30.0);
+        let spread = number(&request.settings, "spread").unwrap_or(0.0).max(0.0) as i64;
+        let radius = number(&request.settings, "radius")
+            .unwrap_or(2.5)
+            .clamp(1.0, 8.0);
+        let reach = number(&request.settings, "reach")
+            .unwrap_or(96.0)
+            .clamp(0.0, 120.0) as i32;
+        let mut cuts = Cuts::new(&request);
+        let (x0, z0) = (request.chunk_x * 16, request.chunk_z * 16);
+        for start in &request.starts {
+            let y = level + ((start.seed >> 16).rem_euclid(2 * spread + 1) - spread) as f64;
+            let (cx, cz) = (start.chunk_x * 16 + 8, start.chunk_z * 16 + 8);
+            for x in 0..16 {
+                for z in 0..16 {
+                    let (dx, dz) = (x0 + x - cx, z0 + z - cz);
+                    // Across the gallery along x, then across the one along z.
+                    for (across, along) in [(dz, dx), (dx, dz)] {
+                        let across = f64::from(across);
+                        if along.abs() > reach || across.abs() > radius {
+                            continue;
+                        }
+                        let half = (radius * radius - across * across).sqrt();
+                        for y in (y - half).ceil() as i32..=(y + half).floor() as i32 {
+                            cuts.cut(x, y, z);
+                        }
+                    }
+                }
+            }
+        }
+        cuts.runs()
+    }
+}
+
+mcr_mod::run!(Skylands, structures, generators, biomes, carvers);

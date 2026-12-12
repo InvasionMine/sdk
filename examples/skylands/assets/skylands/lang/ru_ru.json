@@ -2,5 +2,6 @@
   "block.skylands.skylands_portal": "Портал в Небесные острова",
   "block.skylands.mist": "Туман",
   "fluid.skylands.mist": "Туман",
-  "item.skylands.mist_bucket": "Ведро тумана"
+  "item.skylands.mist_bucket": "Ведро тумана",
+  "biome.skylands.hollows": "Полые террасы"
 }

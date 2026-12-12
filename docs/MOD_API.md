@@ -3784,6 +3784,36 @@ One chunk of a dimension whose biomes the mod chooses.
 
 The biomes of a chunk, one per cell of 4×4×4 blocks: x fastest (4), then z (4), then y, from `min-y` up (`height / 4` layers), each the place of its biome in `biomes` of the biome source. The request's `generator` and `settings` are those of the biome source. A place beyond the list, and every cell the list leaves out, is the first biome.
 
+## Интерфейс `carver-handler`
+
+Caves whose blocks the mod's code chooses: the carver `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod once per chunk and carver, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same blocks. Since 0.4.74.
+
+### record `carver-start`
+
+A chunk where the carver starts.
+
+- `chunk-x: s32`
+- `chunk-z: s32`
+- `seed: s64` — What the game's carvers seed their random (`WorldgenRandom` of `LegacyRandomSource`) with at this start: `setLargeFeatureSeed` of the world's seed plus the carver's place in the biome's `carvers`. The first `nextFloat` of it decided that the carver starts.
+
+### record `carve-request`
+
+One chunk the carver reaches.
+
+- `carver: string` — `carver` of the carver's file: `<mod>:<name>`.
+- `settings: string` — The carver's file as written (JSON), with fields of the mod's own.
+- `dimension: identifier`
+- `seed: s64` — The world's seed.
+- `chunk-x: s32`
+- `chunk-z: s32`
+- `min-y: s32` — The lowest y that may be carved and how many blocks up from it: the lowest block of the dimension and its seven highest are never carved.
+- `height: u32`
+- `starts: list<carver-start>` — Where the carver starts around the chunk, the chunk itself among them if it does; never empty.
+
+### `carve: func(request: carve-request) -> list<list<u32>>`
+
+The blocks the starts cut into the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Each column is a list of runs from `min-y` up, `cut << 16 | count`: `count` blocks are carved when `cut` is not 0 and left when it is 0. A missing column and all above the last run are left. Carved blocks become air, or water or lava where the dimension's aquifers or sea are, and blocks caves never cut (bedrock and the like) stay.
+
 ## Мир `game-mod`
 
 
@@ -3937,6 +3967,20 @@ A mod whose code makes the ground and the biomes of its dimensions. Since 0.4.70
 - include `game-mod`
 - export `generator-handler`
 - export `biome-handler`
+## Мир `carver-mod`
+
+A mod whose code cuts caves. Since 0.4.74.
+
+- include `game-mod`
+- export `carver-handler`
+## Мир `generator-biome-and-carver-mod`
+
+A mod whose code makes the ground, the biomes and the caves of its dimensions. Since 0.4.74.
+
+- include `game-mod`
+- export `generator-handler`
+- export `biome-handler`
+- export `carver-handler`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.

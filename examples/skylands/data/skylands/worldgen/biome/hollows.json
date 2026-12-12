@@ -1,0 +1,14 @@
+{
+  "carvers": ["minecraft:cave", "skylands:galleries"],
+  "downfall": 0.8,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [], [], [], [], [], [], [], [], [],
+    ["minecraft:trees_plains", "minecraft:flower_plains", "minecraft:patch_grass_plain"],
+    []
+  ],
+  "has_precipitation": true,
+  "temperature": 0.5
+}

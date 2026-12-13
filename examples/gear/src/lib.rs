@@ -3,12 +3,14 @@
 //! hit and a sunny day do. What players wear in the slots shows on them without code (API 0.4.20);
 //! `/ears` gives the layer `gear:ears` and takes it away.
 
-use mcr_mod::api::inventory::Owner;
+use mcr_mod::api::inventory::{Owner, Slot};
 use mcr_mod::prelude::*;
 
 const WAND: &str = "gear:wand";
 const VEST: &str = "gear:vest";
 const BACKPACK: &str = "gear:backpack";
+/// The slot of the backpack's filter, after its 27.
+const FILTER: i32 = 27;
 const STASH: &str = "gear:stash";
 const RING: &str = "gear:speed_ring";
 const HAT: &str = "gear:top_hat";
@@ -267,15 +269,30 @@ impl Items for Gear {
         }
     }
 
-    /// The only button: "sort" of the backpack.
+    /// "sort" of the backpack; "order" switches its number `order` by itself.
     fn item_pressed(&mut self, press: ItemPress) {
+        if press.button != "sort" {
+            return;
+        }
         let wearer = owner(&press.player.uuid);
         let Some(mut inside) = items::contents(&wearer, press.index) else {
             return;
         };
+        // The filter is a picture: it stays where it is.
+        let first = inside.iter().find(|slot| slot.index == FILTER);
+        let first = first.map(|slot| slot.item.item.clone());
+        inside.retain(|slot| slot.index != FILTER);
+        let by_count = items::value(&wearer, press.index, "order") == Some(1);
         inside.sort_by(|a, b| {
-            let order = a.item.item.cmp(&b.item.item);
-            order.then(b.item.count.cmp(&a.item.count))
+            let later = |slot: &Slot| first.as_ref() != Some(&slot.item.item);
+            let name = a.item.item.cmp(&b.item.item);
+            let count = b.item.count.cmp(&a.item.count);
+            let order = if by_count {
+                count.then(name)
+            } else {
+                name.then(count)
+            };
+            later(a).cmp(&later(b)).then(order)
         });
         let nothing = ItemStack::empty();
         for slot in &inside {

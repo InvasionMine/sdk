@@ -6,7 +6,7 @@
 id = "gear"
 name = "Gear"
 version = "0.1.0"
-api = "^0.4.92"
+api = "^0.4.95"
 environment = "server"
 entry = "gear.wasm"
 description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
@@ -32,17 +32,40 @@ color = "#b070ff"
 tick = 10
 in = ["hands"]
 
-# A click opens it, wherever it lies; it is worn in the slot `back`.
+# A click opens it, wherever it lies; it is worn in the slot `back`. Sorting goes by name or by
+# count, a number the backpack keeps itself (API 0.4.95); what the filter below the grid shows
+# comes first.
 [[items]]
 id = "backpack"
 like = "minecraft:leather"
 name = "Backpack"
 [items.inventory]
+values = ["order"]
 [[items.inventory.slots]]
 x = 8
 y = 18
 grid = [9, 3]
+[[items.inventory.slots]]
+kind = "config"
+x = 8
+y = 78
 [items.inventory.menu]
+height = 184
+inventory = [8, 102]
+[[items.inventory.menu.texts]]
+text = "gui.gear.first"
+x = 28
+y = 82
+[[items.inventory.menu.buttons]]
+id = "order"
+text = "gui.gear.order"
+value = "order"
+steps = 2
+tooltips = ["gui.gear.by_name", "gui.gear.by_count"]
+x = 66
+y = 4
+width = 50
+height = 12
 [[items.inventory.menu.buttons]]
 id = "sort"
 text = "gui.gear.sort"

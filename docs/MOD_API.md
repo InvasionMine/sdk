@@ -1117,7 +1117,37 @@ Declares a node with the permission level that has it by default (0 everyone, 2 
 
 ### `check: func(player: string, name: string) -> bool`
 
-Whether an online player has one of this mod's nodes. Undeclared nodes need level 4.
+Whether an online player has one of this mod's nodes. Undeclared nodes need level 4. A grant (`set-grants`) decides before the level does (since 0.4.94).
+
+### record `declared-permission`
+
+A node some running mod declared (API 0.4.94).
+
+- `node: string` — The full node, `<mod id>.<name>`.
+- `level: u8` — The level that has it when no grant decides.
+
+### record `grant`
+
+A node given to or taken from one player (API 0.4.94).
+
+- `node: string` — A full node (`vanish.use`), every node of a mod (`vanish.*`) or every node (`*`).
+- `value: bool` — True gives it, false takes it away even from a level that would have it.
+
+### `has: func(player: string, node: string) -> bool`
+
+Whether an online player has any mod's node, by its full name `<mod id>.<name>`: a grant decides first, else the player's level against the node's declared level (4 for a node no running mod declared). Since 0.4.94.
+
+### `declared: func() -> list<declared-permission>`
+
+Every node the running mods declared, sorted. Since 0.4.94.
+
+### `set-grants: func(player: string, grants: list<grant>)`
+
+Replaces the grants of a player, online or not; an empty list removes them. The most specific grant that matches a node decides (a full node before `<mod>.*` before `*`; false wins a tie). The server keeps them until it stops: a permissions mod sets them again at `server-started`. Only for permission mods: one mod at a time should own them. Since 0.4.94.
+
+### `set-level: func(player: string, level: option<u8>)`
+
+Gives a player, online or not, a command permission level from mods (0 to 4), or takes it away (`none`). The player has the higher of it and their level from the operator list: it never lowers an operator. The command list of an online player changes at once. Kept until the server stops. Since 0.4.94.
 
 ## Интерфейс `channel`
 
@@ -2773,6 +2803,14 @@ The item a player is using right now: a drawn bow, food, a mod's item with `hold
 ### `stop-using: func(player: string)`
 
 Ends that without an effect.
+
+### `value: func(owner: owner, index: s32, name: string) -> option<s32>`
+
+A number of its own of the item in a slot (`values` of `[items.inventory]`), which buttons and number fields of its menu set: 0 until set. None when the slot holds no item with such a number. Since 0.4.95.
+
+### `set-value: func(owner: owner, index: s32, name: string, to: s32) -> bool`
+
+Sets such a number; whether the item has it. Since 0.4.95.
 
 ## Интерфейс `item-handler`
 

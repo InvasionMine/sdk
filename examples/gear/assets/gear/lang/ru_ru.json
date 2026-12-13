@@ -16,5 +16,9 @@
   "equipment_slot.gear.hat": "Шляпа",
   "message.gear.ears_on": "Теперь у вас лисьи уши",
   "message.gear.ears_off": "Уши пропали",
-  "catalog.gear.top_hat": "Надетый в слот шляпы, виден на голове. Шлем в этом слоте защищает, как на голове."
+  "catalog.gear.top_hat": "Надетый в слот шляпы, виден на голове. Шлем в этом слоте защищает, как на голове.",
+  "gui.gear.order": "Порядок",
+  "gui.gear.by_name": "По имени",
+  "gui.gear.by_count": "По количеству",
+  "gui.gear.first": "Первым"
 }

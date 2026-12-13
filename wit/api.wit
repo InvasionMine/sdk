@@ -1240,7 +1240,42 @@ interface permissions {
     /// in the mod's config: `[permissions]` with `name = level`.
     declare: func(name: string, level: u8) -> result<_, string>;
     /// Whether an online player has one of this mod's nodes. Undeclared nodes need level 4.
+    /// A grant (`set-grants`) decides before the level does (since 0.4.94).
     check: func(player: string, name: string) -> bool;
+
+    /// A node some running mod declared (API 0.4.94).
+    record declared-permission {
+        /// The full node, `<mod id>.<name>`.
+        node: string,
+        /// The level that has it when no grant decides.
+        level: u8,
+    }
+
+    /// A node given to or taken from one player (API 0.4.94).
+    record grant {
+        /// A full node (`vanish.use`), every node of a mod (`vanish.*`) or every node (`*`).
+        node: string,
+        /// True gives it, false takes it away even from a level that would have it.
+        value: bool,
+    }
+
+    /// Whether an online player has any mod's node, by its full name `<mod id>.<name>`: a grant
+    /// decides first, else the player's level against the node's declared level (4 for a node
+    /// no running mod declared). Since 0.4.94.
+    has: func(player: string, node: string) -> bool;
+    /// Every node the running mods declared, sorted. Since 0.4.94.
+    declared: func() -> list<declared-permission>;
+    /// Replaces the grants of a player, online or not; an empty list removes them. The most
+    /// specific grant that matches a node decides (a full node before `<mod>.*` before `*`;
+    /// false wins a tie). The server keeps them until it stops: a permissions mod sets them again
+    /// at `server-started`. Only for permission mods: one mod at a time should own them.
+    /// Since 0.4.94.
+    set-grants: func(player: string, grants: list<grant>);
+    /// Gives a player, online or not, a command permission level from mods (0 to 4), or takes
+    /// it away (`none`). The player has the higher of it and their level from the operator list:
+    /// it never lowers an operator. The command list of an online player changes at once. Kept
+    /// until the server stops. Since 0.4.94.
+    set-level: func(player: string, level: option<u8>);
 }
 
 /// Bytes between the client half and the server half of the same mod (custom payload channel
@@ -3298,6 +3333,12 @@ interface items {
     using: func(player: string) -> option<holding>;
     /// Ends that without an effect.
     stop-using: func(player: string);
+    /// A number of its own of the item in a slot (`values` of `[items.inventory]`), which
+    /// buttons and number fields of its menu set: 0 until set. None when the slot holds no item
+    /// with such a number. Since 0.4.95.
+    value: func(owner: owner, index: s32, name: string) -> option<s32>;
+    /// Sets such a number; whether the item has it. Since 0.4.95.
+    set-value: func(owner: owner, index: s32, name: string, to: s32) -> bool;
 }
 
 /// What the items a mod declared tell it. Optional: a mod that exports it is built for the world

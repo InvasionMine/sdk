@@ -11,7 +11,7 @@
 //! `/protect` (permission level 2) tells where the box is.
 
 wit_bindgen::generate!({
-    path: "../../wit/v0.2",
+    path: "../../wit/api.wit",
     world: "game-mod",
 });
 
@@ -22,7 +22,7 @@ use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
 use mcr::api::events::{Event, EventKind, Outcome, subscribe};
 use mcr::api::game::send_action_bar;
 use mcr::api::log::{Level, write};
-use mcr::api::types::{BlockPos, ConfigEntry, ConfigValue, Player};
+use mcr::api::types::{BlockPos, ConfigEntry, ConfigValue, Player, Text};
 
 struct Region {
     min: [i32; 3],
@@ -84,7 +84,7 @@ fn denied(player: &Player, pos: &BlockPos) -> bool {
     if player.permission >= region.bypass || !region.contains(pos) {
         return false;
     }
-    send_action_bar(&player.uuid, &region.message);
+    send_action_bar(&player.uuid, &Text::Plain(region.message.clone()));
     true
 }
 
@@ -130,10 +130,10 @@ impl Guest for Protect {
     fn command(_: Invocation) -> Result<i32, String> {
         match REGION.get() {
             Some(Some(r)) => {
-                reply(&format!(
+                reply(&Text::Plain(format!(
                     "Protected: {} {} {} to {} {} {}",
                     r.min[0], r.min[1], r.min[2], r.max[0], r.max[1], r.max[2]
-                ));
+                )));
                 Ok(1)
             }
             _ => Err("No area is protected".into()),

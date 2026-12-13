@@ -1,9 +1,9 @@
-# Clock: a client mod that draws on the HUD, has key bindings and a screen (API 0.3).
+# Clock: a client mod that draws on the HUD, has key bindings and a screen.
 [mod]
 id = "clock"
 name = "Clock"
 version = "0.1.0"
-api = "^0.3"
+api = "^0.4"
 environment = "client"
 entry = "clock.wasm"
 description = "Часы на HUD: клавиша K прячет их, J открывает экран мода"

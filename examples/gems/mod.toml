@@ -1,9 +1,9 @@
-# Gems: content declared in data (an item and a block) and code on API 0.3.
+# Gems: content declared in data (an item and a block) and code that uses it.
 [mod]
 id = "gems"
 name = "Gems"
 version = "0.1.0"
-api = "^0.3"
+api = "^0.4"
 environment = "server"
 entry = "gems.wasm"
 description = "Рубин и рубиновый блок из mod.toml, замена блока и команды, повторяющиеся задачи"

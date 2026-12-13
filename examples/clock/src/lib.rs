@@ -1,9 +1,9 @@
-//! Clock: a client mod on API 0.3. It draws a small panel in the top right corner of the HUD
-//! with the time since the game started, `K` shows or hides it and `J` opens its screen with
-//! two buttons. Nothing here touches the world, so it works on any server.
+//! Clock: a client mod. It draws a small panel in the top right corner of the HUD with the time
+//! since the game started, `K` shows or hides it and `J` opens its screen with two buttons.
+//! Nothing here touches the world, so it works on any server.
 
 wit_bindgen::generate!({
-    path: "../../wit/v0.3",
+    path: "../../wit/api.wit",
     world: "game-mod",
 });
 

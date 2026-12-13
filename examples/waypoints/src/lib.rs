@@ -1,6 +1,6 @@
 //! Waypoints: one component with a server half and a client half that talk over the mod's
-//! channel (API 0.3). The messages are short UTF-8 texts; a bigger mod would use a binary
-//! format of its own.
+//! channel. The messages are short UTF-8 texts; a bigger mod would use a binary format of its
+//! own.
 //!
 //! - Server: `/mark` remembers where the player stands (in the mod's storage, so it
 //!   survives restarts) and sends it to the player's client: `wp <x> <y> <z>`. Joining players
@@ -9,7 +9,7 @@
 //!   answer.
 
 wit_bindgen::generate!({
-    path: "../../wit/v0.3",
+    path: "../../wit/api.wit",
     world: "game-mod",
 });
 
@@ -19,7 +19,7 @@ use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
 use mcr::api::events::{Event, EventKind, Outcome, subscribe};
 use mcr::api::host::{Side, current_side, current_tick};
 use mcr::api::hud::{Anchor, DrawOp, TextOp, draw, set_text};
-use mcr::api::types::ConfigEntry;
+use mcr::api::types::{ConfigEntry, Text};
 use mcr::api::{keys, storage};
 
 fn key_of(uuid: &str) -> String {
@@ -99,7 +99,7 @@ impl Guest for Waypoints {
         );
         storage::set(&key_of(&player.uuid), text.as_bytes());
         to_client(&player.uuid, text.as_bytes());
-        reply("Waypoint saved");
+        reply(&Text::Plain("Waypoint saved".into()));
         Ok(1)
     }
 }

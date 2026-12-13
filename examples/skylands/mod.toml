@@ -10,7 +10,7 @@
 id = "skylands"
 name = "Skylands"
 version = "0.1.0"
-api = "^0.4.99"
+api = "^0.4.100"
 environment = "server"
 entry = "skylands.wasm"
 description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает"
@@ -30,6 +30,9 @@ block = "skylands_portal"
 frame = ["minecraft:glowstone"]
 light = "minecraft:feather"
 to = "skylands"
+# A frame with its corners, and no wider than five (API 0.4.100).
+max = [5, 21]
+corners = true
 
 # Mist flows as water does and stays apart from it. It is drawn with the game's water pictures in
 # its own colour.

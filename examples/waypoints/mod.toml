@@ -1,9 +1,9 @@
-# Waypoints: a client half and a server half of one mod talking over its channel (API 0.3).
+# Waypoints: a client half and a server half of one mod talking over its channel.
 [mod]
 id = "waypoints"
 name = "Waypoints"
 version = "0.1.0"
-api = "^0.3"
+api = "^0.4"
 environment = "both"
 entry = "waypoints.wasm"
 description = "Точка возврата: сервер хранит её и присылает клиенту по каналу мода, клиент рисует её на HUD"

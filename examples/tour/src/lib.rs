@@ -1,4 +1,4 @@
-//! A tour of API 0.2: one use of most events and calls, small enough to read in one go. The
+//! A tour of the mod API: one use of most events and calls, small enough to read in one go. The
 //! engine's tests drive it.
 //!
 //! - chat: `!text` is shouted (upper case), lines with "spam" are dropped;
@@ -9,7 +9,7 @@
 //! - on the client, a HUD line counts ticks.
 
 wit_bindgen::generate!({
-    path: "../../wit/v0.2",
+    path: "../../wit/api.wit",
     world: "game-mod",
 });
 
@@ -23,7 +23,7 @@ use mcr::api::host::{Side, current_side};
 use mcr::api::hud::set_text;
 use mcr::api::log::{Level, write};
 use mcr::api::scheduler::schedule;
-use mcr::api::types::ConfigEntry;
+use mcr::api::types::{ConfigEntry, Text};
 
 fn node(
     parent: Option<u32>,
@@ -92,7 +92,7 @@ impl Guest for Tour {
             }
             Event::ItemUse(used) if used.item.item == "minecraft:ender_pearl" => Outcome::Cancel,
             Event::Scheduled(tag) => {
-                broadcast(&format!("Reminder: {tag}"));
+                broadcast(&Text::Plain(format!("Reminder: {tag}")));
                 Outcome::Pass
             }
             _ => Outcome::Pass,
@@ -113,7 +113,7 @@ impl Guest for Tour {
                     return Err("how many ticks?".into());
                 };
                 schedule(ticks.max(0) as u32, "tour");
-                reply(&format!("Reminding in {ticks} ticks"));
+                reply(&Text::Plain(format!("Reminding in {ticks} ticks")));
                 Ok(ticks)
             }
             Some("whois") => {
@@ -122,10 +122,10 @@ impl Guest for Tour {
                 };
                 let player = player_by_name(&name).ok_or(format!("{name} is not online"))?;
                 let p = player.position;
-                reply(&format!(
+                reply(&Text::Plain(format!(
                     "{} is at {:.0} {:.0} {:.0} in {}",
                     player.name, p.x, p.y, p.z, player.dimension
-                ));
+                )));
                 Ok(1)
             }
             _ => Err("try /tour remind <ticks> or /tour whois <name>".into()),

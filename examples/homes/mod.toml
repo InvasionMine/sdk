@@ -3,7 +3,7 @@
 id = "homes"
 name = "Homes"
 version = "0.1.0"
-api = "^0.2"
+api = "^0.4"
 environment = "server"
 entry = "homes.wasm"
 description = "Точки дома: /sethome, /home, /delhome, /homes"

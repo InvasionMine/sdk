@@ -1,9 +1,10 @@
 //! Homes: `/sethome [name]`, `/home [name]`, `/delhome <name>` and `/homes`. Homes live in the
 //! engine's storage, which the server saves with the world, under `home:<uuid>:<name>`.
-//! `config/homes.toml` may set `max_homes` (3 by default).
+//! `config/homes.toml` may set `max_homes` (3 by default). A home in another dimension takes the
+//! player there.
 
 wit_bindgen::generate!({
-    path: "../../wit/v0.2",
+    path: "../../wit/api.wit",
     world: "game-mod",
 });
 
@@ -13,10 +14,10 @@ use exports::mcr::api::handler::Guest;
 use mcr::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, register, reply,
 };
+use mcr::api::entities::teleport;
 use mcr::api::events::{Event, Outcome};
-use mcr::api::game::teleport;
 use mcr::api::storage;
-use mcr::api::types::{ConfigEntry, ConfigValue, Player, Rotation, Vec3};
+use mcr::api::types::{ConfigEntry, ConfigValue, Player, Rotation, Text, Vec3};
 
 static MAX_HOMES: OnceLock<usize> = OnceLock::new();
 
@@ -54,6 +55,10 @@ fn command(name: &str, description: &str, name_optional: bool) -> CommandSpec {
 
 fn key(player: &Player, name: &str) -> String {
     format!("home:{}:{name}", player.uuid)
+}
+
+fn say(text: String) {
+    reply(&Text::Plain(text));
 }
 
 struct Home {
@@ -157,7 +162,7 @@ impl Guest for Homes {
                     dimension: player.dimension.clone(),
                 };
                 storage::set(&key(player, &name), home.encode().as_bytes());
-                reply(&format!("Home {name} set"));
+                say(format!("Home {name} set"));
                 Ok(1)
             }
             "home" => {
@@ -165,11 +170,15 @@ impl Guest for Homes {
                     .and_then(|bytes| String::from_utf8(bytes).ok())
                     .and_then(|text| Home::decode(&text))
                     .ok_or_else(|| format!("You have no home named {name}"))?;
-                if home.dimension != player.dimension {
-                    return Err(format!("Home {name} is in {}", home.dimension));
+                if !teleport(
+                    &player.uuid,
+                    &home.dimension,
+                    home.position,
+                    Some(home.rotation),
+                ) {
+                    return Err(format!("Home {name} cannot be reached"));
                 }
-                teleport(&player.uuid, home.position, Some(home.rotation));
-                reply(&format!("Welcome home ({name})"));
+                say(format!("Welcome home ({name})"));
                 Ok(1)
             }
             "delhome" => {
@@ -178,15 +187,15 @@ impl Guest for Homes {
                     return Err(format!("You have no home named {name}"));
                 }
                 storage::remove(&key);
-                reply(&format!("Home {name} deleted"));
+                say(format!("Home {name} deleted"));
                 Ok(1)
             }
             "homes" => {
                 let list = names(player);
                 if list.is_empty() {
-                    reply("You have no homes; /sethome makes one");
+                    say("You have no homes; /sethome makes one".into());
                 } else {
-                    reply(&format!("Homes: {}", list.join(", ")));
+                    say(format!("Homes: {}", list.join(", ")));
                 }
                 Ok(list.len() as i32)
             }

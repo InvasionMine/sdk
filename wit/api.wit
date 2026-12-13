@@ -2,8 +2,7 @@
 ///
 /// A mod is a WebAssembly component (wasm32-wasip2) that targets the `game-mod` world below. The
 /// same component may run on the server, on the client or on both; calls that make no sense on
-/// one side are ignored there. The engine still runs components built for 0.3 (`v0.3/api.wit`),
-/// 0.2 (`v0.2/api.wit`) and 0.1 (`v0.1/api.wit`) through adapters.
+/// one side are ignored there. Components built for older versions of the API do not run.
 ///
 /// Calls into the game act at once: a query sees the world as it is at that moment, with every
 /// change this mod made before it, and a change is done (or refused) when the call returns.

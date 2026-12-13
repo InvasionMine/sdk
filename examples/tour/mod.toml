@@ -1,10 +1,10 @@
-# A tour of mod API 0.2: chat, damage, deaths, item use, the scheduler, player lookup, the HUD.
+# A tour of the mod API: chat, damage, deaths, item use, the scheduler, player lookup, the HUD.
 [mod]
 id = "tour"
 name = "API tour"
 version = "0.1.0"
-api = "^0.2"
+api = "^0.4"
 environment = "both"
 entry = "tour.wasm"
-description = "Обзор API 0.2: чат, урон, смерти, предметы, планировщик, поиск игрока, HUD"
+description = "Обзор API: чат, урон, смерти, предметы, планировщик, поиск игрока, HUD"
 authors = ["mc-rust"]

@@ -3,7 +3,7 @@
 id = "hello_data"
 name = "Hello (data only)"
 version = "0.1.0"
-api = "^0.1"
+api = "^0.4"
 environment = "both"
 description = "Пример мода без кода"
 authors = ["mc-rust"]

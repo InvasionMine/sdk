@@ -3,7 +3,7 @@
 id = "protect"
 name = "Protect"
 version = "0.1.0"
-api = "^0.2"
+api = "^0.4"
 environment = "server"
 entry = "protect.wasm"
 description = "Защищённая область: внутри неё нельзя ломать и ставить блоки"

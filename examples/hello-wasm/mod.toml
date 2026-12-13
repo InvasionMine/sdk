@@ -3,8 +3,8 @@
 id = "hello"
 name = "Hello (WebAssembly)"
 version = "0.1.0"
-api = "^0.1"
+api = "^0.4"
 environment = "both"
 entry = "hello_wasm.wasm"
-description = "Пример мода на Rust: блок, команда, хранилище и защита алмазной руды"
+description = "Пример мода на Rust без SDK: команда, хранилище и защита алмазной руды"
 authors = ["mc-rust"]

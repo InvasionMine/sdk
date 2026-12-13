@@ -3,7 +3,7 @@
 id = "recipes_datapack"
 name = "Recipes (data pack)"
 version = "0.1.0"
-api = ">=0.1"
+api = "^0.4"
 environment = "server"
 description = "Мод без кода: рецепт кожи из гнилой плоти и функция при загрузке"
 authors = ["mc-rust"]

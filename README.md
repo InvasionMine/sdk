@@ -7,7 +7,7 @@ Invasion (рабочее название — mc-rust) — независимы�
 | Папка | Что в ней |
 |---|---|
 | [`sdk`](sdk) | крейт `mcr-mod` — слой над API для модов на Rust; обзор — в начале [`sdk/src/lib.rs`](sdk/src/lib.rs) |
-| [`wit`](wit) | описание API. [`api.wit`](wit/api.wit) — нынешнее, с пояснениями; в `v0.1`, `v0.2` и `v0.3` — прежние, моды для них тоже работают |
+| [`wit`](wit) | описание API, [`api.wit`](wit/api.wit), с пояснениями. Моды, собранные для прежних версий 0.1–0.3, не запускаются |
 | [`examples`](examples) | примеры модов |
 | [`docs`](docs) | руководства, см. ниже |
 
@@ -40,7 +40,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.99" }
+mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.100" }
 
 [profile.release]
 opt-level = "s"

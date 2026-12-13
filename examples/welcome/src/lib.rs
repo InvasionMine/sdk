@@ -2,7 +2,7 @@
 //! `config/welcome.toml`; `{player}` is replaced with the player's name.
 
 wit_bindgen::generate!({
-    path: "../../wit/v0.2",
+    path: "../../wit/api.wit",
     world: "game-mod",
 });
 
@@ -12,7 +12,7 @@ use exports::mcr::api::handler::Guest;
 use mcr::api::commands::Invocation;
 use mcr::api::events::{Event, EventKind, Outcome, subscribe};
 use mcr::api::game::{Title, send_message, send_title};
-use mcr::api::types::{ConfigEntry, ConfigValue};
+use mcr::api::types::{ConfigEntry, ConfigValue, Text};
 
 struct Settings {
     message: String,
@@ -51,13 +51,13 @@ impl Guest for Welcome {
 
     fn handle(event: Event) -> Outcome {
         if let (Event::PlayerJoin(player), Some(settings)) = (event, SETTINGS.get()) {
-            let fill = |text: &str| text.replace("{player}", &player.name);
+            let fill = |text: &str| Text::Plain(text.replace("{player}", &player.name));
             send_message(&player.uuid, &fill(&settings.message));
             send_title(
                 &player.uuid,
                 &Title {
                     title: fill(&settings.title),
-                    subtitle: fill(&settings.subtitle),
+                    subtitle: Some(fill(&settings.subtitle)),
                     fade_in: 10,
                     stay: 70,
                     fade_out: 20,

@@ -1,0 +1,31 @@
+# Garden: rich soil (API 0.4.78). The soil is dirt to the game; its random ticks also reach the
+# code, which gives what grows on it a random tick of its own, so saplings, bamboo and grass on
+# it grow about twice as fast, as the rich soil of Farmer's Delight. /garden tells how often.
+# Tomatoes (API 0.4.82) grow as wheat does, but only on rich soil.
+[mod]
+id = "garden"
+name = "Garden"
+version = "0.1.0"
+api = "^0.4.82"
+environment = "server"
+entry = "garden.wasm"
+description = "Плодородная почва: то, что растёт на ней, растёт вдвое быстрее"
+authors = ["mc-rust"]
+
+# `random_ticks` sends the random ticks of the block to `block-handler` beside what dirt does
+# with them (nothing).
+[[blocks]]
+id = "rich_soil"
+like = "minecraft:dirt"
+name = "Rich Soil"
+random_ticks = true
+
+# `stands` says where the block can stand in place of what wheat needs (farmland): it is placed
+# only on rich soil and breaks when the soil goes.
+[[blocks]]
+id = "tomato"
+like = "minecraft:wheat"
+name = "Tomatoes"
+
+[blocks.stands]
+on = ["rich_soil"]

@@ -9,6 +9,7 @@ use mcr_mod::prelude::*;
 const WAND: &str = "gear:wand";
 const VEST: &str = "gear:vest";
 const BACKPACK: &str = "gear:backpack";
+const STASH: &str = "gear:stash";
 const RING: &str = "gear:speed_ring";
 const HAT: &str = "gear:top_hat";
 const EARS: &str = "gear:ears";
@@ -135,6 +136,13 @@ impl Mod for Gear {
         Command::new("ears", "Gives you fox ears, or takes them away")
             .runs()
             .register()?;
+        Command::new(
+            "stash",
+            "Opens your stash; `/stash count` says how much lies there",
+        )
+        .runs()
+        .then(literal("count").runs())
+        .register()?;
         Ok(Self {
             cause: config.text("damage_type", "minecraft:indirect_magic"),
         })
@@ -170,6 +178,16 @@ impl Mod for Gear {
             };
             reply(&Styled::translated(said, &[]).into());
             return Ok(1);
+        }
+        if call.command == "stash" {
+            let player = call.player.as_ref().ok_or("only players have a stash")?;
+            if call.has("count") {
+                let slots = machines::player_menu_contents(&player.uuid, STASH).unwrap_or_default();
+                let count: u32 = slots.iter().map(|slot| slot.item.count).sum();
+                reply(&Styled::new(&format!("The stash holds {count}")).into());
+                return Ok(count as i32);
+            }
+            return Ok(i32::from(machines::open_player_menu(&player.uuid, STASH)));
         }
         let player = call.player.ok_or("only players wear backpacks")?;
         let worn = items::worn(&player.uuid);

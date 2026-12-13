@@ -1,11 +1,12 @@
 //! Arsenal: projectiles and particles of the mod's own (API 0.4.18). All that flies is described in
 //! mod.toml and needs no code. This code adds what the engine cannot know: a grenade throws
-//! splinters around it, and `/volley` shoots without an item.
+//! splinters around it, and `/volley` shoots without an item, with embers heavier than the staff's
+//! (`projectiles::tune`, API 0.4.89).
 
 use std::f64::consts::TAU;
 
 use mcr_mod::api::happenings::ProjectileHit;
-use mcr_mod::api::projectiles::Shot;
+use mcr_mod::api::projectiles::{Shot, Tuning};
 use mcr_mod::prelude::*;
 
 const EMBER: &str = "arsenal:ember";
@@ -16,6 +17,18 @@ const SPLINTERS: u32 = 8;
 const MOST_EMBERS: i32 = 32;
 /// How far the embers of a volley miss the aim.
 const VOLLEY_SPREAD: f32 = 8.0;
+
+/// The embers of a volley fall like arrows and go through one they hit.
+const VOLLEY: Tuning = Tuning {
+    gravity: Some(0.05),
+    inertia: Some(0.99),
+    water_inertia: None,
+    bounces: None,
+    bounciness: None,
+    pierces: Some(1),
+    damage: None,
+    lifetime: None,
+};
 
 struct Arsenal;
 
@@ -66,7 +79,8 @@ impl Mod for Arsenal {
         let shooter = call.entity.as_deref().ok_or("somebody has to shoot")?;
         let count = call.integer_at("count").unwrap_or(5).clamp(1, MOST_EMBERS);
         for _ in 0..count {
-            projectiles::shoot_from(shooter, EMBER, None, Some(VOLLEY_SPREAD))?;
+            let ember = projectiles::shoot_from(shooter, EMBER, None, Some(VOLLEY_SPREAD))?;
+            projectiles::tune(&ember.uuid, VOLLEY);
         }
         Ok(count)
     }

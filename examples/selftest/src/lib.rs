@@ -41,6 +41,8 @@ use mcr::api::{
 };
 
 const STONE: &str = "minecraft:stone";
+/// A UUID no player has.
+const NOBODY: &str = "00000000-0000-0000-0000-000000000000";
 const PLANKS: &str = "minecraft:oak_planks";
 const STICK: &str = "minecraft:stick";
 const AIR: &str = "minecraft:air";
@@ -139,6 +141,32 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     c.is(
         "unknown blocks are refused",
         world::set_block(dim, at, "no:block").is_err(),
+    )?;
+    const ORE: &str = "minecraft:redstone_ore";
+    world::set_block(dim, at, &format!("{ORE}[lit=true]"))?;
+    c.is("a random tick out of turn", world::random_tick(dim, at))?;
+    c.same(
+        "puts the ore out",
+        world::get_block(dim, at),
+        Some(format!("{ORE}[lit=false]")),
+    )?;
+    c.is(
+        "none where nothing is loaded",
+        !world::random_tick(dim, FAR),
+    )?;
+    world::set_block(dim, at, STONE)?;
+    c.is(
+        "no breaking for a player who is not there",
+        world::break_as(NOBODY, at).is_none(),
+    )?;
+    c.is(
+        "no structure on a flat world",
+        world::structures_at(dim, at).is_empty(),
+    )?;
+    c.same(
+        "the stone stays",
+        world::get_block(dim, at),
+        Some(STONE.into()),
     )?;
 
     let change = |by: i32, block: &str| BlockChange {
@@ -341,6 +369,31 @@ fn minds(c: &mut Checks, id: &str) -> Result<(), String> {
     c.is("not too much", mobs::set_data(id, "note", &huge).is_err())?;
     c.is("data goes", mobs::remove_data(id, "note"))?;
     c.is("all of it", mobs::get_data(id, "note").is_none())?;
+    let bar = |color, progress| mobs::BossBar {
+        color,
+        notches: 0,
+        darken_sky: false,
+        boss_music: false,
+        fog: false,
+        progress,
+    };
+    c.is("a boss bar", mobs::set_boss_bar(id, Some(bar(3, None))))?;
+    c.same(
+        "it is there",
+        mobs::boss_bar_of(id).map(|b| b.color),
+        Some(3),
+    )?;
+    c.is(
+        "no such colour",
+        !mobs::set_boss_bar(id, Some(bar(9, None))),
+    )?;
+    c.is(
+        "nor progress",
+        !mobs::set_boss_bar(id, Some(bar(3, Some(2.0)))),
+    )?;
+    c.is("nobody's bar", !mobs::set_boss_bar("nobody", None))?;
+    c.is("it goes", mobs::set_boss_bar(id, None))?;
+    c.is("and is gone", mobs::boss_bar_of(id).is_none())?;
     let goals = mobs::goals(id);
     let panic = goals.iter().find(|g| g.name == "panic");
     c.is(
@@ -394,6 +447,26 @@ fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         entities::data(id, "Health"),
         Some("4.0f".into()),
     )?;
+    entities::set_health(id, 7.0)?;
+    c.same(
+        "health set",
+        entities::get(id).and_then(|e| e.health),
+        Some(7.0),
+    )?;
+    entities::set_health(id, 100.0)?;
+    c.same(
+        "to the most",
+        entities::get(id).and_then(|e| e.health),
+        Some(10.0),
+    )?;
+    c.is("not to death", entities::set_health(id, 0.0).is_err())?;
+    entities::set_air(id, 50)?;
+    c.same("air set", entities::data(id, "Air"), Some("50s".into()))?;
+    c.is(
+        "not of nobody",
+        entities::set_health("nobody", 5.0).is_err(),
+    )?;
+    entities::merge_data(id, "{Health:4.0f}")?;
 
     let health = "minecraft:max_health";
     let found = entities::attribute(id, health).ok_or("failed: pigs have a max health")?;
@@ -460,6 +533,37 @@ fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
 }
 
 /// What eating a golden apple gives, changed for one player and for everyone (API 0.4.75).
+/// Hunger, health and air of the player, set and given back (0.4.77).
+fn body(c: &mut Checks, uuid: &str) -> Result<(), String> {
+    let before = food::hunger_of(uuid).ok_or("failed: the player has hunger")?;
+    let health = game::get_player(uuid)
+        .map(|p| p.health)
+        .ok_or("failed: online")?;
+    food::set_hunger(uuid, 7, 30.0, 1.5)?;
+    let now = food::hunger_of(uuid).map(|h| (h.food, h.saturation, h.exhaustion));
+    c.same("hunger set, saturation cut", now, Some((7, 7.0, 1.5)))?;
+    food::set_hunger(uuid, 99, -1.0, 99.0)?;
+    let now = food::hunger_of(uuid).map(|h| (h.food, h.saturation, h.exhaustion));
+    c.same("all cut to the edges", now, Some((20, 0.0, 40.0)))?;
+    c.is(
+        "hunger of nobody",
+        food::set_hunger("nobody", 1, 1.0, 1.0).is_err(),
+    )?;
+    food::set_hunger(uuid, before.food, before.saturation, before.exhaustion)?;
+    entities::set_health(uuid, 3.0)?;
+    let now = game::get_player(uuid).map(|p| p.health);
+    c.same("the player's health", now, Some(3.0))?;
+    entities::set_health(uuid, health)?;
+    entities::set_air(uuid, 120)?;
+    c.same(
+        "the player's air",
+        entities::data(uuid, "Air"),
+        Some("120s".into()),
+    )?;
+    entities::set_air(uuid, 300)?;
+    Ok(())
+}
+
 fn food_values(c: &mut Checks, uuid: &str) -> Result<(), String> {
     const APPLE: &str = "minecraft:golden_apple";
     let apple = stack(APPLE, 1);
@@ -505,6 +609,53 @@ fn food_values(c: &mut Checks, uuid: &str) -> Result<(), String> {
     c.is(
         "no such player",
         food::change_value(APPLE, Some("Nobody"), change(1)).is_err(),
+    )
+}
+
+/// A survival player's flight from mods (API 0.4.80).
+fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
+    let allowed = || game::flight_of(uuid).map(|f| (f.allowed, f.speed));
+    c.same(
+        "a survival player does not fly",
+        allowed(),
+        Some((false, 0.05)),
+    )?;
+    game::set_flight(uuid, true, 0.1)?;
+    c.same("until a mod lets it", allowed(), Some((true, 0.1)))?;
+    c.is(
+        "not at any speed",
+        game::set_flight(uuid, true, f32::NAN).is_err()
+            && game::set_flight(uuid, true, 2.0).is_err(),
+    )?;
+    game::set_flight(uuid, false, 0.05)?;
+    c.same("and takes it back", allowed(), Some((false, 0.05)))?;
+    c.is(
+        "nobody flies",
+        game::flight_of(NOBODY).is_none() && game::set_flight(NOBODY, true, 0.05).is_err(),
+    )
+}
+
+/// A picture of a mod on a map of the game (0.4.90).
+fn maps(c: &mut Checks, dim: &str) -> Result<(), String> {
+    let map = world::create_map(dim, 0, 0, 0, true)?;
+    c.is(
+        "a picture fits",
+        world::paint_map(map, 126, 0, 2, &[8, 9, 10, 11]),
+    )?;
+    let colors = world::map_colors(map).ok_or("failed: the map is there")?;
+    c.same(
+        "the picture is on it",
+        (colors[126], colors[127], colors[254]),
+        (8, 9, 10),
+    )?;
+    c.is(
+        "but not past its edge",
+        !world::paint_map(map, 127, 0, 2, &[1, 2]) && !world::paint_map(map, 0, 0, 2, &[1]),
+    )?;
+    c.is("no such map", world::map_colors(-5).is_none())?;
+    c.is(
+        "in no such dimension",
+        world::create_map("selftest:nowhere", 0, 0, 0, true).is_err(),
     )
 }
 
@@ -557,12 +708,24 @@ fn players(c: &mut Checks, dim: &str, uuid: &str) -> Result<(), String> {
         c.is("survival", game::set_game_mode(uuid, GameMode::Survival))?;
         let mode = game::get_player(uuid).map(|p| p.game_mode);
         c.is("it is", mode == Some(GameMode::Survival))?;
+        flight(c, uuid)?;
         c.is(
             "creative again",
             game::set_game_mode(uuid, GameMode::Creative),
         )?;
     }
+    c.is(
+        "no such advancement",
+        game::advancement_done(uuid, "selftest:nothing", None).is_none()
+            && game::award_advancement(uuid, "selftest:nothing", None, true).is_err(),
+    )?;
+    c.is(
+        "nobody has advancements",
+        game::advancement_done(NOBODY, "minecraft:story/root", None).is_none()
+            && game::award_advancement(NOBODY, "minecraft:story/root", None, true).is_err(),
+    )?;
     food_values(c, uuid)?;
+    body(c, uuid)?;
     let count = mods::call("lumber", "count", uuid.as_bytes())?;
     c.same("lumber answers", count.len(), 4)?;
     c.is("or refuses", mods::call("lumber", "nothing", b"").is_err())?;
@@ -738,6 +901,7 @@ impl Guest for Selftest {
         recipe_files(&mut c, dim, at)?;
         creatures(&mut c, dim, at)?;
         commands(&mut c, dim, at)?;
+        maps(&mut c, dim)?;
         if let Some(player) = &invocation.player {
             players(&mut c, dim, &player.uuid)?;
         }

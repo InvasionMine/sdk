@@ -1,0 +1,12 @@
+# Wings: /wings lets a survival player fly as in creative mode (API 0.4.80). Flight that a mod
+# gives is not saved, so the mod keeps who has wings in its storage and gives them again when
+# the player joins.
+[mod]
+id = "wings"
+name = "Wings"
+version = "0.1.0"
+api = "^0.4.80"
+environment = "server"
+entry = "wings.wasm"
+description = "Команда /wings даёт полёт в выживании"
+authors = ["mc-rust"]

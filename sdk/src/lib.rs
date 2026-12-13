@@ -54,8 +54,8 @@ pub use draw::{Drawing, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Biomes, Carvers, Column, Cuts, Effects, Generators, Gui, Happenings, Input, Items, Logins,
-    Machines, Maps, Mobs, Mod, Schematics, Settings, Slots, Structures, Tooltips,
+    Biomes, Blocks, Carvers, Column, Cuts, Dig, Effects, Generators, Gui, Happenings, Input, Items,
+    Logins, Machines, Maps, Mobs, Mod, Pickups, Schematics, Settings, Slots, Structures, Tooltips,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -303,6 +303,39 @@ pub mod exports {
             export_macro_name: "export_structures",
         });
     }
+    pub mod blocks {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-blocks; world blocks { export mcr:api/block-handler@0.4.0; }",
+            world: "mcr:sdk-blocks/blocks",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_blocks",
+        });
+    }
+    pub mod dig {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-dig; world dig { export mcr:api/dig-handler@0.4.0; }",
+            world: "mcr:sdk-dig/dig",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_dig",
+        });
+    }
+    pub mod pickup {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-pickup; world pickup { export mcr:api/pickup-handler@0.4.0; }",
+            world: "mcr:sdk-pickup/pickup",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_pickup",
+        });
+    }
     pub mod generators {
         wit_bindgen::generate!({
             path: "../wit/api.wit",
@@ -345,9 +378,11 @@ pub mod events {
     pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
     pub use crate::exports::biomes::exports::mcr::api::biome_handler::BiomeRequest;
+    pub use crate::exports::blocks::exports::mcr::api::block_handler::RandomTick;
     pub use crate::exports::carvers::exports::mcr::api::carver_handler::{
         CarveRequest, CarverStart,
     };
+    pub use crate::exports::dig::exports::mcr::api::dig_handler::{BrokenBlock, Wearing};
     pub use crate::exports::generators::exports::mcr::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
@@ -367,6 +402,7 @@ pub mod events {
     pub use crate::exports::mobs::exports::mcr::api::mob_handler::{
         Arrival, Click, Death, Hit, Reaction,
     };
+    pub use crate::exports::pickup::exports::mcr::api::pickup_handler::Pickup;
     pub use crate::exports::schematics::exports::mcr::api::schematic_handler::{
         Failure, Finish, Progress, SchematicEvent,
     };
@@ -398,9 +434,9 @@ pub mod prelude {
     };
     pub use crate::events::*;
     pub use crate::{
-        Biomes, Carvers, Column, Command, Config, Cuts, Drawing, Effects, Generators, Gui,
-        Happenings, Input, Items, Logins, Machines, Maps, MenuSlot, Mobs, Mod, Schematics,
-        Settings, Slots, Structures, Styled, Tooltips, argument, flags, literal,
+        Biomes, Blocks, Carvers, Column, Command, Config, Cuts, Dig, Drawing, Effects, Generators,
+        Gui, Happenings, Input, Items, Logins, Machines, Maps, MenuSlot, Mobs, Mod, Pickups,
+        Schematics, Settings, Slots, Structures, Styled, Tooltips, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

@@ -7,12 +7,13 @@ use crate::api::commands::Invocation;
 use crate::api::events::{Event, Outcome};
 use crate::api::machines::{Ticking, Update};
 use crate::api::mobs::Mob;
-use crate::api::types::Text;
+use crate::api::types::{ItemStack, Text};
 use crate::events::{
-    Arrival, BiomeRequest, Carried, CarveRequest, ChunkRequest, Click, Death, EffectMoment, Ending,
-    GuiEvent, Happening, Hit, ItemPress, ItemReaction, ItemUse, LoginAttempt, LoginVerdict,
-    MachineEvent, MapEvent, ProcessorRun, Reaction, SchematicEvent, SlotAnswer, SlotEvent, Strike,
-    StructureBlock, StructureBuild, Tooltip, Verdict, WorldInput,
+    Arrival, BiomeRequest, BrokenBlock, Carried, CarveRequest, ChunkRequest, Click, Death,
+    EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress, ItemReaction, ItemUse, LoginAttempt,
+    LoginVerdict, MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction,
+    SchematicEvent, SlotAnswer, SlotEvent, Strike, StructureBlock, StructureBuild, Tooltip,
+    Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -175,6 +176,38 @@ pub trait Structures: Mod {
     fn process(&mut self, run: ProcessorRun) -> Vec<Option<String>> {
         run.blocks.into_iter().map(|b| Some(b.state)).collect()
     }
+}
+
+/// Hears of the random ticks of the mod's blocks with `random_ticks = true`, on the server:
+/// `run!(MyMod, blocks)`. The mod's world is `block-mod` (API 0.4.78).
+pub trait Blocks: Mod {
+    /// The mod's blocks that got a random tick in this game tick. Change the world with `world`.
+    fn random_ticks(&mut self, ticks: Vec<RandomTick>);
+}
+
+/// Hears how players dig, on the server: `run!(MyMod, dig)`. The mod's world is `dig-mod` (API
+/// 0.4.79). Mods hear it one after the other in load order; each sees what the one before left.
+pub trait Dig: Mod {
+    /// What a block a player dug out leaves instead of `block.drops`, at most 64 stacks; `None`
+    /// leaves it as it is.
+    fn drops(&mut self, block: BrokenBlock) -> Option<Vec<ItemStack>> {
+        let _ = block;
+        None
+    }
+
+    /// The points a player's thing loses instead of `wearing.amount`; 0 spares it.
+    fn wear(&mut self, wearing: Wearing) -> u32 {
+        wearing.amount
+    }
+}
+
+/// Takes what players pick up before the inventory does, on the server: `run!(MyMod, pickups)`.
+/// The mod's world is `pickup-mod` (API 0.4.83). Mods are asked one after the other in load
+/// order, also when the inventory is full; each about what the one before left.
+pub trait Pickups: Mod {
+    /// How many of `pickup.item` the mod takes, at most its `count`; the mod keeps them itself.
+    /// The rest goes into the inventory as usual.
+    fn take(&mut self, pickup: Pickup) -> u32;
 }
 
 /// Makes the chunks of dimensions whose generator is `{"type": "mcr:code", "generator":
@@ -415,7 +448,7 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`.
+/// `carvers`, `blocks`, `dig`, `pickups`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -678,6 +711,46 @@ macro_rules! __part {
 
         $crate::exports::structures::export_structures!(
             $component with_types_in $crate::exports::structures
+        );
+    };
+    (blocks, $component:ident, $state:ident) => {
+        impl $crate::exports::blocks::exports::mcr::api::block_handler::Guest for $component {
+            fn random_ticks(ticks: ::std::vec::Vec<$crate::events::RandomTick>) {
+                $state.with(|m| m.call(|m| $crate::Blocks::random_ticks(m, ticks), || ()))
+            }
+        }
+
+        $crate::exports::blocks::export_blocks!(
+            $component with_types_in $crate::exports::blocks
+        );
+    };
+    (dig, $component:ident, $state:ident) => {
+        impl $crate::exports::dig::exports::mcr::api::dig_handler::Guest for $component {
+            fn drops(
+                block: $crate::events::BrokenBlock,
+            ) -> ::std::option::Option<::std::vec::Vec<$crate::api::types::ItemStack>> {
+                $state.with(|m| m.call(|m| $crate::Dig::drops(m, block), || None))
+            }
+
+            fn wear(wearing: $crate::events::Wearing) -> u32 {
+                let amount = wearing.amount;
+                $state.with(|m| m.call(|m| $crate::Dig::wear(m, wearing), || amount))
+            }
+        }
+
+        $crate::exports::dig::export_dig!(
+            $component with_types_in $crate::exports::dig
+        );
+    };
+    (pickups, $component:ident, $state:ident) => {
+        impl $crate::exports::pickup::exports::mcr::api::pickup_handler::Guest for $component {
+            fn take(pickup: $crate::events::Pickup) -> u32 {
+                $state.with(|m| m.call(|m| $crate::Pickups::take(m, pickup), || 0))
+            }
+        }
+
+        $crate::exports::pickup::export_pickup!(
+            $component with_types_in $crate::exports::pickup
         );
     };
     (generators, $component:ident, $state:ident) => {

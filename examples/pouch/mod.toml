@@ -1,0 +1,12 @@
+# Pouch: `/pouch collect <item>` makes a pouch gather that item from the ground before the
+# inventory does, also when the inventory is full (API 0.4.83), as the pickup upgrade of a
+# backpack. `/pouch` tells what it holds, `/pouch empty` gives it back.
+[mod]
+id = "pouch"
+name = "Pouch"
+version = "0.1.0"
+api = "^0.4.83"
+environment = "server"
+entry = "pouch.wasm"
+description = "Мешочек собирает выбранный предмет с земли, даже когда инвентарь полон"
+authors = ["mc-rust"]

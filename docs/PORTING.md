@@ -133,12 +133,14 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | бутылка жидкости, наполнение бака из бутылки и раздатчиком, котёл на трубе | `bottle` у `[[fluids]]`; бутылки, раздатчики и котлы работают без кода | MODS «Порты машин», «Трубы и провода» |
 | рецепт с жидкостями (`FluidIngredient`, `SizedFluidIngredient`, `FluidStack` в результате) | `{"fluid": …, "amount": …}` в `ingredients` и `results` файла рецепта; `recipes::find_with_fluids` с баками машины | MODS «`recipes` — рецепты» |
 | многоблочная машина: контроллер, рисунок из блоков (`BlockPattern`), бак или реактор из корпуса, люки и клапаны | `[machines.structure]`: `pattern` с `key` или коробка `walls`, `frame`, `inside`; `hatches`, `formed`, `size`, `count`; бак размером с коробку — `volume` и `max = "<число>"` у порта; одна модель на всю машину — `whole = true` в `[machines.look]` | MODS «Машины в `mod.toml`», «Машины из нескольких блоков», «Одна модель на всю машину» |
-| своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise`, `minecraft:flat` или `minecraft:debug`; свой `ChunkGenerator` (`fillFromNoise`, `buildSurface`) — генератор `mcr:code` и `generator-handler` (0.4.69): блоки чанка считает код, украшения и структуры — как у плоского мира, биомы — из `biome_source`, пещеры — `carvers` (0.4.70) |
-| свой `BiomeSource` (`getNoiseBiome`, TerraBlender и подобные) | источник биомов `mcr:code` и `biome-handler` (0.4.70): код выбирает биом каждой клетки 4 × 4 × 4 чанка из списка `biomes` | MODS «Своё измерение» | MODS «Моды-данные», «Своё измерение» |
+| своё измерение, `ChunkGenerator`, `DimensionType` | файлы `dimension/` и `dimension_type/` в `data/`, генератор `minecraft:noise`, `minecraft:flat` или `minecraft:debug`; свой `ChunkGenerator` (`fillFromNoise`, `buildSurface`) — генератор `mcr:code` и `generator-handler` (0.4.69): блоки чанка считает код, украшения и структуры — как у плоского мира, биомы — из `biome_source`, пещеры — `carvers` (0.4.70) | MODS «Своё измерение» |
+| свой `BiomeSource` (`getNoiseBiome`, TerraBlender и подобные) | источник биомов `mcr:code` и `biome-handler` (0.4.70): код выбирает биом каждой клетки 4 × 4 × 4 чанка из списка `biomes` | MODS «Своё измерение» |
 | свой `WorldCarver` (`carve`, `isStartChunk`) и его `ConfiguredWorldCarver` | вырезатель `mcr:code` в `worldgen/carver` и `carver-handler` (0.4.74): старты и `probability` — как у игры, а `carve` получает все старты рядом с чанком с их `seed` (засев `WorldgenRandom` игры) и отвечает, какие блоки чанка вырезать — то, что мод ставил в `CarvingMask`; `Cuts` в SDK. Своих `replaceable` и `y` нет: режется то же, что у пещер игры, высоты код выбирает сам | MODS «Своё измерение» |
 | блок портала, `PortalShape`, телепорт в измерение | `[[portals]]`: рамка, чем зажечь, куда ведёт | MODS «Моды-данные», «Порталы» |
 | `ForgeChunkManager`, `ChunkTicketType`, якоря чанков | `world::force_chunk` | MODS «`world` — блоки и места» |
 | слоты Curios, Trinkets, Accessories | `[[equipment_slots]]`; слот как броня игры — `acts_as`; меню открывает своя клавиша, чары для любого слота действуют и без `acts_as` | MODS «Предметы, которые что-то делают» |
+| меню со слотами, которые у игрока свои, без предмета и блока: `SimpleMenuProvider` с контейнером в данных игрока (`attachments`, capability), инвентарь способности Origins | `[[player_menus]]` и `machines::open_player_menu` (0.4.92); слоты читает и меняет `machines::player_menu_contents` и `set_player_menu_slot` | MODS «Свои меню игрока» |
+| слот, который держит больше стопки: `Slot.getMaxStackSize` больше предела предмета, улучшения стопок Sophisticated Backpacks, большие сундуки | `stacks` у слотов машин, `[items.inventory]` и `[[player_menus]]` (0.4.93) | MODS «Больше стопки в слоте» |
 | `ICurioRenderer`, `TrinketRenderer`, `ArmorModel`, `RenderLayer` над игроком | `[items.worn]` с моделью `.mdl` или самим предметом на части тела; слои — `[[player_layers]]` и `game::show_layer` | MODS «Как выглядит надетое» |
 | свой тип рецептов | `[[recipe_types]]` и файлы в `data/` | MODS «`recipes` — рецепты» |
 | плагин JEI, REI, EMI | рецепты машин видны сами, остальное — `assets/<мод>/catalog/*.json` | MODS «Файлы для каталога» |
@@ -151,6 +153,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | своё поведение в `Brain` (`BehaviorControl`, `Activity`) жителя или пиглина | у моба мода — `behaviors = [{ id, activity, priority }]` (0.4.69): поведение идёт в своём занятии, пока `mobs::want_goal` его хочет, а мозг делает остальное; у моба игры — те же `behaviors` в `[[game_mobs]]` (0.4.70), а `mobs::want_goal` с другим именем держит мозг на основном, пока двигает моба код | там же |
 | снаряд: `Projectile`, `ThrowableItemProjectile`, `AbstractArrow` | `[[projectiles]]`: полёт, попадание, вид и предметы; остальное — `happenings` с `ProjectileHit` | MODS «Снаряды и частицы в `mod.toml`» |
 | самонаводящийся снаряд (`tick` с поворотом `setDeltaMovement` к цели) | `homing` у `[[projectiles]]`; цель из кода — `projectiles::home_on` | там же |
+| снаряд, чьи числа задаёт выстрел: `getDefaultGravity` по полю, `setPierceLevel`, `setBaseDamage`, тяжёлые и заряженные выстрелы | `projectiles::tune` (0.4.89): тяжесть, сопротивление, отскоки, пробивание, урон и время жизни одного снаряда; не сохраняется | MODS «`projectiles` — выстрел из кода» |
 | `ParticleType`, `ParticleProvider` | `[[particles]]` и картинки в `textures/particle/` | там же, «Частицы» |
 | `ParticleOptions` с цветом и размером, `DustParticleOptions`, `DustColorTransitionOptions`, свои поля частицы (`lifetime`, `gravity`, `alpha`) | параметры у своих частиц: `color`, `scale`, с 0.4.61 `lifetime`, `gravity`, `friction`, `alpha`, `spin`, `to_color`: `mod:spark{color:[1,0,0],to_color:[0,0,1],lifetime:30}` | там же, «Частицы» |
 | `MobEffect`, `Potion`, варка | `[[effects]]` и `[[potions]]` с `brew`, остальное — `effect-handler` | MODS «Эффекты, зелья и атрибуты в `mod.toml`» |
@@ -166,6 +169,21 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | настройки, Cloth Config, YACL, Mod Menu | `[[settings]]`: экран и файл делает клиент | MODS «Настройки в `mod.toml`» |
 | `KeyMapping` | `keys::register`, для комбинаций — `input-handler` | MODS «`input-handler` — клавиши и мышь в мире» |
 | HUD | `hud::draw`, а значки шкал и строки F3 — `overlays` | MODS «`overlays` — шкалы, подсказки еды и F3» |
+| ломание блока игроком из кода (`ServerPlayerGameMode.destroyBlock`, молоты 3×3) | `world::break_as` (0.4.79): выпавшее возвращается моду | MODS «`world` — блоки и места» |
+| `BlockEvent.BreakEvent` с дропом, `HarvestDropsEvent`, `LootModifier` для блоков, `PlayerEvent.BreakSpeed` | `dig-handler` `drops` (0.4.79); скорость — атрибут `minecraft:block_break_speed` и компонент `tool` | MODS «Как игроки копают» |
+| `ItemStack.hurtAndBreak` из своего кода, `Item.damageItem` (Forge) | `dig-handler` `wear` (0.4.79), для вещей игрока | MODS «Как игроки копают» |
+| `Abilities.mayfly`, `flying`, `setFlyingSpeed` с `onUpdateAbilities` (кольца полёта, ранцы) | `game::set_flight` и `game::flight_of` (0.4.80), не сохраняется — давать снова при входе | MODS «`game` — игроки и сервер» |
+| `ServerBossEvent` моба с `startSeenByPlayer`/`stopSeenByPlayer`, `setProgress(getHealth() / getMaxHealth())` | `mobs::set_boss_bar` (0.4.86), `progress = None` — по здоровью | MODS «Шкала босса» |
+| `CriterionTrigger` мода, `PlayerAdvancements.award`/`revoke`, `AdvancementProgress.isDone` | достижение с условием `minecraft:impossible` в дата-паке мода и `game::award_advancement`; проверка — `game::advancement_done` (0.4.85) | MODS «`game` — игроки и сервер» |
+| `StructureManager.getStructureWithPieceAt`, `LocationPredicate` со структурой | `world::structures_at` (0.4.80) | MODS «`world` — блоки и места» |
+| `FakePlayer.interactOn`, `Mob.interact` от имени машины (кормушка, доилка, `Deployer` на существе) | `machines::use_on_entity` (0.4.84) | MODS «`machines`» |
+| Радиус карьера или шахтёра (`range`, `radius` машины) | `reach` у `[[machines]]` (0.4.84), до 64 блоков | MODS «Дальность машины» |
+| `ItemEntityPickupEvent.Pre` (NeoForge), `EntityItemPickupEvent` (Forge), миксин в `ItemEntity.playerTouch` (улучшение подбора рюкзака) | `pickup-handler`, `take` (0.4.83): сколько из стопки мод берёт себе, и при полном инвентаре | MODS «Что игроки подбирают» |
+| `BushBlock.mayPlaceOn`, `Block.canSurvive`, `updateShape` с проверкой опоры (рис в воде, цветы на своей почве, висячие растения) | `[blocks.stands]` в `mod.toml` (0.4.82): `on`, `hangs`, `water` | MODS «Где блок стоит» |
+| `StructurePoolAddCallback` (Fabric), добавки в `StructureTemplatePool.rawTemplates` и `templates` через access transformer или миксин (дом в деревне) | `[[pool_elements]]` в `mod.toml` (0.4.81): `pool`, `element`, `weight`, `projection`, `processors` | MODS «Свои части в пулах игры» |
+| `Block.isRandomlyTicking`, `randomTick` | `random_ticks = true` в `[[blocks]]` и `block-handler` (0.4.78): тики одного игрового тика приходят одним вызовом в следующем | MODS «Случайный тик из кода» |
+| `BlockState.randomTick` из кода (ускорить рост) | `world::random_tick` (0.4.78), на сервере, в загруженном чанке | MODS «`world` — блоки и места» |
+| `FoodData.setFoodLevel`, `setSaturation`, `setExhaustion`, `LivingEntity.setHealth`, `setAirSupply` | `food::set_hunger`, `entities::set_health`, `entities::set_air` (0.4.77), на сервере; убивает не `set_health`, а `damage` или `kill` | MODS «`food` — еда и голод», «`entities` — сущности» |
 | сколько даёт еда, по-разному игрокам или всем (Spice of Life, Diet; `FoodProperties` в событии еды, `FoodValuesEvent` AppleSkin) | `food::change_value` (0.4.75) на сервере, когда что-то меняется и когда игрок входит; что игрок доел или допил, мод слышит в `happenings` (`item-consumed`) и там же меняет числа для следующей еды. Наш клиент показывает изменённое в подсказках и шкалах сам | MODS «`food` — еда и голод» |
 | ездовой моб без седла и приручения (`AbstractHorse` с `isSaddled`/`isTamed`, всегда `true`, `PlayerRideable`, `ItemSteerable`) | `steered = true` у `[[entities]]` с `like` лошади, верблюда, свиньи, страйдера, счастливого гаста или наутилуса; скорость и прыжок — `attributes` | MODS «Транспорт» |
 | своя лодка, вагонетка (`Boat`, `AbstractMinecart`, `BoatItem`, `MinecartItem`) | `[[entities]]` с `like` лодки или вагонетки игры; предмет с тем же id движок делает сам | MODS «Транспорт» |
@@ -180,10 +198,12 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | мышь над слотами | `slot-handler` | MODS «Интерфейс над меню» |
 | подсказки предметов | `tooltip-handler` | MODS «`tooltip-handler` — подсказки предметов» |
 | приближение, карты, схемы построек | `lenses`, `maps`, `schematics` | разделы с этими именами в MODS |
+| картина на карте игры: `MapItemSavedData.setColor`, `colors` с `setDirty`, новая карта через `MapItem.create` | `world::create_map`, `world::paint_map`, `world::map_colors` (0.4.90) | MODS «Картины на картах» |
 | пакеты между сторонами | чаще не нужны; иначе `channel` | MOD_API `channel` |
 | `SavedData`, вложения, capabilities | `storage` | MODS «`storage` — данные мода» |
 | генерация, руды, спавн, структуры | `worldgen/`, `structure/` и `neoforge/biome_modifier/` в `data/` | MODS «Моды-данные» |
 | книга GuideME, Patchouli | `[[guides]]`, страницы Markdown | MODS «Блоки и предметы в `mod.toml`» |
+| `advancement` у записи Patchouli (запись закрыта до достижения) | `advancement: <id>` в шапке страницы (0.4.87) | MODS «Закрытые страницы» |
 | миксин | сначала понять, что он даёт игроку, потом искать обработчик или описание | таблица отчёта `inspect_mod` |
 
 ## Скорость

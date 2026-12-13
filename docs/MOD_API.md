@@ -206,6 +206,14 @@ Who runs a command and where.
 - `entity: option<string>` — UUID of the entity that counts as `@s`.
 - `permission: u8` — Permission level, 0 to 4.
 
+### record `flight`
+
+How a player flies (API 0.4.80).
+
+- `allowed: bool` — May fly now: in creative or spectator mode, or by a mod.
+- `flying: bool`
+- `speed: f32` — Blocks per tick its client flies at; 0.05 in creative mode.
+
 ### record `command-result`
 
 - `success: bool` — Whether any part of the command succeeded.
@@ -255,6 +263,38 @@ Gives a player a layer over its model (`[[player_layers]]` of any mod) or takes 
 ### `player-layers: func(player: string) -> list<identifier>`
 
 The layers a player has, in the order it got them (API 0.4.20).
+
+### `set-flight: func(player: string, allowed: bool, speed: f32) -> result<_, string>`
+
+Lets a player in survival or adventure mode fly as in creative mode (a double jump takes off, falls do not hurt) at `speed` blocks per tick (0.05 in creative mode, at most 1), or with `allowed` false takes it away and lands them. One grant for all mods: the last call counts. It lasts through game modes and dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. Creative and spectator players fly as always. On the server only. Since 0.4.80.
+
+### `flight-of: func(player: string) -> option<flight>`
+
+How a player flies; none when the player is not on the server. Since 0.4.80.
+
+### `advancement-done: func(player: string, advancement: identifier, criterion: option<string>) -> option<bool>`
+
+Whether an online player completed an advancement, or with `criterion` one criterion of it, as the selector option `advancements=` sees it (API 0.4.85). `none` when there is no such player online, advancement or criterion. Nothing on a client.
+
+### `award-advancement: func(player: string, advancement: identifier, criterion: option<string>, granted: bool) -> result<bool, string>`
+
+Grants an online player an advancement, or takes it back (`granted` false), as `/advancement grant|revoke <player> only <advancement> [<criterion>]` does: all its criteria, or with `criterion` that one. The toast, the chat line and the rewards come as from the command. Whether anything changed; an error for no such player, advancement or criterion, and on a client (API 0.4.85).
+
+### `hide-player: func(player: string, hidden: bool) -> bool`
+
+Hides a player from everyone else, or shows them again: they vanish from the world and the tab list, and their joining and leaving are not announced while hidden. They still see others and can be reached by commands. Works for an offline player too: they join hidden. The server forgets it on restart. Whether it changed anything. Since 0.4.91.
+
+### `is-hidden: func(player: string) -> bool`
+
+Whether `hide-player` is hiding this player now. Since 0.4.91.
+
+### `set-tab-list: func(player: string, header: text, footer: text)`
+
+Sets the header above and the footer below one player's player list; empty text clears a line. Since 0.4.91.
+
+### `set-list-name: func(player: string, name: option<text>)`
+
+Sets the name shown for a player in everyone's player list, or clears it (`none`) back to their real name. It stays while the player is online, also for players who join later. Since 0.4.91.
 
 ## Интерфейс `world`
 
@@ -326,6 +366,10 @@ Sets many blocks in order, at most 32768; how many changed. Stops at the first o
 
 Breaks a block with its effects. With `drops` its loot falls and a container spills what it holds; without, both are gone. False for air.
 
+### `break-as: func(player: string, pos: block-pos) -> option<list<item-stack>>`
+
+Breaks a block as the player would by digging it out with what they hold in the main hand, in the player's dimension and at any distance (a hammer that digs three by three). Other mods hear `block-break` and may keep the block, and their `dig-handler` hears the drops and the wear; the mod that asks hears none of its own. A block that needs the right tool leaves nothing without it, enchantments count, the tool wears, experience falls and the statistic counts as from digging. What the block leaves comes back here and does not fall: drop it with `drop-item` or give it. What a container in it held falls. In creative mode nothing is left and nothing wears. None when nothing broke: air, water, lava, bedrock and the like, a chunk not loaded, a player who is not on the server, is dead or may not build (adventure, spectator), or a mod kept the block. On the server only. Since 0.4.79.
+
 ### `block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>`
 
 Data of the block entity as SNBT: all of it with an empty path, or what an NBT path (`Items[0].id`) finds first.
@@ -368,6 +412,26 @@ Keeps a chunk loaded and ticking with nobody near, as `/forceload` does, or lets
 
 The chunks of a dimension the mod keeps loaded. Since 0.4.19.
 
+### `random-tick: func(dimension: identifier, pos: block-pos) -> bool`
+
+Gives a block a random tick out of turn, as the game's random ticks do: crops and saplings grow, ice melts, grass spreads, and a block of a mod with `random_ticks` is told to its mod in `block-handler`. For what makes things grow faster. Whether the block is loaded. Ignored on the client. Since 0.4.78.
+
+### `structures-at: func(dimension: identifier, pos: block-pos) -> list<identifier>`
+
+The structures with a piece that holds the place (a village, a fortress), as the `location_check` of advancements and loot sees them: only those whose start chunk is loaded. Empty on the client and where nothing is loaded. Since 0.4.80.
+
+### `create-map: func(dimension: identifier, x: s32, z: s32, scale: u8, locked: bool) -> result<s32, string>`
+
+A new map of the game, the `minecraft:map_id` of a `minecraft:filled_map`, of the dimension around `x`, `z` at `scale` 0 (a block a pixel) to 4. A `locked` one is like a map locked at a cartography table: the world does not draw on it, so a picture of a mod stays. It is saved with the world's maps. Fails on the client and for a dimension that is not there. Since 0.4.90.
+
+### `paint-map: func(map-id: s32, x: u8, y: u8, width: u8, colors: list<u8>) -> bool`
+
+Paints colours on a map, row after row from `x`, `y`, `width` to a row: map colours of the game, the base colour times four and the shade (0 to 3); 0 is see-through. Players who hold it or see it in a frame get the change. False for no such map or a rectangle that leaves the 128 by 128 or is cut short. Since 0.4.90.
+
+### `map-colors: func(map-id: s32) -> option<list<u8>>`
+
+The 128 by 128 colours of a map, row after row; none for no such map. Since 0.4.90.
+
 ## Интерфейс `entities`
 
 Entities by UUID; players are entities too.
@@ -403,7 +467,7 @@ Kills an entity, as `/kill` does.
 
 ### `teleport: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool`
 
-Moves an entity; only players can go to another dimension, and they arrive there after the current event's work. Without a rotation it keeps looking where it looked.
+Moves an entity. Players go to another dimension after the current event's work; other entities (since 0.4.88) at once, with what rides them, at rest, as `/tp` moves them. Without a rotation it keeps looking where it looked.
 
 ### `set-velocity: func(uuid: string, velocity: vec3) -> bool`
 
@@ -446,6 +510,14 @@ Command tags (`/tag`).
 ### `remove-tag: func(uuid: string, tag: string) -> bool`
 
 ### `has-tag: func(uuid: string, tag: string) -> bool`
+
+### `set-health: func(uuid: string, health: f32) -> result<_, string>`
+
+Sets the health of a living entity or a player: more than 0, at most its maximum (`minecraft:max_health`). Absorption stays. To kill there are `damage` and `kill`; the dead and what does not live refuse. Clients of players see it at once. On the server only. Since 0.4.77.
+
+### `set-air: func(uuid: string, air: s32) -> result<_, string>`
+
+Sets the air of a living entity or a player, in ticks: 0 to 300, as much as a full row of bubbles. Under water it runs out from there, as in the game. On the server only. Since 0.4.77.
 
 ## Интерфейс `inventory`
 
@@ -574,7 +646,7 @@ The item a machine works with as a player would (API 0.4.32): that in one of its
 
 - `machine: block-ref`
 - `slot: u32` — The slot, counting from 0.
-- `at: block-pos` — The block it works on, at most 16 blocks from the machine along each axis.
+- `at: block-pos` — The block it works on, at most 16 blocks from the machine along each axis (its `reach` in `mod.toml` since 0.4.84).
 - `face: direction` — The face of `at` it works from, as the face a player clicks: a block placed there turns as for a player who stands on that side and looks at `at` from above.
 
 ### `place: func(hand: hand) -> bool`
@@ -591,7 +663,7 @@ Breaks the block at `at` with the item in the slot as a tool, or with an empty h
 
 ### record `blow`
 
-A machine's hit (API 0.4.33): the item in one of its slots, on an entity whose position is at most 16 blocks from the machine along each axis, in its dimension.
+A machine's hit (API 0.4.33): the item in one of its slots, on an entity whose position is at most 16 blocks from the machine along each axis (its `reach` since 0.4.84), in its dimension.
 
 - `machine: block-ref`
 - `slot: u32` — The slot, counting from 0.
@@ -601,13 +673,29 @@ A machine's hit (API 0.4.33): the item in one of its slots, on an entity whose p
 
 Hits as a player hits at full strength with the item in the slot in the main hand: the damage and knockback of the item, its enchantments (sharpness, smite, fire aspect, knockback and those of mods), the damage type of the item. The weapon wears. The hit counts as a player's: a death leaves what only a player's kill leaves and experience, looting counts, and it all falls where the entity died. No critical hits, no sweeps, no smash of a mace. Whether it hurt.
 
+### `use-on-entity: func(blow: blow) -> bool`
+
+Uses the item in the slot on the entity as a player's right click with it does (API 0.4.84): feeds animals, which then breed, heal or grow up, milks a cow or a goat into a bucket and a mooshroom into a bowl, shears, puts on saddles and armour. The item is used up or wears as a player's; a bucket or a bowl fills only alone in its slot, and the filled one takes its place. Refused: an empty slot, players, armor stands, merchants, and wolves, cats, ocelots, parrots and nautiluses that are not tame, for a machine owns nothing. Whether something happened.
+
 ### `pick-up: func(machine: block-ref, slots: list<u32>, min: vec3, max: vec3) -> u32`
 
-Takes the items that lie in the box from `min` to `max`, clipped to 16 blocks from the machine along each axis, into the given slots, as much as fits by the size of the stacks and the limits of the slots; what is left stays on the ground. Kinds and filters of the slots do not count: the machine fills them itself. How many items it took.
+Takes the items that lie in the box from `min` to `max`, clipped to 16 blocks (its `reach`) from the machine along each axis, into the given slots, as much as fits by the size of the stacks and the limits of the slots; what is left stays on the ground. Kinds and filters of the slots do not count: the machine fills them itself. How many items it took.
 
 ### `pick-up-experience: func(machine: block-ref, min: vec3, max: vec3) -> u32`
 
 Takes the experience orbs in that box out of the world: their points.
+
+### `open-player-menu: func(player: string, menu: identifier) -> bool`
+
+Opens a menu of `[[player_menus]]`, of any mod, for a player: the player's own slots of it, wherever the player is. False when there is no such menu or player, or the player cannot open a menu now (dead, a spectator). Since 0.4.92.
+
+### `player-menu-contents: func(player: string, menu: identifier) -> option<list<slot>>`
+
+The slots of a player's menu of `[[player_menus]]` that hold something; none for no such player or menu. Since 0.4.92.
+
+### `set-player-menu-slot: func(player: string, menu: identifier, index: u32, item: item-stack) -> result<bool, string>`
+
+Replaces what a slot of a player's menu of `[[player_menus]]` holds, by its number in the menu; whether it took it. Kinds and filters of the slot do not count. Since 0.4.92.
 
 ## Интерфейс `networks`
 
@@ -1215,6 +1303,25 @@ This mod's own data of an entity, saved with it: mobs of any kind and things wit
 ### `set-data: func(uuid: string, key: string, value: list<u8>) -> result<_, string>`
 
 ### `remove-data: func(uuid: string, key: string) -> bool`
+
+### record `boss-bar`
+
+How the boss bar of a mob looks (API 0.4.86), as `/bossbar` and the wither's bar.
+
+- `color: u8` — 0 pink, 1 blue, 2 red, 3 green, 4 yellow, 5 purple, 6 white.
+- `notches: u8` — 0 one whole bar, 1 six notches, 2 ten, 3 twelve, 4 twenty.
+- `darken-sky: bool` — The sky darkens, as under the wither.
+- `boss-music: bool` — The music of the dragon fight plays.
+- `fog: bool` — Fog draws close, as in the dragon fight.
+- `progress: option<f32>` — How full, from 0 to 1; `none` — the mob's health against its maximum, kept up by the engine.
+
+### `set-boss-bar: func(uuid: string, bar: option<boss-bar>) -> bool`
+
+Gives a mob a boss bar with its name, which every player who sees the mob sees at the top of the screen, as the wither's; `none` takes it away. Any mob, a mod's too. Saved with the mob. False when there is no such mob, a colour or notches out of range or a progress outside 0 to 1. Only on the server. Since 0.4.86.
+
+### `boss-bar-of: func(uuid: string) -> option<boss-bar>`
+
+The boss bar a mod gave the mob. Since 0.4.86.
 
 ## Интерфейс `mob-handler`
 
@@ -1899,6 +2006,10 @@ Changes what eating `item` gives: for the player of that UUID while it is online
 ### `value-for: func(item: item-stack, player: string) -> option<food-value>`
 
 `value-of` for one player, with its own changes; on the client only of its own player. Since 0.4.75.
+
+### `set-hunger: func(player: string, food: s32, saturation: f32, exhaustion: f32) -> result<_, string>`
+
+Sets a player's food (0 to 20), saturation (0 to the food) and exhaustion (0 to 40, as the game counts it); what lies beyond is cut to the edge. The bar shows it at once; health then comes back or goes as the game rules say. On the server only. Since 0.4.77.
 
 ## Интерфейс `overlays`
 
@@ -2933,6 +3044,23 @@ Shoots one from before the eyes of a player or a mob to where they look, with th
 
 Sends a flying projectile with `homing` after `target`, which must be in its dimension, or with none after the nearest it sees. False when it does not home, is gone or the target is not there. Since 0.4.54.
 
+### record `tuning`
+
+What one flying projectile of `[[projectiles]]` does otherwise than its entry says, as the fields of the same names; what is absent stays as it was. Since 0.4.89.
+
+- `gravity: option<f32>` — Blocks a tick it falls faster with every tick; below zero it rises.
+- `inertia: option<f32>` — The part of its speed it keeps a tick in the air and in water, 0 to 1.
+- `water-inertia: option<f32>`
+- `bounces: option<u32>` — How often it still jumps off blocks, and the part of its speed it keeps then (0 to 1). Arrows never bounce.
+- `bounciness: option<f32>`
+- `pierces: option<u8>` — Through how many entities it goes, at most 127.
+- `damage: option<f32>` — Half hearts; of an arrow times its speed, as in `mod.toml`.
+- `lifetime: option<u32>` — Ticks in flight, counted from its launch, until it is gone.
+
+### `tune: func(projectile: string, tuning: tuning) -> bool`
+
+Changes one flying projectile of `[[projectiles]]`, of any mod, for the rest of its flight: how heavy it is, how it bounces, how many it goes through, what it does to what it hits. Not saved: after a restart it flies as its entry says. False when there is no such projectile or a value is out of range. Since 0.4.89.
+
 ## Интерфейс `riding`
 
 Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its riders, the controlling one steers what can be steered, and a player gets off by sneaking. Blocks with `[blocks.seat]` in `mod.toml` seat players without code. Since 0.4.22.
@@ -3654,6 +3782,25 @@ Shows a dialog to a player, written as `/dialog show` takes it: the id of a dial
 
 Closes the dialog a player sees; whether they are online.
 
+### record `skin`
+
+A player's skin: the `textures` property value (base64 JSON the session server gives) and its signature. Without a signature the client still shows the skin, but a server with `enforce-secure-profile` may drop it. Since 0.4.76.
+
+- `value: string`
+- `signature: option<string>`
+
+### `set-skin: func(player: string, skin: skin) -> bool`
+
+Puts a skin on an online player and shows it to everyone at once: the player's `textures` property becomes this skin and the player is shown anew to all who see them. Whether the player is online. The player sees their own new skin only after they rejoin. Since 0.4.76.
+
+### `clear-skin: func(player: string) -> bool`
+
+Takes a custom skin off a player, back to the skin of their name (the offline default or, for a premium login, their Mojang skin); whether they are online. Since 0.4.76.
+
+### `fetch-skin: func(name: string) -> option<skin>`
+
+Looks a skin up by player name with Mojang's session server, for a mod to store and put on players. None when Mojang has no such name or did not answer. It asks over the network and blocks briefly: call it from a command, never for every join (store what it returns). Since 0.4.76.
+
 ## Интерфейс `database`
 
 SQLite databases of a mod on the server, for data that other programs read too (an AuthMe database, for example). A database is a file in the mod's folder of configs, `config/<mod id>/<file>`, made when it is missing. Statements run at once on the game's thread: keep them small. None of it works on the client, nor in `init`, before the game is there: make tables at the first tick. Since 0.4.39.
@@ -3702,6 +3849,69 @@ Asked only on a server in offline mode that takes players directly: in online mo
 ### `on-action: func(player: string, id: string, payload: option<string>)`
 
 A player pressed a button of a dialog with the action `minecraft:custom` or `minecraft:dynamic/custom` (or clicked such a text): its id, and its payload as JSON (a dialog's inputs: `{"password": "..."}`), when it has one. Every mod that exports this hears it.
+
+## Интерфейс `block-handler`
+
+Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`. Optional: a mod that exports it is built for the world `block-mod`. The game picks blocks for random ticks as it always does (`random_tick_speed` in each section of the chunks near players); the block it is `like` does what it does with them, and the mod hears of them besides: those of one game tick in one call during the next. At most 4096 a tick for all mods together; a mod that does not answer in time misses them, as a block misses a random tick. Since 0.4.78.
+
+### record `random-tick`
+
+A block of the mod that got a random tick.
+
+- `dimension: identifier`
+- `pos: block-pos`
+- `state: string` — Its state now, after what the block it is like did.
+
+### `random-ticks: func(ticks: list<random-tick>)`
+
+The mod's blocks that got a random tick in this game tick, at most 1024 at a time; one may be there twice. The mod changes the world with `world`.
+
+## Интерфейс `dig-handler`
+
+Hears how players dig: what a block they broke leaves and how much what they hold or wear wears. On the server; mods hear it one after the other in load order, and each sees what the one before left. A mod that is in the middle of another call, or over its time for the tick, misses it. Since 0.4.79.
+
+### record `broken-block`
+
+A block a player broke by digging it out (or by `world.break-as`), before what it leaves falls. Explosions, machines and `world.break-block` do not count.
+
+- `player: string` — The player's UUID.
+- `dimension: identifier`
+- `pos: block-pos`
+- `block: string` — The state as it was, `minecraft:oak_log[axis=y]`, or a mod's block id.
+- `tool: item-stack` — What the player held in the main hand.
+- `drops: list<item-stack>` — What is to fall, as the loot table rolled it; empty when the tool was wrong.
+
+### record `wearing`
+
+Something a player holds or wears is about to lose durability.
+
+- `player: string` — The player's UUID.
+- `item: item-stack`
+- `amount: u32` — The points it is to lose, with Unbreaking already counted; at least 1.
+
+### `drops: func(block: broken-block) -> option<list<item-stack>>`
+
+What falls instead, at most 64 stacks; `none` leaves what was there.
+
+### `wear: func(wearing: wearing) -> u32`
+
+The points it loses instead: the same `amount` changes nothing, 0 spares it.
+
+## Интерфейс `pickup-handler`
+
+Hears what players pick up, before it goes into the inventory: the mod takes what it wants of a stack and keeps it itself, as a backpack does. On the server; mods are asked one after the other in load order, each about what the one before left, and also when the inventory has no room. Only stacks on the ground, not arrows or tridents. A mod that is in the middle of another call, or over its time for the tick, is not asked. Since 0.4.83.
+
+### record `pickup`
+
+A stack on the ground that a player touches.
+
+- `player: string` — The player's UUID.
+- `item: item-stack` — What lies there; `count` is how many are left to take.
+- `entity: string` — The UUID of the item on the ground.
+
+### `take: func(pickup: pickup) -> u32`
+
+How many of them the mod takes, 0 to `item.count`: they leave the ground, and the mod keeps them where it likes (in the contents of a bag). What is left goes into the inventory as usual, or stays on the ground.
 
 ## Интерфейс `structure-handler`
 
@@ -3963,6 +4173,24 @@ A mod whose code builds structures and runs template processors. Since 0.4.67.
 
 - include `game-mod`
 - export `structure-handler`
+## Мир `block-mod`
+
+A mod whose blocks hear of their random ticks. Since 0.4.78.
+
+- include `game-mod`
+- export `block-handler`
+## Мир `dig-mod`
+
+A mod that hears how players dig (since 0.4.79).
+
+- include `game-mod`
+- export `dig-handler`
+## Мир `pickup-mod`
+
+A mod that takes what players pick up (since 0.4.83).
+
+- include `game-mod`
+- export `pickup-handler`
 ## Мир `generator-mod`
 
 

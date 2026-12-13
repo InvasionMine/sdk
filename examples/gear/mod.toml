@@ -6,7 +6,7 @@
 id = "gear"
 name = "Gear"
 version = "0.1.0"
-api = "^0.4.20"
+api = "^0.4.92"
 environment = "server"
 entry = "gear.wasm"
 description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
@@ -93,6 +93,16 @@ components = { max_stack_size = 1 }
 [items.worn]
 model = "top_hat"
 part = "head"
+
+# Nine slots each player has of their own, wherever they are (API 0.4.92): `/stash` opens them.
+# What lies there stays with the player, as in an ender chest.
+[[player_menus]]
+id = "stash"
+name = "Stash"
+[[player_menus.slots]]
+x = 8
+y = 18
+grid = [9, 1]
 
 # What goes in is in data/gear/tags/item: other mods can add to the tags.
 [[equipment_slots]]

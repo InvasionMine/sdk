@@ -3951,6 +3951,24 @@ A stack on the ground that a player touches.
 
 How many of them the mod takes, 0 to `item.count`: they leave the ground, and the mod keeps them where it likes (in the contents of a bag). What is left goes into the inventory as usual, or stays on the ground.
 
+## Интерфейс `dig-speed-handler`
+
+How fast players dig blocks, as `PlayerEvent.BreakSpeed` of Forge: when a player starts to dig a block, the mods say a factor of the speed. On the server; mods are asked in load order and their factors multiply. The engine gives the player a modifier of the attribute `minecraft:block_break_speed` (`mcr:dig_speed`, multiplied total) while the digging lasts, so that every client, a vanilla one too, digs at that speed; it is never saved. Players in creative and blocks that never break are not asked about. A mod that is in the middle of another call, or over its time for the tick, is not asked. Since 0.4.96.
+
+### record `dig-start`
+
+A block a player starts to dig.
+
+- `player: string` — The player's UUID.
+- `dimension: identifier`
+- `pos: block-pos`
+- `block: string` — The state, `minecraft:oak_log[axis=y]`, or a mod's block id.
+- `tool: item-stack` — What the player holds in the main hand.
+
+### `factor: func(dig: dig-start) -> f32`
+
+The factor of the speed: 1 leaves it, 2 digs twice as fast, 0.5 half as fast, 0 never breaks it; from 0 to 1024.
+
 ## Интерфейс `structure-handler`
 
 Structures and template processors that the mod's code builds (`"type": "mcr:code"` of `worldgen/structure` and `"processor_type": "mcr:code"` of a processor list in its pack). The world is generated on threads that cannot call a mod: the generator notes what is to be built in each chunk, and the server calls these when the chunk comes in, for each chunk the structure reaches. A chunk built while the mod did not run stays without it. Since 0.4.67.
@@ -4229,6 +4247,12 @@ A mod that takes what players pick up (since 0.4.83).
 
 - include `game-mod`
 - export `pickup-handler`
+## Мир `dig-speed-mod`
+
+A mod that says how fast players dig (since 0.4.96).
+
+- include `game-mod`
+- export `dig-speed-handler`
 ## Мир `generator-mod`
 
 

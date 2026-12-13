@@ -4749,6 +4749,33 @@ interface pickup-handler {
     take: func(pickup: pickup) -> u32;
 }
 
+/// How fast players dig blocks, as `PlayerEvent.BreakSpeed` of Forge: when a player starts to dig
+/// a block, the mods say a factor of the speed. On the server; mods are asked in load order and
+/// their factors multiply. The engine gives the player a modifier of the attribute
+/// `minecraft:block_break_speed` (`mcr:dig_speed`, multiplied total) while the digging lasts, so
+/// that every client, a vanilla one too, digs at that speed; it is never saved. Players in
+/// creative and blocks that never break are not asked about. A mod that is in the middle of
+/// another call, or over its time for the tick, is not asked. Since 0.4.96.
+interface dig-speed-handler {
+    use types.{identifier, block-pos, item-stack};
+
+    /// A block a player starts to dig.
+    record dig-start {
+        /// The player's UUID.
+        player: string,
+        dimension: identifier,
+        pos: block-pos,
+        /// The state, `minecraft:oak_log[axis=y]`, or a mod's block id.
+        block: string,
+        /// What the player holds in the main hand.
+        tool: item-stack,
+    }
+
+    /// The factor of the speed: 1 leaves it, 2 digs twice as fast, 0.5 half as fast, 0 never
+    /// breaks it; from 0 to 1024.
+    factor: func(dig: dig-start) -> f32;
+}
+
 /// Structures and template processors that the mod's code builds (`"type": "mcr:code"` of
 /// `worldgen/structure` and `"processor_type": "mcr:code"` of a processor list in its pack).
 /// The world is generated on threads that cannot call a mod: the generator notes what is to be
@@ -5085,6 +5112,12 @@ world dig-mod {
 world pickup-mod {
     include game-mod;
     export pickup-handler;
+}
+
+/// A mod that says how fast players dig (since 0.4.96).
+world dig-speed-mod {
+    include game-mod;
+    export dig-speed-handler;
 }
 
 world generator-mod {

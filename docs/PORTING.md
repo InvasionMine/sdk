@@ -172,7 +172,8 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `KeyMapping` | `keys::register`, для комбинаций — `input-handler` | MODS «`input-handler` — клавиши и мышь в мире» |
 | HUD | `hud::draw`, а значки шкал и строки F3 — `overlays` | MODS «`overlays` — шкалы, подсказки еды и F3» |
 | ломание блока игроком из кода (`ServerPlayerGameMode.destroyBlock`, молоты 3×3) | `world::break_as` (0.4.79): выпавшее возвращается моду | MODS «`world` — блоки и места» |
-| `BlockEvent.BreakEvent` с дропом, `HarvestDropsEvent`, `LootModifier` для блоков, `PlayerEvent.BreakSpeed` | `dig-handler` `drops` (0.4.79); скорость — атрибут `minecraft:block_break_speed` и компонент `tool` | MODS «Как игроки копают» |
+| `BlockEvent.BreakEvent` с дропом, `HarvestDropsEvent`, `LootModifier` для блоков | `dig-handler` `drops` (0.4.79) | MODS «Как игроки копают» |
+| `PlayerEvent.BreakSpeed`, `Block.getDestroyProgress` своего блока, миксин в `Player.getDestroySpeed` | `dig-speed-handler` (0.4.96); постоянная скорость — атрибут `minecraft:block_break_speed` и компонент `tool` | MODS «Скорость копания из кода» |
 | `ItemStack.hurtAndBreak` из своего кода, `Item.damageItem` (Forge) | `dig-handler` `wear` (0.4.79), для вещей игрока | MODS «Как игроки копают» |
 | `Abilities.mayfly`, `flying`, `setFlyingSpeed` с `onUpdateAbilities` (кольца полёта, ранцы) | `game::set_flight` и `game::flight_of` (0.4.80), не сохраняется — давать снова при входе | MODS «`game` — игроки и сервер» |
 | `ServerBossEvent` моба с `startSeenByPlayer`/`stopSeenByPlayer`, `setProgress(getHealth() / getMaxHealth())` | `mobs::set_boss_bar` (0.4.86), `progress = None` — по здоровью | MODS «Шкала босса» |

@@ -1,12 +1,13 @@
 # Excavator: a hammer that digs three by three (API 0.4.79). Breaking a block with the hammer
 # breaks the eight around it in the plane the player faces, as the player would with the hammer:
 # `world::break_as`. What comes out of ores is smelted (`dig-handler`, `drops`), and the hammer
-# wears one point for the block dug by hand however hard it is (`wear`).
+# wears one point for the block dug by hand however hard it is (`wear`). Since it takes nine, it
+# digs at a third of the speed of the pickaxe it is like (`dig-speed-handler`, API 0.4.96).
 [mod]
 id = "excavator"
 name = "Excavator"
 version = "0.1.0"
-api = "^0.4.79"
+api = "^0.4.96"
 environment = "server"
 entry = "excavator.wasm"
 description = "Молот копает три на три и переплавляет руду"

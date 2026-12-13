@@ -136,4 +136,15 @@ impl Dig for Excavator {
     }
 }
 
-mcr_mod::run!(Excavator, dig);
+impl DigSpeed for Excavator {
+    /// Nine blocks at once take three times as long as one.
+    fn factor(&mut self, dig: DigStart) -> f32 {
+        if dig.tool.item == HAMMER {
+            1.0 / 3.0
+        } else {
+            1.0
+        }
+    }
+}
+
+mcr_mod::run!(Excavator, dig, dig_speed);

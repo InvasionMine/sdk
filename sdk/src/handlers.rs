@@ -10,8 +10,8 @@ use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::events::{
     Arrival, BiomeRequest, BrokenBlock, Carried, CarveRequest, ChunkRequest, Click, Death,
-    EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress, ItemReaction, ItemUse, LoginAttempt,
-    LoginVerdict, MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction,
+    DigStart, EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress, ItemReaction, ItemUse,
+    LoginAttempt, LoginVerdict, MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction,
     SchematicEvent, SlotAnswer, SlotEvent, Strike, StructureBlock, StructureBuild, Tooltip,
     Verdict, Wearing, WorldInput,
 };
@@ -199,6 +199,14 @@ pub trait Dig: Mod {
     fn wear(&mut self, wearing: Wearing) -> u32 {
         wearing.amount
     }
+}
+
+/// Says how fast players dig, on the server: `run!(MyMod, dig_speed)`. The mod's world is
+/// `dig-speed-mod` (API 0.4.96). Asked when a player starts to dig a block; the factors of all mods
+/// multiply, and the engine digs at that speed by the attribute `minecraft:block_break_speed`.
+pub trait DigSpeed: Mod {
+    /// The factor of the speed: 1 leaves it, 2 digs twice as fast, 0 never breaks the block.
+    fn factor(&mut self, dig: DigStart) -> f32;
 }
 
 /// Takes what players pick up before the inventory does, on the server: `run!(MyMod, pickups)`.
@@ -448,7 +456,7 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `pickups`.
+/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -751,6 +759,19 @@ macro_rules! __part {
 
         $crate::exports::pickup::export_pickup!(
             $component with_types_in $crate::exports::pickup
+        );
+    };
+    (dig_speed, $component:ident, $state:ident) => {
+        impl $crate::exports::dig_speed::exports::mcr::api::dig_speed_handler::Guest
+            for $component
+        {
+            fn factor(dig: $crate::events::DigStart) -> f32 {
+                $state.with(|m| m.call(|m| $crate::DigSpeed::factor(m, dig), || 1.0))
+            }
+        }
+
+        $crate::exports::dig_speed::export_dig_speed!(
+            $component with_types_in $crate::exports::dig_speed
         );
     };
     (generators, $component:ident, $state:ident) => {

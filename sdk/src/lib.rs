@@ -54,8 +54,9 @@ pub use draw::{Drawing, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Biomes, Blocks, Carvers, Column, Cuts, Dig, Effects, Generators, Gui, Happenings, Input, Items,
-    Logins, Machines, Maps, Mobs, Mod, Pickups, Schematics, Settings, Slots, Structures, Tooltips,
+    Biomes, Blocks, Carvers, Column, Cuts, Dig, DigSpeed, Effects, Generators, Gui, Happenings,
+    Input, Items, Logins, Machines, Maps, Mobs, Mod, Pickups, Schematics, Settings, Slots,
+    Structures, Tooltips,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -325,6 +326,17 @@ pub mod exports {
             export_macro_name: "export_dig",
         });
     }
+    pub mod dig_speed {
+        wit_bindgen::generate!({
+            path: "../wit/api.wit",
+            inline: "package mcr:sdk-dig-speed; world dig-speed { export mcr:api/dig-speed-handler@0.4.0; }",
+            world: "mcr:sdk-dig-speed/dig-speed",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_dig_speed",
+        });
+    }
     pub mod pickup {
         wit_bindgen::generate!({
             path: "../wit/api.wit",
@@ -383,6 +395,7 @@ pub mod events {
         CarveRequest, CarverStart,
     };
     pub use crate::exports::dig::exports::mcr::api::dig_handler::{BrokenBlock, Wearing};
+    pub use crate::exports::dig_speed::exports::mcr::api::dig_speed_handler::DigStart;
     pub use crate::exports::generators::exports::mcr::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
@@ -434,9 +447,10 @@ pub mod prelude {
     };
     pub use crate::events::*;
     pub use crate::{
-        Biomes, Blocks, Carvers, Column, Command, Config, Cuts, Dig, Drawing, Effects, Generators,
-        Gui, Happenings, Input, Items, Logins, Machines, Maps, MenuSlot, Mobs, Mod, Pickups,
-        Schematics, Settings, Slots, Structures, Styled, Tooltips, argument, flags, literal,
+        Biomes, Blocks, Carvers, Column, Command, Config, Cuts, Dig, DigSpeed, Drawing, Effects,
+        Generators, Gui, Happenings, Input, Items, Logins, Machines, Maps, MenuSlot, Mobs, Mod,
+        Pickups, Schematics, Settings, Slots, Structures, Styled, Tooltips, argument, flags,
+        literal,
     };
     pub use crate::{debug, error, info, warn};
 }

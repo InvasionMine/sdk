@@ -9,7 +9,7 @@
 //!   answer.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "game-mod",
 });
 

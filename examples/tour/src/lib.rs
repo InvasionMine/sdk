@@ -9,7 +9,7 @@
 //! - on the client, a HUD line counts ticks.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "game-mod",
 });
 

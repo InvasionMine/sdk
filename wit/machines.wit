@@ -1,0 +1,306 @@
+// Part of the package mcr:api (its description is in api.wit): machines, networks of pipes and cables, recipes.
+
+/// Machines: blocks of mods with a block entity (`[[machines]]` in `mod.toml`). The engine keeps
+/// their slots and values, saves them with the chunk, moves items in and out with hoppers and
+/// shows their menu; what a machine does is up to the mod, see `machine-handler`. The slots are
+/// those of a container: `inventory` reads and changes them. Since 0.4.2.
+interface machines {
+    use types.{identifier, block-pos, direction, item-stack, vec3};
+    use inventory.{block-ref, slot};
+
+    /// A machine in a loaded chunk.
+    record machine {
+        block: block-ref,
+        /// The machine's id in `mod.toml` with the mod's: `factory:crusher`.
+        kind: identifier,
+        /// The block with its properties: `factory:crusher[facing=north,lit=false]`.
+        state: string,
+        /// The numbers of the machine in the order of `values` in `mod.toml`.
+        values: list<s32>,
+        /// The slots that hold something.
+        slots: list<slot>,
+        /// The strongest redstone signal the block gets, 0 to 15.
+        power: u8,
+    }
+
+    /// A machine whose turn it is.
+    record ticking {
+        machine: machine,
+        /// Ticks since its last turn, 1 at least.
+        elapsed: u32,
+    }
+
+    /// What a machine's turn changes.
+    record update {
+        /// The place of the machine in the list that `tick` got.
+        index: u32,
+        /// All the values, or an empty list to leave them. What somebody else did to a value
+        /// with `set-value` since the turn began is not lost: both changes count.
+        values: list<s32>,
+        /// The slots that change, with what they hold now; `minecraft:air` empties one. They
+        /// replace whatever is there, also what was put in since the turn began.
+        slots: list<slot>,
+        /// Properties of the block to change, `lit=true,facing=north`, or nothing.
+        state: string,
+        /// Ticks until the next turn. 0 lets the machine sleep until its slots change, somebody
+        /// calls `set-value` or `wake`, or its chunk is loaded again. Since 0.4.13 another
+        /// redstone signal wakes it too, and so does what comes in through a port, or room that
+        /// comes free in a full one (`wakes` in `mod.toml`). None keeps to `tick` of `mod.toml`.
+        next: option<u32>,
+    }
+
+    /// None when the chunk is not loaded or the block is no machine. Machines of other mods
+    /// answer too.
+    get: func(block: block-ref) -> option<machine>;
+    /// The machines in a box of at most 4096 chunks, both corners included, loaded chunks only.
+    in-box: func(dimension: identifier, min: block-pos, max: block-pos) -> list<machine>;
+    /// Changes the value called `name` and wakes the machine when that is a change; false when
+    /// there is no such machine or value.
+    set-value: func(block: block-ref, name: string, value: s32) -> bool;
+    /// Bytes the mod keeps in the machine beside its values; empty without any.
+    data: func(block: block-ref) -> list<u8>;
+    /// Keeps bytes in the machine, 65536 at most. They go when the block goes.
+    set-data: func(block: block-ref, data: list<u8>) -> result<_, string>;
+    /// Gives a machine its next turn after this many ticks (at least 1), however long it would
+    /// have slept.
+    wake: func(block: block-ref, ticks: u32) -> bool;
+    /// Opens the machine's menu for a player, however far away in the same dimension; false when
+    /// it has none.
+    open: func(player: string, block: block-ref) -> bool;
+
+    /// The item a machine works with as a player would (API 0.4.32): that in one of its slots,
+    /// on a block near it in its dimension.
+    record hand {
+        machine: block-ref,
+        /// The slot, counting from 0.
+        slot: u32,
+        /// The block it works on, at most 16 blocks from the machine along each axis (its
+        /// `reach` in `mod.toml` since 0.4.84).
+        at: block-pos,
+        /// The face of `at` it works from, as the face a player clicks: a block placed there
+        /// turns as for a player who stands on that side and looks at `at` from above.
+        face: direction,
+    }
+
+    /// Places the block of the item in the slot at `at`, where a player could place it, with
+    /// its block entity and the data the item carries; takes one item from the slot. False when
+    /// the slot holds no block, `at` is taken, something stands in the way or the chunk is not
+    /// loaded.
+    place: func(hand: hand) -> bool;
+    /// Uses the item in the slot on the block at `at`: a hoe, an axe or a shovel changes it and
+    /// wears, a bucket pours or fills, flint and steel lights, bone meal grows, shears and a
+    /// brush work as in a dispenser, honeycomb waxes copper. What the item becomes stays in the
+    /// slot. Whether something happened.
+    use-on: func(hand: hand) -> bool;
+    /// Breaks the block at `at` with the item in the slot as a tool, or with an empty hand: the
+    /// tool wears and its enchantments count, and a block that needs the right tool leaves
+    /// nothing without it. What the block leaves comes back here and is not dropped; what a
+    /// container in it held falls. None when the block does not break: air, fluids, bedrock and
+    /// the like, or a slot that is not there.
+    dig: func(hand: hand) -> option<list<item-stack>>;
+
+    /// A machine's hit (API 0.4.33): the item in one of its slots, on an entity whose position
+    /// is at most 16 blocks from the machine along each axis (its `reach` since 0.4.84), in its
+    /// dimension.
+    record blow {
+        machine: block-ref,
+        /// The slot, counting from 0.
+        slot: u32,
+        /// The UUID of a living entity; players and armor stands are refused.
+        target: string,
+    }
+
+    /// Hits as a player hits at full strength with the item in the slot in the main hand: the
+    /// damage and knockback of the item, its enchantments (sharpness, smite, fire aspect,
+    /// knockback and those of mods), the damage type of the item. The weapon wears. The hit
+    /// counts as a player's: a death leaves what only a player's kill leaves and experience,
+    /// looting counts, and it all falls where the entity died. No critical hits, no sweeps, no
+    /// smash of a mace. Whether it hurt.
+    strike: func(blow: blow) -> bool;
+    /// Uses the item in the slot on the entity as a player's right click with it does (API
+    /// 0.4.84): feeds animals, which then breed, heal or grow up, milks a cow or a goat into a
+    /// bucket and a mooshroom into a bowl, shears, puts on saddles and armour. The item is used
+    /// up or wears as a player's; a bucket or a bowl fills only alone in its slot, and the filled
+    /// one takes its place. Refused: an empty slot, players, armor stands, merchants, and wolves,
+    /// cats, ocelots, parrots and nautiluses that are not tame, for a machine owns nothing.
+    /// Whether something happened.
+    use-on-entity: func(blow: blow) -> bool;
+    /// Takes the items that lie in the box from `min` to `max`, clipped to 16 blocks (its
+    /// `reach`) from the machine along each axis, into the given slots, as much as fits by the size of the stacks
+    /// and the limits of the slots; what is left stays on the ground. Kinds and filters of the
+    /// slots do not count: the machine fills them itself. How many items it took.
+    pick-up: func(machine: block-ref, slots: list<u32>, min: vec3, max: vec3) -> u32;
+    /// Takes the experience orbs in that box out of the world: their points.
+    pick-up-experience: func(machine: block-ref, min: vec3, max: vec3) -> u32;
+
+    /// Opens a menu of `[[player_menus]]`, of any mod, for a player: the player's own slots of
+    /// it, wherever the player is. False when there is no such menu or player, or the player
+    /// cannot open a menu now (dead, a spectator). Since 0.4.92.
+    open-player-menu: func(player: string, menu: identifier) -> bool;
+    /// The slots of a player's menu of `[[player_menus]]` that hold something; none for no such
+    /// player or menu. Since 0.4.92.
+    player-menu-contents: func(player: string, menu: identifier) -> option<list<slot>>;
+    /// Replaces what a slot of a player's menu of `[[player_menus]]` holds, by its number in the
+    /// menu; whether it took it. Kinds and filters of the slot do not count. Since 0.4.92.
+    set-player-menu-slot: func(player: string, menu: identifier, index: u32, item: item-stack) -> result<bool, string>;
+}
+
+/// The machines of a mod (`interface machines`), a second handler for mods that have some. Build
+/// the mod for the world `machine-mod` to export it. Since 0.4.2.
+interface machine-handler {
+    use types.{hand, item-stack};
+    use machines.{machine, ticking, update};
+
+    record placed {
+        machine: machine,
+        /// UUID of the player who placed it; none for commands, mods and structures.
+        player: option<string>,
+    }
+
+    record used {
+        machine: machine,
+        /// UUID of the player.
+        player: string,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record pressed {
+        machine: machine,
+        /// UUID of the player.
+        player: string,
+        /// The button's id in `mod.toml`.
+        button: string,
+    }
+
+    variant machine-event {
+        placed(placed),
+        /// The block is gone; the machine is as it was. Its items are on the ground, unless a
+        /// command such as `/setblock` put another block in its place.
+        removed(machine),
+        /// A player clicked the block. `true` keeps the menu closed.
+        used(used),
+        /// A player pressed a button of the menu.
+        pressed(pressed),
+    }
+
+    /// The machines whose turn it is in this tick, at most 1024 at a time, all in one dimension.
+    /// Machines left out of the answer do not change.
+    tick: func(machines: list<ticking>) -> list<update>;
+    /// Only `used` looks at the answer.
+    on-machine: func(event: machine-event) -> bool;
+}
+
+/// Energy, fluids and things on their way between machines (`[[machines.ports]]`, `[[fluids]]`
+/// and `[[pipes]]` in `mod.toml`). The engine moves them without a call into a mod; here a mod
+/// looks at them. The amounts are values of the machines: a turn or `machines.set-value` changes
+/// them. Nothing to see on the client. Since 0.4.13.
+interface networks {
+    use types.{identifier};
+    use inventory.{block-ref};
+
+    record fluid {
+        /// What the value `kind` of a port holds when this fluid is in it; 0 is none. It can be
+        /// another one after the next start: keep the id where you keep it yourself.
+        number: s32,
+        id: identifier,
+        /// Its name in English.
+        name: string,
+        /// The item that is a bucket of it.
+        bucket: option<identifier>,
+    }
+
+    /// Pipes that are joined, or a machine and those it feeds without a pipe.
+    record network {
+        /// `energy`, `fluid`, `items` or a name of a mod.
+        carries: string,
+        /// 0 between machines that touch.
+        pipes: u32,
+        /// Ports of machines on it, or sides of containers for `items`.
+        ends: u32,
+        /// What went through in the last tick.
+        moved: s64,
+    }
+
+    /// Every fluid for tanks and pipes: water, lava and those of the mods.
+    fluids: func() -> list<fluid>;
+    /// The network of a pipe, or all that a machine or a container is at; loaded chunks only.
+    at: func(block: block-ref) -> list<network>;
+}
+
+/// Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come
+/// from `data/<namespace>/recipe`, and `/reload` reads them again. Since 0.4.2.
+interface recipes {
+    use types.{identifier, item-stack};
+
+    record recipe {
+        id: identifier,
+        /// Its `type`: `minecraft:smelting`, `factory:crushing`.
+        kind: identifier,
+        /// The whole file, for fields of the mod's own (times, energy, chances).
+        json: string,
+    }
+
+    /// Items a recipe takes out of one of the inputs.
+    record taken {
+        /// The place in the list given to `find`.
+        input: u32,
+        count: u32,
+    }
+
+    /// A recipe that fits.
+    record found {
+        recipe: recipe,
+        taken: list<taken>,
+        /// What `result` or `results` say; empty when the recipe has another form.
+        results: list<item-stack>,
+    }
+
+    /// A crafting grid after crafting once.
+    record crafted {
+        recipe: identifier,
+        %result: item-stack,
+        /// What stays in each slot of the grid (buckets), `minecraft:air` for nothing.
+        remainders: list<item-stack>,
+    }
+
+    get: func(id: identifier) -> option<recipe>;
+    /// Every recipe of a type, by id.
+    of-kind: func(kind: identifier) -> list<recipe>;
+    /// The recipe of a type these inputs are enough for. Its `ingredient` or `ingredients` each
+    /// take from one input: an item id, a `#tag`, a list of ids, or an object with `item`, `tag`
+    /// or `ingredient` and a `count`. Of several recipes that fit, the one with more ingredients
+    /// wins, then the one whose id comes first. Inputs may be left over. Recipes with a pattern
+    /// or fields of their own in place of these never fit.
+    /// Recipes that take fluids never fit here, and the fluids a recipe makes are not in
+    /// `results`: see `find-with-fluids`.
+    find: func(kind: identifier, inputs: list<item-stack>) -> option<found>;
+    /// Crafts in a grid of `width` times `height` slots (81 at most), row by row, as a crafting
+    /// table does. An empty slot is `minecraft:air`.
+    craft: func(width: u32, height: u32, grid: list<item-stack>) -> option<crafted>;
+
+    /// A fluid and how much of it, in thousandths of a bucket. Since 0.4.30.
+    record fluid-amount {
+        /// Its number, as in `networks.fluids` and in the value `kind` of a port.
+        fluid: s32,
+        amount: u32,
+    }
+
+    /// A recipe that fits items and fluids. Since 0.4.30.
+    record found-with-fluids {
+        recipe: recipe,
+        /// Items out of `inputs`.
+        taken: list<taken>,
+        /// Fluids out of `fluids`: `input` is the place there, `count` thousandths of a bucket.
+        drained: list<taken>,
+        results: list<item-stack>,
+        /// The fluids it makes, in the order of the file.
+        fluid-results: list<fluid-amount>,
+    }
+
+    /// As `find`, with the fluids at hand, a tank each. An ingredient or a result that is an
+    /// object with `fluid` (an id, a `#tag` of fluids or a list of them) or with `amount` is a
+    /// fluid: `amount` thousandths of a bucket, a bucket without it. Every fluid ingredient takes
+    /// from one tank. Recipes with a fluid nobody has, as a result, never fit. Since 0.4.30.
+    find-with-fluids: func(kind: identifier, inputs: list<item-stack>, fluids: list<fluid-amount>) -> option<found-with-fluids>;
+}

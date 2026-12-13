@@ -3,7 +3,7 @@
 //! Nothing here touches the world, so it works on any server.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "game-mod",
 });
 

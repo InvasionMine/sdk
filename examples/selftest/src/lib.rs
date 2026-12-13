@@ -6,11 +6,12 @@
 //! of its own with several optional handlers, though it declares neither machines nor mobs.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     inline: "
         package mods:selftest;
         world selftest {
-            include mcr:api/machine-and-mob-mod@0.4.0;
+            include mcr:api/machine-mod@0.4.0;
+            include mcr:api/mob-mod@0.4.0;
             include mcr:api/happening-mod@0.4.0;
             import mcr:api/items@0.4.0;
         }

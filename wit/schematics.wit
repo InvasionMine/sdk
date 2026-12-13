@@ -1,0 +1,424 @@
+// Part of the package mcr:api (its description is in api.wit): the client: schematics.
+
+/// Schematics: builds kept in files, shown in the world as a ghost and compared with it. The
+/// client does all the work: it reads the files, draws the ghost, finds what is missing, counts
+/// and builds. A mod says what stands where and how it looks, and only runs when that changes.
+/// Everything here ends when the player leaves the world. On the server all of it is refused or
+/// empty. Since 0.4.11.
+///
+/// Schematics and jobs have numbers of one kind. Reading a file, capturing, saving, counting,
+/// comparing and building happen in the background; `schematic-handler` tells when they are done.
+interface schematics {
+    use types.{block-pos, direction, identifier, vec3};
+
+    /// What a file can be written as: `.litematic`, Sponge's `.schem` and the game's `.nbt`. The
+    /// `.schematic` files of old are only read.
+    enum format {
+        litematic,
+        sponge,
+        structure,
+    }
+
+    record file-entry {
+        /// Without the folder.
+        name: string,
+        folder: bool,
+        size: u64,
+        /// Milliseconds since 1970.
+        modified: s64,
+    }
+
+    /// Seen from above.
+    enum turn {
+        none,
+        clockwise,
+        half,
+        counter-clockwise,
+    }
+
+    /// Mirrored before it is turned: `left-right` swaps north and south, `front-back` west and
+    /// east.
+    enum flip {
+        none,
+        left-right,
+        front-back,
+    }
+
+    enum axis {
+        x,
+        y,
+        z,
+    }
+
+    record region {
+        name: string,
+        /// Its first corner from the origin of the schematic.
+        position: block-pos,
+        /// From the first corner to the second, with the sign of the direction, never 0.
+        size: block-pos,
+        blocks: u64,
+    }
+
+    record details {
+        name: string,
+        author: string,
+        description: string,
+        /// Milliseconds since 1970, 0 when the file does not say.
+        created: s64,
+        modified: s64,
+        /// The data version of the file.
+        data-version: s32,
+        /// The box around all regions.
+        size: block-pos,
+        /// Blocks of all regions, with air and without.
+        volume: u64,
+        blocks: u64,
+        /// Blocks with data, such as chests, and entities.
+        block-data: u64,
+        entities: u64,
+        regions: list<region>,
+        /// The file it was read from or written to last, empty without one.
+        path: string,
+        /// Changed since then.
+        changed: bool,
+    }
+
+    /// A box by two of its corners.
+    record area {
+        name: string,
+        first: block-pos,
+        second: block-pos,
+    }
+
+    /// A region that is not where and how the schematic has it.
+    record region-placement {
+        /// Its place in `details.regions`.
+        region: u32,
+        /// Its first corner from the origin, before the placement turns it.
+        position: block-pos,
+        rotation: turn,
+        mirror: flip,
+        enabled: bool,
+    }
+
+    record placement {
+        /// The mod's own number for it.
+        id: u32,
+        schematic: u32,
+        dimension: identifier,
+        origin: block-pos,
+        rotation: turn,
+        mirror: flip,
+        /// The ghost has it. Boxes, counting and building work without.
+        shown: bool,
+        /// The regions that are different.
+        regions: list<region-placement>,
+    }
+
+    /// Where a region of a placement is in the world.
+    record placed-box {
+        placement: u32,
+        region: u32,
+        low: block-pos,
+        high: block-pos,
+        enabled: bool,
+    }
+
+    /// `0xAARRGGBB` for each kind of difference.
+    record mark-colors {
+        missing: u32,
+        extra: u32,
+        wrong-block: u32,
+        wrong-state: u32,
+    }
+
+    /// The blocks between two heights, or between two positions along another axis.
+    record layers {
+        axis: axis,
+        low: s32,
+        high: s32,
+    }
+
+    /// What counts where regions overlap.
+    enum overlap {
+        /// The later one, with its air.
+        later,
+        /// The later one, where it has a block.
+        later-blocks,
+        /// The first one that has a block.
+        first,
+    }
+
+    record look {
+        /// The ghost is there at all.
+        shown: bool,
+        /// Missing blocks are drawn.
+        blocks: bool,
+        /// Of those blocks, 0 to 1. Chests, signs and other blocks with models of their own are
+        /// always opaque.
+        opacity: f32,
+        /// Sides and edges of the blocks that are not right.
+        sides: option<mark-colors>,
+        lines: option<mark-colors>,
+        /// Width of the edges in pixels.
+        line-width: f32,
+        /// Sides and edges show through blocks in front of them.
+        through: bool,
+        /// No edges between blocks that lie flat against each other.
+        merged: bool,
+        /// Only this part of the placements counts: for the ghost, picking, placing and
+        /// `cell-at`, and where a job says so.
+        layers: option<layers>,
+        /// Fluids in the way of other blocks count as air.
+        ignore-fluids: bool,
+        /// The right block is right in any state.
+        ignore-states: bool,
+        overlap: overlap,
+    }
+
+    enum mark {
+        right,
+        /// The schematic has a block where the world has none.
+        missing,
+        /// The world has a block where the schematic has air.
+        extra,
+        wrong-block,
+        /// The right block in another state.
+        wrong-state,
+    }
+
+    /// A block as the shown placements want it and as it is.
+    record cell {
+        wanted: string,
+        found: string,
+        mark: mark,
+        placement: u32,
+        region: u32,
+    }
+
+    record aim {
+        pos: block-pos,
+        face: direction,
+        position: vec3,
+        cell: cell,
+    }
+
+    /// What came of `place-aimed`.
+    enum placed {
+        /// The player looks at no missing block in reach.
+        nothing,
+        done,
+        /// The player does not have the item.
+        no-item,
+        /// Nothing the player can click there makes the block that is wanted.
+        impossible,
+    }
+
+    /// What an edit of a schematic changes besides the block itself.
+    enum scope {
+        one,
+        /// Every block of the region in the same state.
+        same-state,
+        /// Every block of the same kind; the new one keeps the properties both have.
+        same-block,
+        /// Everything in the region but blocks of the same kind.
+        others,
+    }
+
+    /// What to count.
+    variant subject {
+        /// What the placements take and what is missing of it.
+        placements(list<u32>),
+        /// What a schematic takes.
+        schematic(u32),
+        /// The blocks that are in the world.
+        areas(list<area>),
+    }
+
+    record material {
+        /// What to bring: the item of the block, or a bucket for a fluid.
+        item: identifier,
+        total: u64,
+        /// Not there yet.
+        missing: u64,
+        /// Something else is there.
+        wrong: u64,
+    }
+
+    record mistake {
+        mark: mark,
+        wanted: string,
+        found: string,
+        count: u64,
+        /// The first of them, as many as `compare` was asked for.
+        places: list<block-pos>,
+    }
+
+    record report {
+        right: u64,
+        missing: u64,
+        extra: u64,
+        wrong-block: u64,
+        wrong-state: u64,
+        /// Chunk columns the placements reach, and those that are not loaded and not compared.
+        columns: u32,
+        not-loaded: u32,
+        /// The most frequent first, 4096 at most.
+        mistakes: list<mistake>,
+    }
+
+    /// How the world can be changed here.
+    enum builder {
+        /// Not at all: the player may not.
+        nobody,
+        /// With `/setblock` and `/fill`: the server does not know better. Without the contents
+        /// of chests and without entities.
+        commands,
+        /// The server builds by itself, quickly and exactly.
+        server,
+    }
+
+    /// Which blocks of the world building replaces.
+    enum replacing {
+        /// Everything, also by air.
+        all,
+        /// Everything, but not by air.
+        with-blocks,
+        /// Air alone.
+        air,
+    }
+
+    /// What a folder below `schematics` in the game's folder has: its folders and the files that
+    /// can be schematics, by name. The folder is empty or like `castles/old`.
+    files: func(folder: string) -> list<file-entry>;
+    make-folder: func(path: string) -> result<_, string>;
+    rename-file: func(path: string, to: string) -> result<_, string>;
+    /// A file, or a folder with nothing in it.
+    remove-file: func(path: string) -> result<_, string>;
+
+    /// Reads a file. The answer is the number the schematic will have.
+    load: func(path: string) -> result<u32, string>;
+    /// Makes a schematic of what is in the world around the player: one region for each box. With
+    /// `data`, the contents of chests and the entities are in it as far as the server tells them;
+    /// ours tells operators all of it.
+    capture: func(
+        areas: list<area>,
+        origin: block-pos,
+        name: string,
+        author: string,
+        data: bool,
+    ) -> result<u32, string>;
+    /// Lets go of a schematic and of the placements that have it.
+    unload: func(schematic: u32);
+    /// `none` while it is being read.
+    get-details: func(schematic: u32) -> option<details>;
+    set-details: func(
+        schematic: u32,
+        name: string,
+        author: string,
+        description: string,
+    ) -> result<_, string>;
+    rename-region: func(schematic: u32, region: u32, name: string) -> result<_, string>;
+    /// Writes a schematic into a file, as a job. A file that is there is only replaced with
+    /// `replace`. `sponge` and `structure` have one region: all of them become one.
+    save: func(schematic: u32, path: string, format: format, replace: bool) -> result<u32, string>;
+
+    /// All placements of this mod, in place of those before. Where they overlap, they count in
+    /// this order. The engine only works out again what is different. At most 1024.
+    place: func(placements: list<placement>) -> result<_, string>;
+    /// The boxes of the regions of this mod's placements, in every dimension.
+    boxes: func() -> list<placed-box>;
+    /// How the ghost looks from now on.
+    set-look: func(look: look);
+
+    /// What is wanted at a position and what is there; `none` where no shown placement is or the
+    /// chunk is not loaded.
+    cell-at: func(pos: block-pos) -> option<cell>;
+    /// The first wanted block on the player's line of sight, up to `reach` blocks away (256 at
+    /// most), whether it is there already or not. Blocks of the world in front of it hide it,
+    /// unless `through` is set.
+    aimed-at: func(reach: f32, through: bool) -> option<aim>;
+
+    /// Takes the item of a block into the main hand, as picking a block does: from the hotbar,
+    /// from the rest of the inventory into one of `slots` (0 to 8; none for the selected one), in
+    /// creative mode out of nothing. Whether the player holds it now.
+    hold: func(block: string, slots: list<u32>) -> bool;
+    /// Places the missing block the player looks at, as one click: takes its item as `hold` does
+    /// and clicks where the block comes out in the wanted state. Which way blocks such as
+    /// furnaces face still depends on where the player looks.
+    place-aimed: func(slots: list<u32>) -> placed;
+    /// Keeps the player from mistakes where this mod's placements are shown: with `placing` from
+    /// placing blocks that are not wanted there, with `breaking` from breaking blocks that are
+    /// right.
+    guard: func(placing: bool, breaking: bool);
+
+    /// Changes the schematic under a position of a shown placement, and with it every placement
+    /// of that schematic. `block` is how the block shall be in the world there. How many blocks
+    /// changed.
+    edit: func(pos: block-pos, block: string, scope: scope) -> result<u64, string>;
+
+    /// Counts materials, as a job; with `layered` only in the layers of `look`.
+    count: func(subject: subject, layered: bool) -> result<u32, string>;
+    /// What a finished count found, the largest totals first.
+    materials: func(job: u32) -> option<list<material>>;
+    /// How many of each item the player has, in shulker boxes and bundles too.
+    carried: func(items: list<identifier>) -> list<u64>;
+    /// Compares placements with the loaded chunks, as a job; `places` is how many positions each
+    /// kind of mistake lists, 4096 at most.
+    compare: func(placements: list<u32>, places: u32, layered: bool) -> result<u32, string>;
+    /// What a finished comparison found.
+    get-report: func(job: u32) -> option<report>;
+
+    get-builder: func() -> builder;
+    /// Builds placements into the world, as a job. With `entities` also theirs.
+    paste: func(
+        placements: list<u32>,
+        replacing: replacing,
+        entities: bool,
+        layered: bool,
+    ) -> result<u32, string>;
+    /// Fills boxes with a block, as a job. With `only` it replaces nothing but that block; one
+    /// without properties is meant in any state. With `entities` those inside are removed, but
+    /// no players.
+    fill: func(
+        areas: list<area>,
+        block: string,
+        only: option<string>,
+        entities: bool,
+    ) -> result<u32, string>;
+    /// Moves what is in boxes, with the contents of chests and the entities, as a job. Only where
+    /// the server builds.
+    move-areas: func(areas: list<area>, by: block-pos) -> result<u32, string>;
+    /// Ends a job, or lets go of what it found.
+    stop: func(job: u32);
+}
+
+/// An optional export, on the client: hears how the jobs of `schematics` go. Since 0.4.11.
+interface schematic-handler {
+    record progress {
+        job: u32,
+        /// 0 to 1.
+        part: f32,
+    }
+
+    record failure {
+        job: u32,
+        why: string,
+    }
+
+    record finish {
+        job: u32,
+        /// Blocks changed by building; 0 for other jobs.
+        blocks: u64,
+    }
+
+    variant schematic-event {
+        /// At most four times a second for each job.
+        progress(progress),
+        /// A schematic is ready, or a job is done.
+        done(finish),
+        failed(failure),
+    }
+
+    on-schematic: func(event: schematic-event);
+}

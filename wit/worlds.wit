@@ -1,0 +1,177 @@
+// Part of the package mcr:api (its description is in api.wit): the worlds a mod is built for.
+
+world game-mod {
+    import log;
+    import host;
+    import storage;
+    import scheduler;
+    import game;
+    import %world;
+    import entities;
+    import inventory;
+    import registries;
+    import commands;
+    import events;
+    import hud;
+    import mods;
+    import permissions;
+    import channel;
+    import keys;
+    import screens;
+    import machines;
+    import recipes;
+    import settings;
+    import view;
+    import textures;
+    import scene;
+    import food;
+    import overlays;
+    import lenses;
+    import networks;
+    export handler;
+}
+
+/// A mod with machines.
+world machine-mod {
+    include game-mod;
+    export machine-handler;
+}
+
+/// A mod that drives mobs of its own. Since 0.4.3.
+world mob-mod {
+    include game-mod;
+    import mobs;
+    export mob-handler;
+}
+
+/// A mod with an interface on the client. Since 0.4.6.
+world client-mod {
+    include game-mod;
+    import catalog;
+    import gui;
+    import menus;
+    import files;
+    export gui-handler;
+}
+
+/// A mod that hears when its settings change. Since 0.4.5. A mod that wants several handlers at
+/// once writes a world of its own: `include mcr:api/game-mod@0.4.0;` and an `export` for each.
+world settings-mod {
+    include game-mod;
+    export settings-handler;
+}
+
+/// A mod that adds lines to the tooltips of items. Since 0.4.5.
+world tooltip-mod {
+    include game-mod;
+    export tooltip-handler;
+}
+
+/// A mod that changes what the mouse does to the slots of menus. Since 0.4.9.
+world slot-mod {
+    include game-mod;
+    export slot-handler;
+}
+
+/// A mod that works with schematics and hears the keys and the mouse in the world. Since 0.4.11.
+world schematic-mod {
+    include client-mod;
+    import schematics;
+    export schematic-handler;
+    export input-handler;
+}
+
+/// A mod with maps that hears the clicks on them. Since 0.4.14.
+world map-mod {
+    include client-mod;
+    import maps;
+    export map-handler;
+}
+
+/// A mod with items that do something. Since 0.4.8.
+world item-mod {
+    include game-mod;
+    import items;
+    export item-handler;
+}
+
+/// A mod that hears what happens to effects. Since 0.4.17.
+world effect-mod {
+    include game-mod;
+    import effects;
+    export effect-handler;
+}
+
+/// A mod that shoots projectiles by itself and hears of hits. Since 0.4.18.
+world projectile-mod {
+    include happening-mod;
+    import projectiles;
+}
+
+/// A mod that puts players and mobs on vehicles and seats. Since 0.4.22.
+world riding-mod {
+    include game-mod;
+    import riding;
+}
+
+/// A server mod that lets players in: logins, its databases and dialogs. Since 0.4.39.
+world login-mod {
+    include game-mod;
+    import logins;
+    import database;
+    export login-handler;
+}
+
+/// A mod whose code builds structures and runs template processors. Since 0.4.67.
+world structure-mod {
+    include game-mod;
+    export structure-handler;
+}
+
+/// A mod whose blocks hear of their random ticks. Since 0.4.78.
+world block-mod {
+    include game-mod;
+    export block-handler;
+}
+
+/// A mod that hears how players dig (since 0.4.79).
+world dig-mod {
+    include game-mod;
+    export dig-handler;
+}
+
+/// A mod that takes what players pick up (since 0.4.83).
+world pickup-mod {
+    include game-mod;
+    export pickup-handler;
+}
+
+/// A mod that says how fast players dig (since 0.4.96).
+world dig-speed-mod {
+    include game-mod;
+    export dig-speed-handler;
+}
+
+world generator-mod {
+    include game-mod;
+    export generator-handler;
+}
+
+/// A mod whose code chooses the biomes of dimensions. Since 0.4.70.
+world biome-mod {
+    include game-mod;
+    export biome-handler;
+}
+
+/// A mod whose code cuts caves. Since 0.4.74.
+world carver-mod {
+    include game-mod;
+    export carver-handler;
+}
+
+/// A mod that hears of more than `events` has. Since 0.4.8.
+world happening-mod {
+    include game-mod;
+    import happenings;
+    export happening-handler;
+}

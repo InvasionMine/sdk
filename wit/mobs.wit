@@ -1,0 +1,196 @@
+// Part of the package mcr:api (its description is in api.wit): mobs of mods.
+
+/// Mobs under a mod's control: the kinds mods declare in `mod.toml` (`[[entities]]`) and the
+/// game's own. Everything else entities can do is in `entities`. What these calls set in motion
+/// (a path, a look, a jump) goes on in the mob's own ticks. Since 0.4.3.
+interface mobs {
+    use types.{identifier, vec3, rotation, entity};
+
+    /// What a mod needs to know of a mob to decide, in one piece. A thing of a mod (since
+    /// 0.4.68) has health 0, no target and never walks.
+    record mob {
+        uuid: string,
+        /// The kind's own id, `foxes:arctic_fox`.
+        kind: identifier,
+        dimension: identifier,
+        position: vec3,
+        /// Where its head looks.
+        rotation: rotation,
+        health: f32,
+        max-health: f32,
+        /// Ticks since it appeared or was loaded.
+        age: u32,
+        baby: bool,
+        on-ground: bool,
+        in-water: bool,
+        /// On its way along a path.
+        walking: bool,
+        /// UUID of whom it attacks.
+        target: option<string>,
+    }
+
+    get: func(uuid: string) -> option<mob>;
+    /// Loaded mobs of one kind, in every dimension.
+    loaded: func(kind: identifier) -> list<mob>;
+    /// The nearest player in survival or adventure mode within `distance` blocks; with `seen`,
+    /// only one nothing solid hides.
+    nearest-player: func(uuid: string, distance: f64, seen: bool) -> option<entity>;
+    /// Whether nothing solid is between the eyes of the two.
+    can-see: func(uuid: string, other: string) -> bool;
+
+    /// Finds a path and follows it; `speed` multiplies the mob's own speed. False when there
+    /// is no way.
+    walk-to: func(uuid: string, position: vec3, speed: f64) -> bool;
+    walk-to-entity: func(uuid: string, target: string, speed: f64) -> bool;
+    /// Heads straight for a place without a path, for one tick: for mobs that fly or swim, or
+    /// for the last step.
+    head-for: func(uuid: string, position: vec3, speed: f64) -> bool;
+    /// Forgets the path.
+    stop: func(uuid: string) -> bool;
+    /// Turns the head to a place, as fast as the mob turns.
+    look-at: func(uuid: string, position: vec3) -> bool;
+    look-at-entity: func(uuid: string, target: string) -> bool;
+    jump: func(uuid: string) -> bool;
+
+    /// Whom the mob's goals attack, or nobody.
+    set-target: func(uuid: string, target: option<string>) -> bool;
+    /// One hit with the mob's attack damage and what it holds, with the swing of the arm,
+    /// however far the target is. Whether it hurt.
+    attack: func(uuid: string, target: string) -> bool;
+    /// Switches what the mob does by itself (its goals) off or on again; paths, looks and jumps
+    /// a mod asked for go on. Saved with the mob.
+    set-goals: func(uuid: string, on: bool) -> bool;
+    /// Lets a goal of code of the mob run, or stops it (`do = "code"` in `goals` of `mod.toml`).
+    /// It runs at its place in the list like any goal: the goals after it that want the same
+    /// controls keep still, those before it may interrupt it, and it runs again once they are
+    /// done. Meanwhile the mod moves the mob itself. A mob with a brain of the game (like a
+    /// villager, a piglin, a frog) and without `goals` takes any name: while the mod wants any,
+    /// its brain does only its core activity (swimming, looking, doors, panic) and forgets where
+    /// it was walking. Saved with the mob. False when there is no such mob, or it has no such
+    /// goal and no brain. Since 0.4.63.
+    want-goal: func(uuid: string, goal: string, on: bool) -> bool;
+    /// The goals of code that run now; of a mob with a brain, those the mod wants. Since 0.4.63.
+    running-goals: func(uuid: string) -> list<string>;
+
+    /// One of a mob's goals, or a behaviour of its brain. Since 0.4.72.
+    record mob-goal {
+        /// The game's name, which `remove` of `[[game_mobs]]` takes: `melee_attack`,
+        /// `nearest_attackable_target`, `count_down_cooldown_ticks`; `mcr:code` for a goal of code.
+        name: string,
+        /// `goals` or `targets` (the two lists of a mob with goals), or the activity of a brain's
+        /// behaviour: `core`, `idle`, `work`, `fight`...
+        place: string,
+        priority: s32,
+        running: bool,
+        /// A mod took it away from the game's mob: it never starts.
+        removed: bool,
+    }
+    /// Every goal of a mob in the order it runs them, or every behaviour of its brain: what there
+    /// is to take away or to put a goal of code between. Empty when there is no such mob.
+    /// Since 0.4.72.
+    goals: func(uuid: string) -> list<mob-goal>;
+    /// Takes a goal or a brain behaviour away from this one mob by its name (as `goals` gives
+    /// it), or gives it back with `removed` false: as `remove` of `[[game_mobs]]` does for a whole
+    /// kind, it never starts, and one that runs stops at the mob's next step. Any mob, a mod's
+    /// too; every goal with that name, in both lists. Saved with the mob. False when there is no
+    /// such mob, it has no goals, or the name is not 1 to 32 of `a-z 0-9 _`. Since 0.4.73.
+    remove-goal: func(uuid: string, goal: string, removed: bool) -> bool;
+
+    /// Starts an animation from its beginning for everyone who sees the mob: the input `name` of
+    /// its model script holds the seconds since then. Loops and ends are the script's business.
+    /// At most 32 names per mob, of `a-z 0-9 _`.
+    play: func(uuid: string, name: string) -> bool;
+    /// Ends an animation: the input is 0 again.
+    stop-playing: func(uuid: string, name: string) -> bool;
+    /// Sets an input of the mob's model script. Saved with the mob.
+    set-variable: func(uuid: string, name: string, value: f32) -> bool;
+    variable: func(uuid: string, name: string) -> option<f32>;
+
+    /// This mod's own data of an entity, saved with it: mobs of any kind and things without a
+    /// mind, but not players, whose data belongs in `storage`. At most 64 KiB per entity.
+    get-data: func(uuid: string, key: string) -> option<list<u8>>;
+    set-data: func(uuid: string, key: string, value: list<u8>) -> result<_, string>;
+    remove-data: func(uuid: string, key: string) -> bool;
+
+    /// How the boss bar of a mob looks (API 0.4.86), as `/bossbar` and the wither's bar.
+    record boss-bar {
+        /// 0 pink, 1 blue, 2 red, 3 green, 4 yellow, 5 purple, 6 white.
+        color: u8,
+        /// 0 one whole bar, 1 six notches, 2 ten, 3 twelve, 4 twenty.
+        notches: u8,
+        /// The sky darkens, as under the wither.
+        darken-sky: bool,
+        /// The music of the dragon fight plays.
+        boss-music: bool,
+        /// Fog draws close, as in the dragon fight.
+        fog: bool,
+        /// How full, from 0 to 1; `none` — the mob's health against its maximum, kept up by the
+        /// engine.
+        progress: option<f32>,
+    }
+
+    /// Gives a mob a boss bar with its name, which every player who sees the mob sees at the
+    /// top of the screen, as the wither's; `none` takes it away. Any mob, a mod's too. Saved
+    /// with the mob. False when there is no such mob, a colour or notches out of range or a
+    /// progress outside 0 to 1. Only on the server. Since 0.4.86.
+    set-boss-bar: func(uuid: string, bar: option<boss-bar>) -> bool;
+    /// The boss bar a mod gave the mob. Since 0.4.86.
+    boss-bar-of: func(uuid: string) -> option<boss-bar>;
+}
+
+/// What the kinds of mobs a mod declared tell it. Optional: a mod that exports it is built for
+/// the world `mob-mod`. Only the mod that declared the kind is called. As everywhere, a mod is
+/// not called while it runs: what its own calls do to its mobs does not come back to it. Since
+/// 0.4.3.
+interface mob-handler {
+    use types.{player, entity, item-stack, hand};
+    use mobs.{mob};
+
+    record arrival {
+        mob: mob,
+        /// False when it came back with its chunk or after a restart.
+        fresh: bool,
+    }
+
+    record hit {
+        mob: mob,
+        amount: f32,
+        /// Damage type, `minecraft:fall`, `minecraft:player_attack`, ...
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    record click {
+        mob: mob,
+        player: player,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record death {
+        mob: mob,
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    enum reaction {
+        /// The mob does what the game's mob it is like does.
+        pass,
+        /// The click is used up: the player swings the arm and nothing else happens.
+        done,
+    }
+
+    /// Mobs that appeared or were loaded since the last tick, before the first `tick` with them.
+    appeared: func(mobs: list<arrival>);
+    /// Every `tick` ticks of `mod.toml`: all loaded mobs of a kind in one call.
+    tick: func(mobs: list<mob>);
+    /// A mob is about to be hurt, after `event.entity-damage`: returns the damage it takes
+    /// before armor; 0 or less refuses the hit. A thing of a mod (`like =
+    /// "minecraft:interaction"`, since 0.4.68) hears of a player's left click as of a hit of 1
+    /// by `minecraft:player_attack`; the answer changes nothing, for it has no health.
+    hurt: func(hit: hit) -> f32;
+    /// A player right-clicks a mob, after `event.entity-interact`.
+    interact: func(click: click) -> reaction;
+    /// A mob died; it is still there.
+    died: func(death: death);
+}

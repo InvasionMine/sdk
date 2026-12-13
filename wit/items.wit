@@ -1,0 +1,166 @@
+// Part of the package mcr:api (its description is in api.wit): items that do something.
+
+/// Items that mods declared and what is in them: the charge, the inventory inside an item, the
+/// extra equipment slots, and using an item over time. `index` is a slot as in `inventory`; a
+/// stack that is not in a slot has its charge in `item-handler`'s records only. Since 0.4.8.
+interface items {
+    use types.{identifier, item-stack, hand};
+    use inventory.{owner, slot};
+
+    record holding {
+        hand: hand,
+        item: item-stack,
+        /// How long the player holds it already.
+        ticks: u32,
+    }
+
+    /// The charge of the item in a slot; none when the slot holds no item with a charge
+    /// (`[items.charge]` in `mod.toml`).
+    charge: func(owner: owner, index: s32) -> option<u32>;
+    /// Sets the charge, at most to the item's `max`; the charge it has now.
+    set-charge: func(owner: owner, index: s32, charge: u32) -> result<u32, string>;
+    /// Adds to the charge, or takes from it when `amount` is negative, as far as it goes: how
+    /// much it changed, 0 when the slot holds no item with a charge. Works for items of every
+    /// mod.
+    add-charge: func(owner: owner, index: s32, amount: s32) -> s32;
+
+    /// The fluid inside an item (`[items.fluid]` in `mod.toml`). Since 0.4.50.
+    record item-fluid {
+        /// Empty when there is none.
+        fluid: identifier,
+        /// Millibuckets; a bucket is 1000.
+        amount: u32,
+        /// The most it holds.
+        capacity: u32,
+    }
+
+    /// The fluid in the item in a slot; none when the slot holds no item with `[items.fluid]`.
+    /// Since 0.4.50.
+    fluid: func(owner: owner, index: s32) -> option<item-fluid>;
+    /// Puts `amount` of a fluid in it, at most its `capacity`; 0 or an empty id empties it. How
+    /// much it holds now. Refused for a fluid the item does not take, for one nobody declared and
+    /// for a stack of more than one. Since 0.4.50.
+    set-fluid: func(owner: owner, index: s32, fluid: identifier, amount: u32) -> result<u32, string>;
+    /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
+    /// something; none when the slot holds no such item.
+    contents: func(owner: owner, index: s32) -> option<list<slot>>;
+    /// Replaces what a slot inside an item holds; whether it took it.
+    set-content: func(owner: owner, index: s32, slot: s32, item: item-stack) -> result<bool, string>;
+    /// Adds a stack to the inventory inside an item; how many did not fit.
+    insert: func(owner: owner, index: s32, item: item-stack) -> result<u32, string>;
+    /// Opens the inventory inside the item in a slot of a player.
+    open: func(player: string, index: s32) -> result<_, string>;
+    /// What a player wears in the extra equipment slots that mods declared
+    /// (`[[equipment_slots]]`). `inventory` reaches these slots by the same indexes, and
+    /// `inventory.slot-index` knows them as `worn.<mod>:<slot>.<number>`, counted from 0.
+    worn: func(player: string) -> list<slot>;
+    /// How many ticks an item (and the ones that share its cooldown group) still cannot be used.
+    cooldown: func(player: string, item: identifier) -> u32;
+    /// Makes an item wait before its next use, as ender pearls do; 0 ends the wait.
+    set-cooldown: func(player: string, item: identifier, ticks: u32) -> result<_, string>;
+    /// The item a player is using right now: a drawn bow, food, a mod's item with `hold`.
+    using: func(player: string) -> option<holding>;
+    /// Ends that without an effect.
+    stop-using: func(player: string);
+    /// A number of its own of the item in a slot (`values` of `[items.inventory]`), which
+    /// buttons and number fields of its menu set: 0 until set. None when the slot holds no item
+    /// with such a number. Since 0.4.95.
+    value: func(owner: owner, index: s32, name: string) -> option<s32>;
+    /// Sets such a number; whether the item has it. Since 0.4.95.
+    set-value: func(owner: owner, index: s32, name: string, to: s32) -> bool;
+}
+
+/// What the items a mod declared tell it. Optional: a mod that exports it is built for the world
+/// `item-mod`. Only the mod that declared the item is called, and not while it runs. The engine
+/// itself holds the item, draws and keeps the charge and opens the inventory; the mod decides
+/// what a use does. Since 0.4.8.
+interface item-handler {
+    use types.{player, entity, item-stack, hand};
+
+    /// An item in use.
+    record item-use {
+        player: player,
+        hand: hand,
+        /// The slot it is in, for `items` and `inventory`.
+        index: s32,
+        item: item-stack,
+        /// Its charge, 0 for items without one.
+        charge: u32,
+        /// How long it is held; 0 for the click.
+        ticks: u32,
+    }
+
+    enum reaction {
+        /// The engine goes on: it starts to hold the item (`[items.use]`), opens its inventory,
+        /// or the item does what the one it is `like` does.
+        pass,
+        /// The click is used up: the player swings the arm and nothing else happens.
+        done,
+        /// Nothing happens at all.
+        refuse,
+    }
+
+    enum ending {
+        /// The player let go of the button.
+        released,
+        /// It was held for the whole `hold`.
+        finished,
+        /// The player changed the item, died or left, or a mod stopped it.
+        interrupted,
+    }
+
+    record strike {
+        attacker: player,
+        /// The slot of the item, always the main hand.
+        index: s32,
+        item: item-stack,
+        charge: u32,
+        target: entity,
+        amount: f32,
+        /// The attack was fully ready and the player fell.
+        critical: bool,
+    }
+
+    enum place {
+        main-hand,
+        off-hand,
+        /// Armor and the extra equipment slots.
+        worn,
+        inventory,
+    }
+
+    record carried {
+        /// UUID of the player.
+        player: string,
+        index: s32,
+        item: item-stack,
+        charge: u32,
+        place: place,
+    }
+
+    record press {
+        player: player,
+        index: s32,
+        item: item-stack,
+        charge: u32,
+        /// The button's id in `mod.toml`.
+        button: string,
+    }
+
+    /// A player clicks with the item, in the air or at a block that did not react, after
+    /// `event.item-use`.
+    used: func(item: item-use) -> reaction;
+    /// Every `tick` ticks of `[items.use]` while the item is held; `false` lets go of it, which
+    /// ends as `interrupted`.
+    held: func(item: item-use) -> bool;
+    /// The player no longer holds the item in use.
+    ended: func(item: item-use, ending: ending);
+    /// A player hits something living with the item, before `event.entity-damage`: returns the
+    /// damage before armor; 0 or less refuses the hit.
+    hit: func(strike: strike) -> f32;
+    /// Every `tick` ticks of `[items.carried]`: all such items of all players in one call, at
+    /// most 1024 at a time.
+    tick: func(items: list<carried>);
+    /// A player pressed a button of the item's menu.
+    pressed: func(press: press);
+}

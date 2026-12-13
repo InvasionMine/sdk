@@ -7,7 +7,7 @@ Invasion (рабочее название — mc-rust) — независимы�
 | Папка | Что в ней |
 |---|---|
 | [`sdk`](sdk) | крейт `mcr-mod` — слой над API для модов на Rust; обзор — в начале [`sdk/src/lib.rs`](sdk/src/lib.rs) |
-| [`wit`](wit) | описание API, [`api.wit`](wit/api.wit), с пояснениями. Моды, собранные для прежних версий 0.1–0.3, не запускаются |
+| [`wit`](wit) | описание API с пояснениями: пакет из файлов по темам, общее и описание пакета — в [`api.wit`](wit/api.wit), миры — в [`worlds.wit`](wit/worlds.wit); привязки берут всю папку. Моды, собранные для прежних версий 0.1–0.3, не запускаются |
 | [`examples`](examples) | примеры модов |
 | [`docs`](docs) | руководства, см. ниже |
 
@@ -40,7 +40,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.100" }
+mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.101" }
 
 [profile.release]
 opt-level = "s"
@@ -96,7 +96,7 @@ cargo build --release --target wasm32-wasip2
 
 Положите `mod.toml` и `target/wasm32-wasip2/release/greeter.wasm` в папку `mods/greeter` игры или сервера. Можно и одним файлом: `greeter.mcrmod` — это обычный zip с тем же внутри, `mod.toml` лежит в его корне.
 
-SDK не обязателен: подойдёт любой язык, который собирается в компонент `wasm32-wasip2` для мира `game-mod` из `wit/api.wit`.
+SDK не обязателен: подойдёт любой язык, который собирается в компонент `wasm32-wasip2` для мира `game-mod` из пакета в `wit/`.
 
 ## Примеры
 
@@ -123,7 +123,7 @@ SDK не обязателен: подойдёт любой язык, котор�
 Invasion (working title: mc-rust) is an independent client and server in Rust, compatible with Minecraft: Java Edition 26.3. A mod for it is not Java but a WebAssembly component and a description in `mod.toml`; it runs on the server, on the client or on both.
 
 - [`sdk`](sdk): the crate `mcr-mod`, a layer over the API for mods in Rust. Start with [`sdk/src/lib.rs`](sdk/src/lib.rs).
-- [`wit`](wit): the API. [`wit/api.wit`](wit/api.wit) is the current one, with comments.
+- [`wit`](wit): the API, with comments: one package in files by topic, the common part and the description in [`wit/api.wit`](wit/api.wit), the worlds in [`wit/worlds.wit`](wit/worlds.wit). Bindings take the whole folder.
 - [`examples`](examples): mods to learn from and to copy. Each says at the top of its `mod.toml` and `src/lib.rs` what it shows.
 - [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The tool `cargo mcr`, which they often mention, is not in this repository; you do not need it to build a mod.
 

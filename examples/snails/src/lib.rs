@@ -16,7 +16,7 @@
 //! `config/snails.toml`: `food = "minecraft:sweet_berries"`, `hide_ticks = 100`.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "mob-mod",
 });
 

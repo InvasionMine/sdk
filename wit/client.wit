@@ -1,0 +1,666 @@
+// Part of the package mcr:api (its description is in api.wit): the client: HUD, keys, screens, the world seen and drawn, bars, lenses, tooltips, slots, input.
+
+/// The client's heads-up display. Ignored on the server.
+interface hud {
+    /// Where coordinates count from. `x` grows to the right and `y` down from every corner.
+    enum anchor {
+        top-left,
+        top-right,
+        bottom-left,
+        bottom-right,
+        /// The middle of the screen.
+        center,
+    }
+
+    record text-op {
+        anchor: anchor,
+        /// GUI pixels from the anchor; at the right and bottom anchors the text's far edge sits
+        /// there.
+        x: s32,
+        y: s32,
+        text: string,
+        /// `0xAARRGGBB`; an alpha of 0 counts as opaque.
+        color: u32,
+        shadow: bool,
+    }
+
+    record rect-op {
+        anchor: anchor,
+        x: s32,
+        y: s32,
+        width: u32,
+        height: u32,
+        /// `0xAARRGGBB`.
+        color: u32,
+    }
+
+    variant draw-op {
+        text(text-op),
+        rect(rect-op),
+    }
+
+    /// Shows one line of text in the top left corner of the client's screen, below the
+    /// game's own lines; an empty text hides it. Each mod has one line.
+    set-text: func(text: string);
+    /// Replaces this mod's HUD layer. The client draws it every frame until the next call; an
+    /// empty list clears it. At most 256 operations. Since 0.3.
+    draw: func(ops: list<draw-op>);
+}
+
+/// Client key bindings. Ignored on the server. Since 0.3.
+interface keys {
+    /// Registers a key binding; the player can change the key. `default-key` uses the game's
+    /// option names: `key.keyboard.k`, `key.keyboard.f6`, `key.keyboard.left.alt`. Valid only
+    /// during `init`; `id` is this mod's own name for the binding.
+    register: func(id: string, default-key: string, description: string) -> result<_, string>;
+    /// The key that one of this mod's bindings is on now, named like `default-key`; `none` when the
+    /// player took it off every key. Since 0.4.15.
+    bound: func(id: string) -> option<string>;
+}
+
+/// Simple client screens built from widgets. Ignored on the server. Since 0.3.
+interface screens {
+    record button {
+        /// Sent back as `event.screen-action`.
+        id: string,
+        label: string,
+    }
+
+    variant widget {
+        /// A line of text.
+        label(string),
+        /// A full-width button.
+        button(button),
+    }
+
+    record screen {
+        title: string,
+        /// Top to bottom; at most 32.
+        widgets: list<widget>,
+    }
+
+    /// Opens a screen over the game, replacing this mod's open screen. Escape closes it.
+    open: func(screen: screen);
+    /// Closes this mod's screen if it is open.
+    close: func();
+}
+
+/// What the client's player sees. Nothing of it is there on the server. The interfaces `game`,
+/// `world`, `entities`, `inventory` and `registries` answer on the client as well: with what
+/// the client knows, that is the loaded chunks around the player and the entities in sight.
+/// They change nothing there. Since 0.4.5.
+interface view {
+    use types.{block-pos, direction, entity, identifier, player, rotation, vec3};
+
+    record camera {
+        dimension: identifier,
+        /// Behind or before the player in the third person.
+        position: vec3,
+        rotation: rotation,
+        /// From the lower to the upper edge of the screen, in degrees, as `lenses` narrow it.
+        field-of-view: f32,
+        first-person: bool,
+    }
+
+    record block-target {
+        pos: block-pos,
+        /// `minecraft:oak_log[axis=y]`.
+        block: string,
+        face: direction,
+        position: vec3,
+    }
+
+    variant target {
+        block(block-target),
+        entity(entity),
+    }
+
+    /// The land from above, one number per column: rows from the north to the south, each from
+    /// the west to the east.
+    record map-area {
+        /// The colors maps have for the highest block, `0xFFRRGGBB`; 0 where no chunk is loaded
+        /// or nothing is below.
+        colors: list<u32>,
+        /// The y of that block.
+        heights: list<s32>,
+        /// How many blocks of water or lava are over the ground there, 0 for land.
+        depths: list<u32>,
+    }
+
+    /// The player of this client; `none` before the world is there.
+    own-player: func() -> option<player>;
+    get-camera: func() -> option<camera>;
+    /// What the crosshair is on, as far as the player can reach.
+    looked-at: func() -> option<target>;
+    /// A map of at most 65536 columns, from its north-western corner on. With `below`, the
+    /// search starts under that height and first leaves what it is in, as a cave map needs it.
+    land-map: func(
+        x: s32,
+        z: s32,
+        width: u32,
+        depth: u32,
+        below: option<s32>,
+    ) -> result<map-area, string>;
+}
+
+/// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`
+/// and wherever else the API takes a texture of the client; it wins over a file with that name.
+/// Pixels are `0xAARRGGBB`, row by row from the top. They are gone when the player leaves the
+/// world. Ignored on the server. Since 0.4.5.
+interface textures {
+    /// Makes a texture or replaces it. The name is 1 to 64 small letters, digits, `_`, `-`, `.`
+    /// and `/`. A texture has at most 512 by 512 pixels, all those of a mod together 1048576,
+    /// and there are at most 256 of them.
+    put: func(name: string, width: u32, height: u32, pixels: list<u32>) -> result<_, string>;
+    /// Changes a part of a texture.
+    update: func(
+        name: string,
+        x: u32,
+        y: u32,
+        width: u32,
+        height: u32,
+        pixels: list<u32>,
+    ) -> result<_, string>;
+    remove: func(name: string) -> bool;
+}
+
+/// Drawing in the world, on the client. What a mod draws stays until it draws something else or
+/// the player leaves the world, so a mod only runs when something changes. Ignored on the
+/// server. Since 0.4.5.
+interface scene {
+    use types.{identifier, vec3};
+
+    /// Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows
+    /// in one dimension. `ops` are drawing operations one after the other, a code and its
+    /// numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`,
+    /// so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in
+    /// `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at
+    /// most 262144 numbers together.
+    ///
+    /// Flags: 1 also shows through everything in front of it; 2 has the light of its place
+    /// instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera;
+    /// 8 turns slowly about itself.
+    ///
+    /// - 1 line: from, to, color, width in pixels, flags (1)
+    /// - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1)
+    /// - 3 box: lower corner, upper corner, color, flags (1, 2)
+    /// - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the
+    ///   upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture,
+    ///   length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of
+    ///   `textures`. Without one (length 0) the quad has only its color, else the color tints it.
+    /// - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture,
+    ///   length
+    /// - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text
+    ///   color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line
+    ///   breaks work.
+    /// - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length
+    /// - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]`
+    ///
+    /// Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then
+    /// they are fully bright whatever flag 2 says, without the shading of their sides, and only
+    /// their sides turned to the camera show, so a block that is not a box (stairs) may show a
+    /// side through another one of its own. Ore scanners and highlights of machines draw so.
+    draw: func(
+        layer: u32,
+        dimension: identifier,
+        origin: vec3,
+        ops: list<u32>,
+        text: string,
+    ) -> result<_, string>;
+}
+
+/// Things the client draws by itself into its own interface: icons on the bars of the game and on
+/// bars of mods, rows of icons in the tooltips of food and lines on the F3 screen. A mod describes
+/// them once, in `init` or when its settings change. The engine fills in the numbers and draws them
+/// every frame without a call into the mod. Each function that sets a list replaces all that this
+/// mod set with it; an empty list takes it away. A list with a name the engine does not know is
+/// refused as a whole. Ignored on the server, but for `set-amount`. Since 0.4.10.
+///
+/// Amounts of mods (0.4.21) are numbers of a player that a mod gives with `set-amount` and calls
+/// `<mod>:<id>`: what a bar shows, what its conditions ask and what F3 lines print. One that was
+/// never given is 0.
+interface overlays {
+    use types.{identifier};
+
+    /// Where a picture is in a texture.
+    record texture-part {
+        /// Its upper left corner in pixels.
+        u: u32,
+        v: u32,
+        /// The size of the whole texture in pixels.
+        width: u32,
+        height: u32,
+    }
+
+    record picture {
+        /// Without a part the id of a GUI sprite (`minecraft:hud/food_full`), with one of a
+        /// texture file (`ruby:textures/icons.png`).
+        id: identifier,
+        part: option<texture-part>,
+        /// `0xAARRGGBB`, multiplies the picture; `0xffffffff` leaves it as it is.
+        color: u32,
+    }
+
+    /// How an icon looks that is filled up to here: 0 is empty, 0.5 half, 1 full.
+    record step {
+        up-to: f32,
+        picture: picture,
+    }
+
+    /// A row of icons, two points each.
+    record icons {
+        /// Drawn under every icon.
+        back: option<picture>,
+        /// By rising `up-to`, 1 to 16. An icon has the first step that its filling does not
+        /// exceed, a fuller one the last.
+        steps: list<step>,
+    }
+
+    /// A picture that shows more of itself the bigger the amount is. It grows from the side where
+    /// the bar begins: the left one for health, the right one for food.
+    record strip {
+        picture: picture,
+        width: u32,
+        height: u32,
+        /// The amount that shows all of it.
+        full: f32,
+    }
+
+    variant shape {
+        icons(icons),
+        strip(strip),
+    }
+
+    /// Something on a bar, in the place and size of its icons (9 by 9).
+    ///
+    /// Amounts: `health`, `max-health`, `food`, `saturation`, `exhaustion`, and `health-after`,
+    /// `food-after`, `saturation-after`. Those are what the player has after eating the food in
+    /// the main hand or, if that holds none that can be eaten now, in the off hand; without such
+    /// food they are the same as before. `health-after` counts natural regeneration as far as the
+    /// food lasts, and the regeneration effect of the food. Health is rounded up, as the hearts
+    /// show it. Since 0.4.21 also `armor`, `air` (20 is all of it, two to a
+    /// bubble, as health and food count), `level` and `experience` (of the level, 0 to 1), amounts of mods (`thirst:water`) and
+    /// numbers written out (`20`, `0.5`).
+    ///
+    /// Conditions, each also with `!` before it for the opposite: `hardcore`, `peaceful`,
+    /// `main-hand-food` and `off-hand-food` (the food in that hand is the one that counts),
+    /// `harmful-food` (that food is `harmful`), `well-fed` (18 or more food: health comes back by
+    /// itself), `effect:<id>` (the player has the effect). Since 0.4.21 also `underwater` (the
+    /// eyes are) and an amount of a mod (`thirst:shown`), which holds when it is more than 0.
+    record bar-layer {
+        /// `health` or `food`; since 0.4.21 also `armor` and `air`, the game's rows that show
+        /// only now and then (armour that is not 0, air under water or not full), and a bar of a
+        /// mod (`<mod>:<id>`, see `bar` and `placed-bar`). Layers of a bar no mod has are left
+        /// out. Since 0.4.58 also `experience`: the bar of experience, 182 pixels wide and 5 high,
+        /// while it shows (not while the locator bar or the jump bar of a mount is in its place).
+        /// Its icons are 20 places of 9 by 9 from the left, the middle of them on the bar; a strip
+        /// grows from the left with the middle of its height on the bar. Since 0.4.69 also
+        /// `locator` and `jump`: the locator bar and the jump bar of a mount (also the dash of a
+        /// camel or a nautilus) in the same place while they show, with the icons and strips of `experience`.
+        bar: string,
+        /// Under the icons of the game instead of over them.
+        behind: bool,
+        /// Shows from the icon with this amount on (`none`: from the first) ...
+        start: option<string>,
+        /// ... to the one with this. Nothing shows when it is not more than the start. A strip
+        /// has this amount alone.
+        end: string,
+        shape: shape,
+        /// Shows only when all of these hold.
+        when: list<string>,
+        /// 0 to 1.
+        opacity: f32,
+        /// Fades in and out, all such layers together, beginning when food comes into a hand.
+        pulse: bool,
+        /// Shakes along with the icons of the game.
+        shakes: bool,
+    }
+
+    /// Which side of the hotbar a bar of a mod is on.
+    enum bar-side {
+        /// Above health and armour; the icons go from the left, strips grow from the left.
+        left,
+        /// Above food and air, or the health of the mount; from the right, as food.
+        right,
+    }
+
+    /// A row of a mod's own: ten places for icons of 9 by 9 above the game's rows on its side,
+    /// as mods for NeoForge and Fabric have them. It shows nothing by itself; `bar-layer`s with
+    /// its id draw on it. Rows of all mods go up in the order of the mods and of their lists, and
+    /// take room only while their conditions hold. Like the game's bars, they are not there in
+    /// creative and spectator mode. Since 0.4.21.
+    record bar {
+        /// `a-z 0-9 _ - /`; it is `<mod>:<id>`.
+        id: string,
+        side: bar-side,
+        /// Conditions of `bar-layer`; all must hold.
+        when: list<string>,
+    }
+
+    /// Where on the screen a `placed-bar` is: a corner, the middle of a side, or the middle of
+    /// the screen.
+    enum bar-anchor {
+        top-left,
+        top,
+        top-right,
+        left,
+        center,
+        right,
+        bottom-left,
+        bottom,
+        bottom-right,
+    }
+
+    /// A row of a mod's own anywhere on the screen, not above the game's rows: ten places for
+    /// icons of 9 by 9, 81 pixels wide and 9 high, as `bar` has them. The row lies against its
+    /// anchor (in the corner `top-left` its upper left corner is the screen's, under `top` the
+    /// middle of its upper side is the middle of the screen's) and then moves by `x` and `y`
+    /// pixels of the interface, to the right and down. Such rows do not push one another away.
+    /// Like `bar`, it shows nothing by itself and is not there in creative and spectator mode,
+    /// nor with the interface hidden (F1). Since 0.4.58.
+    record placed-bar {
+        /// `a-z 0-9 _ - /`; it is `<mod>:<id>`, not the id of a `bar` of the same mod.
+        id: string,
+        anchor: bar-anchor,
+        x: s32,
+        y: s32,
+        /// Its icons go from the right and strips grow from the right, as food does.
+        from-right: bool,
+        /// Conditions of `bar-layer`; all must hold.
+        when: list<string>,
+    }
+
+    /// A row of icons below the lines of a tooltip. Only items with nutrition have them.
+    ///
+    /// Amounts: `nutrition`, `saturation`. Conditions, each also with `!`: `shift` (the key is
+    /// held), `harmful-food`, `negative` (the amount is less than 0; the icons show it without
+    /// the sign).
+    record tooltip-row {
+        amount: string,
+        icons: icons,
+        /// Width and height of an icon, 1 to 32.
+        icon-size: u32,
+        /// Height of the row, 1 to 64.
+        height: u32,
+        /// More icons than this, 1 to 64, become one with their number beside it, and so does
+        /// none at all.
+        most: u32,
+        when: list<string>,
+    }
+
+    /// A line of the F3 screen. Players turn it on in the debug options (F3+F6), where it is
+    /// `<mod id>:<id>`.
+    record debug-line {
+        id: string,
+        /// `{food}` stands for an amount of `bar-layer` with up to two digits after the point,
+        /// `{exhaustion:2}` for one with exactly two (0 to 4), `{thirst:water:1}` for an amount of
+        /// a mod with one.
+        text: string,
+    }
+
+    /// At most 64, drawn in this order.
+    set-bar-layers: func(layers: list<bar-layer>) -> result<_, string>;
+    /// At most 16, from top to bottom.
+    set-tooltip-rows: func(rows: list<tooltip-row>) -> result<_, string>;
+    /// At most 16.
+    set-debug-lines: func(lines: list<debug-line>) -> result<_, string>;
+    /// At most 16 bars of this mod, from the bottom up. Since 0.4.21.
+    set-bars: func(bars: list<bar>) -> result<_, string>;
+    /// At most 16 rows of this mod anywhere on the screen. Since 0.4.58.
+    set-placed-bars: func(bars: list<placed-bar>) -> result<_, string>;
+    /// Gives an amount of this mod (`<id>` or `<mod>:<id>`, `a-z 0-9 _ - /`) to a player. On the
+    /// server it goes to the player's client if it is ours (clients of the game hear nothing), when
+    /// it changed, at the end of the tick; on the client it is for the client's own player alone,
+    /// and comes before what the server gives. Amounts are not kept: they are gone when the player
+    /// leaves, and a mod gives them again when it joins. At most 64 a mod for a player.
+    /// Since 0.4.21.
+    set-amount: func(player: string, id: string, value: f32) -> result<_, string>;
+}
+
+/// Lenses bring the world closer, as a spyglass does, while the player plays. A mod describes them
+/// once, in `init` or when its settings change. The engine does the rest without a call into the
+/// mod: it hears the keys and the wheel, eases the field of view in every frame and lets the mouse,
+/// the hand, the bob of the walk and the HUD follow. Ignored on the server. Since 0.4.12.
+interface lenses {
+    /// How a way is spread over its time: `-in` begins slowly, `-out` ends slowly, `-in-out` does
+    /// both. From `sine` over `quad` and `cubic` to `expo` the difference grows.
+    enum curve {
+        /// There at once.
+        instant,
+        linear,
+        sine-in,
+        sine-out,
+        sine-in-out,
+        quad-in,
+        quad-out,
+        quad-in-out,
+        cubic-in,
+        cubic-out,
+        cubic-in-out,
+        expo-in,
+        expo-out,
+        expo-in-out,
+    }
+
+    /// Turned around halfway, the view goes back from where it is.
+    record travel {
+        /// 0 to 60.
+        seconds: f32,
+        curve: curve,
+    }
+
+    /// Steps nearer and farther while the lens is on.
+    record steps {
+        /// How many there are, 0 to 100 nearer than `closer` of the lens and as many back, the
+        /// latter only until the world is as far as without the lens.
+        count: u32,
+        /// How much nearer each step is, 1.01 to 10.
+        factor: f32,
+        /// 0 goes to a step at once, 1 is the slowest.
+        softness: f32,
+        /// The wheel goes through the steps, and the game does not get it.
+        wheel: bool,
+        /// Keys this mod registered with `keys`.
+        closer-key: option<string>,
+        farther-key: option<string>,
+        /// The lens begins with the step it was turned off with.
+        remember: bool,
+    }
+
+    enum spyglass-rule {
+        /// The spyglass and the lens do not know of each other; used together they add up.
+        apart,
+        /// A raised spyglass turns the lens on instead of bringing the world closer and slowing
+        /// the mouse down by itself.
+        instead,
+        /// Like `instead`, and the lens works only with a spyglass in one of the hands.
+        held,
+        /// Like `instead`, and the lens works only with a spyglass in the inventory.
+        carried,
+    }
+
+    /// When the round view of the spyglass is over the screen, in the first person.
+    enum scope-picture {
+        never,
+        /// While a spyglass is raised and, unless the rule is `apart`, while the lens is on with
+        /// one in a hand.
+        held,
+        /// While the lens is on with a spyglass in the inventory.
+        carried,
+        /// While the lens is on.
+        always,
+    }
+
+    /// When the lens sounds like a spyglass as it is turned on and off. A spyglass sounds only
+    /// once along with the lens it turns on.
+    enum scope-sound {
+        /// Nor does the spyglass itself.
+        never,
+        /// Only the spyglass itself and, unless the rule is `apart`, the lens with one in a hand.
+        held,
+        /// With the round view, unless the rule is `apart`. When that never shows, the spyglass
+        /// does not sound either.
+        picture,
+        always,
+    }
+
+    record spyglass {
+        rule: spyglass-rule,
+        picture: scope-picture,
+        sound: scope-sound,
+    }
+
+    record lens {
+        /// The key that turns the lens on, one this mod registered with `keys`. `none`: only `on`
+        /// does.
+        key: option<string>,
+        /// The key turns the lens on and off; else the lens is on while the key is held.
+        toggle: bool,
+        /// Turned on by the mod, whatever the key does. To turn it off again the mod sets its
+        /// lenses anew; they go on from where they are.
+        on: bool,
+        /// How many times closer, 1 to 100: the field of view is divided by it. With steps and
+        /// all lenses together it is at most 500.
+        closer: f32,
+        into: travel,
+        back: travel,
+        steps: option<steps>,
+        /// The hand comes closer as well.
+        hand: bool,
+        /// How much the mouse slows down, 0 to 2. The sensitivity of the options is divided by
+        /// 1 + `mouse` * (times closer - 1), so 0 leaves it as it is and 1 divides it by as much
+        /// as the world is closer.
+        mouse: f32,
+        /// How much the bob of the walk calms down, 0 to 1, reckoned as `mouse` is.
+        bob: f32,
+        /// More than 0 is the smooth camera of the game while the lens is on, up to 10. With 1 it
+        /// glides as far as the one of the game, with 2 twice as far.
+        glide: f32,
+        /// No HUD while the lens is on.
+        hide-hud: bool,
+        /// `none` leaves the spyglass as it is.
+        spyglass: option<spyglass>,
+    }
+
+    /// Replaces all lenses of this mod, at most 8. Those that stay at their place in the list go on
+    /// from where they are. Refused as a whole when one names a key the mod did not register.
+    set-lenses: func(lenses: list<lens>) -> result<_, string>;
+}
+
+/// An optional export, on the client: adds lines to the tooltips of items. Since 0.4.5.
+interface tooltip-handler {
+    use types.{item-stack, text};
+
+    record tooltip {
+        item: item-stack,
+        /// Shift is held: mods like to show more then.
+        shift: bool,
+        /// Advanced tooltips are on (F3+H).
+        advanced: bool,
+    }
+
+    /// The lines below those of the game, 32 at most. The client keeps them while it shows the
+    /// tooltip and asks again when the stack or Shift changes, and otherwise once a second.
+    tooltip-lines: func(of: tooltip) -> list<text>;
+}
+
+/// An optional export, on the client: the mouse over the slots of menus, for mods that move items
+/// their own way. Since 0.4.9.
+///
+/// The client calls it when a button goes down or up and when the wheel turns over a slot, and
+/// while a button is held each time the mouse comes to another slot or leaves one. It does not
+/// call for frames or for moves inside a slot. A mouse that jumped between two of its events is
+/// followed over every slot in between. All about the slots comes with the call, and what the mod
+/// wants done goes back with the answer: nothing has to be asked.
+///
+/// Mods with a `gui-handler` get the mouse first. A wheel over a bundle with items in it picks one
+/// of them and does not get here. While the client still reads the rules of the menus (the first
+/// moments in a world) and in menus it has no rules for, nothing is called.
+interface slot-handler {
+    use menus.{click-kind};
+
+    enum gesture {
+        press,
+        /// The mouse came to another slot, or to none, with a button held.
+        enter,
+        release,
+        scroll,
+        /// The clicks of an answer with `more` are done, and this is what came of them.
+        more,
+    }
+
+    record slot-event {
+        gesture: gesture,
+        /// The slot under the mouse: its index in the menu.
+        slot: option<u32>,
+        /// 0 left, 1 right, 2 the button that picks blocks. The held one for `enter`, 0 for the
+        /// wheel.
+        button: u32,
+        /// How far the wheel turned, above 0 away from the player. Sensitivity is in it.
+        amount: f32,
+        shift: bool,
+        control: bool,
+        alt: bool,
+        /// The stack on the mouse as `slots` numbers stacks; 0 with none.
+        carried: u32,
+        carried-count: u32,
+        /// The size of a full stack of it.
+        carried-most: u32,
+        /// It is a bundle: clicks with it put items in and take them out.
+        carried-bundle: bool,
+    }
+
+    record slot-click {
+        slot: u32,
+        button: u32,
+        kind: click-kind,
+    }
+
+    record slot-answer {
+        /// Keeps the gesture from the game: a press with its release, the wheel. With `enter` the
+        /// game's own spreading of the carried stack ends without a trace.
+        taken: bool,
+        /// Clicks for the client to make now, in this order, 1024 at most. They do what the
+        /// player's own clicks do: the client shows the outcome at once and the server has the
+        /// last word.
+        clicks: list<slot-click>,
+        /// Calls again with `more` after the clicks, 64 times for one gesture at most.
+        more: bool,
+    }
+
+    /// `slots` has seven numbers for each slot on the screen, in the menu's order:
+    /// - its index in the menu
+    /// - x and y on the screen, as `s32`
+    /// - its stack: 0 without one, else the same number for stacks of the same item with the same
+    ///   components. The numbers are good for this call only.
+    /// - how many items it has
+    /// - how many of that item it holds at most; for an empty slot of the item under the mouse, or
+    ///   else of the carried one (0 without either)
+    /// - flags: 1 the slot is one of the player's inventory, 2 it shows what the menu makes, 4 it
+    ///   takes the carried stack, 8 it takes the stack under the mouse, 16 the player may take
+    ///   what is in it, 32 a click of either button swaps the carried stack for the one in it
+    ///
+    /// The creative screen shows the player's own slots only; the items to choose from are none.
+    /// A mod that neither takes the gesture nor clicks leaves it to the next mod.
+    on-slot: func(event: slot-event, slots: list<u32>) -> slot-answer;
+}
+
+/// An optional export, on the client: the keys and the mouse while the player plays, with no menu
+/// or chat open. For mods with tools that use the mouse and with combinations of keys; a single
+/// key is easier with `keys`. Since 0.4.11.
+interface input-handler {
+    variant world-input {
+        /// Names as in the key binds: `key.keyboard.m`, `key.mouse.left`. A key that is held
+        /// comes once.
+        press(string),
+        release(string),
+        /// How far the wheel turned, above 0 away from the player.
+        wheel(f32),
+    }
+
+    /// `held` are all keys and buttons that are down, in the order they went down, the one that
+    /// was pressed among them and the one that was released not. `true` keeps a press (with its
+    /// release) or the wheel from the game and from the mods after this one; for a release the
+    /// answer means nothing.
+    on-input: func(input: world-input, held: list<string>) -> bool;
+}

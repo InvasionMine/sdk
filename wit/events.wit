@@ -1,0 +1,387 @@
+// Part of the package mcr:api (its description is in api.wit): events and happenings.
+
+interface events {
+    use types.{identifier, block-pos, vec3, direction, player, entity, item-stack, hand};
+
+    record leave-event {
+        player: player,
+        reason: string,
+    }
+
+    record chat-event {
+        player: player,
+        message: string,
+    }
+
+    record block-event {
+        player: player,
+        dimension: identifier,
+        pos: block-pos,
+        /// The block state: broken, or about to be placed. Blocks mods declared show their own
+        /// id (`ruby:ruby_block`).
+        block: string,
+    }
+
+    record interact-event {
+        player: player,
+        dimension: identifier,
+        pos: block-pos,
+        block: string,
+        hand: hand,
+        item: item-stack,
+        /// The side the player clicked.
+        face: direction,
+        /// Where exactly they clicked, in world coordinates.
+        point: vec3,
+    }
+
+    record entity-interact-event {
+        player: player,
+        target: entity,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record dimension-event {
+        /// The player where they arrived.
+        player: player,
+        /// The dimension they left.
+        %from: identifier,
+    }
+
+    record damage-event {
+        victim: entity,
+        amount: f32,
+        /// Damage type, `minecraft:fall`, `minecraft:player_attack`, ...
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    record death-event {
+        victim: entity,
+        cause: string,
+        attacker: option<entity>,
+    }
+
+    record item-use-event {
+        player: player,
+        hand: hand,
+        item: item-stack,
+    }
+
+    record command-event {
+        player: player,
+        /// The command without the slash, as the player typed it.
+        command: string,
+    }
+
+    record spawn-event {
+        entity: entity,
+        /// `natural`, `chunk-generation`, `spawn-egg`, `command`, `mod`, `spawner`, `breeding` or
+        /// `other`.
+        reason: string,
+    }
+
+    record click-event {
+        player: player,
+        /// The open container's id; 0 is the player's own inventory.
+        container: s32,
+        /// The clicked slot, -999 outside the window.
+        slot: s32,
+        /// The mouse button or hotbar key, as the game's click packet carries it.
+        button: s32,
+        /// `pickup`, `quick-move`, `swap`, `clone`, `throw`, `quick-craft` or `pickup-all`.
+        /// Since 0.4.6 also `arrange`, for each slot a recipe viewer is about to change.
+        mode: string,
+        /// What was in the slot before the click.
+        item: item-stack,
+    }
+
+    /// A message from another mod (or this one), sent with `mods.send` or `mods.call`.
+    record mod-message {
+        /// The id of the mod that sent it.
+        sender: string,
+        /// What the message is about; the mods agree on the names.
+        kind: string,
+        payload: list<u8>,
+    }
+
+    /// Bytes from this mod's other half over the network (`channel`).
+    record channel-message {
+        /// On the server, the player whose client sent it; on the client, none.
+        player: option<player>,
+        payload: list<u8>,
+    }
+
+    variant event {
+        /// The world is loaded, before the first tick.
+        server-started,
+        /// The server is stopping; players are still online.
+        server-stopping,
+        /// The start of every server tick (on the client, every client tick).
+        tick(u64),
+        /// A player joined, after the join message.
+        player-join(player),
+        /// A player is leaving; they are still in the player list.
+        player-leave(leave-event),
+        /// Cancellable; `replace-message` changes what everyone sees.
+        chat(chat-event),
+        /// Cancellable: the block stays.
+        block-break(block-event),
+        /// Cancellable: the block is not placed and the item is not used up. `replace-block`
+        /// places another state instead.
+        block-place(block-event),
+        /// A right click on a block, before the block reacts or anything is placed. Cancellable.
+        block-interact(interact-event),
+        /// Cancellable; `set-damage` changes the amount.
+        entity-damage(damage-event),
+        entity-death(death-event),
+        /// A right click with an item in the air. Cancellable.
+        item-use(item-use-event),
+        /// A task from `scheduler.schedule` or `scheduler.repeat` is due; carries its tag.
+        /// Always delivered.
+        scheduled(string),
+        /// A player runs a command, before the game parses it. Cancellable; `replace-command`
+        /// runs another command instead. Since 0.3.
+        player-command(command-event),
+        /// A mob is about to appear in the world, or anything summoned by a command or a mod.
+        /// Entities loaded with their chunk do not count. Cancellable. Since 0.3.
+        entity-spawn(spawn-event),
+        /// A click in an inventory window. Cancellable: the inventory stays as it was.
+        /// Since 0.3.
+        inventory-click(click-event),
+        /// Always delivered. Since 0.3.
+        mod-message(mod-message),
+        /// Always delivered. Since 0.3.
+        channel-message(channel-message),
+        /// Client: a key this mod registered with `keys.register` was pressed. Always
+        /// delivered. Since 0.3.
+        key-pressed(string),
+        /// Client: a button on this mod's screen was clicked; carries the button's id. Always
+        /// delivered. Since 0.3.
+        screen-action(string),
+        /// Client: a chat line arrived from the server. Cancellable: the line is not shown.
+        /// Since 0.3.
+        chat-received(string),
+        /// Client: the player joined a world or a server. Since 0.3.
+        connected,
+        /// Client: the player left the world. Since 0.3.
+        disconnected,
+        /// A right click on an entity, before anything reacts. Cancellable. Since 0.4.
+        entity-interact(entity-interact-event),
+        /// A player came back after a death. Since 0.4.
+        player-respawn(player),
+        /// A player arrived in another dimension. Players who left the game outside the
+        /// overworld join there and then move, so they cause it too. Since 0.4.
+        player-change-dimension(dimension-event),
+        /// Another mod waits for an answer (`mods.call`): return `answer` or `refuse`. Always
+        /// delivered. Since 0.4.
+        mod-call(mod-message),
+    }
+
+    enum event-kind {
+        server-started,
+        server-stopping,
+        tick,
+        player-join,
+        player-leave,
+        chat,
+        block-break,
+        block-place,
+        block-interact,
+        entity-damage,
+        entity-death,
+        item-use,
+        player-command,
+        entity-spawn,
+        inventory-click,
+        chat-received,
+        connected,
+        disconnected,
+        entity-interact,
+        player-respawn,
+        player-change-dimension,
+    }
+
+    /// Which events of a kind a mod wants. Every list that is not empty must match; a list
+    /// holds ids and `#tags`. Blocks and items that mods declared match by their id only.
+    record filter {
+        /// `block-break`, `block-place`, `block-interact`: the block, whatever its properties.
+        blocks: list<string>,
+        /// `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item.
+        items: list<string>,
+        /// `entity-damage`, `entity-death`, `entity-spawn`, `entity-interact`: the kind of the
+        /// victim, the new entity or the target.
+        entities: list<string>,
+    }
+
+    variant outcome {
+        /// Let the game continue as usual.
+        pass,
+        /// Stop the action. Only cancellable events honour it; later mods do not see the event.
+        cancel,
+        /// `chat`: send this text instead. Later mods see the new text.
+        replace-message(string),
+        /// `entity-damage`: deal this much instead. Later mods see the new amount.
+        set-damage(f32),
+        /// `player-command`: run this command (without the slash) instead. Since 0.3.
+        replace-command(string),
+        /// `block-place`: place this block state instead. Since 0.3.
+        replace-block(string),
+        /// `mod-call`: the answer. Since 0.4.
+        answer(list<u8>),
+        /// `mod-call`: an error for the caller. Since 0.4.
+        refuse(string),
+    }
+
+    /// Adds event kinds this mod receives. Valid only during `init`. Commands the mod registered,
+    /// its scheduled tasks, its messages, keys and screens arrive without subscribing.
+    subscribe: func(kinds: list<event-kind>);
+    /// Adds a kind this mod receives only when the filter matches; the mod is not even called
+    /// for the others. Several filters of one kind add up, and `subscribe` beats them. A filter
+    /// on something the kind does not have never matches. Valid only during `init`. Since 0.4.
+    subscribe-filtered: func(kind: event-kind, filter: filter);
+}
+
+/// More that happens in the world, for a handler of its own (`happening-handler`). The kinds are
+/// watched as events are subscribed to. Since 0.4.8.
+interface happenings {
+    use types.{identifier, block-pos, vec3, player, entity, item-stack};
+    use events.{filter};
+
+    record crafted {
+        player: player,
+        /// What was made; `count` is how many in this click.
+        item: item-stack,
+    }
+
+    record picked-up {
+        player: player,
+        item: item-stack,
+        /// The item entity on the ground.
+        entity: entity,
+    }
+
+    record dropped {
+        player: player,
+        item: item-stack,
+    }
+
+    record consumed {
+        player: player,
+        /// The stack before it was used up.
+        item: item-stack,
+    }
+
+    record equipment-change {
+        /// A player or a mob.
+        wearer: entity,
+        /// As `/item` names it: `armor.head`, `weapon.offhand`, or `worn.<mod>:<slot>.<number>`.
+        slot: string,
+        before: item-stack,
+        after: item-stack,
+    }
+
+    record explosion {
+        dimension: identifier,
+        center: vec3,
+        power: f32,
+        fire: bool,
+        /// Whether it breaks blocks.
+        breaks: bool,
+        /// What exploded: a creeper, TNT; none for beds, commands and mods.
+        source: option<entity>,
+    }
+
+    record blast {
+        explosion: explosion,
+        /// The blocks it is about to break.
+        blocks: list<block-pos>,
+    }
+
+    record projectile-hit {
+        projectile: entity,
+        /// Who shot or threw it.
+        owner: option<entity>,
+        point: vec3,
+        /// The block it hit, or none when it hit `target`. One of `[[projectiles]]` that jumps off
+        /// blocks hits one each time; when its fuse is over there is neither block nor target.
+        block: option<block-pos>,
+        target: option<entity>,
+    }
+
+    record experience {
+        player: player,
+        /// Points, not levels.
+        amount: s32,
+    }
+
+    record advancement {
+        player: player,
+        advancement: identifier,
+    }
+
+    variant happening {
+        /// A player took the result of a crafting grid, a furnace, a stonecutter, a smithing
+        /// table or a trade.
+        item-crafted(crafted),
+        /// A player is about to pick up an item. Cancellable: it stays on the ground.
+        item-picked-up(picked-up),
+        /// A player throws an item out of the hand or the inventory. Cancellable: it goes back.
+        /// What falls out at death does not count.
+        item-dropped(dropped),
+        /// A player finished eating or drinking.
+        item-consumed(consumed),
+        /// What a player or a mob holds or wears is another item now. A change of the count,
+        /// the damage or the charge does not count.
+        equipment-changed(equipment-change),
+        /// Something is about to explode. Cancellable; `amount` sets the power.
+        explosion(explosion),
+        /// An explosion found the blocks it breaks, before it does. `spare` keeps some of them,
+        /// `cancel` keeps all; entities are hurt all the same.
+        blast(blast),
+        /// An arrow, a snowball or anything else shot or thrown hit something.
+        projectile-hit(projectile-hit),
+        /// A player is about to gain experience from orbs. Cancellable; `amount` changes it.
+        experience-gained(experience),
+        /// A player completed an advancement.
+        advancement-done(advancement),
+    }
+
+    enum happening-kind {
+        item-crafted,
+        item-picked-up,
+        item-dropped,
+        item-consumed,
+        equipment-changed,
+        explosion,
+        blast,
+        projectile-hit,
+        experience-gained,
+        advancement-done,
+    }
+
+    variant verdict {
+        pass,
+        /// Stop it, where the kind can be cancelled; later mods do not hear of it.
+        cancel,
+        /// `explosion`: the power. `experience-gained`: the points. Later mods see it.
+        amount(f32),
+        /// `blast`: these blocks stay. Later mods do not see them in the list.
+        spare(list<block-pos>),
+    }
+
+    /// Adds kinds the mod hears of. Valid only during `init`.
+    watch: func(kinds: list<happening-kind>);
+    /// Adds a kind the mod hears of only when the filter matches: `items` is the item (for
+    /// `equipment-changed` the one before or after), `entities` is the wearer, the source of the
+    /// explosion or the projectile, `blocks` never matches. Valid only during `init`.
+    watch-filtered: func(kind: happening-kind, filter: filter);
+}
+
+/// An optional export: hears what the mod watches with `happenings`. Since 0.4.8.
+interface happening-handler {
+    use happenings.{happening, verdict};
+
+    happened: func(happening: happening) -> verdict;
+}

@@ -233,8 +233,9 @@ pub trait Generators: Mod {
 }
 
 /// Chooses the biomes of dimensions whose biome source is `{"type": "mcr:code", "generator":
-/// "<mod>:<name>", "biomes": [...]}`, on the server: `run!(MyMod, biomes)`. The mod's world is
-/// `biome-mod`, or `generator-and-biome-mod` with [`Generators`] (API 0.4.70).
+/// "<mod>:<name>", "biomes": [...]}`, on the server: `run!(MyMod, biomes)`. The mod exports
+/// `biome-handler` (the world `biome-mod`), with [`Generators`] beside it if it has them
+/// (API 0.4.70).
 ///
 /// It runs as [`Generators`] does: on the world's threads, without `start` and the mod's value,
 /// and the functions of the game stop the call. The same request must give the same biomes.
@@ -245,9 +246,9 @@ pub trait Biomes: Mod {
 }
 
 /// Cuts the caves of carvers of `{"type": "mcr:code", "carver": "<mod>:<name>", "probability":
-/// ...}` in `worldgen/carver` of the mod's pack, on the server: `run!(MyMod, carvers)`. The mod's
-/// world is `carver-mod`, or `generator-biome-and-carver-mod` with [`Generators`] and [`Biomes`]
-/// (API 0.4.74).
+/// ...}` in `worldgen/carver` of the mod's pack, on the server: `run!(MyMod, carvers)`. The mod
+/// exports `carver-handler` (the world `carver-mod`), with [`Generators`] and [`Biomes`] beside it
+/// if it has them (API 0.4.74).
 ///
 /// It runs as [`Generators`] does: on the world's threads, without `start` and the mod's value,
 /// and the functions of the game stop the call. The same request must give the same blocks.

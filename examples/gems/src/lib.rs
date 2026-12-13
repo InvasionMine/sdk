@@ -10,7 +10,7 @@
 //!   logs it, which shows how mods talk to each other.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "game-mod",
 });
 

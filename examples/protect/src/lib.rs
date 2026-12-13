@@ -11,7 +11,7 @@
 //! `/protect` (permission level 2) tells where the box is.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "game-mod",
 });
 

@@ -38,7 +38,7 @@
 //! The handlers a mod needs besides ([`Machines`], [`Mobs`], [`Items`], [`Happenings`], [`Effects`], [`Gui`],
 //! [`Settings`], [`Tooltips`], [`Slots`], [`Schematics`], [`Maps`], [`Input`]) are traits of the same type, named after it:
 //! `mcr_mod::run!(Greeter, machines, tooltips);`. The interfaces of the API are the modules of
-//! [`api`], one to one with `wit/api.wit` and `docs/MOD_API.md`.
+//! [`api`], one to one with the package in `wit/` and `docs/MOD_API.md`.
 
 mod command;
 mod config;
@@ -64,7 +64,7 @@ pub use text::Styled;
 /// The interfaces a mod calls.
 pub mod api {
     wit_bindgen::generate!({
-        path: "../wit/api.wit",
+        path: "../wit",
         inline: "
             package mcr:sdk;
             world calls {
@@ -125,7 +125,7 @@ pub mod api {
 pub mod exports {
     pub mod handler {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-handler; world handler { export mcr:api/handler@0.4.0; }",
             world: "mcr:sdk-handler/handler",
             with: {
@@ -140,7 +140,7 @@ pub mod exports {
     }
     pub mod machines {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-machines; world machines { export mcr:api/machine-handler@0.4.0; }",
             world: "mcr:sdk-machines/machines",
             with: {
@@ -155,7 +155,7 @@ pub mod exports {
     }
     pub mod mobs {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-mobs; world mobs { export mcr:api/mob-handler@0.4.0; }",
             world: "mcr:sdk-mobs/mobs",
             with: {
@@ -169,7 +169,7 @@ pub mod exports {
     }
     pub mod items {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-items; world items { export mcr:api/item-handler@0.4.0; }",
             world: "mcr:sdk-items/items",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -180,7 +180,7 @@ pub mod exports {
     }
     pub mod happenings {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-happenings; world happenings { export mcr:api/happening-handler@0.4.0; }",
             world: "mcr:sdk-happenings/happenings",
             with: {
@@ -195,7 +195,7 @@ pub mod exports {
     }
     pub mod effects {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-effects; world effects { export mcr:api/effect-handler@0.4.0; }",
             world: "mcr:sdk-effects/effects",
             with: {
@@ -209,7 +209,7 @@ pub mod exports {
     }
     pub mod gui {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-gui; world gui { export mcr:api/gui-handler@0.4.0; }",
             world: "mcr:sdk-gui/gui",
             with: { "mcr:api/gui@0.4.0": crate::api::gui },
@@ -220,7 +220,7 @@ pub mod exports {
     }
     pub mod settings {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-settings; world settings { export mcr:api/settings-handler@0.4.0; }",
             world: "mcr:sdk-settings/settings",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -231,7 +231,7 @@ pub mod exports {
     }
     pub mod tooltips {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-tooltips; world tooltips { export mcr:api/tooltip-handler@0.4.0; }",
             world: "mcr:sdk-tooltips/tooltips",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -242,7 +242,7 @@ pub mod exports {
     }
     pub mod slots {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-slots; world slots { export mcr:api/slot-handler@0.4.0; }",
             world: "mcr:sdk-slots/slots",
             with: { "mcr:api/menus@0.4.0": crate::api::menus },
@@ -253,7 +253,7 @@ pub mod exports {
     }
     pub mod schematics {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-schematics; world schematics { export mcr:api/schematic-handler@0.4.0; }",
             world: "mcr:sdk-schematics/schematics",
             generate_all,
@@ -263,7 +263,7 @@ pub mod exports {
     }
     pub mod maps {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-maps; world maps { export mcr:api/map-handler@0.4.0; }",
             world: "mcr:sdk-maps/maps",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -274,7 +274,7 @@ pub mod exports {
     }
     pub mod input {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-input; world input { export mcr:api/input-handler@0.4.0; }",
             world: "mcr:sdk-input/input",
             generate_all,
@@ -284,7 +284,7 @@ pub mod exports {
     }
     pub mod logins {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-logins; world logins { export mcr:api/login-handler@0.4.0; }",
             world: "mcr:sdk-logins/logins",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -295,7 +295,7 @@ pub mod exports {
     }
     pub mod structures {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-structures; world structures { export mcr:api/structure-handler@0.4.0; }",
             world: "mcr:sdk-structures/structures",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -306,7 +306,7 @@ pub mod exports {
     }
     pub mod blocks {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-blocks; world blocks { export mcr:api/block-handler@0.4.0; }",
             world: "mcr:sdk-blocks/blocks",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -317,7 +317,7 @@ pub mod exports {
     }
     pub mod dig {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-dig; world dig { export mcr:api/dig-handler@0.4.0; }",
             world: "mcr:sdk-dig/dig",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -328,7 +328,7 @@ pub mod exports {
     }
     pub mod dig_speed {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-dig-speed; world dig-speed { export mcr:api/dig-speed-handler@0.4.0; }",
             world: "mcr:sdk-dig-speed/dig-speed",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -339,7 +339,7 @@ pub mod exports {
     }
     pub mod pickup {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-pickup; world pickup { export mcr:api/pickup-handler@0.4.0; }",
             world: "mcr:sdk-pickup/pickup",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -350,7 +350,7 @@ pub mod exports {
     }
     pub mod generators {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-generators; world generators { export mcr:api/generator-handler@0.4.0; }",
             world: "mcr:sdk-generators/generators",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -362,7 +362,7 @@ pub mod exports {
 
     pub mod biomes {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-biomes; world biomes { export mcr:api/biome-handler@0.4.0; }",
             world: "mcr:sdk-biomes/biomes",
             with: { "mcr:api/types@0.4.0": crate::api::types },
@@ -374,7 +374,7 @@ pub mod exports {
 
     pub mod carvers {
         wit_bindgen::generate!({
-            path: "../wit/api.wit",
+            path: "../wit",
             inline: "package mcr:sdk-carvers; world carvers { export mcr:api/carver-handler@0.4.0; }",
             world: "mcr:sdk-carvers/carvers",
             with: { "mcr:api/types@0.4.0": crate::api::types },

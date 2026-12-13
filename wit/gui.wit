@@ -1,0 +1,595 @@
+// Part of the package mcr:api (its description is in api.wit): the client: catalogue, drawing over menus, menus, files.
+
+/// Everything the game and its mods have items and recipes for, on the client. Kinds of stacks
+/// are numbered from 0: first the ones the creative inventory lists, in its order, then those
+/// only recipes know. Big answers are a few long texts and lists of numbers on purpose: they
+/// cross into the mod at once, however many stacks there are. Empty on the server. Since 0.4.6.
+interface catalog {
+    use types.{identifier, item-stack};
+
+    /// What a stack can be found by. Texts are in lower case, with `е` for `ё`.
+    enum field {
+        /// The name in the player's language.
+        name,
+        /// Also the other names mods give it.
+        english-name,
+        /// `minecraft:oak_planks`.
+        id,
+        /// The name of the mod the item is from, and its id.
+        mod-name,
+        /// Its item tags with spaces between them, `minecraft:planks minecraft:logs`.
+        tags,
+        /// The lines under the name, with spaces between them.
+        tooltip,
+        /// The titles of the creative tabs that list it, with spaces between them.
+        tabs,
+    }
+
+    enum comparison {
+        /// The text is somewhere in the field.
+        contains,
+        /// The field has a word that starts like the text.
+        word-start,
+        /// The field has a word that starts like the text, but for one letter that is wrong,
+        /// missing or too many, or two that are swapped. Texts of fewer than four letters must
+        /// be right.
+        nearly,
+    }
+
+    record catalog-size {
+        /// The first so many stacks are in the creative inventory.
+        listed: u32,
+        stacks: u32,
+    }
+
+    /// Recipes of every type and what else turns items into items, as numbers.
+    record recipe-table {
+        /// The kinds of recipes, one line each: `minecraft:crafting`, `minecraft:smelting`,
+        /// `minecraft:blasting`, `minecraft:smoking`, `minecraft:campfire_cooking`,
+        /// `minecraft:stonecutting`, `minecraft:smithing`, `minecraft:brewing`, the types mods
+        /// declare, and what the game has no recipe files for: `mcr:fuel`, `mcr:brewing_fuel`,
+        /// `mcr:composting`, `mcr:anvil`, `mcr:grindstone`. Since 0.4.7 also where items come
+        /// from: `mcr:ores`, `mcr:digging`, `mcr:hunting`, `mcr:finding`, `mcr:trading`, and
+        /// what mods write about them, `mcr:info`; see `recipe-details`.
+        kinds: string,
+        /// Where each kind is made, a line per kind: item ids with spaces between them.
+        stations: string,
+        /// The ids, one line per recipe. What has no file has an id of `mcr`.
+        ids: string,
+        /// The groups of stacks that stand for one another, one after the other: how many stacks
+        /// there are, then their numbers.
+        groups: list<u32>,
+        /// The tag behind each group, one line per group; an empty line when a recipe lists its
+        /// items itself.
+        tags: string,
+        /// One recipe after the other:
+        /// - how many numbers follow;
+        /// - the line of its kind, counted from 0;
+        /// - the width and the height of its pattern, 0 and 0 without one;
+        /// - the ticks it takes, 0 at once;
+        /// - the bits of an `f32`: the experience of cooking, the chance of composting;
+        /// - how many inputs and how many outputs;
+        /// - for each input, the group and the count. The group counts from 1, 0 is an empty
+        ///   cell of a pattern;
+        /// - for each output, the same.
+        ///
+        /// Smithing has the template, the base and the addition as inputs, brewing the bottle
+        /// and the reagent, anvils the two slots in their order. When a group of an input and
+        /// one of an output have the same length, their stacks go together in pairs.
+        recipes: list<u32>,
+    }
+
+    /// Changes when the numbers mean something else: a new world, another language, the first
+    /// time the catalogue is ready. 0 while there is none. `gui-event.catalog-ready` tells.
+    version: func() -> u32;
+    size: func() -> catalog-size;
+    /// A field of every stack, one line each.
+    lines: func(field: field) -> string;
+    /// The names as the game writes them, one line each.
+    names: func() -> string;
+    /// The mods the items are from: the namespace of their ids and the name.
+    mods: func() -> list<tuple<string, string>>;
+    /// Three numbers for each stack: the item (stacks of the same item have the same), how many
+    /// fit one slot, the rarity from 0 to 3.
+    numbers: func() -> list<u32>;
+    /// The stacks whose field matches a text, one bit each, the lowest bit of the first number
+    /// first. Faster than a search in the mod.
+    find: func(field: field, text: string, comparison: comparison) -> list<u32>;
+    /// One stack with its components.
+    get: func(number: u32) -> option<item-stack>;
+    /// The number of a stack. Without one like it, that of its item.
+    number-of: func(stack: item-stack) -> option<u32>;
+    recipes: func() -> recipe-table;
+
+    /// What `recipe-table` has no numbers for. Since 0.4.7.
+    record recipe-details {
+        /// What each kind is called in the player's language, a line per kind. Empty when neither
+        /// a machine nor a file of a mod says it, as for the game's own.
+        kinds: string,
+        /// A line per recipe, empty for most. Line breaks are written `\n`, as two characters.
+        /// The text of `mcr:info`; the block or the mob of `mcr:digging` and `mcr:hunting`; the
+        /// id of the loot table of `mcr:finding`; the villager and their level of `mcr:trading`.
+        /// `mcr:ores` has the lowest and the highest block and between which heights most of it
+        /// is, four numbers (two when it is the same everywhere), and after a line break the
+        /// biomes, when it is only in a few.
+        notes: string,
+        /// Four numbers for each output of each recipe, in their order: the bits of an `f32`,
+        /// how likely it is without enchantments; the least and the most there are then; and
+        /// what it needs: 1 the player has to kill the mob, 2 silk touch, 4 shears, 8 a block in
+        /// a certain state (a grown crop), 16 something else.
+        outputs: list<u32>,
+    }
+
+    record view-slot {
+        /// Its number in the menu.
+        slot: u32,
+        x: s32,
+        y: s32,
+    }
+
+    record view-bar {
+        x: s32,
+        y: s32,
+        width: s32,
+        height: s32,
+        /// `0xRRGGBB`.
+        color: u32,
+        /// Where it grows to: 0 right, 1 left, 2 up, 3 down.
+        toward: u32,
+    }
+
+    /// Where the menu of a mod's machine has what a kind of recipes needs.
+    record kind-view {
+        /// The line of the kind, counted from 0.
+        kind: u32,
+        /// `gui.layout.menu` while it is open.
+        menu: string,
+        inputs: list<view-slot>,
+        outputs: list<view-slot>,
+        /// The first bar that fills up to another value of the machine: the progress.
+        progress: option<view-bar>,
+    }
+
+    /// More about the recipes of `recipes`. Since 0.4.7.
+    details: func() -> recipe-details;
+    /// The kinds machines of mods make (`recipes` in `mod.toml`) and where. Since 0.4.7.
+    views: func() -> list<kind-view>;
+
+    /// An input or an output of a recipe that is a fluid. Its group is the fluid's bucket, or an
+    /// empty bucket when it has none, and its count thousandths of a bucket. Since 0.4.30.
+    record recipe-fluid {
+        /// The recipe, counted from 0 in `recipe-table.recipes`.
+        recipe: u32,
+        /// Among its inputs and then its outputs, counted from 0.
+        place: u32,
+        fluid: identifier,
+        /// In the player's language.
+        name: string,
+    }
+
+    /// The fluids of the recipes, in their order. Since 0.4.30.
+    recipe-fluids: func() -> list<recipe-fluid>;
+
+    /// The main colours of each stack's picture in menus, two numbers per stack: the colour most
+    /// of it has and the next one, `0xRRGGBB` with `0x1000000` added. A colour that is not there
+    /// (a second one under a fifth of the picture, a stack without a picture) is 0. Empty until
+    /// the client has drawn them all, which takes a moment after `catalog-ready`. Since 0.4.66.
+    colors: func() -> list<u32>;
+
+    /// A place on a recipe, from its top left corner. Since 0.4.66.
+    record look-spot {
+        x: s32,
+        y: s32,
+    }
+
+    /// A text a recipe viewer writes on a recipe, with what it knows of the recipe put in:
+    /// `{seconds}` and `{ticks}` it takes, `{amount}` (the experience of cooking, the chance of
+    /// composting: the `f32` of `recipe-table`) and `{note}` (its line of `recipe-details.notes`).
+    /// Since 0.4.66.
+    record look-label {
+        x: s32,
+        y: s32,
+        /// `0xAARRGGBB`.
+        color: u32,
+        /// As those of the operation 4 of `gui.draw`: 1 a shadow, 2 x is the middle, 4 x is the
+        /// right edge.
+        %flags: u32,
+        /// A text wider than this ends with three dots; 0 is no limit.
+        widest: u32,
+        text: string,
+    }
+
+    /// A place of a recipe that shows lines while the mouse is on it. Since 0.4.66.
+    record look-area {
+        x: s32,
+        y: s32,
+        width: s32,
+        height: s32,
+        tooltip: string,
+    }
+
+    /// A GUI sprite that fills up over the ticks the recipe takes (two seconds when it takes
+    /// none), as the operation 14 of `gui.draw`. Since 0.4.66.
+    record look-progress {
+        x: s32,
+        y: s32,
+        width: s32,
+        height: s32,
+        /// 0 from left to right, 1 from the top down, 2 disappears from the top down.
+        %flags: u32,
+        /// `minecraft:container/furnace/burn_progress`.
+        sprite: string,
+    }
+
+    /// How recipe viewers draw every recipe of a kind, in place of their own way: the recipe
+    /// category of a mod. Since 0.4.66.
+    record kind-look {
+        /// The kind, a line of `recipe-table.kinds`: `mymod:grinding`.
+        kind: string,
+        /// The size of one recipe, from 1 by 1 to 160 by 120.
+        width: s32,
+        height: s32,
+        /// What is under the items: operations of `gui.draw` from the top left corner of the
+        /// recipe and their texts. Without areas, buttons, fields, maps and the operations 18 and
+        /// 19, items and groups only with area 0, every clip closed again. At most 4096 numbers
+        /// and 16 KiB of text.
+        ops: list<u32>,
+        text: string,
+        /// The top left corners of the slots of the inputs and the outputs, in the order of the
+        /// recipe's. The viewer draws a slot there and the item in it; an input or output without
+        /// a place is not shown.
+        inputs: list<look-spot>,
+        outputs: list<look-spot>,
+        progress: option<look-progress>,
+        labels: list<look-label>,
+        areas: list<look-area>,
+    }
+
+    /// More to draw over one recipe of a kind with a look, after it: the energy it takes, say.
+    /// The same rules as for `kind-look`. Since 0.4.66.
+    record recipe-look {
+        /// Its line of `recipe-table.ids`.
+        recipe: string,
+        ops: list<u32>,
+        text: string,
+        labels: list<look-label>,
+        areas: list<look-area>,
+    }
+
+    /// Gives a kind of recipes a look, or another one. Works while the mod runs, also over
+    /// worlds; a kind that two mods give a look has that of the one that gave it last. At most
+    /// 256 kinds a mod. Fails, and changes nothing, when the look breaks the rules. Since 0.4.66.
+    set-kind-look: func(look: kind-look) -> result<_, string>;
+    /// Takes this mod's look of a kind away. Since 0.4.66.
+    remove-kind-look: func(kind: string);
+    /// Draws more over a recipe. At most 4096 recipes a mod. Since 0.4.66.
+    set-recipe-look: func(look: recipe-look) -> result<_, string>;
+    remove-recipe-look: func(recipe: string);
+    /// The looks of all mods, one per kind and recipe, for recipe viewers. Since 0.4.66.
+    kind-looks: func() -> list<kind-look>;
+    recipe-looks: func() -> list<recipe-look>;
+    /// Grows whenever a look comes, changes or goes, so a viewer knows when to read them again.
+    /// Since 0.4.66.
+    looks-version: func() -> u32;
+}
+
+/// Drawing over the game's menus and in windows of the mod's own. What a mod draws stays until
+/// it draws something else, and the client answers hovering by itself, so a mod only runs when
+/// something happens. Positions are GUI pixels from the top left corner. Ignored on the server.
+/// Since 0.4.6.
+interface gui {
+    record rect {
+        x: s32,
+        y: s32,
+        width: s32,
+        height: s32,
+    }
+
+    /// What is on the screen.
+    record layout {
+        width: s32,
+        height: s32,
+        /// The open menu: `minecraft:inventory`, `minecraft:generic_9x3`,
+        /// `minecraft:crafting`, ..., or `mcr:creative`.
+        menu: option<string>,
+        /// Where its window is.
+        window: option<rect>,
+        /// What else of the game is next to the window: the recipe book, effects.
+        taken: list<rect>,
+        /// `en_us`, `ru_ru`, ...
+        language: string,
+    }
+
+    enum layer {
+        /// Over the game, also without a menu. Cannot be clicked.
+        hud,
+        /// Over the open menu.
+        menu,
+        /// This mod's window (`open-window`), over everything else.
+        window,
+    }
+
+    /// Replaces what this mod shows on a layer. `ops` are drawing operations one after the other,
+    /// a code and its numbers. Texts are given by their first byte in `text` and their length in
+    /// bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as
+    /// their bits.
+    ///
+    /// - 1 fill: x, y, width, height, color
+    /// - 2 gradient: x, y, width, height, top color, bottom color
+    /// - 3 outline: x, y, width, height, color
+    /// - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle,
+    ///   4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit.
+    /// - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite,
+    ///   `minecraft:widget/button`.
+    /// - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts
+    ///   above 1 are written on it. An area above 0 can be hovered and clicked: it shows the
+    ///   item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip.
+    /// - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of
+    ///   `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change
+    ///   together, and none does while Shift is held.
+    /// - 8 clip: x, y, width, height. What follows shows only there, until
+    /// - 9 unclip.
+    /// - 10 area: x, y, width, height, area, flags. Something to hover and click without a look
+    ///   of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto
+    ///   it (`drop-stack`, since 0.4.62).
+    /// - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those
+    ///   of the item.
+    /// - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed,
+    ///   2 looks hovered.
+    /// - 13 field: x, y, width, height, field, text, length. A text field; the text is shown
+    ///   while it is empty.
+    /// - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears
+    ///   over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down,
+    ///   2 disappears from the top down.
+    /// - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A
+    ///   part of a texture, `minecraft:textures/gui/container/furnace.png`.
+    /// - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and
+    ///   zoom; only in a window. Since 0.4.14.
+    /// - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole
+    ///   texture times a color, another one while the mouse is on the area before it (0 for
+    ///   the same). Flags: 1 smooth. Since 0.4.15.
+    /// - 18 move: x, y. The places of what follows move by so much more, until another 18 moves
+    ///   them back. Since 0.4.66.
+    /// - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not
+    ///   from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a
+    ///   `catalog.kind-look` among its own as they are.
+    ///
+    /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
+    /// make no sense.
+    draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>;
+
+    /// Shows this mod's window over the game and takes the mouse and the keys. An open menu
+    /// stays open under it, out of reach. Closes the window of another mod.
+    open-window: func();
+    close-window: func();
+
+    /// Text fields belong to the client: it draws them and handles typing, selecting, copying
+    /// and pasting, and tells `gui-event.typed`. Makes a field or changes its text; texts are
+    /// cut to `longest` characters. At most 32 fields.
+    set-field: func(field: u32, value: string, longest: u32);
+    field-value: func(field: u32) -> string;
+    /// Gives the keys to a field, or takes them back.
+    focus: func(field: option<u32>);
+    focused: func() -> option<u32>;
+
+    /// How wide a text is.
+    text-width: func(text: string) -> u32;
+    /// A text broken into lines. Each starts without formatting codes.
+    wrap: func(text: string, width: u32) -> list<string>;
+    /// A text of the game or a mod in the player's language, `container.inventory`. Works in
+    /// `init` too, to name keys.
+    translate: func(key: string) -> option<string>;
+    /// Puts a text on the clipboard.
+    copy: func(text: string);
+    /// Closes the mod's window and opens the chat with this text in its line, a message or a
+    /// command: the player reads it and sends it. At most 256 characters; nothing happens while
+    /// another screen of the game is open.
+    open-chat: func(text: string);
+    /// The sound of a pressed button.
+    click-sound: func();
+
+    /// A place of the open menu whose click shows recipes, as the arrow of a furnace does in
+    /// recipe viewers (`[[machines.menu.recipes]]` in `mod.toml`). Since 0.4.52.
+    record recipe-area {
+        /// On the screen, as `layout.window`.
+        area: rect,
+        /// Recipe types, as `catalog.recipes` names them.
+        types: list<string>,
+    }
+
+    /// The places of the open menu that show recipes; empty without them. Since 0.4.52.
+    recipe-areas: func() -> list<recipe-area>;
+
+    /// Where other mods take a stack dragged from a recipe viewer: their areas with flag 2 on
+    /// the layer that can be clicked now, cut to what is shown. A recipe viewer lights them up
+    /// while it drags. Since 0.4.62.
+    drop-targets: func() -> list<rect>;
+    /// Drops a stack of `catalog` at a place: the mod whose area with flag 2 is on top there
+    /// gets `mouse-up` with button 3, its area and the stack in `at`, once this call of this
+    /// mod is over. False when no other mod takes stacks there. Since 0.4.62.
+    drop-stack: func(x: s32, y: s32, stack: u32) -> bool;
+}
+
+/// The menu the player has open, or their own inventory, as the client sees it. Ignored on the
+/// server. Since 0.4.6.
+interface menus {
+    /// What a slot should hold after `arrange`.
+    record wish {
+        slot: u32,
+        /// Numbers of `catalog`; any of them will do. A stack with components of its own (a
+        /// potion) must be the same, others are found by their item alone. Without any the
+        /// slot is emptied.
+        items: list<u32>,
+        count: u32,
+    }
+
+    /// Why `arrange` did nothing.
+    variant refusal {
+        /// The positions in `wishes` nothing is left for.
+        missing(list<u32>),
+        /// What is in the slots now does not fit into the inventory.
+        no-room,
+        /// No menu is open, the slots are not the menu's own, or the server only knows clicks
+        /// and `clicks` is not set or the mouse holds a stack.
+        impossible,
+    }
+
+    enum click-kind {
+        /// Button 0 takes or puts everything, button 1 half or one.
+        pickup,
+        /// A click with Shift.
+        quick-move,
+        /// The button is a slot of the hotbar, or 40 for the off hand.
+        swap,
+        /// Button 1 throws the whole stack.
+        throw,
+        /// Collects items like the carried ones.
+        pickup-all,
+    }
+
+    /// Six numbers for each slot: its index, x and y on the screen, the stack (a number of
+    /// `catalog` counted from 1, 0 without any), the count, and 1 when it is a slot of the
+    /// player's inventory. The player's own inventory when no menu is open.
+    slots: func() -> list<u32>;
+    /// The stack on the mouse and its count.
+    carried: func() -> option<tuple<u32, u32>>;
+    /// The block or entity the player looks at, as the item it would be picked as.
+    looked-at: func() -> option<u32>;
+
+    /// Clicks a slot of the open menu like the player.
+    click: func(slot: u32, button: u32, kind: click-kind) -> bool;
+    /// Fills slots of the open menu from the player's inventory, each with the items and the
+    /// count it wishes for, `times` times as often if the items last and fit; what was in the
+    /// slots goes back first. Nothing moves when the items are not enough for once. mc-rust
+    /// servers do it in one go. Other servers get clicks, as many as a player would need, and
+    /// only with `clicks`: some have rules against that.
+    arrange: func(wishes: list<wish>, times: u32, clicks: bool) -> result<_, refusal>;
+
+    /// Whether `give` works: the player is in creative mode or may use `/give`.
+    can-give: func() -> bool;
+    /// Gives the player a stack, onto the mouse if they are in creative mode and `carry` is set,
+    /// else into the inventory.
+    give: func(stack: u32, count: u32, carry: bool) -> result<_, string>;
+
+    /// The slots of the open menu that only hold a picture of a thing, the `config` slots of
+    /// machines (filters, the things a bus or a pattern asks for): a player sets them with a
+    /// click without giving the thing away, and a recipe viewer can drop a stack of `catalog`
+    /// on them (JEI's ghost ingredients). Their indexes in the menu, as `slots` has them; a slot
+    /// hidden now is among them, but not among `slots`. Empty when no menu is open. Since 0.4.60.
+    picture-slots: func() -> list<u32>;
+    /// Makes such a slot the picture of a stack of `catalog`, as a click with it in the hand
+    /// would, in any game mode and without the stack: its item without components, `count` of
+    /// it in a slot that counts (more than the slot takes is as much as it takes), else one.
+    /// The server decides, as with clicks: a slot that does not take the item stays as it was.
+    /// Only mc-rust servers have such slots. Since 0.4.60.
+    set-picture: func(slot: u32, stack: u32, count: u32) -> result<_, string>;
+
+    /// The block whose use opened the menu. Since 0.4.62.
+    record menu-block {
+        /// `minecraft:overworld`.
+        dimension: string,
+        x: s32,
+        y: s32,
+        z: s32,
+        /// `minecraft:chest`, as it was when the menu opened.
+        block: string,
+    }
+
+    /// The block the player used just before the open menu came, within a second: a chest,
+    /// a furnace, a machine. For a big chest, the half that was clicked. None for the player's
+    /// own inventory, a mount, a menu the server opened by itself or with a command, and when
+    /// no menu is open. Recipe viewers remember what lies where by it. Since 0.4.62.
+    opened-at: func() -> option<menu-block>;
+}
+
+/// Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the
+/// server, which has `storage`. Since 0.4.6.
+interface files {
+    /// Names are up to 64 characters of `a-z 0-9 _ . -` and do not start with a dot.
+    read: func(name: string) -> option<list<u8>>;
+    /// At most 1 MiB each and 256 files. The client writes it while the game goes on; the other
+    /// functions here see it at once.
+    write: func(name: string, data: list<u8>) -> result<_, string>;
+    remove: func(name: string) -> bool;
+    %list: func() -> list<string>;
+    /// A name for the world or server the player is on that can be a part of a file name, the
+    /// same every time. Empty in the main menu.
+    current-world: func() -> string;
+}
+
+/// What happens around the menus (interface `gui`). Optional: a mod that exports it is built for
+/// the world `client-mod`. Since 0.4.6.
+interface gui-handler {
+    use gui.{layout};
+
+    /// Where the mouse is and which keys are held.
+    record pointer {
+        x: s32,
+        y: s32,
+        /// The area of this mod under it.
+        area: option<u32>,
+        /// The slot of the menu under it.
+        slot: option<u32>,
+        /// The stack shown in that area or slot, a number of `catalog`.
+        stack: option<u32>,
+        shift: bool,
+        control: bool,
+        alt: bool,
+    }
+
+    record press {
+        at: pointer,
+        /// 0 left, 1 right, 2 middle; 3 a stack another mod dropped on an area of this one
+        /// that takes them (`gui.drop-stack`, since 0.4.62), only with `mouse-up`.
+        button: u32,
+    }
+
+    record scroll {
+        at: pointer,
+        /// Above 0 away from the player.
+        amount: f32,
+    }
+
+    record key-press {
+        at: pointer,
+        /// `key.keyboard.r`.
+        key: string,
+        /// This mod's bindings (`keys.register`) the key is for.
+        bindings: list<string>,
+        /// A text field of this mod has the keys.
+        typing: bool,
+    }
+
+    record typed {
+        field: u32,
+        value: string,
+    }
+
+    variant gui-event {
+        /// The catalogue is ready, or another one.
+        catalog-ready,
+        /// A menu opened, closed or moved, or the size of the screen or the language changed.
+        /// Also without a menu.
+        layout(layout),
+        /// Slots of the menu or the inventory or the stack on the mouse changed; at most once a
+        /// tick. Also without a menu.
+        contents,
+        /// `true` keeps the click from the menu, and this mod gets `drag` and `mouse-up`.
+        mouse-down(press),
+        mouse-up(press),
+        /// The mouse moves with a button that went down on this mod.
+        drag(pointer),
+        /// `true` keeps it from the menu.
+        scroll(scroll),
+        /// `true` keeps the key from text fields and the menu.
+        key(key-press),
+        /// The text of a field changed.
+        typed(typed),
+        /// This mod's window is closed, by Escape or otherwise.
+        window-closed,
+    }
+
+    /// The mouse and the keys come only while a menu or a window of this mod is open; keys in
+    /// the world are the event `key-pressed`.
+    on-gui: func(event: gui-event) -> bool;
+}

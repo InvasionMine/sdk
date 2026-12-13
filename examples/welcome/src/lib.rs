@@ -2,7 +2,7 @@
 //! `config/welcome.toml`; `{player}` is replaced with the player's name.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "game-mod",
 });
 

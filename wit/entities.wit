@@ -1,0 +1,261 @@
+// Part of the package mcr:api (its description is in api.wit): entities and their slots, effects, projectiles, riding.
+
+/// Entities by UUID; players are entities too.
+interface entities {
+    use types.{identifier, vec3, rotation, entity};
+
+    record attribute-value {
+        /// With every modifier.
+        value: f64,
+        base: f64,
+    }
+
+    enum modifier-operation {
+        add-value,
+        add-multiplied-base,
+        add-multiplied-total,
+    }
+
+    get: func(uuid: string) -> option<entity>;
+    /// Entities whose box touches the given one. `kinds` holds entity ids and `#tags`; an empty
+    /// list finds every kind.
+    in-box: func(dimension: identifier, min: vec3, max: vec3, kinds: list<string>) -> list<entity>;
+    /// Adds an entity, as `/summon` does; `data` is an SNBT compound or empty.
+    spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>;
+    /// Takes an entity out of the world without a death. Players refuse.
+    remove: func(uuid: string) -> bool;
+    /// Kills an entity, as `/kill` does.
+    kill: func(uuid: string) -> bool;
+    /// Moves an entity. Players go to another dimension after the current event's work; other
+    /// entities (since 0.4.88) at once, with what rides them, at rest, as `/tp` moves them.
+    /// Without a rotation it keeps looking where it looked.
+    teleport: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool;
+    /// Sets the velocity in blocks per tick.
+    set-velocity: func(uuid: string, velocity: vec3) -> bool;
+    /// Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
+    damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>;
+    /// The entity's data as SNBT: all of it with an empty path, or what an NBT path
+    /// (`active_effects[0].id`) finds first.
+    data: func(uuid: string, path: string) -> option<string>;
+    /// Merges an SNBT compound into the entity's data, as `/data merge entity` does. Players
+    /// refuse.
+    merge-data: func(uuid: string, data: string) -> result<_, string>;
+
+    attribute: func(uuid: string, attribute: identifier) -> option<attribute-value>;
+    set-attribute-base: func(uuid: string, attribute: identifier, value: f64) -> bool;
+    /// Adds a modifier under its own id; false when the entity has one with this id.
+    add-attribute-modifier: func(uuid: string, attribute: identifier, id: identifier, amount: f64, operation: modifier-operation) -> bool;
+    remove-attribute-modifier: func(uuid: string, attribute: identifier, id: identifier) -> bool;
+    /// Gives an effect for `ticks` (-1 has no end); whether it took.
+    add-effect: func(uuid: string, effect: identifier, ticks: s32, amplifier: u8, particles: bool) -> bool;
+    /// Takes one effect away, or all of them.
+    remove-effect: func(uuid: string, effect: option<identifier>) -> bool;
+    /// Command tags (`/tag`).
+    add-tag: func(uuid: string, tag: string) -> bool;
+    remove-tag: func(uuid: string, tag: string) -> bool;
+    has-tag: func(uuid: string, tag: string) -> bool;
+
+    /// Sets the health of a living entity or a player: more than 0, at most its maximum
+    /// (`minecraft:max_health`). Absorption stays. To kill there are `damage` and `kill`; the
+    /// dead and what does not live refuse. Clients of players see it at once. On the server
+    /// only. Since 0.4.77.
+    set-health: func(uuid: string, health: f32) -> result<_, string>;
+    /// Sets the air of a living entity or a player, in ticks: 0 to 300, as much as a full row of
+    /// bubbles. Under water it runs out from there, as in the game. On the server only. Since
+    /// 0.4.77.
+    set-air: func(uuid: string, air: s32) -> result<_, string>;
+}
+
+/// Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a
+/// container (a player's hotbar is 0 to 8, the rest of the inventory 9 to 35), 98 and 99 the main
+/// and the off hand, 100 to 103 feet, legs, chest and head, 200 to 226 the ender chest.
+interface inventory {
+    use types.{identifier, block-pos, item-stack};
+
+    record block-ref {
+        dimension: identifier,
+        pos: block-pos,
+    }
+
+    variant owner {
+        /// UUID of a player or another entity.
+        entity(string),
+        /// A chest, a furnace or another container.
+        block(block-ref),
+    }
+
+    record slot {
+        index: s32,
+        item: item-stack,
+    }
+
+    /// The number behind a slot name of `/item`: `armor.head`, `weapon.offhand`,
+    /// `container.5`.
+    slot-index: func(name: string) -> option<s32>;
+    /// Slots of a block container; none when the block is not one.
+    size: func(container: block-ref) -> option<u32>;
+    /// The slots that hold something: a container's, a player's inventory with armor and off
+    /// hand, or what a mob holds, wears and carries.
+    contents: func(owner: owner) -> list<slot>;
+    /// None when there is no such slot; an empty slot holds `minecraft:air`.
+    get: func(owner: owner, index: s32) -> option<item-stack>;
+    /// Replaces what a slot holds; whether the slot took it.
+    set: func(owner: owner, index: s32, item: item-stack) -> result<bool, string>;
+    /// Adds a stack to a container or a player's inventory; how many did not fit.
+    insert: func(owner: owner, item: item-stack) -> result<u32, string>;
+    /// Takes up to `count` items with an id or a `#tag` out of a container or a player's
+    /// inventory and off hand (armor stays on); how many it took. A mod's item matches its own
+    /// id only.
+    take: func(owner: owner, item: string, count: u32) -> u32;
+}
+
+/// Status effects of players and mobs, on the server. `entities` gives them and takes them away. An
+/// effect of the mod's own is an entry of `[[effects]]` in `mod.toml`: the engine keeps it, shows
+/// it, changes attributes with it, heals and hurts. Code is for what it does besides. Since 0.4.17.
+interface effects {
+    use types.{identifier, entity};
+
+    /// An effect somebody has.
+    record status {
+        effect: identifier,
+        /// 0 is level I.
+        amplifier: s32,
+        /// The ticks left; -1 has no end.
+        duration: s32,
+        /// From a beacon or a conduit: its particles are faint.
+        ambient: bool,
+        /// It has particles.
+        particles: bool,
+        /// The player sees its icon.
+        icon: bool,
+    }
+
+    enum stage {
+        /// Somebody got it, or the one they had became stronger or longer.
+        started,
+        /// It did what it does: at once for an instant effect, else every `every` ticks of
+        /// `[effects.act]`.
+        acted,
+        /// It ran out or was taken away. Nobody hears this of those who died or left the world:
+        /// for them there is `event.entity-death`.
+        ended,
+    }
+
+    record moment {
+        /// Who has the effect, as they are now.
+        entity: entity,
+        effect: identifier,
+        /// 0 is level I.
+        amplifier: s32,
+        /// The ticks that were left; -1 has no end.
+        duration: s32,
+        stage: stage,
+    }
+
+    /// The effects an entity has. None on the client.
+    of-entity: func(uuid: string) -> list<status>;
+    /// Has `effect-handler` hear when these effects of the game or of other mods start and end. The
+    /// mod's own need `code = true` in `mod.toml` instead. Valid only during `init`.
+    watch: func(effects: list<identifier>);
+    /// Keeps `effect` off the entity, as if it were immune: it loses the effect now and gets it
+    /// from nobody until the ward ends. `ticks` is how long, -1 with no end; 0 lifts the ward.
+    /// Instant effects of the game (healing, harming) still act, as on the immune in the game.
+    /// False when there is no such entity or effect, or for 0 when there was no ward. Wards are
+    /// kept while the server runs and are not saved with the world. Since 0.4.56.
+    ward: func(uuid: string, effect: identifier, ticks: s32) -> bool;
+}
+
+/// An optional export: hears what happens to effects. Since 0.4.17.
+interface effect-handler {
+    use effects.{moment};
+
+    /// What happened in the last tick to the mod's own effects with `code = true` and to those it
+    /// watches, in all dimensions: one call, with at most 1024 at a time. Ticks in which nothing
+    /// happened bring no call.
+    on-effects: func(moments: list<moment>);
+}
+
+/// Projectiles of `[[projectiles]]` in `mod.toml`, shot by code, on the server. The engine flies them
+/// and does what the entry says when they hit. Items, dispensers and mobs shoot them without code.
+/// Who wants to hear of hits watches `projectile-hit` of `happenings`. Since 0.4.18.
+interface projectiles {
+    use types.{identifier, entity, vec3};
+
+    record shot {
+        /// The full id of an entry of this or another mod: `arms:bolt`.
+        projectile: identifier,
+        dimension: identifier,
+        position: vec3,
+        /// Where it flies to. The length does not matter, but it must have one.
+        direction: vec3,
+        /// Blocks a tick; what `mod.toml` says when absent.
+        speed: option<f32>,
+        /// How far it may miss the aim; what `mod.toml` says when absent.
+        spread: option<f32>,
+        /// The UUID of who is to blame for what it does. It does not hit them while it leaves them.
+        shooter: option<string>,
+    }
+
+    /// Shoots one. An error says what is wrong: an id nobody declared, a place that is not loaded.
+    /// The sound of the launch is heard where it starts.
+    shoot: func(shot: shot) -> result<entity, string>;
+    /// Shoots one from before the eyes of a player or a mob to where they look, with their own
+    /// motion added, as a click with an item does. It costs them nothing.
+    shoot-from: func(shooter: string, projectile: identifier, speed: option<f32>, spread: option<f32>) -> result<entity, string>;
+    /// Sends a flying projectile with `homing` after `target`, which must be in its dimension, or
+    /// with none after the nearest it sees. False when it does not home, is gone or the target
+    /// is not there. Since 0.4.54.
+    home-on: func(projectile: string, target: option<string>) -> bool;
+
+    /// What one flying projectile of `[[projectiles]]` does otherwise than its entry says, as
+    /// the fields of the same names; what is absent stays as it was. Since 0.4.89.
+    record tuning {
+        /// Blocks a tick it falls faster with every tick; below zero it rises.
+        gravity: option<f32>,
+        /// The part of its speed it keeps a tick in the air and in water, 0 to 1.
+        inertia: option<f32>,
+        water-inertia: option<f32>,
+        /// How often it still jumps off blocks, and the part of its speed it keeps then (0 to 1).
+        /// Arrows never bounce.
+        bounces: option<u32>,
+        bounciness: option<f32>,
+        /// Through how many entities it goes, at most 127.
+        pierces: option<u8>,
+        /// Half hearts; of an arrow times its speed, as in `mod.toml`.
+        damage: option<f32>,
+        /// Ticks in flight, counted from its launch, until it is gone.
+        lifetime: option<u32>,
+    }
+
+    /// Changes one flying projectile of `[[projectiles]]`, of any mod, for the rest of its flight:
+    /// how heavy it is, how it bounces, how many it goes through, what it does to what it hits.
+    /// Not saved: after a restart it flies as its entry says. False when there is no such
+    /// projectile or a value is out of range. Since 0.4.89.
+    tune: func(projectile: string, tuning: tuning) -> bool;
+}
+
+/// Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its
+/// riders, the controlling one steers what can be steered, and a player gets off by sneaking.
+/// Blocks with `[blocks.seat]` in `mod.toml` seat players without code. Since 0.4.22.
+interface riding {
+    use types.{vec3};
+
+    /// Puts `rider` on `vehicle` as `/ride <rider> mount <vehicle>` does: off what it rode, even
+    /// when the vehicle would not take it by a click. False when it cannot: a player as the
+    /// vehicle, the rider itself, what already rides the rider, one of them gone.
+    ride: func(rider: string, vehicle: string) -> bool;
+    /// Takes the rider off its vehicle, to the side, as the game does; false when it rode nothing.
+    dismount: func(rider: string) -> bool;
+    /// What it rides.
+    vehicle: func(uuid: string) -> option<string>;
+    /// Who rides it, the one who steers first.
+    passengers: func(uuid: string) -> list<string>;
+    /// Seats a player at `position`, in its dimension, on an invisible seat: an `item-display`
+    /// with the tag `mcr_seat`, which any client knows. The point is where the player's seat is,
+    /// as the top of a chair. `yaw` turns the player that way. With `on-block` the seat goes away
+    /// with the block it is in, or the block under it when it is on top of one. A seat goes away
+    /// when its player gets off. An error says why not: no such player online, a player who
+    /// sneaks or sleeps, a place that is not loaded, a seat taken there. A player who rides
+    /// something gets off it first.
+    sit: func(player: string, position: vec3, yaw: option<f32>, on-block: bool) -> result<string, string>;
+}

@@ -6,7 +6,7 @@
 //! `target/wasm32-wasip2/release/hello_wasm.wasm` next to `mod.toml`.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "game-mod",
 });
 

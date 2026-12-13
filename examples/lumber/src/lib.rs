@@ -11,7 +11,7 @@
 //! `config/lumber.toml`: `limit = 128` is the most logs one hit fells.
 
 wit_bindgen::generate!({
-    path: "../../wit/api.wit",
+    path: "../../wit",
     world: "game-mod",
 });
 

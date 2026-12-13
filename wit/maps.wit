@@ -1,0 +1,810 @@
+// Part of the package mcr:api (its description is in api.wit): the client: maps.
+
+/// Maps of the land the player has seen. The client does all the work: it looks at chunks in the
+/// background as they come and change, keeps what it saw in files for each world, paints the maps
+/// and draws them in every frame, with mobs, players and markers on them. A mod says once what there
+/// is and how it looks, and runs again only when that changes or the player clicks on a map. Ignored
+/// on the server. Since 0.4.14.
+///
+/// Distances are in blocks, sizes in pixels of the GUI, colors `0xAARRGGBB`.
+interface maps {
+    use types.{identifier, vec3};
+
+    /// What the client takes down of the land.
+    record survey {
+        /// The land under the open sky.
+        surface: bool,
+        /// What is up to 8 chunks around the player in the layer of 16 blocks they are in, while
+        /// they are under a roof or in a dimension with a ceiling.
+        caves: bool,
+        /// Chunks around the player, 1 to 64; farther ones stay as they were seen last.
+        radius: u32,
+        /// Grass, flowers and the like cover what they grow on.
+        plants: bool,
+        crops: bool,
+    }
+
+    /// How maps are painted from what was taken down. Maps that are there already follow.
+    record look {
+        /// How much slopes are lit and shaded, 0 to 2; 1 is usual.
+        relief: f32,
+        /// The ground shows through the water, darker the deeper it is. Else water has one color.
+        clear-water: bool,
+        /// Caves are as dark as they are in the world; else everything in them can be seen.
+        dark-caves: bool,
+        /// Where a layer of caves has nothing, the land above shows dimly.
+        land-over-caves: bool,
+        /// Blocks between two lines of the topographic map, 1 to 64.
+        contour: u32,
+    }
+
+    /// Dimensions with a ceiling have no land under the sky: there `day`, `night` and `sun` are
+    /// `own-cave`, and the others show the layer the player is in.
+    variant kind {
+        /// The land by day and by night, with the light of lamps.
+        day,
+        night,
+        /// Day or night as it is in the world.
+        sun,
+        /// Heights in colors with lines between them.
+        topography,
+        biomes,
+        /// The layer of caves with this height divided by 16.
+        cave(s32),
+        /// The layer of caves the player is in.
+        own-cave,
+        /// `own-cave` under a roof and in dimensions with a ceiling, else `sun`.
+        automatic,
+    }
+
+    enum group {
+        hostile,
+        /// Animals and other peaceful mobs.
+        peaceful,
+        /// Villagers and wandering traders.
+        villagers,
+        /// Tame mobs.
+        pets,
+        /// Bats, fish and the like.
+        ambient,
+        players,
+    }
+
+    enum figure {
+        dot,
+        /// The face of the mob or the player; a dot for those without one.
+        face,
+    }
+
+    /// Mobs or players on a map.
+    record blip {
+        group: group,
+        figure: figure,
+        /// Of the dot, and of the edge around a face; 0 for none.
+        color: u32,
+        /// Width and height, 2 to 32.
+        size: f32,
+        /// An arrow shows where they look.
+        heading: bool,
+        /// Their names are written under them: never, those that were given one, all.
+        names: names,
+        /// The nearest ones, 1 to 1024.
+        most: u32,
+    }
+
+    enum names {
+        none,
+        given,
+        all,
+    }
+
+    record radar {
+        blips: list<blip>,
+        /// How far it reaches to the sides and up and down.
+        reach: f32,
+        height: f32,
+        /// Those who sneak are not shown. Invisible ones never are.
+        hide-sneaking: bool,
+        /// Who is higher or lower fades.
+        fade: bool,
+        /// Players out of the map are at its edge.
+        players-at-edge: bool,
+    }
+
+    record grid {
+        /// The lines between chunks; not shown when they would be closer than 4 pixels.
+        chunks: u32,
+        /// The lines between regions of 32 by 32 chunks.
+        regions: u32,
+    }
+
+    /// What every map may show.
+    record contents {
+        kind: kind,
+        radar: option<radar>,
+        grid: option<grid>,
+        /// The markers of this mod with their names.
+        markers: bool,
+        marker-names: bool,
+        /// Width and height of the pictures of markers, 4 to 32; since 0.4.15 up to 160.
+        marker-size: f32,
+        /// The arrow of the player, 4 to 32, and its color.
+        arrow-size: f32,
+        arrow-color: u32,
+        /// 0 to 1.
+        opacity: f32,
+        /// Where nothing was seen yet.
+        background: u32,
+    }
+
+    enum corner {
+        top-left,
+        top,
+        top-right,
+        left,
+        right,
+        bottom-left,
+        bottom,
+        bottom-right,
+    }
+
+    /// A ring of the frame around a map, from the map outwards.
+    record ring {
+        /// 1 to 16.
+        width: u32,
+        color: u32,
+    }
+
+    /// A line of text. In it stand for themselves:
+    ///
+    /// - `{x}`, `{y}`, `{z}`: the player's block; `{section}`: its height divided by 16
+    /// - `{chunk-x}`, `{chunk-z}`, `{region-x}`, `{region-z}`
+    /// - `{mouse-x}`, `{mouse-y}`, `{mouse-z}`, `{mouse-biome}`: the land under the mouse on the
+    ///   map of a window; `{mouse-y}` and `{mouse-biome}` are `?` where nothing was seen, and
+    ///   the line is not there while the mouse is not on the map
+    /// - `{biome}`, `{dimension}`: their names in the player's language
+    /// - `{time}`, `{time-12}`: the time of the day in the game; `{clock}`, `{clock-12}`: the one
+    ///   of the player's computer; `{day}`: the number of the day
+    /// - `{moon}`, `{weather}`: a word of `words`
+    /// - `{light}`: the light of blocks at the player's feet; `{fps}`; `{speed}`: blocks a second
+    ///
+    /// Since 0.4.15 also:
+    ///
+    /// - `{time:HH:mm:ss}`, `{clock:h:mm a}`: the same times in a format of `HH`, `H`, `hh`, `h`,
+    ///   `mm`, `ss` and `a`; `{ticks:mm:ss}`: minutes and seconds since the day began
+    /// - `{phase}`: `day`, `sunset`, `night` or `sunrise` as `set-phases` calls them
+    /// - `{sky-light}`, `{full-light}`: the light of the sky, and the stronger of both
+    /// - `{ground-speed}`: blocks a second to the sides, with two digits
+    /// - `{dimension-id}`, `{player}`, `{zoom}`: pixels for a region of 512 blocks
+    /// - `{mouse-block}`: the name of the block seen there; `{mouse-section}`, `{mouse-region-x}`,
+    ///   `{mouse-region-z}`
+    /// - `{mouse-block: at }`, `{mouse-biome:}`: with what is behind the colon after it, and nothing
+    ///   of it where nothing was seen
+    record info {
+        text: string,
+        color: u32,
+        /// Behind the text.
+        background: u32,
+        /// Over the map instead of under it.
+        above: bool,
+        /// 0.5 to 2, since 0.4.15 up to 5.
+        scale: f32,
+    }
+
+    record words {
+        /// From the full moon on, eight of them; others stay as empty texts.
+        moon: list<string>,
+        /// Clear, rain, thunder.
+        weather: list<string>,
+        /// North, east, south, west.
+        sides: list<string>,
+    }
+
+    /// A map on the HUD that has the player in its middle. It is hidden with the HUD and under F3.
+    record minimap {
+        contents: contents,
+        corner: corner,
+        /// From that corner to the map with its frame and infos, towards the middle of the screen.
+        /// In the upper right corner it goes out of the way of the icons of effects.
+        x: s32,
+        y: s32,
+        /// 32 to 1024, and never more than fits on the screen.
+        width: u32,
+        height: u32,
+        /// An ellipse instead of a rectangle.
+        round: bool,
+        /// The map turns so that the player looks up; else north is up.
+        turns: bool,
+        /// Pixels of the GUI for a block, 0.03125 to 16; since 0.4.15 1/256 to 32.
+        scale: f32,
+        frame: list<ring>,
+        /// The letters of the sides of the world on the frame; 0 for none.
+        side-color: u32,
+        /// Lines through the middle; 0 for none.
+        cross-color: u32,
+        infos: list<info>,
+        /// Also while a menu is open.
+        over-menus: bool,
+    }
+
+    /// A map in a window (`gui.draw`, operation 16). The client moves it with the left button and
+    /// zooms with the wheel at the mouse, without a call into the mod.
+    record sheet {
+        contents: contents,
+        dimension: identifier,
+        /// The middle of the map.
+        x: f64,
+        z: f64,
+        scale: f32,
+        /// Keeps the player in the middle until the map is moved.
+        follow: bool,
+        /// Over the lower edge of the map, those that are `above` at the upper one.
+        infos: list<info>,
+        /// The marker drawn bigger.
+        chosen: option<u32>,
+    }
+
+    record sheet-state {
+        dimension: identifier,
+        x: f64,
+        z: f64,
+        scale: f32,
+        follow: bool,
+    }
+
+    record spot {
+        dimension: identifier,
+        position: vec3,
+    }
+
+    /// A place with a name, on maps and in the world.
+    record marker {
+        /// Any number of the mod's own.
+        id: u32,
+        name: string,
+        /// Where it is in each dimension it shows in. The client does not convert positions.
+        spots: list<spot>,
+        color: u32,
+        /// A texture, tinted with the color (`mymod:textures/marker.png`); a diamond without one.
+        picture: option<identifier>,
+        /// Is drawn in the world, if `signs` are set.
+        in-world: bool,
+        /// Has a beam up to the sky there.
+        beam: bool,
+        /// Stays at the edge of maps it is not on.
+        at-edge: bool,
+    }
+
+    /// How markers show in the world.
+    record signs {
+        /// Width of the picture, 4 to 64; it is as big from everywhere.
+        size: f32,
+        /// 0.25 to 4; 0 for no text.
+        text-scale: f32,
+        /// `{name}` and `{distance}`.
+        text: string,
+        /// The text shows only within so many degrees around the crosshair; 180 for always.
+        text-angle: f32,
+        /// Markers nearer or farther do not show; 0 for no limit.
+        nearest: f32,
+        farthest: f32,
+        /// 0 to 1.
+        beam-opacity: f32,
+        opacity: f32,
+    }
+
+    /// What is taken down of blocks and their light. Since 0.4.15.
+    flags survey-options {
+        /// The ground under water counts, however deep it is.
+        bathymetry,
+        /// One sees through glass, water and the like.
+        see-through,
+        /// Water has the color of its biome.
+        biome-water,
+        /// Colors go over into each other where biomes meet.
+        mix-grass,
+        mix-foliage,
+        mix-water,
+        plant-shadows,
+        shadows,
+        /// Snow covers what it lies on.
+        snow,
+        /// A roof of glass does not make a cave.
+        glass-is-open,
+        /// Caves show only where there is light.
+        cave-light,
+        /// The same on the roof of the Nether.
+        nether-light,
+        /// Caves are taken down under the open sky too.
+        always-caves,
+        /// The land is taken down also while the player is in a cave.
+        always-surface,
+        /// Chunks are taken down in a circle around the player, not in a square.
+        in-circle,
+    }
+
+    /// Goes with `survey`. What was taken down already stays as it is. Since 0.4.15.
+    record survey-details {
+        options: survey-options,
+        /// Chunks around the player whose caves are taken down, 0 to 64; 0 is only their own.
+        cave-radius: u32,
+        /// Milliseconds a chunk that changed waits for more changes, 100 to 60000.
+        delay: u32,
+        /// So many blocks over the player make a cave, 1 to 100.
+        roof: u32,
+        /// The light of nights, 0 to 15; 3.5 is usual.
+        moonlight: f32,
+        /// Added to the light of days, 0 to 5; 0.06 is usual.
+        daylight: f32,
+        /// How much brighter than their textures lamps are, 0 to 5; 1.2 is usual.
+        lamps: f32,
+        /// The least light of water at night, 0 to 5; 0.25 is usual.
+        night-water: f32,
+        /// How much of its color water gives to the ground under it, 0 to 1; 0.5 is usual.
+        water-blend: f32,
+        /// Added to nights: in the Nether, in the End and everywhere else.
+        nether-tone: u32,
+        end-tone: u32,
+        tone: u32,
+    }
+
+    flags shading-options {
+        /// Flat ground beside a slope gets a little of its shadow.
+        smooth,
+        /// Where a layer of caves has nothing, the land above shows dimly.
+        land-over-caves,
+        /// Where a layer of caves has nothing, the map is clear and not black.
+        clear-caves,
+    }
+
+    /// How slopes are lit and heights are colored. Maps that are there already follow. With it the
+    /// `look` does not count. Since 0.4.15.
+    record shading {
+        options: shading-options,
+        /// What slopes multiply colors with: at least and at most, 0 to 5.
+        least: f32,
+        most: f32,
+        /// For ground that is lower than the one to the north-west, and for higher one.
+        down: f32,
+        up: f32,
+        /// The same for the ground beside slopes.
+        smooth-down: f32,
+        smooth-up: f32,
+        /// The height of the last color; 0 for the top of the world.
+        top: u32,
+        /// Colors from the height 0 up, at most 2048.
+        land: list<u32>,
+        water: list<u32>,
+        /// From the bottom of the world up to 0.
+        low-land: list<u32>,
+        low-water: list<u32>,
+        /// Between two colors, and along shores; none without.
+        land-line: option<u32>,
+        water-line: option<u32>,
+    }
+
+    /// A texture of the game or a mod, `mymod:textures/marker.png`, times a color. Since 0.4.15.
+    record tinted {
+        texture: identifier,
+        color: u32,
+        width: f32,
+        height: f32,
+    }
+
+    /// How a text looks. Since 0.4.15.
+    record writing {
+        /// 0 for the color of what it belongs to, where there is one.
+        color: u32,
+        /// Behind the text; 0 for none.
+        background: u32,
+        /// 0.25 to 8.
+        scale: f32,
+        shadow: bool,
+        bold: bool,
+    }
+
+    enum grid-lines {
+        none,
+        chunks,
+        chunks-and-regions,
+        regions,
+    }
+
+    /// Changes the colors of the land when it is drawn.
+    enum filter {
+        none,
+        grayscale,
+        sepia1,
+        sepia2,
+        sepia3,
+        brightness,
+    }
+
+    /// What one kind of map has of its own.
+    record kind-style {
+        grid: grid-lines,
+        grid-color: u32,
+        filter: filter,
+    }
+
+    enum blip-look {
+        dot,
+        icon,
+        /// With a black edge.
+        outlined-icon,
+        icon-on-pin,
+        outlined-icon-on-pin,
+    }
+
+    flags blip-options {
+        heading,
+        /// Who is higher or lower fades, down to a tenth 32 blocks away.
+        fade,
+        /// What is written: the name it was given, the one of its team, the one of its kind, and
+        /// the one of its kind where it has no icon.
+        given-name,
+        team-name,
+        kind-name,
+        name-without-icon,
+    }
+
+    record blip-style {
+        group: group,
+        look: blip-look,
+        color: u32,
+        name-color: u32,
+        /// 0.01 to 5.
+        scale: f32,
+        options: blip-options,
+        /// The nearest ones, 1 to 1024.
+        most: u32,
+    }
+
+    /// The pictures mobs and players are drawn with, turned to where they look. All are squares.
+    record blip-pictures {
+        dot: identifier,
+        dot-heading: identifier,
+        /// Over dots of those who are lower; upside down for those who are higher.
+        chevron: identifier,
+        /// Over an icon, and under it in the color of the group.
+        pin: identifier,
+        pin-back: identifier,
+        pin-heading: identifier,
+        pin-heading-back: identifier,
+        /// Around the faces of players.
+        outline: identifier,
+    }
+
+    flags radar-options {
+        hide-sneaking,
+        hide-spectators,
+        /// Mobs that carry someone are not shown.
+        hide-ridden,
+        team-colors,
+        players-at-edge,
+    }
+
+    record radar-style {
+        blips: list<blip-style>,
+        pictures: blip-pictures,
+        options: radar-options,
+        /// Half the width and half the height of the box around the player that it reaches.
+        reach: f32,
+        height: f32,
+        /// The color is that of the blip.
+        names: writing,
+    }
+
+    /// Two columns of text in the lower right corner of a map in a window. They pale under the mouse
+    /// and let it through. Since 0.4.15.
+    record notes {
+        /// At most 64.
+        rows: list<tuple<string, string>>,
+        /// Of the two columns.
+        colors: tuple<u32, u32>,
+        background: u32,
+        /// 0.25 to 8.
+        scale: f32,
+        /// To the right and to the lower edge.
+        margin: tuple<f32, f32>,
+        /// The upper and the right edge of a toolbar at the lower edge, in pixels of the GUI. The
+        /// notes are above it when they would reach it.
+        bar: option<tuple<f32, f32>>,
+    }
+
+    /// The look of a map that is drawn with pictures. With it the grid, the radar and the arrow of
+    /// the `contents` do not count, and all sizes and scales of the map are in pixels of the screen,
+    /// whatever the GUI scale is. `opacity` is the one of the land alone. Since 0.4.15.
+    record map-style {
+        day: kind-style,
+        night: kind-style,
+        topography: kind-style,
+        biomes: kind-style,
+        caves: kind-style,
+        /// Caves of a dimension with a ceiling.
+        nether: kind-style,
+        radar: option<radar-style>,
+        /// The player, turned to where they look: one picture over the other.
+        player: list<tinted>,
+        /// The names of markers, over them.
+        marker-names: writing,
+        /// On maps in windows behind the marker under the mouse or the `chosen` one, which is not
+        /// bigger then. The color 0 is that of the marker.
+        pointed: option<tinted>,
+        /// On maps in windows from the upper and the lower edge to the infos, in pixels of the GUI.
+        info-room: tuple<f32, f32>,
+        notes: option<notes>,
+    }
+
+    enum map-shape {
+        square,
+        /// As much wider than high as the window is, and the same on end.
+        wide,
+        tall,
+        circle,
+    }
+
+    variant map-place {
+        /// The `corner` of the minimap.
+        corner,
+        middle,
+        /// The upper left corner as parts of the window, 0 to 1.
+        free(tuple<f32, f32>),
+    }
+
+    enum map-top {
+        north,
+        west,
+        /// What the player looks at. Only circles turn.
+        ahead,
+    }
+
+    /// A picture over a whole round map.
+    record rim {
+        picture: tinted,
+        /// The land ends so far inside of the edge, as a part of the width, 0 to 0.2.
+        inset: f32,
+        /// It turns with the map.
+        turns: bool,
+    }
+
+    variant map-frame {
+        /// The rings of the minimap.
+        rings,
+        /// Eight pictures with their middles on the edge, from the upper left corner on clockwise.
+        /// The sides are stretched.
+        sides(list<tinted>),
+        rim(rim),
+    }
+
+    flags compass-sides {
+        north,
+        east,
+        south,
+        west,
+    }
+
+    record compass {
+        point: option<tinted>,
+        /// From the edge outwards.
+        offset: f32,
+        letters: writing,
+        sides: compass-sides,
+    }
+
+    /// Four lines that leave the middle open.
+    record reticle {
+        color: u32,
+        width: f32,
+        /// The line to the north, or ahead of the player.
+        heading-color: u32,
+        heading-width: f32,
+        /// From the middle and from the edge.
+        inner: f32,
+        outer: f32,
+        ahead: bool,
+    }
+
+    flags minimap-options {
+        /// Infos are on the map and not over or under it.
+        inside-above,
+        inside-below,
+        info-shadow,
+    }
+
+    /// The icons of effects on the HUD while the minimap is there.
+    record effect-icons {
+        hidden: bool,
+        /// How far they move; without it they are left of a minimap in the upper right corner.
+        offset: option<tuple<s32, s32>>,
+        /// Below each other, and from the other end.
+        vertical: bool,
+        reversed: bool,
+    }
+
+    /// Goes with `minimap`: its `width`, `height`, `round`, `turns`, `side-color`, `cross-color`, `x`
+    /// and `y` do not count. Since 0.4.15.
+    record minimap-style {
+        base: map-style,
+        shape: map-shape,
+        /// A part of the height of the window, 0.01 to 1; never less than 128 pixels.
+        size: f32,
+        place: map-place,
+        /// To the edge of the window, and to the infos.
+        margin: f32,
+        top: map-top,
+        frame: map-frame,
+        compass: option<compass>,
+        reticle: option<reticle>,
+        options: minimap-options,
+        /// Between two infos.
+        info-gap: f32,
+        /// `none` leaves them where they are.
+        effects: option<effect-icons>,
+    }
+
+    flags waypoint-parts {
+        on-map,
+        picture,
+        name,
+        /// `sign-style.deviation`.
+        deviation,
+        /// On the locator bar of the game.
+        on-bar,
+        /// The picture has its own colors.
+        untinted,
+    }
+
+    /// A marker with more to it. Since 0.4.15.
+    record waypoint {
+        marker: marker,
+        name-color: u32,
+        beam-color: u32,
+        parts: waypoint-parts,
+    }
+
+    flags beam-parts {
+        /// The inner part, which stands still, and the outer one, which turns. With one of them both
+        /// are drawn and turn or do not. None for no beams.
+        still,
+        turning,
+    }
+
+    /// Goes with `signs`: beams are those of beacons, sizes are in pixels of the screen, texts are over
+    /// the pictures, distances are those from the player's feet. Since 0.4.15.
+    record sign-style {
+        beam: beam-parts,
+        /// Who comes nearer than `signs.nearest` and so many blocks sees them fade.
+        fade: f32,
+        text: writing,
+        /// The text also needs to be within so many degrees up and down, 90 for always;
+        /// `signs.text-angle` is to the sides then.
+        height-angle: f32,
+        /// The picture shows within so many degrees to the sides, 180 for always.
+        picture-angle: f32,
+        /// Under the picture: `{dx}`, `{dy}`, `{dz}` from the player to the marker.
+        deviation: string,
+        /// What is farther than the player sees is drawn as if it were there.
+        in-view: bool,
+    }
+
+    /// Land from the files of the world that is being taken down.
+    record auto-map-state {
+        /// Regions of 32 by 32 chunks.
+        done: u32,
+        all: u32,
+        running: bool,
+    }
+
+    /// What was seen at a place.
+    record land {
+        /// Of the highest block, or of the water.
+        y: s32,
+        water-depth: u32,
+        biome: identifier,
+    }
+
+    /// `none` takes nothing down. What was seen already stays. With several mods each thing is
+    /// taken down that one of them asks for.
+    set-survey: func(survey: option<survey>);
+    /// With several mods the look of the first one counts.
+    set-look: func(look: look);
+    /// With several mods those of the first one count. Since 0.4.15.
+    set-survey-details: func(details: option<survey-details>);
+    /// With several mods the first one counts. A list without colors is an error. Since 0.4.15.
+    set-shading: func(shading: option<shading>) -> result<_, string>;
+    /// At most 8 infos and 8 rings.
+    set-minimap: func(minimap: option<minimap>) -> result<_, string>;
+    set-words: func(words: words);
+    /// The words for day, sunset, night and sunrise. Since 0.4.15.
+    set-phases: func(words: list<string>);
+    /// Replaces all markers of this mod, at most 4096, with 16 spots each.
+    set-markers: func(markers: list<marker>) -> result<_, string>;
+    set-signs: func(signs: option<signs>);
+
+    /// Since 0.4.15.
+    set-minimap-style: func(style: option<minimap-style>) -> result<_, string>;
+    /// Where the minimap is with its style as they were set last, also when it was not drawn yet:
+    /// x, y, width and height as in `gui.layout`. Since 0.4.15.
+    minimap-place: func() -> option<tuple<s32, s32, s32, s32>>;
+    /// For a map of `set-sheet`; it goes with the map. The wheel doubles and halves the scale then,
+    /// markers with `at-edge` stay at the edge, who is under the mouse has a tooltip, and the block of
+    /// a click is outlined until the mouse leaves it. Since 0.4.15.
+    set-sheet-style: func(id: u32, style: option<map-style>) -> result<_, string>;
+    /// Like `set-markers`, instead of them. Since 0.4.15.
+    set-waypoints: func(waypoints: list<waypoint>) -> result<_, string>;
+    /// Since 0.4.15.
+    set-sign-style: func(style: option<sign-style>);
+    /// Shows a picture or a text in the middle of the minimap for so many milliseconds, at most
+    /// 10000. Since 0.4.15.
+    flash: func(picture: option<tinted>, text: string, milliseconds: u32);
+
+    /// Makes or changes a map for windows, at most 8. The place, the scale and whether it follows
+    /// are those of the record, so begin with `sheet-state-of` to leave them as the player set them.
+    set-sheet: func(id: u32, sheet: option<sheet>) -> result<_, string>;
+    sheet-state-of: func(id: u32) -> option<sheet-state>;
+    /// The block under the mouse, x and z, while the mouse is on this map. Since 0.4.15.
+    pointed-at: func(id: u32) -> option<tuple<s32, s32>>;
+
+    /// The dimensions there are maps of in this world.
+    mapped: func() -> list<identifier>;
+    land-at: func(dimension: identifier, x: s32, z: s32) -> option<land>;
+    /// Forgets the maps of a dimension, or of all of them, in this world. They cannot be brought
+    /// back; what is around the player is taken down anew.
+    forget: func(dimension: option<identifier>);
+    /// Paints all that is known of a dimension into one PNG in the folder of screenshots, a pixel
+    /// for a block, or for 2, 4, ... blocks when it would have more than 65536 to a side or 2^30
+    /// in all. The map handler hears when it is done.
+    save-picture: func(dimension: identifier, kind: kind) -> result<_, string>;
+
+    /// Forgets one region of 512 by 512 blocks, by its number, in all its layers. Since 0.4.15.
+    forget-region: func(dimension: identifier, x: s32, z: s32);
+    /// The lowest and the highest block of a dimension. Since 0.4.15.
+    heights-of: func(dimension: identifier) -> tuple<s32, s32>;
+    /// Whether the player is in a cave, as the maps see it. Since 0.4.15.
+    in-cave: func() -> bool;
+    /// Takes down all chunks that the files of the player's own world have of the dimension they are
+    /// in, from the player outwards; with `layers` also all caves. Only in a world of this client.
+    /// Since 0.4.15.
+    auto-map: func(layers: bool) -> result<_, string>;
+    stop-auto-map: func();
+    /// `none` before the first one. Since 0.4.15.
+    auto-mapped: func() -> option<auto-map-state>;
+}
+
+/// What the player does on maps in windows. Optional: a mod that exports it is built for the world
+/// `map-mod`. Since 0.4.14.
+interface map-handler {
+    use types.{identifier};
+
+    record map-click {
+        sheet: u32,
+        dimension: identifier,
+        /// The block under the mouse, and its height if it was seen.
+        x: s32,
+        y: option<s32>,
+        z: s32,
+        /// The marker there.
+        marker: option<u32>,
+        /// 0 left, 1 right, 2 middle.
+        button: u32,
+        /// The second of two quick clicks at one place.
+        double: bool,
+        /// The mouse on the screen.
+        mouse-x: s32,
+        mouse-y: s32,
+        shift: bool,
+        control: bool,
+    }
+
+    variant map-event {
+        /// A button came up where it went down; moving a map is no click.
+        click(map-click),
+        /// The player moved or zoomed a map; at most once a tick.
+        moved(u32),
+        /// `save-picture` is done: the name of the file, or why there is none.
+        saved(result<string, string>),
+    }
+
+    on-map: func(event: map-event);
+}

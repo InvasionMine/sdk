@@ -1,0 +1,101 @@
+// Part of the package mcr:api (its description is in api.wit): commands.
+
+/// Commands built from Brigadier-style nodes: literals and typed arguments.
+interface commands {
+    use types.{identifier, block-pos, vec3, player, entity, item-stack, text};
+
+    enum argument-kind {
+        /// `true` or `false`.
+        boolean,
+        /// A whole number.
+        integer,
+        /// Any number.
+        number,
+        /// One word: letters, digits and `_ - . +`.
+        word,
+        /// One word or a "quoted string".
+        text,
+        /// Everything to the end of the line.
+        greedy-text,
+        /// One online player: a name, a UUID or a selector such as `@p`.
+        player,
+        /// Any number of online players, at least one.
+        players,
+        /// Block coordinates, absolute or relative (`~ ~1 ~`).
+        block-position,
+        /// Exact coordinates.
+        position,
+        /// An item with components, `minecraft:diamond_sword[damage=5]`.
+        item,
+        /// A block state, `minecraft:oak_stairs[facing=east]`.
+        block,
+        /// One entity of any kind: a name, a UUID or a selector such as `@n`. Since 0.4.
+        entity,
+        /// Any number of entities, at least one. Since 0.4.
+        entities,
+    }
+
+    record command-node {
+        /// Index of the parent node in `command-spec.nodes`; only the first node, the command's
+        /// name, has none. Parents come before their children.
+        parent: option<u32>,
+        /// The literal word, or the argument's name.
+        name: string,
+        /// `none` makes the node a literal.
+        argument: option<argument-kind>,
+        /// Whether the command may end at this node.
+        executes: bool,
+        /// Permission level needed to see and use this node, 0..=4.
+        permission: u8,
+        /// Words to suggest for an argument; they replace the suggestions of its kind.
+        suggestions: list<string>,
+    }
+
+    record command-spec {
+        nodes: list<command-node>,
+        description: string,
+    }
+
+    variant argument-value {
+        boolean(bool),
+        integer(s32),
+        number(f64),
+        text(string),
+        players(list<player>),
+        block-position(block-pos),
+        position(vec3),
+        /// The count is 1.
+        item(item-stack),
+        block(string),
+        entities(list<entity>),
+    }
+
+    record argument {
+        name: string,
+        value: argument-value,
+    }
+
+    record invocation {
+        /// The command's name, the first node.
+        command: string,
+        /// Names of the nodes the input went through, the command's name first.
+        path: list<string>,
+        arguments: list<argument>,
+        /// The player who ran it; `none` for the console and functions.
+        player: option<player>,
+        /// UUID of the entity the command runs as, a player or another one.
+        entity: option<string>,
+        /// Where the command runs.
+        dimension: identifier,
+        position: vec3,
+        /// Permission level of whoever runs it.
+        permission: u8,
+        /// The whole input without the slash.
+        input: string,
+    }
+
+    /// Registers a command. Valid only during `init`.
+    register: func(spec: command-spec) -> result<_, string>;
+    /// Feedback for whoever runs the current command, a player or the console.
+    reply: func(text: text);
+}

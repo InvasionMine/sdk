@@ -1,0 +1,145 @@
+// Part of the package mcr:api (its description is in api.wit): blocks and places of the world.
+
+/// Blocks and everything else that has a place. Blocks are only read and changed in loaded
+/// chunks.
+interface %world {
+    use types.{identifier, block-pos, vec3, direction, item-stack};
+
+    enum heightmap {
+        /// The highest block that is not air.
+        world-surface,
+        /// The highest solid block.
+        ocean-floor,
+        /// The highest block that is solid or holds a fluid.
+        motion-blocking,
+        /// The same without leaves.
+        motion-blocking-no-leaves,
+    }
+
+    record light-level {
+        /// Light of torches, lava and the like, 0 to 15.
+        block: u8,
+        /// Sky light before the time of day darkens it, 0 to 15.
+        sky: u8,
+        /// What the game's mechanics see now: the brighter of block light and darkened sky
+        /// light.
+        brightness: u8,
+    }
+
+    /// Blocks of a box.
+    record block-area {
+        /// The different blocks in the box.
+        palette: list<string>,
+        /// Indices into the palette: x changes fastest, then z, then y, from the lowest corner.
+        blocks: list<u16>,
+    }
+
+    record block-change {
+        pos: block-pos,
+        block: string,
+    }
+
+    record ray-hit {
+        pos: block-pos,
+        /// The side of the block the ray entered.
+        face: direction,
+        point: vec3,
+        block: string,
+    }
+
+    /// The dimensions of the world.
+    dimensions: func() -> list<identifier>;
+    /// Ticks the world has run.
+    game-time: func() -> s64;
+    /// Ticks of the dimension's day clock (a day has 24000); 0 in dimensions without one.
+    day-time: func(dimension: identifier) -> s64;
+
+    is-loaded: func(dimension: identifier, pos: block-pos) -> bool;
+    /// The block state, `minecraft:oak_stairs[facing=east,half=bottom,...]`, or the id of a
+    /// mod's block (`ruby:ruby_block`). None where nothing is loaded.
+    get-block: func(dimension: identifier, pos: block-pos) -> option<string>;
+    /// Every block of a box with both corners, at most 32768. Fails when a part is not loaded.
+    get-blocks: func(dimension: identifier, %from: block-pos, to: block-pos) -> result<block-area, string>;
+    /// Sets a block: a state (properties left out have their defaults), a state with data as in
+    /// `/setblock` (`minecraft:chest{...}`) or a block a mod declared. Whether the world
+    /// changed.
+    set-block: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
+    /// Sets many blocks in order, at most 32768; how many changed. Stops at the first one that
+    /// fails; the ones before it stay.
+    set-blocks: func(dimension: identifier, changes: list<block-change>) -> result<u32, string>;
+    /// Breaks a block with its effects. With `drops` its loot falls and a container spills what
+    /// it holds; without, both are gone. False for air.
+    break-block: func(dimension: identifier, pos: block-pos, drops: bool) -> bool;
+    /// Breaks a block as the player would by digging it out with what they hold in the main
+    /// hand, in the player's dimension and at any distance (a hammer that digs three by three).
+    /// Other mods hear `block-break` and may keep the block, and their `dig-handler` hears the
+    /// drops and the wear; the mod that asks hears none of its own. A block that needs the right
+    /// tool leaves nothing without it, enchantments count, the tool wears, experience falls and
+    /// the statistic counts as from digging. What the block leaves comes back here and does not
+    /// fall: drop it with `drop-item` or give it. What a container in it held falls. In
+    /// creative mode nothing is left and nothing wears. None when nothing broke: air, water,
+    /// lava, bedrock and the like, a chunk not loaded, a player who is not on the server, is
+    /// dead or may not build (adventure, spectator), or a mod kept the block. On the server
+    /// only. Since 0.4.79.
+    break-as: func(player: string, pos: block-pos) -> option<list<item-stack>>;
+    /// Data of the block entity as SNBT: all of it with an empty path, or what an NBT path
+    /// (`Items[0].id`) finds first.
+    block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>;
+    /// Merges an SNBT compound into the block entity's data, as `/data merge block` does.
+    merge-block-data: func(dimension: identifier, pos: block-pos, data: string) -> result<_, string>;
+
+    biome: func(dimension: identifier, pos: block-pos) -> option<identifier>;
+    /// The light as the last tick left it: a lamp set in this tick shines from the next one on,
+    /// as for the game's own mechanics.
+    light: func(dimension: identifier, pos: block-pos) -> option<light-level>;
+    /// The y above the highest block of a column that counts for the heightmap.
+    height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>;
+    /// The first block whose outline a line meets, at most 256 blocks long. `fluids` also stops
+    /// at fluid sources. Ends without a hit where nothing is loaded.
+    raycast: func(dimension: identifier, %from: vec3, to: vec3, fluids: bool) -> option<ray-hit>;
+
+    /// Plays a sound for the players near enough to hear it. `category` is one of the game's
+    /// sound sources: `master`, `block`, `hostile`, `player`, ...
+    play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
+    /// Shows particles to the players who are near. `particle` is written as in `/particle`:
+    /// `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a
+    /// mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`,
+    /// `alpha`, `spin` (degrees a tick) and `to_color` in place of what its declaration says:
+    /// `magic:spark{lifetime:40,gravity:-0.1,to_color:[0.2,0.4,1.0]}`.
+    spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>;
+    /// Drops a stack as an item entity.
+    drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>;
+
+    /// Keeps a chunk loaded and ticking with nobody near, as `/forceload` does, or lets it go
+    /// (`keep` false). `x` and `z` count chunks: a block's divided by 16, rounded down. The
+    /// chunk stays held across restarts until the mod lets it go or is taken out of the
+    /// server; while any mod or `/forceload` holds it, it stays. A mod holds at most 4096.
+    /// Whether that changed anything. Ignored on the client. Since 0.4.19.
+    force-chunk: func(dimension: identifier, x: s32, z: s32, keep: bool) -> result<bool, string>;
+    /// The chunks of a dimension the mod keeps loaded. Since 0.4.19.
+    forced-chunks: func(dimension: identifier) -> list<tuple<s32, s32>>;
+
+    /// Gives a block a random tick out of turn, as the game's random ticks do: crops and
+    /// saplings grow, ice melts, grass spreads, and a block of a mod with `random_ticks` is told
+    /// to its mod in `block-handler`. For what makes things grow faster. Whether the block is
+    /// loaded. Ignored on the client. Since 0.4.78.
+    random-tick: func(dimension: identifier, pos: block-pos) -> bool;
+    /// The structures with a piece that holds the place (a village, a fortress), as the
+    /// `location_check` of advancements and loot sees them: only those whose start chunk is
+    /// loaded. Empty on the client and where nothing is loaded. Since 0.4.80.
+    structures-at: func(dimension: identifier, pos: block-pos) -> list<identifier>;
+
+    /// A new map of the game, the `minecraft:map_id` of a `minecraft:filled_map`, of the
+    /// dimension around `x`, `z` at `scale` 0 (a block a pixel) to 4. A `locked` one is like a map
+    /// locked at a cartography table: the world does not draw on it, so a picture of a mod stays.
+    /// It is saved with the world's maps. Fails on the client and for a dimension that is not
+    /// there. Since 0.4.90.
+    create-map: func(dimension: identifier, x: s32, z: s32, scale: u8, locked: bool) -> result<s32, string>;
+    /// Paints colours on a map, row after row from `x`, `y`, `width` to a row: map colours of the
+    /// game, the base colour times four and the shade (0 to 3); 0 is see-through. Players who
+    /// hold it or see it in a frame get the change. False for no such map or a rectangle that
+    /// leaves the 128 by 128 or is cut short. Since 0.4.90.
+    paint-map: func(map-id: s32, x: u8, y: u8, width: u8, colors: list<u8>) -> bool;
+    /// The 128 by 128 colours of a map, row after row; none for no such map. Since 0.4.90.
+    map-colors: func(map-id: s32) -> option<list<u8>>;
+}

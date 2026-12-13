@@ -1,0 +1,192 @@
+// Part of the package mcr:api (its description is in api.wit): world generation from code: structures, chunks, biomes, caves.
+
+/// Structures and template processors that the mod's code builds (`"type": "mcr:code"` of
+/// `worldgen/structure` and `"processor_type": "mcr:code"` of a processor list in its pack).
+/// The world is generated on threads that cannot call a mod: the generator notes what is to be
+/// built in each chunk, and the server calls these when the chunk comes in, for each chunk the
+/// structure reaches. A chunk built while the mod did not run stays without it. Since 0.4.67.
+interface structure-handler {
+    use types.{block-pos, identifier};
+
+    /// One chunk of a structure of the mod.
+    record structure-build {
+        /// Its id, as `/locate structure` takes it.
+        structure: identifier,
+        /// `builder` of its file: `<mod>:<name>`.
+        builder: string,
+        /// The structure's file as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The lowest north-west corner of its box in the world.
+        origin: block-pos,
+        /// Width (x), height and depth (z) before turning.
+        size: block-pos,
+        /// Quarter turns clockwise, from 0 to 3, about the box.
+        turn: u8,
+        /// The same in every chunk of one structure, different between structures: for a random
+        /// that draws the same structure in every chunk.
+        seed: s64,
+        /// The chunk being built: blocks outside it are left out.
+        chunk-x: s32,
+        chunk-z: s32,
+    }
+
+    /// A block of a structure.
+    record structure-block {
+        /// From 0 to `size` - 1, before turning.
+        pos: block-pos,
+        /// As `world.set-block` takes it: `minecraft:chest[facing=north]{LootTable:"..."}` or a
+        /// block of a mod. Its facing turns with the structure.
+        block: string,
+    }
+
+    /// A block of a template that the processor got.
+    record processed-block {
+        /// Where it stands in the world.
+        pos: block-pos,
+        /// The template's state after the game's processors of the list, before turning.
+        state: string,
+        /// What the world had there before.
+        was: string,
+    }
+
+    /// The blocks one template put into one chunk, for one processor of the mod.
+    record processor-run {
+        /// `processor` of the entry: `<mod>:<name>`.
+        processor: string,
+        /// The entry as written (JSON).
+        settings: string,
+        dimension: identifier,
+        /// Where the template's corner was placed.
+        origin: block-pos,
+        /// Quarter turns clockwise of the template.
+        turn: u8,
+        /// 0 none, 1 left to right, 2 front to back.
+        mirror: u8,
+        blocks: list<processed-block>,
+    }
+
+    /// The blocks of one chunk of a structure; those beyond the chunk or the box are left out.
+    build: func(build: structure-build) -> list<structure-block>;
+    /// One answer per block, in order: a block to put instead (before turning, as
+    /// `world.set-block` takes it), its own state to keep it, or none to give back what the
+    /// world had. A list of another length changes nothing.
+    process: func(run: processor-run) -> list<option<string>>;
+}
+
+/// Dimensions whose chunks the mod's code makes: the generator
+/// `{"type": "mcr:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its
+/// pack. The world is generated on threads of its own, and there each thread has an instance of
+/// the mod of its own: `init` is not called in it, and every call of the API traps. `fill` has
+/// only what it is given: the same request must give the same chunk, for a chunk may be asked for
+/// more than once and by any thread. Since 0.4.69.
+interface generator-handler {
+    use types.{identifier};
+
+    /// One chunk of a dimension of the mod.
+    record chunk-request {
+        /// `generator` of the dimension file: `<mod>:<name>`.
+        generator: string,
+        /// The generator's object as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The world's seed.
+        seed: s64,
+        chunk-x: s32,
+        chunk-z: s32,
+        /// The lowest y of the dimension and how many blocks it is high.
+        min-y: s32,
+        height: u32,
+    }
+
+    /// The blocks of the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Each column
+    /// is a list of runs from `min-y` up, `place << 16 | count`: `count` blocks of the `place`-th
+    /// block of `blocks` in the dimension file. A place beyond the list is air, and so is all
+    /// above the last run; what is above the dimension is left out.
+    fill: func(request: chunk-request) -> list<list<u32>>;
+}
+
+/// Biomes whose places the mod's code chooses: the biome source
+/// `{"type": "mcr:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a
+/// dimension file in its pack, the generator `mcr:code` among them. It runs as `generator-handler`
+/// does: on threads of the world's own, without `init`, and every call of the API traps there. The
+/// same request must give the same biomes. Since 0.4.70.
+interface biome-handler {
+    use types.{identifier};
+
+    /// One chunk of a dimension whose biomes the mod chooses.
+    record biome-request {
+        /// `generator` of the biome source: `<mod>:<name>`.
+        generator: string,
+        /// The biome source's object as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The world's seed.
+        seed: s64,
+        chunk-x: s32,
+        chunk-z: s32,
+        /// The lowest y of the dimension and how many blocks it is high.
+        min-y: s32,
+        height: u32,
+    }
+
+    /// The biomes of a chunk, one per cell of 4×4×4 blocks: x fastest (4), then z (4), then y,
+    /// from `min-y` up (`height / 4` layers), each the place of its biome in `biomes` of the
+    /// biome source. The request's `generator` and `settings` are those of the biome source. A
+    /// place beyond the list, and every cell the list leaves out, is the first biome.
+    biomes: func(request: biome-request) -> list<u32>;
+}
+
+/// Caves whose blocks the mod's code chooses: the carver
+/// `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of
+/// its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do:
+/// every chunk within eight chunks of the one being carved whose biome lists it starts it with
+/// `probability`. The server then asks the mod once per chunk and carver, with every start around
+/// that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It
+/// runs as `generator-handler` does: on threads of the world's own, without `init`, and every call
+/// of the API traps there. The same request must give the same blocks. Since 0.4.74.
+///
+/// Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a
+/// `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns
+/// that are not in the list stay. Without it, it cuts what the game's carvers cut.
+interface carver-handler {
+    use types.{identifier};
+
+    /// A chunk where the carver starts.
+    record carver-start {
+        chunk-x: s32,
+        chunk-z: s32,
+        /// What the game's carvers seed their random (`WorldgenRandom` of `LegacyRandomSource`)
+        /// with at this start: `setLargeFeatureSeed` of the world's seed plus the carver's place
+        /// in the biome's `carvers`. The first `nextFloat` of it decided that the carver starts.
+        seed: s64,
+    }
+
+    /// One chunk the carver reaches.
+    record carve-request {
+        /// `carver` of the carver's file: `<mod>:<name>`.
+        carver: string,
+        /// The carver's file as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The world's seed.
+        seed: s64,
+        chunk-x: s32,
+        chunk-z: s32,
+        /// The lowest y that may be carved and how many blocks up from it: the lowest block of
+        /// the dimension and its seven highest are never carved.
+        min-y: s32,
+        height: u32,
+        /// Where the carver starts around the chunk, the chunk itself among them if it does;
+        /// never empty.
+        starts: list<carver-start>,
+    }
+
+    /// The blocks the starts cut into the chunk: 256 columns, x fastest, then z (index
+    /// `z * 16 + x`). Each column is a list of runs from `min-y` up, `cut << 16 | count`:
+    /// `count` blocks are carved when `cut` is not 0 and left when it is 0. A missing column and
+    /// all above the last run are left. Carved blocks become air, or water or lava where the
+    /// dimension's aquifers or sea are, and blocks caves never cut (bedrock and the like) stay, as
+    /// do those not in the file's `replaceable` when it has one.
+    carve: func(request: carve-request) -> list<list<u32>>;
+}

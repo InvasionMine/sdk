@@ -728,6 +728,14 @@ Sets the health of a living entity or a player: more than 0, at most its maximum
 
 Sets the air of a living entity or a player, in ticks: 0 to 300, as much as a full row of bubbles. Under water it runs out from there, as in the game. On the server only. Since 0.4.77.
 
+### `tame: func(uuid: string, owner: string) -> result<_, string>`
+
+Tames an animal for an owner, without a player at hand (API 0.4.102): wolves, cats and parrots, horses, donkeys, mules, llamas and their skeleton and zombie kin, nautiluses. `owner` is a UUID: a player on the server or not, or anything a mod chooses; the pet follows, sits and defends as for its player when that player is there. A tame animal passes to the new owner. As the game's taming does, a wolf gets 40 health, and those around see hearts; no advancement is given. On the server only.
+
+### `owner-of: func(uuid: string) -> option<string>`
+
+The UUID of the owner of a tame animal; none when it is wild, is no such animal or is not there (API 0.4.102). A tame horse without an owner says none as well. Nothing on a client.
+
 ## Интерфейс `inventory`
 
 Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a container (a player's hotbar is 0 to 8, the rest of the inventory 9 to 35), 98 and 99 the main and the off hand, 100 to 103 feet, legs, chest and head, 200 to 226 the ender chest.

@@ -64,6 +64,17 @@ interface entities {
     /// bubbles. Under water it runs out from there, as in the game. On the server only. Since
     /// 0.4.77.
     set-air: func(uuid: string, air: s32) -> result<_, string>;
+    /// Tames an animal for an owner, without a player at hand (API 0.4.102): wolves, cats and
+    /// parrots, horses, donkeys, mules, llamas and their skeleton and zombie kin, nautiluses.
+    /// `owner` is a UUID: a player on the server or not, or anything a mod chooses; the pet
+    /// follows, sits and defends as for its player when that player is there. A tame animal
+    /// passes to the new owner. As the game's taming does, a wolf gets 40 health, and those
+    /// around see hearts; no advancement is given. On the server only.
+    tame: func(uuid: string, owner: string) -> result<_, string>;
+    /// The UUID of the owner of a tame animal; none when it is wild, is no such animal or is
+    /// not there (API 0.4.102). A tame horse without an owner says none as well. Nothing on a
+    /// client.
+    owner-of: func(uuid: string) -> option<string>;
 }
 
 /// Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a

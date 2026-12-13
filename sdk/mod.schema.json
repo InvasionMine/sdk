@@ -1,0 +1,6408 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "ActDef": {
+      "additionalProperties": false,
+      "description": "What an effect does each time it acts.",
+      "properties": {
+        "damage": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "damage_type": {
+          "default": null,
+          "description": "`minecraft:magic` by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "every": {
+          "default": null,
+          "description": "Ticks between two times; not for instant effects.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "exhaustion": {
+          "default": 0.0,
+          "description": "Food exhaustion of players.",
+          "format": "float",
+          "type": "number"
+        },
+        "food": {
+          "default": 0,
+          "description": "Food points players get, and saturation with them.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "heal": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "levels": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LevelsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`faster` by default, `stronger` for instant effects."
+        },
+        "saturation": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "spares": {
+          "default": false,
+          "description": "The damage leaves at least half a heart, as poison does.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Amount": {
+      "anyOf": [
+        {
+          "format": "int32",
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "description": "A number, or the name of one of the machine's."
+    },
+    "AttributeDef": {
+      "additionalProperties": false,
+      "description": "An attribute of the mod, which every living entity has. Items, effects, enchantments and\ncommands change it as they do the game's; what it does is up to the mod's code.",
+      "properties": {
+        "default": {
+          "format": "double",
+          "type": "number"
+        },
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "max": {
+          "format": "double",
+          "type": "number"
+        },
+        "min": {
+          "format": "double",
+          "type": "number"
+        },
+        "name": {
+          "description": "Shown without a translation for `attribute.name.<mod>.<id>`.",
+          "type": "string"
+        },
+        "sentiment": {
+          "$ref": "#/definitions/SentimentDef"
+        },
+        "synced": {
+          "default": null,
+          "description": "Clients know its value; they do by default.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "default",
+        "min",
+        "max"
+      ],
+      "type": "object"
+    },
+    "BarDef": {
+      "additionalProperties": false,
+      "description": "Progress, fuel, energy: a part of the picture or a coloured box that fills up.",
+      "properties": {
+        "color": {
+          "default": null,
+          "description": "`#rrggbb` without a sprite.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            }
+          ],
+          "description": "What is full."
+        },
+        "page": {
+          "default": null,
+          "description": "The page it is on, by default the window itself (API 0.4.16).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sprite": {
+          "default": null,
+          "description": "The upper left corner of the full bar in the texture.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "tooltip": {
+          "default": null,
+          "description": "Shown under the mouse; `{energy}` stands for a value.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "toward": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Toward"
+            }
+          ],
+          "default": "right"
+        },
+        "value": {
+          "description": "The value that fills it.",
+          "type": "string"
+        },
+        "width": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "x": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "max",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "BaysDef": {
+      "description": "Bays for storage cells in the front of a block.",
+      "oneOf": [
+        {
+          "const": "drive",
+          "description": "Five rows of two.",
+          "type": "string"
+        },
+        {
+          "const": "chest",
+          "description": "A single one.",
+          "type": "string"
+        }
+      ]
+    },
+    "BehaviorDef": {
+      "additionalProperties": false,
+      "description": "A behaviour of code in a mob's brain (API 0.4.69): while its activity is the mob's and the mod\nwants it (`mobs::want_goal`), it runs among the game's behaviours of that activity, at its\npriority, and the brain goes on with the rest.",
+      "properties": {
+        "activity": {
+          "description": "One of [`ACTIVITIES`]: `core` runs whatever else the mob does.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Its name, which `mobs::want_goal` says: 1 to 32 of a-z 0-9 _.",
+          "type": "string"
+        },
+        "priority": {
+          "default": null,
+          "description": "Lower first among the behaviours of the brain, 0 to 100; 10 by default.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "activity"
+      ],
+      "type": "object"
+    },
+    "BlockDef": {
+      "additionalProperties": false,
+      "description": "A block a mod declares, in one of two ways.\n\nWith `base` the world stores a block state of the game that every client can draw; the server\nremembers which positions hold the mod's block, gives it its own id in events and drops its\nitem when it breaks.\n\nWith `like` the block is an entry of the block registry with an id, states and properties of\nits own. It has the shapes and the behaviour of the game's block unless the other fields say\ndifferently. Only mc-rust's own client can join a server with such entries.",
+      "properties": {
+        "base": {
+          "default": null,
+          "description": "The block state of the game that stands in for it: `minecraft:red_concrete`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bays": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BaysDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where storage cells show in it (API 0.4.16), for machines that run `drive` or `me_chest`."
+        },
+        "buds": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BudsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What grows on it (API 0.4.16): `[blocks.buds]`."
+        },
+        "bus": {
+          "default": false,
+          "description": "Cables and parts stand in it (API 0.4.16), for the machine that runs `cable_bus`.",
+          "type": "boolean"
+        },
+        "checker": {
+          "default": null,
+          "description": "A property of its own that is `true` where x + y + z is odd (API 0.4.16).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "collision": {
+          "default": null,
+          "description": "False lets entities through.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "drops": {
+          "default": null,
+          "description": "What breaking it drops: an item id; by default the block's own item. `none` drops nothing.\nA loot table in the mod's `data/` goes before this.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "friction": {
+          "default": null,
+          "description": "Slipperiness: 0.6 for most blocks, ice 0.98.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "hardness": {
+          "default": null,
+          "description": "Breaking time, as the game counts it: stone 1.5, obsidian 50, -1 for never.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The path of the id, like [`ItemDef::id`].",
+          "type": "string"
+        },
+        "inherit_tags": {
+          "default": null,
+          "description": "Whether the block and its item are in the game's tags `like` is in; true by default.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "item": {
+          "default": null,
+          "description": "The item that places the block when it is not the one with its id (seeds), or `none`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "item_base": {
+          "default": null,
+          "description": "With `base`: the item that places the block, made of `base`'s item, unless the mod\ndeclares an item with the block's id itself.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "joins": {
+          "default": [],
+          "description": "Blocks it joins: it gets a property for each of the six sides that is `true` next to one\nof them (API 0.4.16).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "jump_factor": {
+          "default": null,
+          "description": "Height of jumps from it: honey 0.5.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "light": {
+          "default": null,
+          "description": "Light the block gives off, 0 to 15.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "light_signal": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LightSignalDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The redstone signal it gives by the light around it (API 0.4.16)."
+        },
+        "like": {
+          "default": null,
+          "description": "The game's block a registered block takes after: `minecraft:iron_ore`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "map_color": {
+          "default": null,
+          "description": "The number of a colour of the game's maps.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The name of the block and its item.",
+          "type": "string"
+        },
+        "properties": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "description": "Properties beyond those of `like`, with their values; the first is the default.",
+          "type": "object"
+        },
+        "push": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PushDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What pistons do with it (API 0.4.16)."
+        },
+        "random_ticks": {
+          "default": false,
+          "description": "The mod hears of its random ticks in `block-handler` (API 0.4.78).",
+          "type": "boolean"
+        },
+        "replaceable": {
+          "default": null,
+          "description": "Another block can be placed into it, as into grass.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "requires_tool": {
+          "default": null,
+          "description": "Drops nothing without the right tool (the `mineable` and `needs_..._tool` tags).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "resistance": {
+          "default": null,
+          "description": "Resistance to explosions: stone 6, obsidian 1200.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "seat": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SeatDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Players sit on it (API 0.4.22)."
+        },
+        "shape": {
+          "default": null,
+          "description": "Boxes `[x0, y0, z0, x1, y1, z1]` in model pixels, 16 to a block.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sound": {
+          "default": null,
+          "description": "A sound type of the game: `metal`, `wood`, `glass`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speed_factor": {
+          "default": null,
+          "description": "Speed of those who walk on it: soul sand 0.4.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "stands": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StandsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it can stand (API 0.4.82): `[blocks.stands]`."
+        },
+        "transparent": {
+          "default": null,
+          "description": "Light passes, and the faces of the blocks behind it are drawn.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "turns": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TurnsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it turns when placed (API 0.4.16)."
+        },
+        "wall": {
+          "default": null,
+          "description": "The block its item places on walls, for blocks like torches.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "when": {
+          "description": "What differs in some states: `[[blocks.when]]`.",
+          "items": {
+            "$ref": "#/definitions/WhenDef"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Blocks": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "One block or several, by id or `#tag`."
+    },
+    "BrewDef": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "The potion in the bottle, such as `minecraft:awkward`.",
+          "type": "string"
+        },
+        "with": {
+          "description": "The item on top, or a `#tag`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "with"
+      ],
+      "type": "object"
+    },
+    "BudsDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.buds]`: buds grow on the faces of a block like budding amethyst.",
+      "properties": {
+        "chance": {
+          "default": 5,
+          "description": "One random tick in this many grows something.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "decay_chance": {
+          "default": 1,
+          "description": "One growth in this many does that.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "decays_to": {
+          "default": null,
+          "description": "What the block itself turns into at times.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stages": {
+          "description": "The mod's blocks a bud goes through, the smallest first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "stages"
+      ],
+      "type": "object"
+    },
+    "ButtonDef": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "default": 20,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/IconDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A picture in place of the text."
+        },
+        "id": {
+          "description": "What the mod gets when a player presses it.",
+          "type": "string"
+        },
+        "opens": {
+          "default": null,
+          "description": "The page it opens, `main` for the window itself (API 0.4.16). Neither the server nor the\nmod hears of it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page": {
+          "default": null,
+          "description": "The page it is on, by default the window itself (API 0.4.16).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "picks": {
+          "default": null,
+          "description": "The `config` slot that page is about: its `picked` and a number without `value`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "steps": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "default": "",
+          "type": "string"
+        },
+        "toolbar": {
+          "default": false,
+          "description": "Stands in the menu's `toolbar`, whatever its `x` and `y` (API 0.4.16).",
+          "type": "boolean"
+        },
+        "tooltips": {
+          "default": [],
+          "description": "Shown under the mouse: one for all, or one for each step of `value`. Lines end with `\\n`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "value": {
+          "default": null,
+          "description": "The button switches this value to its next step itself: 0, 1... `steps` - 1 and 0 again;\nthe other mouse button goes back (API 0.4.16). The mod hears of it as well.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "There only then (API 0.4.16)."
+        },
+        "width": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "x": {
+          "default": 0,
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "default": 0,
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "width"
+      ],
+      "type": "object"
+    },
+    "CarriedDef": {
+      "additionalProperties": false,
+      "description": "Turns of items that players carry.",
+      "properties": {
+        "in": {
+          "description": "Everywhere when empty.",
+          "items": {
+            "$ref": "#/definitions/CarriedIn"
+          },
+          "type": "array"
+        },
+        "tick": {
+          "description": "Ticks between two turns.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tick"
+      ],
+      "type": "object"
+    },
+    "CarriedIn": {
+      "description": "Where an item counts as carried.",
+      "oneOf": [
+        {
+          "enum": [
+            "hands",
+            "inventory"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "worn",
+          "description": "Armor and the extra equipment slots.",
+          "type": "string"
+        }
+      ]
+    },
+    "ChargeDef": {
+      "additionalProperties": false,
+      "description": "A number the engine keeps in the stack and shows as a bar on the icon.",
+      "properties": {
+        "bar": {
+          "default": true,
+          "description": "False leaves the bar out (API 0.4.16).",
+          "type": "boolean"
+        },
+        "color": {
+          "default": null,
+          "description": "`#rrggbb` of the bar.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stacks": {
+          "default": false,
+          "description": "Items with equal charges lie in one stack (API 0.4.16). Such a stack cannot be charged.",
+          "type": "boolean"
+        },
+        "start": {
+          "default": 0,
+          "description": "What a new item has.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max"
+      ],
+      "type": "object"
+    },
+    "ComparatorDef": {
+      "additionalProperties": false,
+      "description": "What a comparator reads of a machine.",
+      "properties": {
+        "max": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "CostDef": {
+      "description": "What a launch takes from players who are not in creative mode.",
+      "oneOf": [
+        {
+          "enum": [
+            "durability",
+            "nothing"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "item",
+          "description": "One of the items. Dispensers throw such items too.",
+          "type": "string"
+        }
+      ]
+    },
+    "DisplayDef": {
+      "description": "What a thing's model is shown as.",
+      "oneOf": [
+        {
+          "const": "fixed",
+          "description": "As in an item frame.",
+          "type": "string"
+        },
+        {
+          "const": "ground",
+          "description": "As it lies on the ground.",
+          "type": "string"
+        },
+        {
+          "const": "shelf",
+          "description": "As on a shelf.",
+          "type": "string"
+        }
+      ]
+    },
+    "DrawerDef": {
+      "additionalProperties": false,
+      "description": "How a drawer holds its items.",
+      "properties": {
+        "count": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/OneOrMore"
+            }
+          ],
+          "description": "The number of the machine that counts what it holds beside the `output` slot; a list of\n2 or 4 numbers for as many compartments (API 0.4.51): one above the other, or two by two\nfrom the upper left."
+        },
+        "input": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OneOrMore2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The slot hoppers and pipes put into, one for each compartment."
+        },
+        "lock": {
+          "default": null,
+          "description": "A number of the machine: when it is not 0, an empty compartment keeps its item and takes\nno other (API 0.4.51).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OneOrMore2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The slot hoppers and pipes take out of, one for each compartment; the drawer keeps it full."
+        },
+        "show": {
+          "default": true,
+          "description": "Whether the items and the counts show on the front.",
+          "type": "boolean"
+        },
+        "stacks": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            }
+          ],
+          "default": 32,
+          "description": "Stacks of its item each compartment holds at most, the `output` slot too: a number or a\nnumber of the machine; 32 by default."
+        },
+        "void": {
+          "default": null,
+          "description": "A number of the machine: when it is not 0, what does not fit is destroyed, from hoppers,\npipes and the hand alike (API 0.4.51). An upgrade sets it as other numbers.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "type": "object"
+    },
+    "DriveDef": {
+      "additionalProperties": false,
+      "description": "`[entities.drive]`: how a vehicle of a mod moves. Speeds are in blocks a second; what is not\ngiven is the default of `on`.",
+      "properties": {
+        "acceleration": {
+          "default": null,
+          "description": "Speed gained a second under power, 0.1 to 400.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "braking": {
+          "default": null,
+          "description": "Speed lost a second while braking, 0.1 to 800.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "climb": {
+          "default": null,
+          "description": "`air`: the most speed up or down from the driver's look, 0 to 30.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "drag": {
+          "default": null,
+          "description": "Part of the speed it keeps after a second without power, 0 to 1.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gravity": {
+          "default": null,
+          "description": "Speed gained downward a second while it falls, 0 to 100.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "grip": {
+          "default": null,
+          "description": "Part of a sideways slide taken away each tick, 0 (ice) to 1.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lean": {
+          "default": null,
+          "description": "`false`: the client does not lean it as it goes, the mod's model does (API 0.4.69).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "lift": {
+          "default": null,
+          "description": "`air`: the speed at which it holds its height, 0 to 60.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "on": {
+          "description": "`ground` (wheels: it steps up, turns as fast as it goes, falls off ledges), `water` (it\nfloats as a boat and is stuck on land) or `air` (it holds its height when fast enough and\nclimbs or sinks where the driver looks).",
+          "type": "string"
+        },
+        "reverse": {
+          "default": null,
+          "description": "Top speed backward, 0 to `speed`.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "speed": {
+          "default": null,
+          "description": "Top speed forward, 0.5 to 60.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "step": {
+          "default": null,
+          "description": "How high it drives up a step, 0 to 2 blocks.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "turn": {
+          "default": null,
+          "description": "Degrees a second it turns at full steer, 1 to 720.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "on"
+      ],
+      "type": "object"
+    },
+    "EffectCategory": {
+      "enum": [
+        "beneficial",
+        "harmful",
+        "neutral"
+      ],
+      "type": "string"
+    },
+    "EffectDef": {
+      "additionalProperties": false,
+      "description": "An effect of the mod. Ids without a namespace are the mod's own.",
+      "properties": {
+        "act": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ActDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it does to whoever has it: `[effects.act]`."
+        },
+        "category": {
+          "$ref": "#/definitions/EffectCategory"
+        },
+        "code": {
+          "default": false,
+          "description": "The mod's code hears when it starts, acts and ends.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "Of its particles and of potions: `\"#80c0ff\"`.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The path of the id, as for items. The icon is `textures/mob_effect/<id>.png`.",
+          "type": "string"
+        },
+        "immune": {
+          "default": [],
+          "description": "The entities it does not take on: types and `#tags`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "instant": {
+          "default": false,
+          "description": "It acts once, at once, as instant health does.",
+          "type": "boolean"
+        },
+        "modifiers": {
+          "description": "What it changes in attributes while it lasts.",
+          "items": {
+            "$ref": "#/definitions/EffectModifierDef"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Shown without a translation for `effect.<mod>.<id>`.",
+          "type": "string"
+        },
+        "particle": {
+          "default": null,
+          "description": "A particle type without options in place of the coloured swirls.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "screen": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ScreenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the player who has it sees over the world: `[effects.screen]` (API 0.4.56)."
+        },
+        "sound": {
+          "default": null,
+          "description": "What is heard when a player gets it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "color"
+      ],
+      "type": "object"
+    },
+    "EffectModifierDef": {
+      "additionalProperties": false,
+      "description": "A change of an attribute at level I; every level adds as much again.",
+      "properties": {
+        "amount": {
+          "format": "double",
+          "type": "number"
+        },
+        "attribute": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationDef"
+        }
+      },
+      "required": [
+        "attribute",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "EntityDef": {
+      "additionalProperties": false,
+      "description": "A kind of mob with an id of its own in the registry of entity types.\n\nIt takes after a mob of the game: its body, its behaviour, what it drops and how it looks,\nunless the other fields, a loot table or the mod's assets say differently. Code of the mod\nmay drive it through the interfaces `mobs` and `mob-handler`. Only mc-rust's own client can\njoin a server with such entries.",
+      "properties": {
+        "allowed_in_peaceful": {
+          "default": null,
+          "description": "False lets it vanish on peaceful difficulty.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "attributes": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "default": {},
+          "description": "Base values by attribute: `{ max_health = 12, movement_speed = 0.1 }`.",
+          "type": "object"
+        },
+        "behaviors": {
+          "description": "Behaviours of the mod's code in the brain of a mob `like` one with the game's brain (a\nvillager, a piglin, a goat...), API 0.4.69: each runs in its activity while the mod wants\nit.",
+          "items": {
+            "$ref": "#/definitions/BehaviorDef"
+          },
+          "type": "array"
+        },
+        "breathes_underwater": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "burns_in_daylight": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "category": {
+          "default": null,
+          "description": "The group whose limit it counts for and which it spawns with: `monster`, `creature`,\n`ambient`, `water_creature`, ...",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drive": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DriveDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A drive of its own for a vehicle `like` a boat or a raft (API 0.4.64): a car, a ship, a\nplane. It keeps the boat's hull, seats and item, and moves by these numbers in place of\nthe paddles."
+        },
+        "drops": {
+          "default": null,
+          "description": "What it drops: an item id, or `none`; by default what `like` drops. A loot table\n`loot_table/entities/<id>.json` in the mod's `data/` goes before this.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "egg": {
+          "default": null,
+          "description": "False leaves out the item `<id>_spawn_egg`, and for a vehicle its item `<id>`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "egg_name": {
+          "default": null,
+          "description": "The name of the egg; `<name> Spawn Egg` by default. For a vehicle the name of its item,\n`<name>` by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "experience": {
+          "default": null,
+          "description": "Experience for a kill by a player.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "eye_height": {
+          "default": null,
+          "description": "Height of the eyes in blocks; 85 % of the height when only `size` is there.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fall_damage_immune": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "fire_immune": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "food": {
+          "default": null,
+          "description": "Items that tempt it, breed it and make its young grow; those of `like` by default.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "goals": {
+          "description": "What it does by itself, the most important first, in place of the goals of `like`. An\nempty list leaves everything to the mod's code.",
+          "items": {
+            "$ref": "#/definitions/GoalDef"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The path of the id; the namespace is the mod's id (`snail` in mod `snails` is\n`snails:snail`).",
+          "type": "string"
+        },
+        "inherit_tags": {
+          "default": null,
+          "description": "Whether it is in the game's entity type tags `like` is in; true by default.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "like": {
+          "description": "The game's mob it takes after: `minecraft:pig`. Any mob but the ender dragon; since 0.4.23\nalso a boat, a raft or a minecart an item places (`minecraft:oak_boat`), which makes a vehicle.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name players see.",
+          "type": "string"
+        },
+        "persistent": {
+          "default": null,
+          "description": "True keeps it when no player is near, false lets it go.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "size": {
+          "default": null,
+          "description": "Width and height of the grown in blocks.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sounds": {
+          "$ref": "#/definitions/SoundsDef"
+        },
+        "spawn_like": {
+          "default": null,
+          "description": "The game's mob whose rules say what floor and light it needs to appear; `like` by\ndefault.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "spawns": {
+          "description": "Where it appears by itself: `[[entities.spawns]]`.",
+          "items": {
+            "$ref": "#/definitions/SpawnDef"
+          },
+          "type": "array"
+        },
+        "steered": {
+          "default": false,
+          "description": "A player who clicks it gets on, and the one in front steers it, without a saddle, taming,\na harness or a stick (API 0.4.25). Only for mobs `like` a horse, donkey, mule, camel, pig,\nstrider, happy ghast or nautilus: it moves as that one does, with its own attributes.",
+          "type": "boolean"
+        },
+        "tick": {
+          "default": 0,
+          "description": "How often the mod's `mob-handler.tick` gets the mobs of this kind, in game ticks; 0, the\ndefault, for never.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "like",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Environment": {
+      "description": "Where a mod runs.",
+      "enum": [
+        "client",
+        "server",
+        "both"
+      ],
+      "type": "string"
+    },
+    "EquipmentSlotDef": {
+      "additionalProperties": false,
+      "description": "A slot for rings, belts and the like beside the game's armor.",
+      "properties": {
+        "accepts": {
+          "default": [],
+          "description": "Item ids and `#tags`; by default the tag with the id of the slot, so that other mods can\nadd to it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "acts_as": {
+          "default": null,
+          "description": "The slot of the game's armor whose enchantments it has (API 0.4.20): `head`, `chest`,\n`legs` or `feet`. Protection, thorns and the like then count in it as there, and the\ncurse of binding holds; without it enchantments of worn things do nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "count": {
+          "default": 1,
+          "description": "Equal slots side by side.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "icon": {
+          "default": null,
+          "description": "A sprite of the interface behind the empty slot: `gems:container/slot/ring` is\n`assets/gems/textures/gui/sprites/container/slot/ring.png`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Shown for the empty slot.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ExplosionDef": {
+      "additionalProperties": false,
+      "properties": {
+        "blocks": {
+          "default": true,
+          "description": "False leaves the blocks whole.",
+          "type": "boolean"
+        },
+        "fire": {
+          "default": false,
+          "type": "boolean"
+        },
+        "power": {
+          "description": "TNT has 4, a creeper 3.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "power"
+      ],
+      "type": "object"
+    },
+    "FaceModeDef": {
+      "additionalProperties": false,
+      "description": "One mode of a face.",
+      "properties": {
+        "eject": {
+          "default": false,
+          "description": "Pushes what the machine made, out of its slots in this mode, into the block in front.\nPorts of this mode that give push all they hold, through the face, into the machine or\npipe there: also a battery or a tank, which otherwise gives only what others ask for\n(API 0.4.35).",
+          "type": "boolean"
+        },
+        "flow": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Flow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which way things go through the face; by default as the slots and ports let them."
+        },
+        "ports": {
+          "default": [],
+          "description": "Ports by their `value`, which networks reach through the face.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "slots": {
+          "default": [],
+          "description": "The slots hoppers and pipes reach through the face, counting from 0, grids counted out.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "FacesDef": {
+      "additionalProperties": false,
+      "description": "What faces of a machine can be set to, and the numbers that hold it.",
+      "properties": {
+        "every": {
+          "default": 8,
+          "description": "Ticks between two pushes of the faces that eject.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "modes": {
+          "description": "What a face can be set to; the first one is the mode of a new machine's faces, unless\n`start` says otherwise.",
+          "items": {
+            "$ref": "#/definitions/FaceModeDef"
+          },
+          "type": "array"
+        },
+        "rate": {
+          "default": 8,
+          "description": "Items one push of a face moves at most.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start": {
+          "default": [],
+          "description": "The mode of each face of a new machine, in the order of `values`.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "values": {
+          "description": "Six numbers of the machine, for its front, back, left, right, top and bottom: the place of\na face's mode in `modes`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "values",
+        "modes"
+      ],
+      "type": "object"
+    },
+    "FacingDef": {
+      "oneOf": [
+        {
+          "const": "camera",
+          "description": "Towards whoever looks.",
+          "type": "string"
+        },
+        {
+          "const": "upright",
+          "description": "The same, but it stays upright.",
+          "type": "string"
+        },
+        {
+          "const": "flat",
+          "description": "It lies flat, as a ring on the ground.",
+          "type": "string"
+        }
+      ]
+    },
+    "Flow": {
+      "description": "Which way a port lets things through.",
+      "oneOf": [
+        {
+          "const": "in",
+          "description": "The machine uses it up: networks only put in.",
+          "type": "string"
+        },
+        {
+          "const": "out",
+          "description": "The machine makes it: networks only take out.",
+          "type": "string"
+        },
+        {
+          "const": "both",
+          "description": "A battery or a tank: it takes what is left over and gives what is missing.",
+          "type": "string"
+        }
+      ]
+    },
+    "FluidDef": {
+      "additionalProperties": false,
+      "description": "A fluid for tanks and pipes; with `flows` it is in the world as well.",
+      "properties": {
+        "bottle": {
+          "default": null,
+          "description": "The item that is a bottle of it, a third of a bucket (API 0.4.28): the mod's own or with a\nnamespace. It empties into a glass bottle, and a glass bottle fills into it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bucket": {
+          "default": null,
+          "description": "The item that is a bucket of it: the mod's own or with a namespace. A bucket of a fluid\nthat flows in the world is an item `like = \"minecraft:water_bucket\"` (or the lava one).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "default": null,
+          "description": "`#rrggbb` over the picture.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "flows": {
+          "default": null,
+          "description": "`water` or `lava` (API 0.4.19): the fluid is in the world too, in a block with its id,\nand flows, falls and meets other fluids as that one does, without mixing with it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The path of the id, as for blocks.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "texture": {
+          "default": null,
+          "description": "`steam` is the picture `assets/<mod>/textures/block/steam.png`, with a namespace it can be\none of the game's; by default still water.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "FrameDef": {
+      "additionalProperties": false,
+      "description": "A picture of 18 by 18 under a slot. It is faint while the slot is not there.",
+      "properties": {
+        "at": {
+          "description": "Its upper left corner in the texture, which is 256 by 256.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "texture": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "texture",
+        "at"
+      ],
+      "type": "object"
+    },
+    "FramesDef": {
+      "description": "Which of its pictures a particle shows.",
+      "oneOf": [
+        {
+          "const": "age",
+          "description": "One after another over its life.",
+          "type": "string"
+        },
+        {
+          "const": "random",
+          "description": "Any one of them.",
+          "type": "string"
+        },
+        {
+          "const": "loop",
+          "description": "One after another, again and again.",
+          "type": "string"
+        }
+      ]
+    },
+    "GameMobDef": {
+      "additionalProperties": false,
+      "description": "Goals and behaviours of a mod for mobs of the game (API 0.4.70): `[[game_mobs]]`. The mobs\nkeep their own; these come among them, as mods of Forge and Fabric add goals to vanilla mobs\nwhen they join the world.",
+      "properties": {
+        "behaviors": {
+          "description": "Behaviours of code in the brains of mobs that have one.",
+          "items": {
+            "$ref": "#/definitions/BehaviorDef"
+          },
+          "type": "array"
+        },
+        "goals": {
+          "description": "Goals as in `[[entities]]`, each with its `priority`.",
+          "items": {
+            "$ref": "#/definitions/GoalDef"
+          },
+          "type": "array"
+        },
+        "mobs": {
+          "description": "The game's mobs: `minecraft:zombie`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "remove": {
+          "default": [],
+          "description": "Names of the mobs' own goals (`melee_attack`) and of their brains' behaviours that never\nstart (API 0.4.72).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mobs"
+      ],
+      "type": "object"
+    },
+    "GeneratorDef": {
+      "additionalProperties": false,
+      "description": "How a machine makes energy out of fuel.",
+      "properties": {
+        "burning": {
+          "description": "The number that counts down the ticks the fuel still burns.",
+          "type": "string"
+        },
+        "energy": {
+          "description": "The number of the energy port it fills.",
+          "type": "string"
+        },
+        "fuel": {
+          "description": "The slots with the fuel, counting from 0 with grids counted out.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "makes": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            }
+          ],
+          "default": 40,
+          "description": "Energy a tick of burning makes: a number or a number of the machine; 40 by default."
+        },
+        "recipes": {
+          "default": null,
+          "description": "A recipe type whose recipes say what burns and for how many `ticks`; without it what\nburns in a furnace, for as long.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "total": {
+          "default": null,
+          "description": "The number with the ticks the last fuel burns in all, for a bar.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "energy",
+        "fuel",
+        "burning"
+      ],
+      "type": "object"
+    },
+    "GoalDef": {
+      "additionalProperties": false,
+      "description": "Something a mob does by itself.",
+      "properties": {
+        "controls": {
+          "default": null,
+          "description": "`code`: what it keeps the goals after it from doing: `move`, `look`, `jump`, `target`;\n`move` and `look` by default.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "distance": {
+          "default": null,
+          "description": "How far it looks, in blocks (`look_at_player`, `avoid`), or shoots (`shoot`).",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "do": {
+          "description": "One of [`GOALS`].",
+          "type": "string"
+        },
+        "id": {
+          "default": null,
+          "description": "`code`: its name, which `mobs::want_goal` says (API 0.4.63).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "interval": {
+          "default": null,
+          "description": "`shoot`: ticks between two shots, 40 by default.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "of": {
+          "default": null,
+          "description": "Whom it hunts or avoids: an entity id; players by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "priority": {
+          "default": null,
+          "description": "Its place among the goals of a mob of the game, 0 to 100, lower first: only in\n`[[game_mobs]]`, where it is needed (API 0.4.70).",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "projectile": {
+          "default": null,
+          "description": "`shoot`: one of `[[projectiles]]`, the mod's own or another mod's (API 0.4.18).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speed": {
+          "default": null,
+          "description": "How fast it walks meanwhile, 1 for its usual pace.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "together": {
+          "default": null,
+          "description": "`hurt_by`: the others of its kind come to help.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "do"
+      ],
+      "type": "object"
+    },
+    "GuideDef": {
+      "additionalProperties": false,
+      "description": "A book of pages.",
+      "properties": {
+        "folder": {
+          "description": "The folder of the pages in the mod.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The path of the id; the namespace is the mod's id.",
+          "type": "string"
+        },
+        "item": {
+          "default": null,
+          "description": "The item that opens it in the hand: one of the mod's, or an id with a namespace.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start": {
+          "default": "index.md",
+          "description": "The page it opens with, as a path in the folder.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "folder"
+      ],
+      "type": "object"
+    },
+    "HomingDef": {
+      "additionalProperties": false,
+      "description": "`homing = { turn = 6, range = 16, targets = \"monsters\" }`.",
+      "properties": {
+        "range": {
+          "default": 16.0,
+          "description": "Blocks around it in which it finds a target: 16.",
+          "format": "float",
+          "type": "number"
+        },
+        "targets": {
+          "$ref": "#/definitions/HomingTargets"
+        },
+        "turn": {
+          "default": 6.0,
+          "description": "Degrees a tick it turns at most: 6.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "HomingTargets": {
+      "description": "Whom a projectile that homes chases.",
+      "oneOf": [
+        {
+          "const": "monsters",
+          "description": "Monsters: zombies, skeletons, the mobs of mods like them.",
+          "type": "string"
+        },
+        {
+          "const": "players",
+          "description": "Players.",
+          "type": "string"
+        },
+        {
+          "const": "living",
+          "description": "Everything that lives.",
+          "type": "string"
+        }
+      ]
+    },
+    "IconDef": {
+      "additionalProperties": false,
+      "description": "What a button without text looks like: parts of one picture.",
+      "properties": {
+        "at": {
+          "description": "Upper left corners of parts as large as the button: one for all, or one for each step.",
+          "items": {
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "frame": {
+          "default": null,
+          "description": "What is behind it, 1 pixel larger at the sides and 4 pixels higher.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "frame_over": {
+          "default": null,
+          "description": "The same under the mouse.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "tab": {
+          "default": null,
+          "description": "The upper left corner of a tab as large as the button, in place of a frame (API 0.4.16).\nThe icon on it is 16 by 16.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "texture": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "texture",
+        "at"
+      ],
+      "type": "object"
+    },
+    "InventoryDef": {
+      "additionalProperties": false,
+      "description": "Slots inside the item. A click opens them unless the mod uses it up.",
+      "properties": {
+        "menu": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "By default a plain panel that the slots fit in, as for chests."
+        },
+        "slots": {
+          "items": {
+            "$ref": "#/definitions/SlotDef"
+          },
+          "type": "array"
+        },
+        "terminal": {
+          "default": false,
+          "description": "The menu shows what is in the storage cell that the item is, or in the network it is linked\nto (API 0.4.16). Only for the portable cells and the wireless terminals the engine knows;\nthey need a `charge`.",
+          "type": "boolean"
+        },
+        "values": {
+          "default": [],
+          "description": "Numbers of its own the item keeps (API 0.4.95): buttons and number fields of its menu\nset them, the mod reads them with `items::value`. Each starts at 0.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "slots"
+      ],
+      "type": "object"
+    },
+    "ItemDef": {
+      "additionalProperties": false,
+      "description": "An item a mod declares, in one of two ways.\n\nWith `base` players get a stack of a game item that carries the mod's id, its name and its\nmodel (`item_model`), so a client without the mod still shows something sensible and a client\nwith the mod's resource pack shows the real model.\n\nWith `like` the item is an entry of the item registry with an id of its own. It starts with\nthe default components of the game's item and is used as that one is. Only mc-rust's own\nclient can join a server with such entries.",
+      "properties": {
+        "base": {
+          "default": null,
+          "description": "The game's item the stack is made of: `minecraft:emerald`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "carried": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CarriedDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Turns while players carry it (API 0.4.8): `[items.carried]`."
+        },
+        "charge": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ChargeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`[items.charge]` (API 0.4.8)."
+        },
+        "components": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "Default components over those of `like`, as data packs write them; `\"!id\"` (with any\nvalue) takes one away.",
+          "type": "object"
+        },
+        "fluid": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemFluidDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fluid inside the item (API 0.4.50): `[items.fluid]`."
+        },
+        "id": {
+          "description": "The path of the id; the namespace is the mod's id (`ruby` in mod `gems` is `gems:ruby`).",
+          "type": "string"
+        },
+        "inherit_tags": {
+          "default": null,
+          "description": "Whether the item is in the game's item tags `like` is in; true by default.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "intrinsic": {
+          "additionalProperties": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "Levels of enchantments that count when the stack has none of its own (API 0.4.16):\n`{ \"minecraft:fortune\" = 1 }`.",
+          "type": "object"
+        },
+        "inventory": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/InventoryDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Slots inside the item (API 0.4.8): `[items.inventory]`."
+        },
+        "like": {
+          "default": null,
+          "description": "The game's item a registered item takes after: `minecraft:iron_sword`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "default": null,
+          "description": "The `item_model` id; by default the item's own id, so the mod's `assets/` defines it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The name players see.",
+          "type": "string"
+        },
+        "use": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/UseDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The item is held in use (API 0.4.8): `[items.use]`."
+        },
+        "worn": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WornLookDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it shows on a player who wears it in a slot of a mod (API 0.4.20): `[items.worn]`."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ItemFluidDef": {
+      "additionalProperties": false,
+      "description": "Fluid the item holds (API 0.4.50): portable tanks and cells. The engine keeps it in the stack\nand shows it as a bar; slots of machines with `charges` or `drains` of a fluid port fill the\nitem and pour it out.",
+      "properties": {
+        "bar": {
+          "default": true,
+          "description": "False leaves the bar out.",
+          "type": "boolean"
+        },
+        "capacity": {
+          "description": "The most it holds, in millibuckets (a bucket is 1000).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fluids": {
+          "default": [],
+          "description": "The fluids it takes, ids or paths of the mod's own; all when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "capacity"
+      ],
+      "type": "object"
+    },
+    "LaunchDef": {
+      "additionalProperties": false,
+      "description": "How a click with an item launches the projectile. How long it takes until the next one is up\nto the component `use_cooldown` of the item.",
+      "properties": {
+        "cost": {
+          "$ref": "#/definitions/CostDef"
+        },
+        "count": {
+          "default": 1,
+          "description": "How many fly at once.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fan": {
+          "default": 0.0,
+          "description": "Degrees between two of them.",
+          "format": "float",
+          "type": "number"
+        },
+        "item": {
+          "type": "string"
+        },
+        "speed": {
+          "default": null,
+          "description": "In place of those of the projectile.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "spread": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "wear": {
+          "default": 1,
+          "description": "With `cost = \"durability\"`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "type": "object"
+    },
+    "LevelsDef": {
+      "description": "What the levels of an effect above the first do.",
+      "oneOf": [
+        {
+          "const": "faster",
+          "description": "It acts twice as often with each, as poison does.",
+          "type": "string"
+        },
+        {
+          "const": "stronger",
+          "description": "It does as much again with each.",
+          "type": "string"
+        },
+        {
+          "const": "same",
+          "description": "Nothing.",
+          "type": "string"
+        }
+      ]
+    },
+    "LidDef": {
+      "additionalProperties": false,
+      "description": "A number that is 1 while somebody has the menu open and 0 otherwise.",
+      "properties": {
+        "close": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "open": {
+          "default": null,
+          "description": "The sounds of the first one who opens it and of the last one who closes it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "LightSignalDef": {
+      "additionalProperties": false,
+      "description": "`light_signal`: the block gives a redstone signal by the light around it and keeps it in its\nproperty `power`.",
+      "properties": {
+        "every": {
+          "default": 20,
+          "description": "Ticks between two looks at the light.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "less": {
+          "default": 0,
+          "description": "How much weaker than the light the signal is.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "LookDef": {
+      "additionalProperties": false,
+      "description": "What a machine looks like in the world: a model that moves by its numbers, and things of its\nslots. Clients get only what is named here.",
+      "properties": {
+        "fluids": {
+          "description": "Boxes filled with the fluid of a port (API 0.4.16).",
+          "items": {
+            "$ref": "#/definitions/TankDef"
+          },
+          "type": "array"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/definitions/ShownDef"
+          },
+          "type": "array"
+        },
+        "model": {
+          "default": null,
+          "description": "A model of the mod's `assets/<mod>/models/entity/*.mdl`; only things without it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "models": {
+          "description": "Block models of the mod (API 0.4.16).",
+          "items": {
+            "$ref": "#/definitions/PieceDef"
+          },
+          "type": "array"
+        },
+        "paces": {
+          "additionalProperties": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "Those of `values` that take so many ticks for one step up or down, however fast the\nmachine changes them, such as a lid (API 0.4.16).",
+          "type": "object"
+        },
+        "rounds": {
+          "additionalProperties": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "Those of `values` that begin anew after so many steps, such as a wheel: clients let them\ngo on through the jump (API 0.4.16).",
+          "type": "object"
+        },
+        "texture": {
+          "default": null,
+          "description": "The picture under `assets/<mod>/textures/entity/`, without `.png`; by default the one\nnamed like the model. `<texture>_eyes.png` beside it glows, as for mobs.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "values": {
+          "default": [],
+          "description": "The machine's `values` the model's script reads under their names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "whole": {
+          "default": false,
+          "description": "One look for a machine of several blocks (API 0.4.36): while the structure is whole,\nclients draw none of its blocks, the machine's own too, only this look; while it is not,\nno look. A pattern's look is drawn at the machine's block as it faces, a box's at its\nlower north-west corner as if it faced north.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "MachineDef": {
+      "additionalProperties": false,
+      "description": "A block entity type of the mod and the menu with the same id.",
+      "properties": {
+        "blocks": {
+          "default": [],
+          "description": "The mod's registered blocks that are this machine; by default the one with the same id.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "charge": {
+          "default": null,
+          "description": "The number that stays with the block's item as its charge when the block is broken, and\ncomes back when it is placed (API 0.4.16).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comparator": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ComparatorDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a comparator reads of it, in place of how full its slots are (API 0.4.41):\n`[machines.comparator]`."
+        },
+        "drawer": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DrawerDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It holds many of one item, put in and taken out by clicks on its front (API 0.4.47):\n`[machines.drawer]`."
+        },
+        "faces": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FacesDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a player can set each face of the block to (API 0.4.27): `[machines.faces]`."
+        },
+        "generator": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/GeneratorDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It burns fuel into energy without code (API 0.4.49): `[machines.generator]`."
+        },
+        "id": {
+          "description": "The path of the id, as for blocks.",
+          "type": "string"
+        },
+        "keep": {
+          "default": false,
+          "description": "Slots, numbers and the mod's data stay in the block's item when the block is broken, as\nin a shulker box, and come back when it is placed (API 0.4.24).",
+          "type": "boolean"
+        },
+        "lid": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LidDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What says that somebody looks into it (API 0.4.16): `[machines.lid]`."
+        },
+        "loads_chunks": {
+          "default": null,
+          "description": "While the block stands it keeps chunks loaded and ticking, as a chunk loader (API\n0.4.48): 0 its own chunk, 1 the 3×3 chunks around it, 2 the 5×5.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "look": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LookDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What players see in the world beside the block's own model."
+        },
+        "menu": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Without it a click opens nothing."
+        },
+        "name": {
+          "default": null,
+          "description": "The title of the menu; by default the name of the first block.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "part": {
+          "default": null,
+          "description": "The item that is this machine as a part on the side of a cable, in place of blocks\n(API 0.4.16). Only for machines the engine runs.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ports": {
+          "description": "How energy and fluids get in and out (API 0.4.13): `[[machines.ports]]`.",
+          "items": {
+            "$ref": "#/definitions/PortDef"
+          },
+          "type": "array"
+        },
+        "probe": {
+          "description": "What players read of it while they look at it (API 0.4.41): `[[machines.probe]]`.",
+          "items": {
+            "$ref": "#/definitions/ProbeLineDef"
+          },
+          "type": "array"
+        },
+        "process": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ProcessDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It makes things by recipes without code (API 0.4.46): `[machines.process]`."
+        },
+        "reach": {
+          "default": null,
+          "description": "How far from it, along each axis, its hands work, its hits reach and it picks things up\n(`machines::place`, `use-on`, `use-on-entity`, `dig`, `strike`, `pick-up`): 1 to 64 blocks,\n16 by default (API 0.4.84).",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "recipes": {
+          "default": [],
+          "description": "The recipe types it makes, the mod's own or with a namespace (API 0.4.6): catalogues show\nits block next to them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "redstone": {
+          "default": null,
+          "description": "The number that says when redstone lets the machine take turns (API 0.4.27): 0 always,\n1 with a signal, 2 without one, 3 never.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runs": {
+          "default": null,
+          "description": "The engine's own machine that this one is (API 0.4.16): the engine does its turns, its\nbuttons and its slots, and the mod hears nothing of it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "settings": {
+          "default": [],
+          "description": "Numbers a card of the tag `mcr:settings_cards` carries to other machines of this id, as\nwell as the modes of the faces and `redstone` (API 0.4.43).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "signal": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SignalDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The redstone signal it gives by a number (API 0.4.41): `[machines.signal]`."
+        },
+        "slots": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/SlotDef"
+          },
+          "type": "array"
+        },
+        "structure": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StructureDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What must stand around the block for the machine to work (API 0.4.29):\n`[machines.structure]`."
+        },
+        "terminal": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A second menu without slots, which shows what is in its cell (API 0.4.16). Only for a\nmachine that runs `me_chest`."
+        },
+        "tick": {
+          "default": 1,
+          "description": "Ticks between two turns; 0 for a turn only when the slots change or the mod wakes it.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "upgrades": {
+          "description": "Numbers that the items in the slots make (API 0.4.44): `[[machines.upgrades]]`.",
+          "items": {
+            "$ref": "#/definitions/UpgradeDef"
+          },
+          "type": "array"
+        },
+        "values": {
+          "default": [],
+          "description": "Names of the numbers the engine keeps, saves and shows in the menu.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "working": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WorkingDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the block does while the machine works (API 0.4.40): `[machines.working]`."
+        },
+        "wrench": {
+          "default": true,
+          "description": "A wrench of the tag `c:tools/wrench` turns the block and, with Shift, takes the machine\ninto the player's inventory (API 0.4.42); `false` leaves the wrench's click to the block.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "MenuDef": {
+      "additionalProperties": false,
+      "description": "The screen of a machine.",
+      "properties": {
+        "alone": {
+          "default": false,
+          "description": "Does not show the player's inventory (API 0.4.16).",
+          "type": "boolean"
+        },
+        "bars": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/BarDef"
+          },
+          "type": "array"
+        },
+        "buttons": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/ButtonDef"
+          },
+          "type": "array"
+        },
+        "height": {
+          "default": 166,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "inventory": {
+          "default": null,
+          "description": "The first slot of the player's inventory; by default at the bottom, as in the game.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "default": null,
+          "description": "The field for a name: its place and size (API 0.4.16). Only in the cutting knives.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "numbers": {
+          "default": [],
+          "description": "Fields for numbers (API 0.4.16): `[[machines.menu.numbers]]`.",
+          "items": {
+            "$ref": "#/definitions/NumberDef"
+          },
+          "type": "array"
+        },
+        "pages": {
+          "default": [],
+          "description": "Other windows of the same menu (API 0.4.16): `[[machines.menu.pages]]`.",
+          "items": {
+            "$ref": "#/definitions/PageDef"
+          },
+          "type": "array"
+        },
+        "pictures": {
+          "default": [],
+          "description": "Pictures over the panel and beside it (API 0.4.16).",
+          "items": {
+            "$ref": "#/definitions/PictureDef"
+          },
+          "type": "array"
+        },
+        "places": {
+          "default": [],
+          "description": "Fluids of ports, as large as a slot (API 0.4.16): `[[machines.menu.places]]`.",
+          "items": {
+            "$ref": "#/definitions/PlaceDef"
+          },
+          "type": "array"
+        },
+        "recipes": {
+          "default": [],
+          "description": "Places whose click shows recipes in a recipe viewer (API 0.4.52):\n`[[machines.menu.recipes]]`.",
+          "items": {
+            "$ref": "#/definitions/RecipeAreaDef"
+          },
+          "type": "array"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StatusDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How the network is doing (API 0.4.16). Only with `runs = \"controller\"`."
+        },
+        "terminal": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TerminalDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the network holds, between the title and the slots (API 0.4.16)."
+        },
+        "texts": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/TextDef"
+          },
+          "type": "array"
+        },
+        "texture": {
+          "default": null,
+          "description": "A picture of 256 by 256 in the mod's `assets`, with the menu in its upper left corner\n(`factory:textures/gui/crusher.png`). Without it the engine draws a plain panel.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "default": [
+            8,
+            6
+          ],
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "toolbar": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ToolbarDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The column of buttons beside the window (API 0.4.16)."
+        },
+        "width": {
+          "default": 176,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "MenuWhenDef": {
+      "additionalProperties": false,
+      "description": "When a part of a menu is there: while a number is in a range, or while there is enough of an\nitem in a row of slots.",
+      "properties": {
+        "from": {
+          "default": -2147483648,
+          "description": "Both ends of the range are in it.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "item": {
+          "default": null,
+          "description": "The item in them; anything without it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "least": {
+          "default": 1,
+          "description": "How many of it, `most` without a limit if it is not there.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "most": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "slots": {
+          "default": null,
+          "description": "The number of the first slot, with grids counted out, and how many there are.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "to": {
+          "default": 2147483647,
+          "format": "int32",
+          "type": "integer"
+        },
+        "value": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ModInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "api": {
+          "description": "Versions of the mod API the mod works with.",
+          "type": "string"
+        },
+        "authors": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "entry": {
+          "default": null,
+          "description": "Path of the WebAssembly component inside the mod. Data-only mods have none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Environment"
+            }
+          ],
+          "description": "Where the mod runs: `client`, `server` or `both` (the default)."
+        },
+        "id": {
+          "description": "The mod's id, the namespace of all it adds: `[a-z][a-z0-9_]`, 2 to 64 characters, not\n`minecraft` or `mcr`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name players see.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The mod's own version: `1.2.0`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "api"
+      ],
+      "type": "object"
+    },
+    "NumberDef": {
+      "additionalProperties": false,
+      "description": "A field players type a number into, with rows of buttons that add to it and take from it.",
+      "properties": {
+        "color": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "done": {
+          "default": null,
+          "description": "The page Enter leads to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "default": 12,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max": {
+          "default": 2147483647,
+          "format": "int32",
+          "type": "integer"
+        },
+        "min": {
+          "default": -2147483648,
+          "format": "int32",
+          "type": "integer"
+        },
+        "minus": {
+          "default": null,
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "page": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plus": {
+          "default": null,
+          "description": "The upper left corners of the buttons that add and of those that take.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "shift_steps": {
+          "default": [
+            1,
+            16,
+            32,
+            64
+          ],
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "sprite": {
+          "default": null,
+          "description": "The sprite of the buttons, with one that ends with `_highlighted` beside it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "steps": {
+          "default": [
+            1,
+            10,
+            100,
+            1000
+          ],
+          "description": "What each button of a row stands for, and the same with Shift or Control held.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "value": {
+          "default": null,
+          "description": "The number it sets. Without one it sets how much the picked slot asks for.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "width": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "x": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width"
+      ],
+      "type": "object"
+    },
+    "OneOrMore": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "One thing, or one for each compartment."
+    },
+    "OneOrMore2": {
+      "anyOf": [
+        {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "One thing, or one for each compartment."
+    },
+    "OperationDef": {
+      "enum": [
+        "add_value",
+        "add_multiplied_base",
+        "add_multiplied_total"
+      ],
+      "type": "string"
+    },
+    "PageDef": {
+      "additionalProperties": false,
+      "description": "Another window of the same menu: a button opens it and one leads back.",
+      "properties": {
+        "height": {
+          "default": 166,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "What parts of the menu name it by.",
+          "type": "string"
+        },
+        "inventory": {
+          "default": null,
+          "description": "The first slot of the player's inventory; without it the page does not show it.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "default": "",
+          "type": "string"
+        },
+        "picked": {
+          "default": null,
+          "description": "Where the thing is drawn that the button which opened the page `picks`.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "texture": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "default": [
+            8,
+            6
+          ],
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "width": {
+          "default": 176,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ParticleDef": {
+      "additionalProperties": false,
+      "description": "A type of particles. Clients make, move and draw them; the mod's code does not run for them.\n\nThe pictures are those `assets/<mod>/particles/<id>.json` lists, as in the game, or\n`textures/particle/<id>.png`, or `<id>_0.png`, `<id>_1.png` and so on. With `like` and without\npictures it has those of the game's type.",
+      "properties": {
+        "alpha": {
+          "default": [],
+          "description": "Opacity over its life, from the first to the last: `[0, 1, 1, 0]`.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "collides": {
+          "default": null,
+          "description": "Blocks stop it.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "colors": {
+          "default": [],
+          "description": "Colours over its life, from the first to the last: `[\"#ffe080\", \"#ff4000\"]`. The picture\nis multiplied by them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "end_size": {
+          "default": null,
+          "description": "Its size at the end next to that at the start: 0 shrinks to nothing, 2 grows twice as big.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "facing": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FacingDef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "far": {
+          "default": false,
+          "description": "It is made farther than 32 blocks away too, and on every setting of particles.",
+          "type": "boolean"
+        },
+        "frame_time": {
+          "default": null,
+          "description": "Ticks each picture is shown with `frames = \"loop\"`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "frames": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FramesDef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "friction": {
+          "default": null,
+          "description": "The part of its speed each tick leaves, 0.98 without `like`.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "glows": {
+          "default": null,
+          "description": "It is as bright in the dark as by day.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "gravity": {
+          "default": null,
+          "description": "1 falls like bits of blocks, below 0 rises.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The path of the id in the registry of particle types.",
+          "type": "string"
+        },
+        "lifetime": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SpanDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ticks, or the least and the most: `[10, 20]`, the default without `like`."
+        },
+        "like": {
+          "default": null,
+          "description": "A type of the game it moves and looks like, but for what the other fields say. Without it\na particle flies on the way it was given until its time is over.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scatter": {
+          "default": 0.0,
+          "description": "A speed in any direction it gets beside the given one, in blocks a tick.",
+          "format": "float",
+          "type": "number"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SpanDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Width in blocks, or the least and the most; 0.2 without `like`."
+        },
+        "spin": {
+          "default": null,
+          "description": "Degrees it turns a tick, to either side.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "turned": {
+          "default": false,
+          "description": "It starts turned by any angle.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ParticlesDef": {
+      "additionalProperties": false,
+      "description": "Particles a working machine gives off.",
+      "properties": {
+        "at": {
+          "default": [
+            0.0,
+            0.5,
+            0.0
+          ],
+          "description": "Where, in blocks from the middle of the block: to the right of somebody in front of it,\nup, and toward that one. By default the middle of the top.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "count": {
+          "default": 1,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "every": {
+          "default": 4,
+          "description": "Ticks between two puffs.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "particle": {
+          "description": "As in `/particle`: an id, and options in braces for the particles that have them.",
+          "type": "string"
+        },
+        "speed": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "spread": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "How far they scatter each way, and how fast they fly, as in `/particle`.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "particle"
+      ],
+      "type": "object"
+    },
+    "Permissions": {
+      "additionalProperties": false,
+      "description": "Access outside the sandbox. Everything is denied unless listed here and approved by the player.",
+      "properties": {
+        "network": {
+          "default": [],
+          "description": "Hosts the mod may reach over HTTPS.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "PictureDef": {
+      "additionalProperties": false,
+      "description": "A part of a picture, or a sprite of the interface that stretches as the game's do.",
+      "properties": {
+        "from": {
+          "default": [
+            0,
+            0
+          ],
+          "description": "The upper left corner in the texture.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "height": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "is": {
+          "default": 0,
+          "format": "int32",
+          "type": "integer"
+        },
+        "page": {
+          "default": null,
+          "description": "The page it is on, by default the window itself (API 0.4.16).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size": {
+          "default": [
+            256,
+            256
+          ],
+          "description": "The width and height of the whole texture.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "sprite": {
+          "default": null,
+          "description": "`factory:frame` for `assets/factory/textures/gui/sprites/frame.png`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "texture": {
+          "default": null,
+          "description": "`factory:textures/gui/crusher.png`",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "default": null,
+          "description": "Shown only while this value is `is`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The same for ranges and slots, in place of `value` (API 0.4.16)."
+        },
+        "width": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "x": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "PieceDef": {
+      "additionalProperties": false,
+      "description": "A JSON model of the mod, drawn in the block or on a part of the look's model.",
+      "properties": {
+        "at": {
+          "default": null,
+          "description": "Where the middle of the model's block is, as for things.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "`block/gear` for `assets/<mod>/models/block/gear.json`.",
+          "type": "string"
+        },
+        "part": {
+          "default": null,
+          "description": "The part of the model it moves with.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotation": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Degrees about x, y and z.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RangeDef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "type": "object"
+    },
+    "PipeDef": {
+      "additionalProperties": false,
+      "description": "Blocks that join into networks and carry something between machines.",
+      "properties": {
+        "blocks": {
+          "default": [],
+          "description": "The mod's registered blocks that are this pipe; by default the one with the same id.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "carries": {
+          "description": "`energy`, `fluid`, `items` or a name with a namespace, as ports have it.",
+          "type": "string"
+        },
+        "colors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Its blocks in the colours of dyes (API 0.4.45): `{ red = \"red_cable\" }`. Pipes of two\ncolours do not join, a pipe without one joins any; a dye in the hand paints a pipe.",
+          "type": "object"
+        },
+        "id": {
+          "description": "The path of the id, as for blocks.",
+          "type": "string"
+        },
+        "interval": {
+          "default": null,
+          "description": "Ticks between two moves of things.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "joins": {
+          "default": true,
+          "description": "Joins all pipes that carry the same, also those of other mods; false joins its own kind\nalone.",
+          "type": "boolean"
+        },
+        "pace": {
+          "default": null,
+          "description": "Ticks a thing takes through one pipe, as clients show it; 5 by default.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "pulls": {
+          "default": false,
+          "description": "Takes things out of every container it touches, and puts in none.",
+          "type": "boolean"
+        },
+        "rate": {
+          "default": null,
+          "description": "The most that goes through one connection to a machine: in a tick, or of things in\n`interval` ticks.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "shows": {
+          "default": false,
+          "description": "Whether clients with our client see inside it (API 0.4.38): things going through a pipe\nof items, the fluid in a pipe of fluids.",
+          "type": "boolean"
+        },
+        "side": {
+          "default": null,
+          "description": "The machine of the mod, `runs = \"pipe_side\"`, whose menu sets up one side of the pipe:\na wrench opens it (API 0.4.26; on pipes for energy and fluids since 0.4.34).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "width": {
+          "default": 6,
+          "description": "How thick it is, in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "carries"
+      ],
+      "type": "object"
+    },
+    "PlaceDef": {
+      "additionalProperties": false,
+      "description": "A fluid and its amount, as large as a slot.",
+      "properties": {
+        "page": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "The value of a port with `carries = \"fluid\"`. Nothing is drawn while it is 0.",
+          "type": "string"
+        },
+        "x": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "PlayerLayerDef": {
+      "additionalProperties": false,
+      "description": "A layer over the player's model: ears, a tail, wings, a costume. Nobody has it until the\nmod's code gives it to a player (`game::show-layer`); then everyone with mc-rust's client sees\nit.",
+      "properties": {
+        "at": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "model": {
+          "description": "A model of the mod's `assets/<mod>/models/entity/*.mdl`; parts named like the player's move\nwith them.",
+          "type": "string"
+        },
+        "part": {
+          "default": null,
+          "description": "The part the whole model hangs on, at `at`; without it the parts go by their names.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotation": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "texture": {
+          "default": null,
+          "description": "Its picture under `assets/<mod>/textures/entity/`, without `.png`; by default the one\nnamed like the model.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "model"
+      ],
+      "type": "object"
+    },
+    "PlayerMenuDef": {
+      "additionalProperties": false,
+      "description": "A menu of slots each player has of their own, not in an item or a block (API 0.4.92):\n`[[player_menus]]`. The mod's code opens it; what lies there stays with the player, as in an\nender chest.",
+      "properties": {
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "menu": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As in `[items.inventory]`: by default a plain panel the slots fit in."
+        },
+        "name": {
+          "description": "The title of the menu.",
+          "type": "string"
+        },
+        "slots": {
+          "description": "As in `[items.inventory]`.",
+          "items": {
+            "$ref": "#/definitions/SlotDef"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slots"
+      ],
+      "type": "object"
+    },
+    "PoolElementDef": {
+      "additionalProperties": false,
+      "description": "A piece the mod adds to a template pool (`[[pool_elements]]`, API 0.4.81), so that villages\nand other jigsaw structures of the game sometimes build it beside their own.",
+      "properties": {
+        "element": {
+          "description": "The structure template the piece is, `data/<namespace>/structure/<path>.nbt` of a pack;\nwithout a namespace the mod's.",
+          "type": "string"
+        },
+        "pool": {
+          "description": "The pool: `minecraft:village/plains/houses`.",
+          "type": "string"
+        },
+        "processors": {
+          "default": null,
+          "description": "A processor list for the template; none by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "projection": {
+          "default": "rigid",
+          "description": "`rigid` (as the template is) or `terrain_matching` (follows the ground, as paths do).",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1,
+          "description": "How often it comes beside the pool's other pieces, 1 to 150.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pool",
+        "element"
+      ],
+      "type": "object"
+    },
+    "PortDef": {
+      "additionalProperties": false,
+      "description": "A way for energy, fluids or something of the mods' own in and out of a machine. The amount\nis one of the machine's `values`.",
+      "properties": {
+        "bucket": {
+          "default": true,
+          "description": "Whether players fill and empty it with a bucket in the hand.",
+          "type": "boolean"
+        },
+        "carries": {
+          "description": "`energy`, `fluid` or a name with a namespace: `magic:mana`.",
+          "type": "string"
+        },
+        "flow": {
+          "$ref": "#/definitions/Flow"
+        },
+        "fluids": {
+          "default": [],
+          "description": "Fluids it takes; every fluid when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "default": null,
+          "description": "The value that says which fluid it is, unless it takes a single one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            }
+          ],
+          "description": "What it holds at most: a number or a value."
+        },
+        "pool": {
+          "default": null,
+          "description": "Ports of fluid with the same pool share their room (API 0.4.103): together they hold no\nmore than their `max`, each its own fluid, as the one tank of a smeltery holds several\nmolten metals.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The most that goes through in a tick, each way; as much as there is when it is missing."
+        },
+        "sides": {
+          "default": [],
+          "description": "The sides it is on, as `sides` of slots; all of them when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "value": {
+          "description": "The value that is the amount: for fluids in thousandths of a bucket.",
+          "type": "string"
+        },
+        "wakes": {
+          "default": null,
+          "description": "Whether what comes in (or room that comes free) gives a sleeping machine a turn; by\ndefault for all but `both`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "carries",
+        "flow",
+        "max"
+      ],
+      "type": "object"
+    },
+    "PortalDef": {
+      "additionalProperties": false,
+      "description": "A frame of blocks that, once lit, fills with the mod's portal block and takes who stands in it\nto another dimension. The engine does all of it as it does for the nether portal: the time it\ntakes, the spot on the other side by the coordinate scales of both dimensions, the portal\nfound or built there.\n\nIds without a namespace are the mod's own. Only mc-rust's own client can join a server with\nsuch entries.",
+      "properties": {
+        "block": {
+          "description": "The mod's block that fills the frame: one of its `[[blocks]]` with\n`like = \"minecraft:nether_portal\"`.",
+          "type": "string"
+        },
+        "corners": {
+          "default": false,
+          "description": "Whether the frame needs its four corners as well (API 0.4.100); the nether portal does not.",
+          "type": "boolean"
+        },
+        "frame": {
+          "description": "Blocks the frame may be made of. A frame built on the other side is of the first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "from": {
+          "default": null,
+          "description": "Where it leads from `to`: the overworld when left out. From anywhere else it leads to `to`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "light": {
+          "description": "The item that lights it when used on the frame, or `fire`: what lights the nether portal.\nA bucket leaves an empty bucket, a tool loses durability, anything else is used up.",
+          "type": "string"
+        },
+        "max": {
+          "default": null,
+          "description": "The largest opening, wide and high (API 0.4.100): `[21, 21]` when left out, and no more.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "min": {
+          "default": null,
+          "description": "The smallest opening, wide and high (API 0.4.100): `[2, 3]`, as the nether portal's, when\nleft out; at least `[1, 1]`.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "The dimension it leads to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "block",
+        "frame",
+        "light",
+        "to"
+      ],
+      "type": "object"
+    },
+    "PotionDef": {
+      "additionalProperties": false,
+      "description": "A potion of the mod. Gunpowder and dragon's breath make it splash and lingering, and arrows take\nit on, as any potion.",
+      "properties": {
+        "brew": {
+          "description": "What it is brewed from, in all three sorts of bottles.",
+          "items": {
+            "$ref": "#/definitions/BrewDef"
+          },
+          "type": "array"
+        },
+        "effects": {
+          "items": {
+            "$ref": "#/definitions/PotionEffectDef"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "key": {
+          "default": null,
+          "description": "The end of its translation keys; by default the id. The long and the strong form of a\npotion have the key of the plain one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "What the potion is of: `Frost` makes \"Potion of Frost\" without a translation for\n`item.minecraft.potion.effect.<key>` and the like.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "effects"
+      ],
+      "type": "object"
+    },
+    "PotionEffectDef": {
+      "additionalProperties": false,
+      "properties": {
+        "amplifier": {
+          "default": 0,
+          "description": "0 is level I.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "duration": {
+          "default": null,
+          "description": "Ticks; three minutes by default. Instant effects have none.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ProbeBarDef": {
+      "additionalProperties": false,
+      "description": "A bar behind a line.",
+      "properties": {
+        "color": {
+          "default": null,
+          "description": "`#rrggbb`; red by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max": {
+          "$ref": "#/definitions/Amount"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "max"
+      ],
+      "type": "object"
+    },
+    "ProbeLineDef": {
+      "additionalProperties": false,
+      "description": "A line of what players read of a machine.",
+      "properties": {
+        "bar": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ProbeBarDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A bar under the text that fills up."
+        },
+        "text": {
+          "description": "Text or a translation key; `{energy}` stands for a number of the machine, and for the\nname of the fluid when it is the number of one.",
+          "type": "string"
+        },
+        "when": {
+          "default": null,
+          "description": "The line shows only while this number is not 0.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
+    "ProcessDef": {
+      "additionalProperties": false,
+      "description": "How a machine makes things by recipes.",
+      "properties": {
+        "drains": {
+          "default": [],
+          "description": "Numbers of fluid ports the fluid ingredients come out of.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "energy": {
+          "default": null,
+          "description": "The number of an energy port the work spends.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fills": {
+          "default": [],
+          "description": "Numbers of fluid ports the fluid results go into.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "inputs": {
+          "default": [],
+          "description": "The slots with the ingredients, counting from 0 with grids counted out.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "outputs": {
+          "default": [],
+          "description": "The slots the results go to.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "progress": {
+          "description": "The number that counts the ticks of the work done.",
+          "type": "string"
+        },
+        "recipes": {
+          "default": null,
+          "description": "The recipe type, the mod's own or with a namespace; by default the first of `recipes`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "time": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            }
+          ],
+          "default": 200,
+          "description": "Ticks one recipe takes: a number or a number of the machine; 200 by default."
+        },
+        "use": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Energy each tick of work takes: a number or a number of the machine."
+        }
+      },
+      "required": [
+        "progress"
+      ],
+      "type": "object"
+    },
+    "ProjectileDef": {
+      "additionalProperties": false,
+      "description": "Something that flies. The engine flies it and does what is said here when it hits. The mod's\ncode hears of hits through the happening `projectile-hit` if it wants to.\n\nIds without a namespace are the mod's own. Only mc-rust's own client can join a server with\nsuch entries.",
+      "properties": {
+        "ammo": {
+          "default": [],
+          "description": "Items, like `minecraft:arrow`, that bows, crossbows and dispensers shoot as this.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "bounces": {
+          "default": 0,
+          "description": "How often it jumps off blocks.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "bounciness": {
+          "default": null,
+          "description": "The part of its speed a jump leaves, 0.5.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "damage": {
+          "default": null,
+          "description": "Half hearts. For arrows 2 by default, times the speed they hit with.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "damage_type": {
+          "default": null,
+          "description": "`minecraft:thrown` by default, `minecraft:arrow` for arrows.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effects": {
+          "description": "What whoever it hits gets; five seconds of each by default.",
+          "items": {
+            "$ref": "#/definitions/PotionEffectDef"
+          },
+          "type": "array"
+        },
+        "explosion": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ExplosionDef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fire": {
+          "default": 0.0,
+          "description": "Seconds what it hits burns.",
+          "format": "float",
+          "type": "number"
+        },
+        "fuse": {
+          "default": null,
+          "description": "Ticks until it goes off by itself, as if it hit. Blocks do not stop it before.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "glows": {
+          "default": false,
+          "description": "It is as bright in the dark as by day.",
+          "type": "boolean"
+        },
+        "gravity": {
+          "default": null,
+          "description": "What it falls faster every tick: 0.03, arrows 0.05; 0 flies straight on.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "hit_particles": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PuffDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bits of its item by default."
+        },
+        "hit_sound": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "homing": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HomingDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It turns toward a target in flight (API 0.4.54)."
+        },
+        "id": {
+          "description": "The path of the id in the registry of entity types.",
+          "type": "string"
+        },
+        "inertia": {
+          "default": null,
+          "description": "The part of its speed each tick leaves, 0.99.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "item": {
+          "default": null,
+          "description": "The item it is shown as: by default the one that was thrown.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "description": "Items that launch it with a right click: `[[projectiles.items]]`.",
+          "items": {
+            "$ref": "#/definitions/LaunchDef"
+          },
+          "type": "array"
+        },
+        "knockback": {
+          "default": 0.0,
+          "description": "How hard it pushes what it hits; a sprinting player's blow has 0.5.",
+          "format": "double",
+          "type": "number"
+        },
+        "lifetime": {
+          "default": null,
+          "description": "Ticks in flight until it is gone, 1200.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "like": {
+          "default": null,
+          "description": "`minecraft:snowball`, the default: it is gone with its hit, and looks like an item. Or\n`minecraft:arrow`: it sticks in blocks, and bows and crossbows shoot it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The name players see in messages about deaths.",
+          "type": "string"
+        },
+        "pierces": {
+          "default": 0,
+          "description": "How many entities it goes through.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "radius": {
+          "default": 0.0,
+          "description": "Blocks around the hit in which the living take a part of the damage, the push, the fire\nand the effects, the less the farther they are. Walls shield.",
+          "format": "double",
+          "type": "number"
+        },
+        "scale": {
+          "default": null,
+          "description": "How big it is shown.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "size": {
+          "default": null,
+          "description": "Width and height in blocks.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sound": {
+          "default": null,
+          "description": "What is heard when it is launched and when it hits.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speed": {
+          "default": null,
+          "description": "Blocks a tick it leaves with: 1.5, arrows 3.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "spread": {
+          "default": null,
+          "description": "How far it may miss the aim: 1 as a snowball, 0 not at all.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "trail": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TrailDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it leaves behind on its way."
+        },
+        "water_inertia": {
+          "default": null,
+          "description": "The same in water: 0.8, arrows 0.6.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "PuffDef": {
+      "additionalProperties": false,
+      "description": "Particles in one place.",
+      "properties": {
+        "count": {
+          "default": 10,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "particle": {
+          "description": "A type, with options in braces since 0.4.55: `minecraft:dust{color:[1,0,0],scale:1}`,\n`spark{color:[0.2,0.6,1],scale:2}`.",
+          "type": "string"
+        },
+        "speed": {
+          "default": 0.0,
+          "description": "How fast they fly apart.",
+          "format": "float",
+          "type": "number"
+        },
+        "spread": {
+          "default": 0.0,
+          "description": "How far from the place they appear, in blocks.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "particle"
+      ],
+      "type": "object"
+    },
+    "PushDef": {
+      "description": "What pistons do with a block, under the names of the game's block data.",
+      "oneOf": [
+        {
+          "const": "push_pull",
+          "description": "They push it, and sticky ones pull it.",
+          "type": "string"
+        },
+        {
+          "const": "popped",
+          "description": "It breaks, and none pulls it.",
+          "type": "string"
+        },
+        {
+          "const": "immoveable",
+          "description": "It stops the piston.",
+          "type": "string"
+        },
+        {
+          "const": "push",
+          "description": "They push it, but none pulls it.",
+          "type": "string"
+        }
+      ]
+    },
+    "RangeDef": {
+      "additionalProperties": false,
+      "description": "Shown while one of the machine's numbers is in a range, both ends included.",
+      "properties": {
+        "from": {
+          "default": -2147483648,
+          "format": "int32",
+          "type": "integer"
+        },
+        "to": {
+          "default": 2147483647,
+          "format": "int32",
+          "type": "integer"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "RecipeAreaDef": {
+      "additionalProperties": false,
+      "description": "A place of a window whose click shows recipes, as the arrow of a furnace does in recipe\nviewers (API 0.4.52). The engine tells client mods where it is; the catalogue shows a\ntooltip over it and opens the recipes on a click.",
+      "properties": {
+        "at": {
+          "description": "x, y, width and height in the window.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "types": {
+          "default": [],
+          "description": "Recipe types, the mod's own or with a namespace; by default those of the machine's\n`recipes`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "type": "object"
+    },
+    "RecipeTypeDef": {
+      "additionalProperties": false,
+      "description": "A recipe type of the mod: its recipes have this `type`.",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ScreenDef": {
+      "additionalProperties": false,
+      "description": "A colour over the whole screen, a picture stretched over it, or a shader of the mod that\nchanges the picture of the world, while the player has the effect. It fades out in the last\nsecond.",
+      "properties": {
+        "alpha": {
+          "default": null,
+          "description": "How strong it is: 1 hides the world (or puts the shader's picture in its place). 0.3 by\ndefault, 1 with a `shader`; [`ScreenDef::alpha`] gives it.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "color": {
+          "default": null,
+          "description": "`\"#80c0ff\"`; the effect's `color` by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "picture": {
+          "default": false,
+          "description": "`textures/effect_screen/<id>.png` of the mod's assets, tinted by `color` (white unless\ngiven), in place of a plain colour.",
+          "type": "boolean"
+        },
+        "shader": {
+          "default": false,
+          "description": "`shaders/effect_screen/<id>.wgsl` of the mod's assets changes the picture of the world\n(API 0.4.71), in place of a plain colour.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "SeatDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.seat]` (API 0.4.22): a click with an empty hand seats the player on the block.",
+      "properties": {
+        "back": {
+          "default": false,
+          "description": "The player looks away from where `facing` points, as on stairs; else that way.",
+          "type": "boolean"
+        },
+        "y": {
+          "description": "Where the seat is above the bottom of the block, in pixels: 0 to 32.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "y"
+      ],
+      "type": "object"
+    },
+    "SentimentDef": {
+      "description": "Whether more of an attribute is good for whoever has it: the colour of its line in tooltips.",
+      "enum": [
+        "positive",
+        "neutral",
+        "negative"
+      ],
+      "type": "string"
+    },
+    "SettingDef": {
+      "additionalProperties": false,
+      "description": "A setting as `mod.toml` has it.",
+      "properties": {
+        "choices": {
+          "default": [],
+          "description": "The texts a text setting can have.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "color": {
+          "default": false,
+          "description": "A text that is a color, `#rrggbb` or `#aarrggbb`.",
+          "type": "boolean"
+        },
+        "default": {
+          "description": "The value without one in the file. It says what kind of setting this is: `true`, a whole\nnumber, a number with a point or a text.",
+          "type": [
+            "boolean",
+            "integer",
+            "number",
+            "string"
+          ]
+        },
+        "description": {
+          "default": null,
+          "description": "Shown without a translation `settings.<mod>.<id>.tip`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "group": {
+          "default": null,
+          "description": "The heading it stands under; settings of a group follow one another. Its translation is\n`settings.<mod>.group.<group>`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The key in the config file: `size`, or `map.size` in the table `[map]`.",
+          "type": "string"
+        },
+        "max": {
+          "default": null,
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max_length": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "min": {
+          "default": null,
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "default": null,
+          "description": "Shown without a translation `settings.<mod>.<id>`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "restart": {
+          "default": false,
+          "description": "A change counts from the next start of the mod on.",
+          "type": "boolean"
+        },
+        "step": {
+          "default": null,
+          "description": "How far a number moves at once.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "default"
+      ],
+      "type": "object"
+    },
+    "ShownDef": {
+      "additionalProperties": false,
+      "description": "The thing of a slot, drawn in or on the block.",
+      "properties": {
+        "at": {
+          "default": null,
+          "description": "The thing's middle in blocks from the lower north-west corner of a block that faces\nnorth; with `part` from the part's pivot.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "bob": {
+          "default": false,
+          "description": "Floats up and down, like a dropped thing.",
+          "type": "boolean"
+        },
+        "display": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/DisplayDef"
+            }
+          ],
+          "description": "How its model is drawn (API 0.4.16)."
+        },
+        "empty": {
+          "default": [],
+          "description": "Shown only while these slots, which the look shows too, are empty (API 0.4.16).",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "part": {
+          "default": null,
+          "description": "The part of the model it moves with.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotation": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Degrees about x, y and z.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": 0.5,
+          "format": "float",
+          "type": "number"
+        },
+        "slot": {
+          "description": "The number of the slot, with grids counted out: that of `container.N` and the mod's API.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "spin": {
+          "default": 0.0,
+          "description": "Degrees it turns about y every tick.",
+          "format": "float",
+          "type": "number"
+        },
+        "sway": {
+          "default": null,
+          "description": "Goes up and down by so many blocks, once in so many ticks (API 0.4.16).",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RangeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Shown only then (API 0.4.16)."
+        }
+      },
+      "required": [
+        "slot"
+      ],
+      "type": "object"
+    },
+    "SignalDef": {
+      "additionalProperties": false,
+      "description": "The redstone signal a machine gives.",
+      "properties": {
+        "max": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sides": {
+          "default": [],
+          "description": "Where the signal goes out, as the sides of ports: `back`, `up`, `around`... All of them\nby default.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "strong": {
+          "default": false,
+          "description": "It goes through the block beside as well, as a repeater's does; else only into what\nstands beside, as a lever on a wall gives to the wall it is on.",
+          "type": "boolean"
+        },
+        "value": {
+          "description": "The number that is the signal, or that fills up to `max`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "SlotDef": {
+      "additionalProperties": false,
+      "description": "A slot, or a grid of equal ones.",
+      "properties": {
+        "accepts": {
+          "default": [],
+          "description": "Item ids and `#tags` the slot takes, or `fuel` for what burns in a furnace (API 0.4.16);\neverything when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "amounts": {
+          "default": false,
+          "description": "A `config` slot that says how much of its thing as well (API 0.4.16): of an item up to a\nstack and `limit`, of a fluid up to `max_fluid`.",
+          "type": "boolean"
+        },
+        "bucket": {
+          "default": null,
+          "description": "The fluid value of a port that buckets in these slots pour into and fill from, one bucket\na slot in each turn of the machine (API 0.4.24).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "charges": {
+          "default": null,
+          "description": "The value of a port whose number charges an item with `[items.charge]` in these slots:\nbatteries and tools in a charger (API 0.4.31). A port of fluid fills an item with\n`[items.fluid]` instead (API 0.4.50).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drains": {
+          "default": null,
+          "description": "The value of a port that the charge of such an item goes into: a battery that feeds a\nmachine (API 0.4.31). The fluid of an item, for a port of fluid (API 0.4.50).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FrameDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What is drawn under each slot, for those the texture does not have (API 0.4.16)."
+        },
+        "grid": {
+          "default": [
+            1,
+            1
+          ],
+          "description": "Columns and rows of a grid of slots, 18 pixels apart.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "kind": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/SlotUse"
+            }
+          ],
+          "default": "storage"
+        },
+        "limit": {
+          "default": 99,
+          "description": "Items it holds at most, beside the limit of the item.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_fluid": {
+          "default": 0,
+          "description": "Thousandths of a bucket. With 0 such a slot takes no fluids.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "most": {
+          "additionalProperties": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "How many of an item the grid takes at most (API 0.4.16): upgrades. Needs `limit = 1`.",
+          "type": "object"
+        },
+        "out": {
+          "default": null,
+          "description": "The slot, counting from 0, where such a bucket goes after; without it, a bucket alone in\nits slot stays there. A charged item goes there when it is full, a drained one when it is\nempty; without it they stay.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "page": {
+          "default": null,
+          "description": "The page it is on, by default the window itself (API 0.4.16).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rate": {
+          "default": null,
+          "description": "The most that goes between the item and the port in a tick; without it, the port's `rate`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sides": {
+          "default": [],
+          "description": "Where hoppers and pipes reach it: `up`, `down`, `side` (all four), a direction, or\n`front`, `back`, `left` and `right` by the `facing` of the block, or `around` for all but\nthe front (API 0.4.16); everywhere when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "stacks": {
+          "default": 1,
+          "description": "How many stacks of an item it holds (API 0.4.93): with 4, 256 cobblestone or 64 ender\npearls, both with `limit` above the item's own. What does not stack stays one.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The slots are there only then (API 0.4.16): otherwise nobody puts in or takes out."
+        },
+        "x": {
+          "default": 0,
+          "description": "Where its item is drawn in the menu, in pixels from the menu's corner.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "default": 0,
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "SlotUse": {
+      "description": "What players and hoppers do with a slot.",
+      "oneOf": [
+        {
+          "const": "storage",
+          "description": "Hoppers put in and take out.",
+          "type": "string"
+        },
+        {
+          "const": "input",
+          "description": "Hoppers only put in.",
+          "type": "string"
+        },
+        {
+          "const": "output",
+          "description": "Nobody puts in but the mod; hoppers take out.",
+          "type": "string"
+        },
+        {
+          "const": "shown",
+          "description": "Nobody puts in or takes out. Only for machines the engine runs.",
+          "type": "string"
+        },
+        {
+          "const": "config",
+          "description": "A picture of something the machine is to look for; the item stays with the player. Only\nfor machines the engine runs.",
+          "type": "string"
+        }
+      ]
+    },
+    "SoundsDef": {
+      "additionalProperties": false,
+      "description": "Sounds by id, the game's (`entity.pig.hurt`) or a mod's (`snails:snail.hurt`); `none` is\nsilence. Those of `like` by default.",
+      "properties": {
+        "ambient": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "death": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hurt": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "SpanDef": {
+      "anyOf": [
+        {
+          "format": "float",
+          "type": "number"
+        },
+        {
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      ],
+      "description": "A number, or the least and the most it can be."
+    },
+    "SpawnDef": {
+      "additionalProperties": false,
+      "description": "A line in the spawn lists of some biomes.",
+      "properties": {
+        "biomes": {
+          "description": "Biomes or `#tags` of them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "count": {
+          "default": [
+            1,
+            1
+          ],
+          "description": "The least and the most of a group.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "weight": {
+          "description": "How often it is picked next to the others of the list: a cow has 8, a zombie 95.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "biomes",
+        "weight"
+      ],
+      "type": "object"
+    },
+    "StandsDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.stands]` (API 0.4.82): where the block can stand, in place of what the block it is\nlike needs. It is placed only there and breaks when that goes.",
+      "properties": {
+        "hangs": {
+          "default": false,
+          "description": "It hangs from the block above instead; `on` then names that one.",
+          "type": "boolean"
+        },
+        "on": {
+          "default": [],
+          "description": "The blocks under it: ids (`minecraft:mud`, the mod's own without a namespace) or `#tags`;\nnone: any block with a full top face.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "water": {
+          "default": false,
+          "description": "Only in still water, as rice and seagrass.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "StatusDef": {
+      "additionalProperties": false,
+      "description": "How a network is doing: its energy and the machines in it, in the window of a controller. Such a\nwindow does not show the player's inventory.",
+      "properties": {
+        "at": {
+          "description": "The table of machines; its cells are 30 by 18.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "columns": {
+          "default": 5,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lines": {
+          "description": "Lines of text: what is stored, how much could be, what the channels cost, what is used and\nwhat comes in.",
+          "items": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "type": "array"
+        },
+        "rows": {
+          "default": 4,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scroll": {
+          "description": "The scroll bar: its place and height.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "scroll",
+        "lines"
+      ],
+      "type": "object"
+    },
+    "StructureDef": {
+      "additionalProperties": false,
+      "description": "What makes a machine whole.",
+      "properties": {
+        "count": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Blocks"
+          },
+          "description": "Numbers that count blocks inside a box.",
+          "type": "object"
+        },
+        "every": {
+          "default": 20,
+          "description": "Ticks between two checks.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "formed": {
+          "default": null,
+          "description": "The number that is 1 while the structure is whole.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Blocks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Blocks on the edges and corners of a box; by default those of `walls`."
+        },
+        "hatches": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Blocks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Blocks of the structure that are the machine for hoppers, pipes and players."
+        },
+        "inside": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Blocks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What is inside a box; by default air."
+        },
+        "key": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Blocks"
+          },
+          "type": "object"
+        },
+        "max": {
+          "default": [
+            32,
+            32
+          ],
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "min": {
+          "default": [
+            3,
+            3
+          ],
+          "description": "The outer size of a box: across, then high.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "pattern": {
+          "default": [],
+          "description": "Layers from the bottom up. A layer is its rows from the back to the front, seen by\nsomebody in front of the machine, and a row its blocks from that one's left to right.\n`@` is the machine's block, a space is air, `.` is anything; other characters are in\n`key`.",
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "roof": {
+          "default": true,
+          "description": "Whether a box has a roof (API 0.4.100): without one its top row is the top of its walls,\nwith the inside in the middle, as a smeltery or a vat open above.",
+          "type": "boolean"
+        },
+        "size": {
+          "default": [],
+          "description": "Three numbers for the outer size of a box along x, y and z.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "volume": {
+          "additionalProperties": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "Numbers that grow with the inside of a box (API 0.4.37): so much for each block of it,\nfor a tank or a battery as large as the box.",
+          "type": "object"
+        },
+        "walls": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Blocks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Blocks on the faces of a box; without them it is a pattern."
+        }
+      },
+      "type": "object"
+    },
+    "TabDef": {
+      "additionalProperties": false,
+      "description": "A tab of the mod after the game's. Ids without a namespace are the mod's own; those of items\nthat are not there are passed over.",
+      "properties": {
+        "hidden": {
+          "default": [],
+          "description": "Items no tab shows.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "icon": {
+          "description": "The item on the tab.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "items": {
+          "description": "What the tab lists, in this order. An item with a charge comes as it is and full.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Shown without a translation for `itemGroup.<mod>.<id>`.",
+          "type": "string"
+        },
+        "shared": {
+          "default": [],
+          "description": "Those of `items` that stand in the game's tabs as well.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "icon",
+        "items"
+      ],
+      "type": "object"
+    },
+    "TankDef": {
+      "additionalProperties": false,
+      "description": "A box that is filled from below with the fluid of a port.",
+      "properties": {
+        "box": {
+          "description": "The box when it is full, in pixels as `shape` of a block.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "type": "array"
+        },
+        "value": {
+          "description": "The value of a port with `carries = \"fluid\"`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "box"
+      ],
+      "type": "object"
+    },
+    "TerminalDef": {
+      "additionalProperties": false,
+      "description": "The things of a network, which the client sorts, searches and scrolls. The `texture` of the\nmenu shows three rows of them, 18 pixels each; the client repeats the middle one to fill the\nwindow, and whatever is below the third row moves down with it.",
+      "properties": {
+        "at": {
+          "description": "The first thing of the first row.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "clear": {
+          "default": null,
+          "description": "The two buttons that empty the crafting grid: into the network, and to the player.",
+          "items": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "columns": {
+          "default": 9,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rows": {
+          "default": null,
+          "description": "The most rows; as many as the window has room for without it.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "scroll": {
+          "description": "The scroll bar.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "search": {
+          "description": "The search field: its place, width and height.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "status": {
+          "default": null,
+          "description": "The button of the crafting status.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "style": {
+          "default": null,
+          "description": "The button that says how much of the window the rows fill.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "title": {
+          "default": null,
+          "description": "The title, a translation key or text; the machine's name without it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "scroll",
+        "search"
+      ],
+      "type": "object"
+    },
+    "TextDef": {
+      "additionalProperties": false,
+      "description": "A line of text; `{energy}` stands for a value.",
+      "properties": {
+        "centered": {
+          "default": false,
+          "description": "`x` is the middle of the line, not its beginning (API 0.4.16).",
+          "type": "boolean"
+        },
+        "color": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page": {
+          "default": null,
+          "description": "The page it is on, by default the window itself (API 0.4.16).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "There only then (API 0.4.16)."
+        },
+        "x": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "text",
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "ToolbarDef": {
+      "additionalProperties": false,
+      "description": "The column the buttons with `toolbar = true` stand in, one under the other without gaps for\nthose that are not there.",
+      "properties": {
+        "sprite": {
+          "default": null,
+          "description": "What is drawn under the buttons.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "x": {
+          "description": "Its upper right corner.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "Toward": {
+      "description": "Where a bar grows to.",
+      "enum": [
+        "right",
+        "left",
+        "up",
+        "down"
+      ],
+      "type": "string"
+    },
+    "TrailDef": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "default": 1,
+          "description": "Along the way of one tick.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "every": {
+          "default": 1,
+          "description": "Ticks between two times.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "particle": {
+          "description": "A type, with options in braces since 0.4.55: `minecraft:dust{color:[1,0,0],scale:1}`,\n`spark{color:[0.2,0.6,1],scale:2}`.",
+          "type": "string"
+        },
+        "speed": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "spread": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "particle"
+      ],
+      "type": "object"
+    },
+    "TurnsDef": {
+      "description": "How a block turns when placed; it gets the properties for it.",
+      "oneOf": [
+        {
+          "const": "full",
+          "description": "`facing` (six sides) is the front, towards the player, and `spin` (0 to 3) turns it about\nthe front.",
+          "type": "string"
+        },
+        {
+          "const": "click",
+          "description": "`facing` (six sides) is the clicked face.",
+          "type": "string"
+        },
+        {
+          "const": "player",
+          "description": "`facing` (four sides) is towards the player.",
+          "type": "string"
+        },
+        {
+          "const": "held",
+          "description": "`facing` (six sides) points away from the block it holds on to; it breaks without it.",
+          "type": "string"
+        }
+      ]
+    },
+    "UpgradeDef": {
+      "additionalProperties": false,
+      "description": "How the upgrades in a machine make one of its numbers.",
+      "properties": {
+        "base": {
+          "default": 0,
+          "description": "What it is without upgrades.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "least": {
+          "default": null,
+          "description": "Bounds of the number; 0 and the largest number by default.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "most": {
+          "default": null,
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "plus": {
+          "additionalProperties": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "default": {},
+          "description": "What each item of an id or `#tag` adds.",
+          "type": "object"
+        },
+        "slots": {
+          "default": [],
+          "description": "The slots, counting from 0 with grids counted out, whose items count; all by default.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "times": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "default": {},
+          "description": "What each item of an id or `#tag` multiplies it by, after the additions.",
+          "type": "object"
+        },
+        "value": {
+          "description": "The number the engine writes.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "UseAnimation": {
+      "description": "How the arm holds an item in use.",
+      "enum": [
+        "none",
+        "eat",
+        "drink",
+        "block",
+        "bow",
+        "trident",
+        "crossbow",
+        "spyglass",
+        "toot_horn",
+        "brush",
+        "spear"
+      ],
+      "type": "string"
+    },
+    "UseDef": {
+      "additionalProperties": false,
+      "description": "Holding the right button with the item.",
+      "properties": {
+        "animation": {
+          "$ref": "#/definitions/UseAnimation"
+        },
+        "hold": {
+          "description": "Ticks until the use is finished; 72000 for \"until the player lets go\".",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tick": {
+          "default": 0,
+          "description": "Ticks between two calls of `held`; 0 for none.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "hold"
+      ],
+      "type": "object"
+    },
+    "WhenDef": {
+      "additionalProperties": false,
+      "description": "What differs in the states of a block with some property values.",
+      "properties": {
+        "collision": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "hardness": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "light": {
+          "default": null,
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "shape": {
+          "default": null,
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "state": {
+          "description": "`lit=true` or `lit=true,facing=north`.",
+          "type": "string"
+        },
+        "transparent": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "type": "object"
+    },
+    "WorkingDef": {
+      "additionalProperties": false,
+      "description": "What a machine does while a number of it is not 0.",
+      "properties": {
+        "every": {
+          "default": 20,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "particles": {
+          "items": {
+            "$ref": "#/definitions/ParticlesDef"
+          },
+          "type": "array"
+        },
+        "pitch": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "sound": {
+          "default": null,
+          "description": "The sound played while it works, again every `every` ticks.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start": {
+          "default": null,
+          "description": "Sounds once when it starts working and when it stops.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stop": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "The number: the machine works while it is not 0.",
+          "type": "string"
+        },
+        "volume": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "WornLookDef": {
+      "additionalProperties": false,
+      "description": "What a worn item shows on its wearer: a model of the mod's `.mdl` files with a picture, or the\nitem's own model on a part of the body. Without it an item with an `equippable` asset shows as\narmor, and others show nothing.",
+      "properties": {
+        "at": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Where on the part, in pixels: 16 are a block, `y` looks down.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "model": {
+          "default": null,
+          "description": "A model of the mod's `assets/<mod>/models/entity/*.mdl`: `backpack`. Its parts named like\nthe player's (`body`, `right_arm`...) move with them.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "part": {
+          "default": null,
+          "description": "The part of the body it hangs on: the whole model, or the item itself without `model`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotation": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Turns about x, y and z, in degrees.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "texture": {
+          "default": null,
+          "description": "The picture of the model under `assets/<mod>/textures/entity/`, without `.png`; by default\nthe one named like the model.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "description": "Contents of `mod.toml`.",
+  "properties": {
+    "attributes": {
+      "description": "Attributes of living entities the mod adds (API 0.4.17): `[[attributes]]`.",
+      "items": {
+        "$ref": "#/definitions/AttributeDef"
+      },
+      "type": "array"
+    },
+    "blocks": {
+      "description": "Blocks the mod adds (API 0.3): `[[blocks]]`.",
+      "items": {
+        "$ref": "#/definitions/BlockDef"
+      },
+      "type": "array"
+    },
+    "dependencies": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "Other mods this one needs, with the versions it works with.",
+      "type": "object"
+    },
+    "effects": {
+      "description": "Effects the mod adds (API 0.4.17): `[[effects]]`.",
+      "items": {
+        "$ref": "#/definitions/EffectDef"
+      },
+      "type": "array"
+    },
+    "entities": {
+      "description": "Kinds of mobs the mod adds (API 0.4.3): `[[entities]]`.",
+      "items": {
+        "$ref": "#/definitions/EntityDef"
+      },
+      "type": "array"
+    },
+    "equipment_slots": {
+      "description": "Slots for things to wear beside the armor (API 0.4.8): `[[equipment_slots]]`.",
+      "items": {
+        "$ref": "#/definitions/EquipmentSlotDef"
+      },
+      "type": "array"
+    },
+    "fluids": {
+      "description": "Fluids for the tanks of machines (API 0.4.13): `[[fluids]]`.",
+      "items": {
+        "$ref": "#/definitions/FluidDef"
+      },
+      "type": "array"
+    },
+    "game_mobs": {
+      "description": "Goals and behaviours the mod adds to mobs of the game (API 0.4.70): `[[game_mobs]]`.",
+      "items": {
+        "$ref": "#/definitions/GameMobDef"
+      },
+      "type": "array"
+    },
+    "guides": {
+      "description": "Books of pages the client shows (API 0.4.16): `[[guides]]`.",
+      "items": {
+        "$ref": "#/definitions/GuideDef"
+      },
+      "type": "array"
+    },
+    "items": {
+      "description": "Items the mod adds (API 0.3): `[[items]]`.",
+      "items": {
+        "$ref": "#/definitions/ItemDef"
+      },
+      "type": "array"
+    },
+    "machines": {
+      "description": "Blocks with slots, turns and a menu (API 0.4.2): `[[machines]]`.",
+      "items": {
+        "$ref": "#/definitions/MachineDef"
+      },
+      "type": "array"
+    },
+    "mod": {
+      "$ref": "#/definitions/ModInfo"
+    },
+    "particles": {
+      "description": "Types of particles the mod adds (API 0.4.18): `[[particles]]`.",
+      "items": {
+        "$ref": "#/definitions/ParticleDef"
+      },
+      "type": "array"
+    },
+    "permissions": {
+      "$ref": "#/definitions/Permissions"
+    },
+    "pipes": {
+      "description": "Blocks that carry energy, fluids and things between machines (API 0.4.13): `[[pipes]]`.",
+      "items": {
+        "$ref": "#/definitions/PipeDef"
+      },
+      "type": "array"
+    },
+    "player_layers": {
+      "description": "Layers over the player's model that the mod's code turns on (API 0.4.20):\n`[[player_layers]]`.",
+      "items": {
+        "$ref": "#/definitions/PlayerLayerDef"
+      },
+      "type": "array"
+    },
+    "player_menus": {
+      "description": "Menus of slots of each player's own (API 0.4.92): `[[player_menus]]`.",
+      "items": {
+        "$ref": "#/definitions/PlayerMenuDef"
+      },
+      "type": "array"
+    },
+    "pool_elements": {
+      "description": "Pieces added to template pools of the game or of packs (API 0.4.81): `[[pool_elements]]`.",
+      "items": {
+        "$ref": "#/definitions/PoolElementDef"
+      },
+      "type": "array"
+    },
+    "portals": {
+      "description": "Frames that lead to another dimension (API 0.4.19): `[[portals]]`.",
+      "items": {
+        "$ref": "#/definitions/PortalDef"
+      },
+      "type": "array"
+    },
+    "potions": {
+      "description": "Potions the mod adds (API 0.4.17): `[[potions]]`.",
+      "items": {
+        "$ref": "#/definitions/PotionDef"
+      },
+      "type": "array"
+    },
+    "projectiles": {
+      "description": "What the mod throws and shoots (API 0.4.18): `[[projectiles]]`.",
+      "items": {
+        "$ref": "#/definitions/ProjectileDef"
+      },
+      "type": "array"
+    },
+    "recipe_types": {
+      "description": "Recipe types the mod adds (API 0.4.2): `[[recipe_types]]`.",
+      "items": {
+        "$ref": "#/definitions/RecipeTypeDef"
+      },
+      "type": "array"
+    },
+    "settings": {
+      "description": "What players and owners can set (API 0.4.5): `[[settings]]`.",
+      "items": {
+        "$ref": "#/definitions/SettingDef"
+      },
+      "type": "array"
+    },
+    "tabs": {
+      "description": "Tabs of the creative inventory (API 0.4.16): `[[tabs]]`.",
+      "items": {
+        "$ref": "#/definitions/TabDef"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "mod"
+  ],
+  "title": "mod.toml",
+  "type": "object"
+}

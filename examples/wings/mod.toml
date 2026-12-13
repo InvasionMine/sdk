@@ -1,12 +1,21 @@
 # Wings: /wings lets a survival player fly as in creative mode (API 0.4.80). Flight that a mod
 # gives is not saved, so the mod keeps who has wings in its storage and gives them again when
-# the player joins.
+# the player joins. /glide lets them glide without elytra, as Elytrians of Origins do, and a slot
+# beside the armour takes elytra, so that they glide with a chestplate on (API 0.4.97).
 [mod]
 id = "wings"
 name = "Wings"
 version = "0.1.0"
-api = "^0.4.80"
+api = "^0.4.97"
 environment = "server"
 entry = "wings.wasm"
-description = "Команда /wings даёт полёт в выживании"
+description = "Команда /wings даёт полёт в выживании, /glide — планирование без элитр, а слот рядом с бронёй держит элитры"
 authors = ["mc-rust"]
+
+# Elytra beside the armour: the slot acts as the chest's, so the elytra there glide (and wear) as
+# on the chest, while a chestplate protects.
+[[equipment_slots]]
+id = "wings"
+name = "Wings"
+acts_as = "chest"
+accepts = ["minecraft:elytra"]

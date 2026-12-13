@@ -229,6 +229,16 @@ interface game {
         speed: f32,
     }
 
+    /// How a player glides (API 0.4.97).
+    record glide {
+        /// May glide now: wears elytra, has a glider in a slot of a mod that acts as the
+        /// chest, or a mod lets them (`set-glide`).
+        allowed: bool,
+        gliding: bool,
+        /// A mod lets them glide without a glider.
+        given: bool,
+    }
+
     record command-result {
         /// Whether any part of the command succeeded.
         success: bool,
@@ -276,6 +286,20 @@ interface game {
     set-flight: func(player: string, allowed: bool, speed: f32) -> result<_, string>;
     /// How a player flies; none when the player is not on the server. Since 0.4.80.
     flight-of: func(player: string) -> option<flight>;
+    /// Lets a player glide as with elytra without wearing any, as Elytrians of Origins do, or
+    /// with `allowed` false takes it away (a glide that only it allowed ends with the next tick).
+    /// A jump in the air starts the glide, as with elytra; nothing wears. One grant for all mods:
+    /// the last call counts. It lasts through game modes and dimensions until a mod takes it
+    /// away or the player leaves; it is not saved, so give it again when the player joins. On
+    /// the server only.
+    /// Since 0.4.97.
+    set-glide: func(player: string, allowed: bool) -> result<_, string>;
+    /// Starts or ends a player's glide now; whether the player glides after it. A glide starts
+    /// only when the player may glide (`glide-of`), is in the air, not in water or lava, not
+    /// flying and on no ladder. On the server only. Since 0.4.97.
+    set-gliding: func(player: string, gliding: bool) -> result<bool, string>;
+    /// How a player glides; none when the player is not on the server. Since 0.4.97.
+    glide-of: func(player: string) -> option<glide>;
     /// Whether an online player completed an advancement, or with `criterion` one criterion of
     /// it, as the selector option `advancements=` sees it (API 0.4.85). `none` when there is no
     /// such player online, advancement or criterion. Nothing on a client.

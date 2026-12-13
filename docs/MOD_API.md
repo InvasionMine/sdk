@@ -214,6 +214,14 @@ How a player flies (API 0.4.80).
 - `flying: bool`
 - `speed: f32` — Blocks per tick its client flies at; 0.05 in creative mode.
 
+### record `glide`
+
+How a player glides (API 0.4.97).
+
+- `allowed: bool` — May glide now: wears elytra, has a glider in a slot of a mod that acts as the chest, or a mod lets them (`set-glide`).
+- `gliding: bool`
+- `given: bool` — A mod lets them glide without a glider.
+
 ### record `command-result`
 
 - `success: bool` — Whether any part of the command succeeded.
@@ -271,6 +279,18 @@ Lets a player in survival or adventure mode fly as in creative mode (a double ju
 ### `flight-of: func(player: string) -> option<flight>`
 
 How a player flies; none when the player is not on the server. Since 0.4.80.
+
+### `set-glide: func(player: string, allowed: bool) -> result<_, string>`
+
+Lets a player glide as with elytra without wearing any, as Elytrians of Origins do, or with `allowed` false takes it away (a glide that only it allowed ends with the next tick). A jump in the air starts the glide, as with elytra; nothing wears. One grant for all mods: the last call counts. It lasts through game modes and dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. On the server only. Since 0.4.97.
+
+### `set-gliding: func(player: string, gliding: bool) -> result<bool, string>`
+
+Starts or ends a player's glide now; whether the player glides after it. A glide starts only when the player may glide (`glide-of`), is in the air, not in water or lava, not flying and on no ladder. On the server only. Since 0.4.97.
+
+### `glide-of: func(player: string) -> option<glide>`
+
+How a player glides; none when the player is not on the server. Since 0.4.97.
 
 ### `advancement-done: func(player: string, advancement: identifier, criterion: option<string>) -> option<bool>`
 

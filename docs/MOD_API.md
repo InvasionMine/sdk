@@ -222,6 +222,13 @@ How a player glides (API 0.4.97).
 - `gliding: bool`
 - `given: bool` — A mod lets them glide without a glider.
 
+### record `climb`
+
+How a player climbs walls (API 0.4.98).
+
+- `speed: f32` — Blocks a tick a mod lets them climb at (`set-climb`); 0 when none does.
+- `climbing: bool` — Climbs a wall now: pushes against it with the grant, neither flying nor gliding.
+
 ### record `command-result`
 
 - `success: bool` — Whether any part of the command succeeded.
@@ -291,6 +298,14 @@ Starts or ends a player's glide now; whether the player glides after it. A glide
 ### `glide-of: func(player: string) -> option<glide>`
 
 How a player glides; none when the player is not on the server. Since 0.4.97.
+
+### `set-climb: func(player: string, speed: f32) -> result<_, string>`
+
+Lets a player climb any wall as spiders do, as the arachnids of Origins do: pushing against a wall takes them up at `speed` blocks a tick (0.12 is about as fast as a ladder; at most 1), sneaking holds them on it, and they fall off as soon as they stop pushing. On the wall the fall ends, as on a ladder. Speed 0 takes it away. One grant for all mods: the last call counts. It lasts through game modes and dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. Players of the game's own client climb too: the server tells their client the motion. On the server only. Since 0.4.98.
+
+### `climb-of: func(player: string) -> option<climb>`
+
+How a player climbs walls; none when the player is not on the server. Since 0.4.98.
 
 ### `advancement-done: func(player: string, advancement: identifier, criterion: option<string>) -> option<bool>`
 

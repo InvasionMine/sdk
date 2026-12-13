@@ -3,11 +3,17 @@
 //! keeps who has wings in its storage and gives them again in `player-join`. `/glide` lets a player
 //! glide without elytra with `game::set_glide` (API 0.4.97): a jump in the air starts it; kept and
 //! given again in the same way. `/gliding` tells how the player glides (`game::glide_of`).
+//! `/climb` lets a player climb walls as spiders do with `game::set_climb` (API 0.4.98): pushing
+//! against a wall takes them up, sneaking holds them there; kept and given again in the same way.
+//! `/climbing` tells how the player climbs (`game::climb_of`).
 
 use mcr_mod::prelude::*;
 
 /// Blocks per tick, as in creative mode.
 const SPEED: f32 = 0.05;
+
+/// Blocks per tick up a wall, about as fast as up a ladder.
+const CLIMB_SPEED: f32 = 0.12;
 
 fn key(player: &str) -> String {
     format!("wings:{player}")
@@ -15,6 +21,10 @@ fn key(player: &str) -> String {
 
 fn glide_key(player: &str) -> String {
     format!("glide:{player}")
+}
+
+fn climb_key(player: &str) -> String {
+    format!("climb:{player}")
 }
 
 struct Wings;
@@ -31,6 +41,12 @@ impl Mod for Wings {
         Command::new("gliding", "Tells how you glide")
             .runs()
             .register()?;
+        Command::new("climb", "Lets you climb walls, or takes it away")
+            .runs()
+            .register()?;
+        Command::new("climbing", "Tells how you climb")
+            .runs()
+            .register()?;
         Ok(Self)
     }
 
@@ -42,6 +58,9 @@ impl Mod for Wings {
             if storage::get(&glide_key(&player.uuid)).is_some() {
                 let _ = game::set_glide(&player.uuid, true);
             }
+            if storage::get(&climb_key(&player.uuid)).is_some() {
+                let _ = game::set_climb(&player.uuid, CLIMB_SPEED);
+            }
         }
         Outcome::Pass
     }
@@ -51,6 +70,8 @@ impl Mod for Wings {
         match call.command.as_str() {
             "glide" => return glide(&player.uuid),
             "gliding" => return gliding(&player.uuid),
+            "climb" => return climb(&player.uuid),
+            "climbing" => return climbing(&player.uuid),
             _ => {}
         }
         let has = storage::get(&key(&player.uuid)).is_some();
@@ -89,6 +110,28 @@ fn gliding(player: &str) -> Result<i32, String> {
     );
     reply(&Styled::new(&said).into());
     Ok(i32::from(glide.gliding))
+}
+
+/// Gives climbing walls, or takes it away.
+fn climb(player: &str) -> Result<i32, String> {
+    let has = storage::get(&climb_key(player)).is_some();
+    game::set_climb(player, if has { 0.0 } else { CLIMB_SPEED })?;
+    if has {
+        storage::remove(&climb_key(player));
+        reply(&Styled::new("You climb no more").into());
+    } else {
+        storage::set(&climb_key(player), &[1]);
+        reply(&Styled::new("You climb: walk against a wall, sneak to hold on").into());
+    }
+    Ok(i32::from(!has))
+}
+
+/// Tells how the player climbs.
+fn climbing(player: &str) -> Result<i32, String> {
+    let climb = game::climb_of(player).ok_or("no such player")?;
+    let said = format!("Climb speed: {}, climbing: {}", climb.speed, climb.climbing);
+    reply(&Styled::new(&said).into());
+    Ok(i32::from(climb.climbing))
 }
 
 mcr_mod::run!(Wings);

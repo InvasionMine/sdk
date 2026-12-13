@@ -239,6 +239,14 @@ interface game {
         given: bool,
     }
 
+    /// How a player climbs walls (API 0.4.98).
+    record climb {
+        /// Blocks a tick a mod lets them climb at (`set-climb`); 0 when none does.
+        speed: f32,
+        /// Climbs a wall now: pushes against it with the grant, neither flying nor gliding.
+        climbing: bool,
+    }
+
     record command-result {
         /// Whether any part of the command succeeded.
         success: bool,
@@ -300,6 +308,17 @@ interface game {
     set-gliding: func(player: string, gliding: bool) -> result<bool, string>;
     /// How a player glides; none when the player is not on the server. Since 0.4.97.
     glide-of: func(player: string) -> option<glide>;
+    /// Lets a player climb any wall as spiders do, as the arachnids of Origins do: pushing
+    /// against a wall takes them up at `speed` blocks a tick (0.12 is about as fast as a ladder;
+    /// at most 1), sneaking holds them on it, and they fall off as
+    /// soon as they stop pushing. On the wall the fall ends, as on a ladder. Speed 0 takes it
+    /// away. One grant for all mods: the last call counts. It lasts through game modes and
+    /// dimensions until a mod takes it away or the player leaves; it is not saved, so give it
+    /// again when the player joins. Players of the game's own client climb too: the server
+    /// tells their client the motion. On the server only. Since 0.4.98.
+    set-climb: func(player: string, speed: f32) -> result<_, string>;
+    /// How a player climbs walls; none when the player is not on the server. Since 0.4.98.
+    climb-of: func(player: string) -> option<climb>;
     /// Whether an online player completed an advancement, or with `criterion` one criterion of
     /// it, as the selector option `advancements=` sees it (API 0.4.85). `none` when there is no
     /// such player online, advancement or criterion. Nothing on a client.

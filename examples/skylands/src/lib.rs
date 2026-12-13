@@ -16,6 +16,7 @@
 //! The high terraces are a biome of the mod's own, `skylands:hollows`, and the carver
 //! `skylands:galleries` it lists is of code (API 0.4.74): the server asks [`Carvers::carve`] which
 //! blocks of a chunk its starts around cut, and straight galleries run through the stone there.
+//! Its file lists the blocks it may cut (`replaceable`, API 0.4.99): stone, so dirt and ores stay.
 
 use mcr_mod::prelude::*;
 

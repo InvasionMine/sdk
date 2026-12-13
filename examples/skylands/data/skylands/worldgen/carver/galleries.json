@@ -5,5 +5,6 @@
   "level": 30,
   "spread": 8,
   "radius": 2.5,
-  "reach": 96
+  "reach": 96,
+  "replaceable": "#minecraft:base_stone_overworld"
 }

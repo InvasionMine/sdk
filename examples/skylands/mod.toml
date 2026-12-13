@@ -4,12 +4,13 @@
 # (data/skylands/worldgen/structure/shrine.json, API 0.4.67) and makes the dimension
 # skylands:terraces chunk by chunk (data/skylands/dimension/terraces.json, API 0.4.69), with
 # biomes it chooses by height and caves (API 0.4.70), and cuts the galleries of the high terraces
-# (data/skylands/worldgen/carver/galleries.json, API 0.4.74).
+# (data/skylands/worldgen/carver/galleries.json, API 0.4.74) only through stone (`replaceable`,
+# API 0.4.99).
 [mod]
 id = "skylands"
 name = "Skylands"
 version = "0.1.0"
-api = "^0.4.74"
+api = "^0.4.99"
 environment = "server"
 entry = "skylands.wasm"
 description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает"

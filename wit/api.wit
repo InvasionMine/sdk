@@ -4964,6 +4964,10 @@ interface biome-handler {
 /// that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It
 /// runs as `generator-handler` does: on threads of the world's own, without `init`, and every call
 /// of the API traps there. The same request must give the same blocks. Since 0.4.74.
+///
+/// Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a
+/// `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns
+/// that are not in the list stay. Without it, it cuts what the game's carvers cut.
 interface carver-handler {
     use types.{identifier};
 
@@ -5001,7 +5005,8 @@ interface carver-handler {
     /// `z * 16 + x`). Each column is a list of runs from `min-y` up, `cut << 16 | count`:
     /// `count` blocks are carved when `cut` is not 0 and left when it is 0. A missing column and
     /// all above the last run are left. Carved blocks become air, or water or lava where the
-    /// dimension's aquifers or sea are, and blocks caves never cut (bedrock and the like) stay.
+    /// dimension's aquifers or sea are, and blocks caves never cut (bedrock and the like) stay, as
+    /// do those not in the file's `replaceable` when it has one.
     carve: func(request: carve-request) -> list<list<u32>>;
 }
 

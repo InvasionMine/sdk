@@ -4102,7 +4102,7 @@ The biomes of a chunk, one per cell of 4×4×4 blocks: x fastest (4), then z (4)
 
 ## Интерфейс `carver-handler`
 
-Caves whose blocks the mod's code chooses: the carver `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod once per chunk and carver, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same blocks. Since 0.4.74.
+Caves whose blocks the mod's code chooses: the carver `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod once per chunk and carver, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same blocks. Since 0.4.74.  Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns that are not in the list stay. Without it, it cuts what the game's carvers cut.
 
 ### record `carver-start`
 
@@ -4128,7 +4128,7 @@ One chunk the carver reaches.
 
 ### `carve: func(request: carve-request) -> list<list<u32>>`
 
-The blocks the starts cut into the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Each column is a list of runs from `min-y` up, `cut << 16 | count`: `count` blocks are carved when `cut` is not 0 and left when it is 0. A missing column and all above the last run are left. Carved blocks become air, or water or lava where the dimension's aquifers or sea are, and blocks caves never cut (bedrock and the like) stay.
+The blocks the starts cut into the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Each column is a list of runs from `min-y` up, `cut << 16 | count`: `count` blocks are carved when `cut` is not 0 and left when it is 0. A missing column and all above the last run are left. Carved blocks become air, or water or lava where the dimension's aquifers or sea are, and blocks caves never cut (bedrock and the like) stay, as do those not in the file's `replaceable` when it has one.
 
 ## Мир `game-mod`
 

@@ -6,7 +6,7 @@
 id = "gear"
 name = "Gear"
 version = "0.1.0"
-api = "^0.4.95"
+api = "^0.4.106"
 environment = "server"
 entry = "gear.wasm"
 description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
@@ -145,6 +145,14 @@ icon = "gear:container/slot/ring"
 id = "hat"
 name = "Hat"
 acts_as = "head"
+
+# A look (API 0.4.106): a helmet here is what everyone else sees on the head, while the helmet in
+# the armour slot still protects. The game's clients see it too.
+[[equipment_slots]]
+id = "look"
+name = "Look"
+shows_as = "head"
+accepts = ["#minecraft:head_armor"]
 
 # Fox ears over the head. Nobody has them until the code gives them (`/ears`).
 [[player_layers]]

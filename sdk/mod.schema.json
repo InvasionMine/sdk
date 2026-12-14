@@ -1491,6 +1491,14 @@
         "name": {
           "description": "Shown for the empty slot.",
           "type": "string"
+        },
+        "shows_as": {
+          "default": null,
+          "description": "A slot of the game's armor that others see this slot's thing in instead of the armor\nthere (API 0.4.106): `head`, `chest`, `legs` or `feet`. A cosmetic: the armor still\nprotects, the thing gives nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

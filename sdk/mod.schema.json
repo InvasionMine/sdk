@@ -4118,9 +4118,22 @@
             "null"
           ]
         },
+        "inside": {
+          "default": null,
+          "description": "The block the opening must be full of before it lights, as `minecraft:water` fills a pool\n(API 0.4.105); the portal goes out into it again. Empty when left out.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "light": {
           "description": "The item that lights it when used on the frame, or `fire`: what lights the nether portal.\nA bucket leaves an empty bucket, a tool loses durability, anything else is used up.",
           "type": "string"
+        },
+        "lying": {
+          "default": false,
+          "description": "The opening lies flat in the floor, ringed by the frame at its own height (API 0.4.105):\n`min` and `max` are then wide and deep, either way round, `[2, 2]` at least when left\nout.",
+          "type": "boolean"
         },
         "max": {
           "default": null,

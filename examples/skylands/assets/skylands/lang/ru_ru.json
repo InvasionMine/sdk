@@ -3,5 +3,6 @@
   "block.skylands.mist": "Туман",
   "fluid.skylands.mist": "Туман",
   "item.skylands.mist_bucket": "Ведро тумана",
-  "biome.skylands.hollows": "Полые террасы"
+  "biome.skylands.hollows": "Полые террасы",
+  "block.skylands.terraces_portal": "Портал на террасы"
 }

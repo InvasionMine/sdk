@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "skylands:block/terraces_portal"
+    },
+    "axis=z": {
+      "model": "skylands:block/terraces_portal"
+    }
+  }
+}

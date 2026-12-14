@@ -5,12 +5,13 @@
 # skylands:terraces chunk by chunk (data/skylands/dimension/terraces.json, API 0.4.69), with
 # biomes it chooses by height and caves (API 0.4.70), and cuts the galleries of the high terraces
 # (data/skylands/worldgen/carver/galleries.json, API 0.4.74) only through stone (`replaceable`,
-# API 0.4.99).
+# API 0.4.99). A pool ringed with moss and grass, lit with a diamond, leads to the terraces
+# (a flat portal full of water, API 0.4.105).
 [mod]
 id = "skylands"
 name = "Skylands"
 version = "0.1.0"
-api = "^0.4.100"
+api = "^0.4.105"
 environment = "server"
 entry = "skylands.wasm"
 description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает"
@@ -33,6 +34,23 @@ to = "skylands"
 # A frame with its corners, and no wider than five (API 0.4.100).
 max = [5, 21]
 corners = true
+
+# What fills a lit pool: a nether portal block of the mod too, drawn flat by its own model
+# (assets/skylands/blockstates/terraces_portal.json).
+[[blocks]]
+id = "terraces_portal"
+like = "minecraft:nether_portal"
+name = "Terraces Portal"
+
+# A pool of water at least two by two, ringed with moss or grass at its own height, lit with a
+# diamond used on its floor. It leads to the terraces and back; it goes out into water again.
+[[portals]]
+block = "terraces_portal"
+frame = ["minecraft:moss_block", "minecraft:grass_block"]
+light = "minecraft:diamond"
+to = "terraces"
+lying = true
+inside = "minecraft:water"
 
 # Mist flows as water does and stays apart from it. It is drawn with the game's water pictures in
 # its own colour.

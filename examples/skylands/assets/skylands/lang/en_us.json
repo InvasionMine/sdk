@@ -3,5 +3,6 @@
   "block.skylands.mist": "Mist",
   "fluid.skylands.mist": "Mist",
   "item.skylands.mist_bucket": "Bucket of Mist",
-  "biome.skylands.hollows": "Hollows"
+  "biome.skylands.hollows": "Hollows",
+  "block.skylands.terraces_portal": "Terraces Portal"
 }

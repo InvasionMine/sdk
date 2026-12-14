@@ -1,6 +1,7 @@
 {
   "block.factory.crusher": "Crusher",
   "block.factory.generator": "Generator",
+  "block.factory.hand_crusher": "Hand Crusher",
   "item.factory.iron_dust": "Iron Dust",
   "item.factory.battery": "Battery",
   "item.factory.speed_upgrade": "Speed Upgrade",

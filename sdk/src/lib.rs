@@ -54,9 +54,9 @@ pub use draw::{Drawing, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Biomes, Blocks, Carvers, Column, Cuts, Dig, DigSpeed, Effects, Generators, Gui, Happenings,
-    Input, Items, Logins, Machines, Maps, Mobs, Mod, Pickups, Schematics, Settings, Slots,
-    Structures, Tooltips,
+    Biomes, Blocks, Carvers, Column, Cuts, DataReload, Dig, DigSpeed, Effects, Generators, Gui,
+    Happenings, Input, Items, Logins, MachineLife, Machines, Maps, MenuSlots, Menus, Mobs, Mod,
+    Pickups, Schematics, Settings, Slots, Structures, Tooltips,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -348,6 +348,61 @@ pub mod exports {
             export_macro_name: "export_pickup",
         });
     }
+    pub mod machine_life {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-machine-life; world machine-life { export mcr:api/machine-life-handler@0.4.0; }",
+            world: "mcr:sdk-machine-life/machine-life",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+                "mcr:api/machines@0.4.0": crate::api::machines,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_machine_life",
+        });
+    }
+    pub mod menus {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-menus; world menus { export mcr:api/menu-handler@0.4.0; }",
+            world: "mcr:sdk-menus/menus",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+                "mcr:api/machines@0.4.0": crate::api::machines,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_menus",
+        });
+    }
+    pub mod menu_slots {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-menu-slots; world menu-slots { export mcr:api/menu-slot-handler@0.4.0; }",
+            world: "mcr:sdk-menu-slots/menu-slots",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+                "mcr:api/machines@0.4.0": crate::api::machines,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_menu_slots",
+        });
+    }
+    pub mod data_reload {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-data-reload; world data-reload { export mcr:api/data-reload-handler@0.4.0; }",
+            world: "mcr:sdk-data-reload/data-reload",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_data_reload",
+        });
+    }
     pub mod generators {
         wit_bindgen::generate!({
             path: "../wit",
@@ -412,6 +467,9 @@ pub mod events {
         MachineEvent, Placed, Pressed, Used,
     };
     pub use crate::exports::maps::exports::mcr::api::map_handler::{MapClick, MapEvent};
+    pub use crate::exports::menu_slots::exports::mcr::api::menu_slot_handler::{
+        ShownTake, ShownTakeKind, ShownTaken,
+    };
     pub use crate::exports::mobs::exports::mcr::api::mob_handler::{
         Arrival, Click, Death, Hit, Reaction,
     };
@@ -447,10 +505,10 @@ pub mod prelude {
     };
     pub use crate::events::*;
     pub use crate::{
-        Biomes, Blocks, Carvers, Column, Command, Config, Cuts, Dig, DigSpeed, Drawing, Effects,
-        Generators, Gui, Happenings, Input, Items, Logins, Machines, Maps, MenuSlot, Mobs, Mod,
-        Pickups, Schematics, Settings, Slots, Structures, Styled, Tooltips, argument, flags,
-        literal,
+        Biomes, Blocks, Carvers, Column, Command, Config, Cuts, DataReload, Dig, DigSpeed, Drawing,
+        Effects, Generators, Gui, Happenings, Input, Items, Logins, MachineLife, Machines, Maps,
+        MenuSlot, MenuSlots, Menus, Mobs, Mod, Pickups, Schematics, Settings, Slots, Structures,
+        Styled, Tooltips, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

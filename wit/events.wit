@@ -385,3 +385,11 @@ interface happening-handler {
 
     happened: func(happening: happening) -> verdict;
 }
+
+/// An optional export: hears that the data packs were loaded again (`/reload`), so that recipes,
+/// tags, loot tables and functions may be others now. A mod that exports it is built for the
+/// world `data-reload-mod`. On the server only. Since API 0.4.110.
+interface data-reload-handler {
+    /// The data packs are loaded again: what the mod read of recipes and tags may be old.
+    data-reloaded: func();
+}

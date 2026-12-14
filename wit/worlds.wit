@@ -175,3 +175,27 @@ world happening-mod {
     import happenings;
     export happening-handler;
 }
+
+/// A mod that hears its machines come and go with their chunks (since API 0.4.110).
+world machine-life-mod {
+    include game-mod;
+    export machine-life-handler;
+}
+
+/// A mod that hears that the data packs were loaded again (since API 0.4.110).
+world data-reload-mod {
+    include game-mod;
+    export data-reload-handler;
+}
+
+/// A mod that hears players open and close its menus (since API 0.4.114).
+world menu-mod {
+    include game-mod;
+    export menu-handler;
+}
+
+/// A mod that takes part in clicks on the menus of its machines (since API 0.4.115).
+world menu-slot-mod {
+    include game-mod;
+    export menu-slot-handler;
+}

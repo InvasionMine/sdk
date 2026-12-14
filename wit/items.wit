@@ -68,6 +68,25 @@ interface items {
     value: func(owner: owner, index: s32, name: string) -> option<s32>;
     /// Sets such a number; whether the item has it. Since 0.4.95.
     set-value: func(owner: owner, index: s32, name: string, to: s32) -> bool;
+
+    /// What every stack of an item has in common, as a stack of it without components of its
+    /// own has it. Since API 0.4.109.
+    record item-info {
+        /// How many make a full stack, 1 to 99.
+        max-stack-size: u32,
+        /// Uses before it breaks; 0 for an item that does not wear.
+        max-damage: u32,
+        /// Ticks it burns in a furnace; 0 for one that is no fuel. Blast furnaces and smokers
+        /// burn it for half as long.
+        burn-ticks: u32,
+        /// What stays in the crafting grid when a recipe takes the item, `minecraft:bucket` for
+        /// a bucket of water or milk; none for most items.
+        remainder: option<identifier>,
+    }
+
+    /// What every stack of an item has in common: of the game's items and those of mods. None
+    /// for an id nobody knows. On the server only. Since API 0.4.109.
+    info: func(item: identifier) -> option<item-info>;
 }
 
 /// What the items a mod declared tell it. Optional: a mod that exports it is built for the world

@@ -5,15 +5,16 @@ use std::cell::RefCell;
 use crate::Config;
 use crate::api::commands::Invocation;
 use crate::api::events::{Event, Outcome};
-use crate::api::machines::{Ticking, Update};
+use crate::api::inventory::Slot;
+use crate::api::machines::{Machine, Ticking, Update, Viewing};
 use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::events::{
     Arrival, BiomeRequest, BrokenBlock, Carried, CarveRequest, ChunkRequest, Click, Death,
     DigStart, EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress, ItemReaction, ItemUse,
     LoginAttempt, LoginVerdict, MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction,
-    SchematicEvent, SlotAnswer, SlotEvent, Strike, StructureBlock, StructureBuild, Tooltip,
-    Verdict, Wearing, WorldInput,
+    SchematicEvent, ShownTake, ShownTaken, SlotAnswer, SlotEvent, Strike, StructureBlock,
+    StructureBuild, Tooltip, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -216,6 +217,66 @@ pub trait Pickups: Mod {
     /// How many of `pickup.item` the mod takes, at most its `count`; the mod keeps them itself.
     /// The rest goes into the inventory as usual.
     fn take(&mut self, pickup: Pickup) -> u32;
+}
+
+/// Hears when the mod's machines come and go with their chunks, on the server:
+/// `run!(MyMod, machines, machine_life)`. The mod's world is `machine-life-mod` (API 0.4.110). For a
+/// mod that keeps its machines in memory of its own (a network, a multiblock): it hears of each
+/// machine in the world when its chunk comes in, when the server starts and when the mod starts
+/// again. A machine that is broken comes as [`MachineEvent::Removed`] instead.
+pub trait MachineLife: Mod {
+    /// Machines whose chunk came in, at most 1024 of one dimension; they get their turn as well.
+    fn machines_loaded(&mut self, machines: Vec<Machine>) {
+        let _ = machines;
+    }
+    /// Machines whose chunk went, as they were; they come back with `machines_loaded`.
+    fn machines_unloaded(&mut self, machines: Vec<Machine>) {
+        let _ = machines;
+    }
+}
+
+/// Hears when players open and close the menus of the mod: of its machines and items and its
+/// `[[player_menus]]`, on the server: `run!(MyMod, machines, menus)`. The mod's world is `menu-mod`
+/// (API 0.4.114). For a mod that keeps something up to date for those who look, as a terminal shows
+/// what its network holds. The news comes at the start of the next tick, in order; a mod that
+/// starts again hears `menus_opened` of every menu of it that is open.
+pub trait Menus: Mod {
+    /// Players opened these menus.
+    fn menus_opened(&mut self, menus: Vec<Viewing>) {
+        let _ = menus;
+    }
+    /// These menus closed, by the player or the server: the player went away or died, the
+    /// machine or the item went, another menu took the place, a mod called `close_menu`.
+    fn menus_closed(&mut self, menus: Vec<Viewing>) {
+        let _ = menus;
+    }
+}
+
+/// Takes part in clicks on the menus of the mod's machines, on the server:
+/// `run!(MyMod, machines, menu_slots)`. The mod's world is `menu-slot-mod` (API 0.4.115). Both calls
+/// come in the middle of the click, so that the player sees the menu right at once: a crafting
+/// grid shows its result in a `shown` slot, and a click there makes it.
+pub trait MenuSlots: Mod {
+    /// A click, a drag or a recipe viewer changed slots of the menu of a machine of the mod: the
+    /// slots of the machine to change at once, `shown` ones too.
+    fn slots_changed(&mut self, viewing: Viewing) -> Vec<Slot> {
+        let _ = viewing;
+        Vec::new()
+    }
+    /// A click on a `shown` slot: what it gives, at most `take.room` of it, and the slots to
+    /// change; `None` for nothing.
+    fn take_shown(&mut self, take: ShownTake) -> Option<ShownTaken> {
+        let _ = take;
+        None
+    }
+}
+
+/// Hears that the data packs were loaded again (`/reload`), on the server:
+/// `run!(MyMod, data_reload)`. The mod's world is `data-reload-mod` (API 0.4.110).
+pub trait DataReload: Mod {
+    /// Recipes, tags, loot tables and functions may be others now: read again what the mod keeps
+    /// of them.
+    fn data_reloaded(&mut self);
 }
 
 /// Makes the chunks of dimensions whose generator is `{"type": "mcr:code", "generator":
@@ -457,7 +518,8 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`.
+/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `machine_life`, `data_reload`, `menus`,
+/// `menu_slots`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -760,6 +822,78 @@ macro_rules! __part {
 
         $crate::exports::pickup::export_pickup!(
             $component with_types_in $crate::exports::pickup
+        );
+    };
+    (machine_life, $component:ident, $state:ident) => {
+        impl $crate::exports::machine_life::exports::mcr::api::machine_life_handler::Guest
+            for $component
+        {
+            fn loaded(machines: ::std::vec::Vec<$crate::api::machines::Machine>) {
+                let heard = |m: &mut _| $crate::MachineLife::machines_loaded(m, machines);
+                $state.with(|m| m.call(heard, || ()))
+            }
+
+            fn unloaded(machines: ::std::vec::Vec<$crate::api::machines::Machine>) {
+                let heard = |m: &mut _| $crate::MachineLife::machines_unloaded(m, machines);
+                $state.with(|m| m.call(heard, || ()))
+            }
+        }
+
+        $crate::exports::machine_life::export_machine_life!(
+            $component with_types_in $crate::exports::machine_life
+        );
+    };
+    (menus, $component:ident, $state:ident) => {
+        impl $crate::exports::menus::exports::mcr::api::menu_handler::Guest for $component {
+            fn opened(menus: ::std::vec::Vec<$crate::api::machines::Viewing>) {
+                let heard = |m: &mut _| $crate::Menus::menus_opened(m, menus);
+                $state.with(|m| m.call(heard, || ()))
+            }
+
+            fn closed(menus: ::std::vec::Vec<$crate::api::machines::Viewing>) {
+                let heard = |m: &mut _| $crate::Menus::menus_closed(m, menus);
+                $state.with(|m| m.call(heard, || ()))
+            }
+        }
+
+        $crate::exports::menus::export_menus!(
+            $component with_types_in $crate::exports::menus
+        );
+    };
+    (menu_slots, $component:ident, $state:ident) => {
+        impl $crate::exports::menu_slots::exports::mcr::api::menu_slot_handler::Guest
+            for $component
+        {
+            fn changed(
+                viewing: $crate::api::machines::Viewing,
+            ) -> ::std::vec::Vec<$crate::api::inventory::Slot> {
+                let answer = |m: &mut _| $crate::MenuSlots::slots_changed(m, viewing);
+                $state.with(|m| m.call(answer, ::std::vec::Vec::new))
+            }
+
+            fn take_shown(
+                take: $crate::events::ShownTake,
+            ) -> ::std::option::Option<$crate::events::ShownTaken> {
+                let answer = |m: &mut _| $crate::MenuSlots::take_shown(m, take);
+                $state.with(|m| m.call(answer, || None))
+            }
+        }
+
+        $crate::exports::menu_slots::export_menu_slots!(
+            $component with_types_in $crate::exports::menu_slots
+        );
+    };
+    (data_reload, $component:ident, $state:ident) => {
+        impl $crate::exports::data_reload::exports::mcr::api::data_reload_handler::Guest
+            for $component
+        {
+            fn data_reloaded() {
+                $state.with(|m| m.call($crate::DataReload::data_reloaded, || ()))
+            }
+        }
+
+        $crate::exports::data_reload::export_data_reload!(
+            $component with_types_in $crate::exports::data_reload
         );
     };
     (dig_speed, $component:ident, $state:ident) => {

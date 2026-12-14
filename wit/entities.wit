@@ -81,7 +81,7 @@ interface entities {
 /// container (a player's hotbar is 0 to 8, the rest of the inventory 9 to 35), 98 and 99 the main
 /// and the off hand, 100 to 103 feet, legs, chest and head, 200 to 226 the ender chest.
 interface inventory {
-    use types.{identifier, block-pos, item-stack};
+    use types.{identifier, block-pos, item-stack, direction};
 
     record block-ref {
         dimension: identifier,
@@ -118,6 +118,36 @@ interface inventory {
     /// inventory and off hand (armor stays on); how many it took. A mod's item matches its own
     /// id only.
     take: func(owner: owner, item: string, count: u32) -> u32;
+
+    /// A face of a block with a container, as a hopper or a pipe reaches the container from there:
+    /// a furnace takes what it smelts from above and fuel from the sides and gives what it made
+    /// below, a double chest is both halves, and a machine of a mod keeps the rules of its slots
+    /// and faces. Since API 0.4.111.
+    record block-face {
+        block: block-ref,
+        /// The face of the block that a hopper is at: `up` for one above.
+        face: direction,
+    }
+
+    /// The slots a hopper at this face reaches, with what they hold, empty ones too, numbered as
+    /// in `get`. None when the block is no container or its chunk is not loaded. On the server
+    /// only. Since API 0.4.111.
+    slots-at: func(at: block-face) -> option<list<slot>>;
+    /// Puts as much of a stack in as a hopper at this face would put: into the slots it reaches
+    /// that take the item (a furnace's fuel slot takes only fuel, a shulker box no shulker box),
+    /// filling stacks of the same item before empty slots. How many went in; with `simulate`
+    /// nothing changes and the answer is how many would. On the server only. Since API 0.4.111.
+    insert-at: func(at: block-face, item: item-stack, simulate: bool) -> result<u32, string>;
+    /// Takes up to `count` items like `item`, with all its components, out of the slots this face
+    /// reaches that let them go, as a hopper under a furnace takes only what it made: the stack it
+    /// took, of count 0 when nothing. With `simulate` nothing changes. On the server only. Since
+    /// API 0.4.111.
+    take-at: func(at: block-face, item: item-stack, count: u32, simulate: bool) -> result<item-stack, string>;
+    /// A number that is another whenever what the container holds is another (the items, counts
+    /// and components of all its slots), so that a mod that keeps an index of a container reads
+    /// its slots again only then. None when the block is no container or its chunk is not loaded.
+    /// On the server only. Since API 0.4.111.
+    changes: func(container: block-ref) -> option<u64>;
 }
 
 /// Status effects of players and mobs, on the server. `entities` gives them and takes them away. An

@@ -32,13 +32,13 @@ use mcr::api::events::{Event, EventKind, Filter, Outcome, subscribe, subscribe_f
 use mcr::api::food::{self, FoodChange};
 use mcr::api::game::{CommandSource, broadcast};
 use mcr::api::happenings::{Happening, HappeningKind, Verdict, watch, watch_filtered};
-use mcr::api::inventory::{BlockRef, Owner};
+use mcr::api::inventory::{BlockFace, BlockRef, Owner};
 use mcr::api::machines::{Ticking, Update};
 use mcr::api::mobs::{self, Mob};
 use mcr::api::types::{BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Text, Vec3};
 use mcr::api::world::{BlockChange, Heightmap};
 use mcr::api::{
-    entities, game, inventory, items, machines, mods, recipes, registries, storage, world,
+    entities, game, inventory, items, machines, mods, networks, recipes, registries, storage, world,
 };
 
 const STONE: &str = "minecraft:stone";
@@ -241,6 +241,45 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     Ok(())
 }
 
+/// What items, blocks and dimensions are wherever they stand (API 0.4.109). Only what the game's
+/// catalog knows without its data, so that the server's tests can check it too.
+fn facts(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
+    let stick = items::info(STICK).ok_or("failed: a stick has facts")?;
+    c.is("sticks stack", stick.max_stack_size > 1)?;
+    c.same(
+        "milk leaves a bucket",
+        items::info("minecraft:milk_bucket").and_then(|i| i.remainder),
+        Some("minecraft:bucket".into()),
+    )?;
+    c.is("an unknown item", items::info("mods:nothing").is_none())?;
+    let obsidian = world::block_info("minecraft:obsidian").ok_or("failed: obsidian has facts")?;
+    c.same("obsidian is hard", obsidian.hardness, 50.0)?;
+    let torch = world::block_info("minecraft:wall_torch[facing=east]")
+        .ok_or("failed: a torch has facts")?;
+    c.same("a torch shines", torch.light, 14)?;
+    c.is(
+        "its properties",
+        torch.properties.contains(&("facing".into(), "east".into())),
+    )?;
+    c.is(
+        "a chest has data",
+        world::block_info("minecraft:chest").is_some_and(|b| b.has_data),
+    )?;
+    c.is(
+        "air gives way",
+        world::block_info(AIR).is_some_and(|b| b.replaceable && !b.has_data),
+    )?;
+    c.is(
+        "an unknown block",
+        world::block_info("mods:nothing").is_none(),
+    )?;
+    let bounds = world::bounds(dim).ok_or("failed: the dimension has bounds")?;
+    let top = bounds.min_y + i32::try_from(bounds.height).unwrap_or(0);
+    c.is("the place is inside", bounds.min_y <= at.y && at.y < top)?;
+    c.is("nobody may build", !world::may_build(NOBODY, dim, at))?;
+    Ok(())
+}
+
 fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     world::set_block(dim, at, AIR)?;
     let place = BlockRef {
@@ -299,6 +338,100 @@ fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     inventory::set(&chest, 8, &wand)?;
     let held = inventory::get(&chest, 8).ok_or("failed: slot 8 is there")?;
     c.is("components stay", held.components.contains("Wand"))?;
+    // Through a face, as hoppers reach containers (API 0.4.111).
+    let top = BlockFace {
+        block: place.clone(),
+        face: Direction::Up,
+    };
+    let before = inventory::changes(&place).ok_or("failed: the chest has a number")?;
+    let seen = inventory::slots_at(&top).map(|slots| slots.len());
+    c.same("a hopper reaches all 27 slots", seen, Some(27))?;
+    let tried = inventory::insert_at(&top, &stack(STICK, 5), true)?;
+    c.same("trying fits five", tried, 5)?;
+    c.same(
+        "and changes nothing",
+        inventory::changes(&place),
+        Some(before),
+    )?;
+    c.same(
+        "five go in from above",
+        inventory::insert_at(&top, &stack(STICK, 5), false)?,
+        5,
+    )?;
+    c.is(
+        "the number is another",
+        inventory::changes(&place).is_some_and(|now| now != before),
+    )?;
+    let plain = inventory::take_at(&top, &stack(STICK, 1), 9, false)?;
+    c.same("a plain stick is no wand", plain.count, 5)?;
+    let wand_out = inventory::take_at(&top, &wand, 1, true)?;
+    c.same("the wand would come as it is", wand_out.count, 1)?;
+    let oven = BlockRef {
+        dimension: dim.into(),
+        pos: up(at, 1),
+    };
+    world::set_block(dim, oven.pos, "minecraft:furnace[facing=north]")?;
+    let face = |face| BlockFace {
+        block: oven.clone(),
+        face,
+    };
+    let reached = |face| -> Vec<i32> {
+        let slots = inventory::slots_at(&BlockFace {
+            block: oven.clone(),
+            face,
+        });
+        slots.unwrap_or_default().iter().map(|s| s.index).collect()
+    };
+    c.same(
+        "a furnace by its faces",
+        (
+            reached(Direction::Up),
+            reached(Direction::West),
+            reached(Direction::Down),
+        ),
+        (vec![0], vec![1], vec![2, 1]),
+    )?;
+    c.same(
+        "what to smelt goes in on top",
+        inventory::insert_at(&face(Direction::Up), &stack(PLANKS, 3), false)?,
+        3,
+    )?;
+    world::set_block(dim, oven.pos, AIR)?;
+    // Tanks through a side, as a pipe for fluids reaches them (API 0.4.112).
+    world::set_block(dim, oven.pos, "minecraft:water_cauldron[level=3]")?;
+    let top = face(Direction::Up);
+    let held = networks::tanks_at(&top).map(|tanks| {
+        let first = tanks.first().cloned();
+        first.map(|t| (t.fluid.unwrap_or_default(), t.amount, t.capacity))
+    });
+    c.same(
+        "a full cauldron holds a bucket",
+        held,
+        Some(Some(("minecraft:water".to_string(), 1000, 1000))),
+    )?;
+    c.same(
+        "a layer would come out",
+        networks::draw_at(&top, "minecraft:water", 500, true)?,
+        334,
+    )?;
+    c.same(
+        "lava does not go into water",
+        networks::pour_at(&top, "minecraft:lava", 1000, false)?,
+        0,
+    )?;
+    c.same(
+        "a layer comes out",
+        networks::draw_at(&top, "minecraft:water", 500, false)?,
+        334,
+    )?;
+    let left = networks::tanks_at(&top).and_then(|t| t.first().map(|t| t.amount));
+    c.same("two layers are left", left, Some(666))?;
+    c.is(
+        "a fluid nobody declared is refused",
+        networks::pour_at(&top, "selftest:nothing", 1, true).is_err(),
+    )?;
+    world::set_block(dim, oven.pos, AIR)?;
+    c.is("air holds no tank", networks::tanks_at(&top).is_none())?;
     c.same(
         "slots have names",
         inventory::slot_index("armor.head"),
@@ -347,7 +480,23 @@ fn recipe_files(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         pos: at,
     };
     c.is("no machine here", machines::get(&place).is_none())?;
-    c.is("nor one to wake", !machines::wake(&place, 1))
+    c.is("nor one to wake", !machines::wake(&place, 1))?;
+    // Changes outside a turn leave out what is no machine (API 0.4.113).
+    let quiet = machines::ValueChange {
+        block: place.clone(),
+        index: 0,
+        value: 1,
+    };
+    c.same("no value to write", machines::put_values(&[quiet]), 0)?;
+    c.is(
+        "no slots to fill",
+        machines::put_slots(&place, &[]).is_err(),
+    )?;
+    c.same(
+        "no block to light",
+        machines::set_states(&[(place.clone(), "lit=true".into())]),
+        Ok(0),
+    )
 }
 
 /// The calls about mobs, with a pig.
@@ -676,6 +825,10 @@ fn players(c: &mut Checks, dim: &str, uuid: &str) -> Result<(), String> {
         entities::get(uuid).is_some_and(|e| e.player.is_some()),
     )?;
     c.is("players stay", !entities::remove(uuid))?;
+    c.is(
+        "the player may build, loaded or not",
+        world::may_build(uuid, dim, FAR),
+    )?;
     let pockets = Owner::Entity(uuid.into());
     game::give_item(uuid, &stack(STICK, 3))?;
     c.is(
@@ -898,6 +1051,7 @@ impl Guest for Selftest {
         };
         let mut c = Checks(0);
         blocks(&mut c, dim, at)?;
+        facts(&mut c, dim, at)?;
         containers(&mut c, dim, at)?;
         recipe_files(&mut c, dim, at)?;
         creatures(&mut c, dim, at)?;

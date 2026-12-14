@@ -98,6 +98,47 @@ interface %world {
     /// at fluid sources. Ends without a hit where nothing is loaded.
     raycast: func(dimension: identifier, %from: vec3, to: vec3, fluids: bool) -> option<ray-hit>;
 
+    /// What a block state is, wherever it stands. Since API 0.4.109.
+    record block-facts {
+        /// How long it takes to dig, as the game counts it: 1.5 for stone, 50 for obsidian, 0
+        /// for what breaks at once, -1 for what nobody breaks (bedrock).
+        hardness: f32,
+        /// How much of an explosion it stands: 6 for stone, 1200 for obsidian.
+        blast-resistance: f32,
+        /// It drops anything only when dug with the right tool (stone needs a pickaxe).
+        needs-tool: bool,
+        /// A block put here takes its place, as on air, grass, water or a snow layer.
+        replaceable: bool,
+        /// The light it gives, 0 to 15.
+        light: u8,
+        /// It has a block entity, data of its own (a chest, a furnace, a sign).
+        has-data: bool,
+        /// Its properties in this state, name and value, in the game's order.
+        properties: list<tuple<string, string>>,
+    }
+
+    /// Where a dimension's blocks can be. Since API 0.4.109.
+    record dimension-bounds {
+        /// The lowest y, -64 in the overworld.
+        min-y: s32,
+        /// How many layers of blocks there are from it up, 384 in the overworld.
+        height: u32,
+    }
+
+    /// What a block state is: written as in `get-block`, properties left out with their
+    /// defaults, or the id of a block a mod declared. None for a block nobody knows. On the
+    /// server only. Since API 0.4.109.
+    block-info: func(state: string) -> option<block-facts>;
+    /// Where the blocks of a dimension can be; none for a dimension that is not loaded. On the
+    /// server only. Since API 0.4.109.
+    bounds: func(dimension: identifier) -> option<dimension-bounds>;
+    /// Whether a player may change the block at `pos` as when building: not in adventure or
+    /// spectator mode, not near the world's spawn while that is protected (`spawn-protection`,
+    /// not for operators) and inside the world border. False for a player who is not on the
+    /// server. Tools of mods that change blocks for a player ask this first. On the server
+    /// only. Since API 0.4.109.
+    may-build: func(player: string, dimension: identifier, pos: block-pos) -> bool;
+
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
     play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);

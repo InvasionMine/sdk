@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.66"
+api = "^0.4.114"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -319,3 +319,33 @@ color = "#f0a020"
 text = "{energy} / 10000"
 x = 104
 y = 48
+
+# API 0.4.115: a crusher by hand. The slot on the right shows what the ore will become (`shown`); a
+# click there crushes one ore at once, without energy (`menu-slot-handler` in the code). Hoppers
+# and pipes only put ore in.
+[[blocks]]
+id = "hand_crusher"
+like = "minecraft:white_glazed_terracotta"
+name = "Hand Crusher"
+sound = "metal"
+
+[[machines]]
+id = "hand_crusher"
+recipes = ["crushing"]
+[[machines.slots]]
+kind = "input"
+x = 56
+y = 35
+[[machines.slots]]
+kind = "shown"
+x = 116
+y = 35
+# API 0.4.116: a picture with an amount, at most 64; `/factory picture` sets it through the code and
+# reads it back.
+[[machines.slots]]
+kind = "config"
+x = 152
+y = 35
+amounts = true
+max_items = 64
+[machines.menu]

@@ -1,0 +1,4 @@
+# The game runs the SIMD instructions of WebAssembly; the compiler puts them into loops over arrays by
+# itself. Only builds for wasm32-wasip2 take them: tests on this computer do not.
+[target.wasm32-wasip2]
+rustflags = ["-C", "target-feature=+simd128"]

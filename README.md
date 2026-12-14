@@ -40,18 +40,19 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.108" }
+mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.118" }
 
 [profile.release]
-opt-level = "s"
+opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
 lto = true
+codegen-units = 1
 strip = true
 ```
 
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.108/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.118/sdk/mod.schema.json
 
 [mod]
 id = "greeter"
@@ -96,6 +97,15 @@ mcr_mod::run!(Greeter);
 cargo build --release --target wasm32-wasip2
 ```
 
+Игра выполняет и инструкции SIMD WebAssembly, компилятор сам ставит их в циклы над массивами. Их включает `.cargo/config.toml` рядом с `Cargo.toml`, так делает и шаблон `cargo mcr new`:
+
+```toml
+[target.wasm32-wasip2]
+rustflags = ["-C", "target-feature=+simd128"]
+```
+
+Что ещё влияет на скорость мода — в [`MODS.md`](docs/MODS.md), «Скорость кода».
+
 Положите `mod.toml` и `target/wasm32-wasip2/release/greeter.wasm` в папку `mods/greeter` игры или сервера. Можно и одним файлом: `greeter.mcrmod` — это обычный zip с тем же внутри, `mod.toml` лежит в его корне.
 
 SDK не обязателен: подойдёт любой язык, который собирается в компонент `wasm32-wasip2` для мира `game-mod` из пакета в `wit/`.
@@ -129,7 +139,7 @@ Invasion (working title: mc-rust) is an independent client and server in Rust, c
 - [`examples`](examples): mods to learn from and to copy. Each says at the top of its `mod.toml` and `src/lib.rs` what it shows.
 - [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The tool `cargo mcr`, which they often mention, is not in this repository; you do not need it to build a mod.
 
-The three files above are a whole mod. Build it with `cargo build --release --target wasm32-wasip2` and put `mod.toml` and the `.wasm` into the folder `mods/greeter` of the game or the server.
+The three files above are a whole mod. Build it with `cargo build --release --target wasm32-wasip2` and put `mod.toml` and the `.wasm` into the folder `mods/greeter` of the game or the server. The profile in `Cargo.toml` is for speed: with `opt-level = "s"` a mod runs 3–10 % slower for 2–9 % less size. A `.cargo/config.toml` beside it with `rustflags = ["-C", "target-feature=+simd128"]` under `[target.wasm32-wasip2]` lets the compiler put the SIMD instructions of WebAssembly, which the game runs, into loops over arrays; `cargo mcr new` writes both.
 
 `sdk`, `wit` and `examples` are under the MIT licence. Your mod may have any licence; keep the text of [`LICENSE`](LICENSE) beside it as `LICENSE-mcr-mod`, because the built mod contains code of the SDK. The guides in `docs` and the game itself are not under MIT.
 

@@ -1,6 +1,7 @@
 {
   "block.factory.crusher": "Дробилка",
   "block.factory.generator": "Генератор",
+  "block.factory.hand_crusher": "Ручная дробилка",
   "item.factory.iron_dust": "Железная пыль",
   "item.factory.battery": "Батарейка",
   "item.factory.speed_upgrade": "Улучшение скорости",

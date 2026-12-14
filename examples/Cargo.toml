@@ -17,7 +17,10 @@ publish = false
 wit-bindgen = "0.63"
 mcr-mod = { path = "../sdk" }
 
+# For speed, as the mods that come with the game: opt-level "s" made mods 3-10 % slower for 2-9 %
+# less size. SIMD is switched on in .cargo/config.toml.
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = true
+codegen-units = 1
 strip = true

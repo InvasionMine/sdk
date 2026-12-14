@@ -601,6 +601,37 @@ The y above the highest block of a column that counts for the heightmap.
 
 The first block whose outline a line meets, at most 256 blocks long. `fluids` also stops at fluid sources. Ends without a hit where nothing is loaded.
 
+### record `block-facts`
+
+What a block state is, wherever it stands. Since API 0.4.109.
+
+- `hardness: f32` — How long it takes to dig, as the game counts it: 1.5 for stone, 50 for obsidian, 0 for what breaks at once, -1 for what nobody breaks (bedrock).
+- `blast-resistance: f32` — How much of an explosion it stands: 6 for stone, 1200 for obsidian.
+- `needs-tool: bool` — It drops anything only when dug with the right tool (stone needs a pickaxe).
+- `replaceable: bool` — A block put here takes its place, as on air, grass, water or a snow layer.
+- `light: u8` — The light it gives, 0 to 15.
+- `has-data: bool` — It has a block entity, data of its own (a chest, a furnace, a sign).
+- `properties: list<tuple<string, string>>` — Its properties in this state, name and value, in the game's order.
+
+### record `dimension-bounds`
+
+Where a dimension's blocks can be. Since API 0.4.109.
+
+- `min-y: s32` — The lowest y, -64 in the overworld.
+- `height: u32` — How many layers of blocks there are from it up, 384 in the overworld.
+
+### `block-info: func(state: string) -> option<block-facts>`
+
+What a block state is: written as in `get-block`, properties left out with their defaults, or the id of a block a mod declared. None for a block nobody knows. On the server only. Since API 0.4.109.
+
+### `bounds: func(dimension: identifier) -> option<dimension-bounds>`
+
+Where the blocks of a dimension can be; none for a dimension that is not loaded. On the server only. Since API 0.4.109.
+
+### `may-build: func(player: string, dimension: identifier, pos: block-pos) -> bool`
+
+Whether a player may change the block at `pos` as when building: not in adventure or spectator mode, not near the world's spawn while that is protected (`spawn-protection`, not for operators) and inside the world border. False for a player who is not on the server. Tools of mods that change blocks for a player ask this first. On the server only. Since API 0.4.109.
+
 ### `play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32)`
 
 Plays a sound for the players near enough to hear it. `category` is one of the game's sound sources: `master`, `block`, `hostile`, `player`, ...
@@ -782,6 +813,29 @@ Adds a stack to a container or a player's inventory; how many did not fit.
 ### `take: func(owner: owner, item: string, count: u32) -> u32`
 
 Takes up to `count` items with an id or a `#tag` out of a container or a player's inventory and off hand (armor stays on); how many it took. A mod's item matches its own id only.
+
+### record `block-face`
+
+A face of a block with a container, as a hopper or a pipe reaches the container from there: a furnace takes what it smelts from above and fuel from the sides and gives what it made below, a double chest is both halves, and a machine of a mod keeps the rules of its slots and faces. Since API 0.4.111.
+
+- `block: block-ref`
+- `face: direction` — The face of the block that a hopper is at: `up` for one above.
+
+### `slots-at: func(at: block-face) -> option<list<slot>>`
+
+The slots a hopper at this face reaches, with what they hold, empty ones too, numbered as in `get`. None when the block is no container or its chunk is not loaded. On the server only. Since API 0.4.111.
+
+### `insert-at: func(at: block-face, item: item-stack, simulate: bool) -> result<u32, string>`
+
+Puts as much of a stack in as a hopper at this face would put: into the slots it reaches that take the item (a furnace's fuel slot takes only fuel, a shulker box no shulker box), filling stacks of the same item before empty slots. How many went in; with `simulate` nothing changes and the answer is how many would. On the server only. Since API 0.4.111.
+
+### `take-at: func(at: block-face, item: item-stack, count: u32, simulate: bool) -> result<item-stack, string>`
+
+Takes up to `count` items like `item`, with all its components, out of the slots this face reaches that let them go, as a hopper under a furnace takes only what it made: the stack it took, of count 0 when nothing. With `simulate` nothing changes. On the server only. Since API 0.4.111.
+
+### `changes: func(container: block-ref) -> option<u64>`
+
+A number that is another whenever what the container holds is another (the items, counts and components of all its slots), so that a mod that keeps an index of a container reads its slots again only then. None when the block is no container or its chunk is not loaded. On the server only. Since API 0.4.111.
 
 ## Интерфейс `effects`
 
@@ -1259,6 +1313,14 @@ An optional export: hears what the mod watches with `happenings`. Since 0.4.8.
 
 ### `happened: func(happening: happening) -> verdict`
 
+## Интерфейс `data-reload-handler`
+
+An optional export: hears that the data packs were loaded again (`/reload`), so that recipes, tags, loot tables and functions may be others now. A mod that exports it is built for the world `data-reload-mod`. On the server only. Since API 0.4.110.
+
+### `data-reloaded: func()`
+
+The data packs are loaded again: what the mod read of recipes and tags may be old.
+
 ## Интерфейс `block-handler`
 
 Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`. Optional: a mod that exports it is built for the world `block-mod`. The game picks blocks for random ticks as it always does (`random_tick_speed` in each section of the chunks near players); the block it is `like` does what it does with them, and the mod hears of them besides: those of one game tick in one call during the next. At most 4096 a tick for all mods together; a mod that does not answer in time misses them, as a block misses a random tick. Since 0.4.78.
@@ -1422,6 +1484,19 @@ A number of its own of the item in a slot (`values` of `[items.inventory]`), whi
 
 Sets such a number; whether the item has it. Since 0.4.95.
 
+### record `item-info`
+
+What every stack of an item has in common, as a stack of it without components of its own has it. Since API 0.4.109.
+
+- `max-stack-size: u32` — How many make a full stack, 1 to 99.
+- `max-damage: u32` — Uses before it breaks; 0 for an item that does not wear.
+- `burn-ticks: u32` — Ticks it burns in a furnace; 0 for one that is no fuel. Blast furnaces and smokers burn it for half as long.
+- `remainder: option<identifier>` — What stays in the crafting grid when a recipe takes the item, `minecraft:bucket` for a bucket of water or milk; none for most items.
+
+### `info: func(item: identifier) -> option<item-info>`
+
+What every stack of an item has in common: of the game's items and those of mods. None for an id nobody knows. On the server only. Since API 0.4.109.
+
 ## Интерфейс `item-handler`
 
 What the items a mod declared tell it. Optional: a mod that exports it is built for the world `item-mod`. Only the mod that declared the item is called, and not while it runs. The engine itself holds the item, draws and keeps the charge and opens the inventory; the mod decides what a use does. Since 0.4.8.
@@ -1562,9 +1637,119 @@ Keeps bytes in the machine, 65536 at most. They go when the block goes.
 
 Gives a machine its next turn after this many ticks (at least 1), however long it would have slept.
 
+### record `value-change`
+
+A value of a machine to write without waking it (API 0.4.113).
+
+- `block: block-ref`
+- `index: u32` — The value's place in `values` of `mod.toml`, counting from 0.
+- `value: s32`
+
+### `put-values: func(changes: list<value-change>) -> u32`
+
+Writes values of machines, many at once, without giving them a turn (API 0.4.113): what a network tells the machines on it. A machine sees them in its next turn; `set-value` wakes it instead. Changes of machines that are not there, in chunks that are not loaded, or past their `values`, are left out. How many it wrote.
+
+### `put-slots: func(block: block-ref, slots: list<slot>) -> result<_, string>`
+
+Replaces what slots of a machine hold outside its turn, as `slots` of an update do: the machine does not wake for it, though hoppers and comparators see it (API 0.4.113). `minecraft:air` empties a slot. All or nothing: a slot that is not there or an item nobody knows refuses the whole call.
+
+### `set-states: func(changes: list<tuple<block-ref, string>>) -> result<u32, string>`
+
+Changes properties of the blocks of machines outside their turns, as `state` of an update does (API 0.4.113): `lit=true,facing=north`, only properties the block has. A block that is no machine or is not loaded is left out; a property or value the block does not have refuses the whole call. How many blocks it changed.
+
+### record `picture`
+
+What a `config` slot asks for (API 0.4.116): a thing and how much of it.
+
+- `item: option<item-stack>` — The item with its components; none for a fluid.
+- `fluid: option<identifier>` — The fluid; none for an item.
+- `amount: s64` — How much: items, or thousandths of a bucket of the fluid; 1 without `amounts`.
+
+### `picture-at: func(block: block-ref, slot: u32) -> option<picture>`
+
+What a `config` slot of a machine asks for (API 0.4.116); none for an empty slot, a slot that is no `config` slot, or a block that is no machine.
+
+### `set-pictures: func(block: block-ref, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>`
+
+Sets what `config` slots of a machine ask for, or empties them with none (API 0.4.116), as clicks of a player would: what the slot accepts, at most what it asks for (`amounts`, `max_items`, `max_fluid`). The machine does not wake for it. All or nothing: a slot that is no `config` slot, an item nobody knows, a fluid the slot does not take or a picture with both an item and a fluid refuses the whole call.
+
 ### `open: func(player: string, block: block-ref) -> bool`
 
 Opens the machine's menu for a player, however far away in the same dimension; false when it has none.
+
+### record `open-menu`
+
+A menu a player has open (API 0.4.114).
+
+- `menu: identifier` — Whose menu it is: the id of the machine (`factory:crusher`) or of the item the player carries, the id of a `[[player_menus]]`; for the game's menus their type (`minecraft:generic_9x3`, `minecraft:furnace`, `minecraft:merchant`), and for the inventory of a mount the mount's type (`minecraft:horse`).
+- `block: option<block-ref>` — The machine or block it shows; none for the menus of items, of players, of merchants and of vehicles.
+- `slot: option<s32>` — For the menu of an item: the player's slot that holds it, as `inventory` numbers the slots of a player.
+
+### record `viewing`
+
+A player and the menu the player has open (API 0.4.114).
+
+- `player: string` — UUID of the player.
+- `menu: open-menu`
+
+### `menu-of: func(player: string) -> option<open-menu>`
+
+The menu a player has open (API 0.4.114); none when only the player's own inventory is open, or there is no such player. On the server only.
+
+### `viewers: func(block: block-ref) -> list<string>`
+
+UUIDs of the players who have the menu of the machine or block open, spectators too (API 0.4.114). On the server only.
+
+### `close-menu: func(player: string) -> bool`
+
+Closes the menu a player has open, as if the player closed it (API 0.4.114): what the mouse carries goes back to the player. False when no menu is open. On the server only.
+
+### record `status-group`
+
+Machines of one kind in a network, for its status window (API 0.4.117).
+
+- `item: item-stack` — What they are; its count does not matter.
+- `no-channel: bool` — They need a channel and have none.
+- `count: u32`
+- `draw: f64` — Energy a tick all of them draw.
+- `makes: f64` — Energy a tick all of them could make.
+
+### record `network-status`
+
+How a network is doing, for the window `[machines.menu.status]` (API 0.4.117). Energy is in AE, rates are for a tick.
+
+- `income: f64`
+- `usage: f64`
+- `stored: f64`
+- `most: f64`
+- `channel-draw: f64` — What the channels cost.
+- `channels: u32`
+- `machines: list<status-group>` — At most 4096 kinds of machines.
+
+### `show-status: func(player: string, status: network-status) -> bool`
+
+Shows how a network is doing in the status window a player has open: the menu of a machine of the calling mod with `[machines.menu.status]` (API 0.4.117). The window keeps it until the next call, so the mod sends it again while the player looks (`menu-handler`; the engine's own windows every 16 ticks). False when the player has no such window open. On the server only.
+
+### enum `cell-light`
+
+How the light of a cell in a bay shines (API 0.4.118).
+
+- `off` — The block has no power.
+- `empty` — The cell is empty: green.
+- `open` — There is room: blue.
+- `kinds-full` — No room for more kinds: orange.
+- `full` — Full: red.
+
+### record `bay-cell`
+
+A cell in a bay of a block with `bays` (API 0.4.118).
+
+- `model: u8` — Its model, by its place among the cells of AE2 from 0: `cell` (any other), `1k_item_cell`, `4k_item_cell`, `16k_item_cell`, `64k_item_cell`, `256k_item_cell`, `1k_fluid_cell` and so on to `256k_fluid_cell`, then `creative_cell`; drawn as `block/drive_<name>` of the block's mod.
+- `light: cell-light`
+
+### `set-bays: func(block: block-ref, cells: list<option<bay-cell>>) -> result<_, string>`
+
+Sets what the bays of a machine of a mod show, all of them at once, the first bay first, none for an empty one (API 0.4.118). Players near see it at once, and it is saved with the machine. Refused: a block without `bays`, more cells than it has bays, a model past the twelve, a machine the engine runs. On the server only.
 
 ### record `hand`
 
@@ -1660,6 +1845,67 @@ The machines whose turn it is in this tick, at most 1024 at a time, all in one d
 
 Only `used` looks at the answer.
 
+## Интерфейс `machine-life-handler`
+
+An optional export: hears when machines of the mod come and go with their chunks, so that a mod that keeps its machines in memory of its own (a network, a multiblock) knows which of them are in the world. A mod that exports it is built for the world `machine-life-mod`. The calls come in the tick before the machines' turns, at most 1024 machines at a time, all of one dimension. On the server only. Since API 0.4.110.
+
+### `loaded: func(machines: list<machine>)`
+
+Machines whose chunk came in: the server starts, a player comes near, a chunk loader starts. They get their turn as well.
+
+### `unloaded: func(machines: list<machine>)`
+
+Machines whose chunk went, as they were. They stay in the save with their slots, values and data and come back with `loaded`; a machine whose block is broken is `removed` instead.
+
+## Интерфейс `menu-handler`
+
+An optional export: hears when players open and close the menus of the mod (API 0.4.114): those of its machines and items and its `[[player_menus]]`. A mod that keeps something up to date for those who look, as a terminal shows what a network holds, starts and stops with them. A mod that exports it is built for the world `menu-mod`. The calls come at the start of the next tick, before the turns of the machines, in the order things happened, at most 1024 menus at a time. A mod that starts again (`/mods reload`) hears `opened` of every menu of it that is open. On the server only.
+
+### `opened: func(menus: list<viewing>)`
+
+Players opened these menus.
+
+### `closed: func(menus: list<viewing>)`
+
+These menus closed: the player closed them, went away, died or changed dimension, another menu took the place, the machine or the item went, or a mod called `close-menu`.
+
+## Интерфейс `menu-slot-handler`
+
+An optional export: a turn of the mod in the middle of a click on the menu of one of its machines (API 0.4.115), so that what the menu shows is right when the player sees the click: the result of a crafting grid, a preview. A mod that exports it is built for the world `menu-slot-mod`. The calls come at once, one or two for a click; a mod that is busy or out of its time for the tick misses them, and its machine still gets a turn for the changed slots next tick. On the server only.
+
+### enum `shown-take-kind`
+
+How a click takes from a `shown` slot.
+
+- `one` — A left click: onto the mouse.
+- `stack` — A right click: onto the mouse as well, as many as fit.
+- `move` — A click with Shift: into the player's inventory.
+
+### record `shown-take`
+
+A click on a `shown` slot of the menu of a machine of the mod.
+
+- `viewing: viewing`
+- `slot: u32` — The slot, counting from 0 as `update.slots` does.
+- `kind: shown-take-kind`
+- `shown: item-stack` — What the slot shows now.
+- `room: u32` — How many of it fit where they go: with what the mouse carries, or into the player's inventory.
+
+### record `shown-taken`
+
+What a click on a `shown` slot gives.
+
+- `item: item-stack` — The items for the mouse or the inventory, at most `room` of them; with 0 or air none.
+- `slots: list<slot>` — Slots of the machine to change at once, as `update.slots` does: what was used up, what it shows next.
+
+### `changed: func(viewing: viewing) -> list<slot>`
+
+A click, a drag or a recipe viewer's `arrange` changed slots of the menu of a machine of the mod: slots of the machine to change at once, as `update.slots` does, `shown` ones too. The player sees them with the result of the click.
+
+### `take-shown: func(take: shown-take) -> option<shown-taken>`
+
+A click on a `shown` slot: what it gives, or none for nothing.
+
 ## Интерфейс `networks`
 
 Energy, fluids and things on their way between machines (`[[machines.ports]]`, `[[fluids]]` and `[[pipes]]` in `mod.toml`). The engine moves them without a call into a mod; here a mod looks at them. The amounts are values of the machines: a turn or `machines.set-value` changes them. Nothing to see on the client. Since 0.4.13.
@@ -1687,6 +1933,29 @@ Every fluid for tanks and pipes: water, lava and those of the mods.
 ### `at: func(block: block-ref) -> list<network>`
 
 The network of a pipe, or all that a machine or a container is at; loaded chunks only.
+
+### record `tank`
+
+A tank for fluids that a side of a block reaches (API 0.4.112): a port of a machine that carries a fluid, or a cauldron.
+
+- `port: u32` — The port's place among the machine's `[[machines.ports]]`, counting from 0; 0 for a cauldron.
+- `fluid: option<identifier>` — The fluid in it; none when it is empty.
+- `amount: u32` — How much, in thousandths of a bucket.
+- `capacity: u32` — The most it holds. The ports of one `pool` share it: what the others hold leaves less room.
+- `takes: bool` — Whether fluid goes in through this side.
+- `gives: bool` — Whether fluid comes out through this side.
+
+### `tanks-at: func(at: block-face) -> option<list<tank>>`
+
+The tanks a side of a block reaches, as a pipe for fluids at that side reaches them (`face` is the block's side, `up` its top; API 0.4.112): the ports of a machine open there by their `sides`, `[machines.faces]` and the modes players set, every port through a hatch of its structure, a cauldron of water or lava, or an empty one. None when there is none of them, the structure is not whole or the chunk is not loaded. On the server only.
+
+### `pour-at: func(at: block-face, fluid: identifier, amount: u32, simulate: bool) -> result<u32, string>`
+
+Pours up to `amount` of a fluid in through a side, as a pipe does: into the tanks that take it there, those of machines that use it first, as much as their room and their `rate` in this tick let in; a machine waiting for it gets its turn. A cauldron takes water a layer, a third of a bucket, at a time and lava only by the bucket. How much went in; with `simulate` nothing changes and the answer is how much would. Refused for a fluid nobody declared or a side that reaches no tank. On the server only. Since API 0.4.112.
+
+### `draw-at: func(at: block-face, fluid: identifier, amount: u32, simulate: bool) -> result<u32, string>`
+
+Draws up to `amount` of a fluid out through a side, from the tanks that give it there, those of machines that make it first, as much as they hold and their `rate` lets out in this tick; a cauldron gives whole layers. How much came out; with `simulate` nothing changes. Refused as `pour-at` is. On the server only. Since API 0.4.112.
 
 ## Интерфейс `recipes`
 
@@ -4315,3 +4584,27 @@ A mod that hears of more than `events` has. Since 0.4.8.
 - include `game-mod`
 - import `happenings`
 - export `happening-handler`
+## Мир `machine-life-mod`
+
+A mod that hears its machines come and go with their chunks (since API 0.4.110).
+
+- include `game-mod`
+- export `machine-life-handler`
+## Мир `data-reload-mod`
+
+A mod that hears that the data packs were loaded again (since API 0.4.110).
+
+- include `game-mod`
+- export `data-reload-handler`
+## Мир `menu-mod`
+
+A mod that hears players open and close its menus (since API 0.4.114).
+
+- include `game-mod`
+- export `menu-handler`
+## Мир `menu-slot-mod`
+
+A mod that takes part in clicks on the menus of its machines (since API 0.4.115).
+
+- include `game-mod`
+- export `menu-slot-handler`

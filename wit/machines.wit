@@ -64,9 +64,149 @@ interface machines {
     /// Gives a machine its next turn after this many ticks (at least 1), however long it would
     /// have slept.
     wake: func(block: block-ref, ticks: u32) -> bool;
+
+    /// A value of a machine to write without waking it (API 0.4.113).
+    record value-change {
+        block: block-ref,
+        /// The value's place in `values` of `mod.toml`, counting from 0.
+        index: u32,
+        value: s32,
+    }
+
+    /// Writes values of machines, many at once, without giving them a turn (API 0.4.113): what a
+    /// network tells the machines on it. A machine sees them in its next turn; `set-value` wakes
+    /// it instead. Changes of machines that are not there, in chunks that are not loaded, or
+    /// past their `values`, are left out. How many it wrote.
+    put-values: func(changes: list<value-change>) -> u32;
+    /// Replaces what slots of a machine hold outside its turn, as `slots` of an update do: the
+    /// machine does not wake for it, though hoppers and comparators see it (API 0.4.113).
+    /// `minecraft:air` empties a slot. All or nothing: a slot that is not there or an item
+    /// nobody knows refuses the whole call.
+    put-slots: func(block: block-ref, slots: list<slot>) -> result<_, string>;
+    /// Changes properties of the blocks of machines outside their turns, as `state` of an
+    /// update does (API 0.4.113): `lit=true,facing=north`, only properties the block has. A block
+    /// that is no machine or is not loaded is left out; a property or value the block does not
+    /// have refuses the whole call. How many blocks it changed.
+    set-states: func(changes: list<tuple<block-ref, string>>) -> result<u32, string>;
+
+    /// What a `config` slot asks for (API 0.4.116): a thing and how much of it.
+    record picture {
+        /// The item with its components; none for a fluid.
+        item: option<item-stack>,
+        /// The fluid; none for an item.
+        fluid: option<identifier>,
+        /// How much: items, or thousandths of a bucket of the fluid; 1 without `amounts`.
+        amount: s64,
+    }
+
+    /// What a `config` slot of a machine asks for (API 0.4.116); none for an empty slot, a slot
+    /// that is no `config` slot, or a block that is no machine.
+    picture-at: func(block: block-ref, slot: u32) -> option<picture>;
+    /// Sets what `config` slots of a machine ask for, or empties them with none (API 0.4.116), as
+    /// clicks of a player would: what the slot accepts, at most what it asks for (`amounts`,
+    /// `max_items`, `max_fluid`). The machine does not wake for it. All or nothing: a slot that
+    /// is no `config` slot, an item nobody knows, a fluid the slot does not take or a picture
+    /// with both an item and a fluid refuses the whole call.
+    set-pictures: func(block: block-ref, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>;
     /// Opens the machine's menu for a player, however far away in the same dimension; false when
     /// it has none.
     open: func(player: string, block: block-ref) -> bool;
+
+    /// A menu a player has open (API 0.4.114).
+    record open-menu {
+        /// Whose menu it is: the id of the machine (`factory:crusher`) or of the item the player
+        /// carries, the id of a `[[player_menus]]`; for the game's menus their type
+        /// (`minecraft:generic_9x3`, `minecraft:furnace`, `minecraft:merchant`), and for the
+        /// inventory of a mount the mount's type (`minecraft:horse`).
+        menu: identifier,
+        /// The machine or block it shows; none for the menus of items, of players, of merchants
+        /// and of vehicles.
+        block: option<block-ref>,
+        /// For the menu of an item: the player's slot that holds it, as `inventory` numbers the
+        /// slots of a player.
+        slot: option<s32>,
+    }
+
+    /// A player and the menu the player has open (API 0.4.114).
+    record viewing {
+        /// UUID of the player.
+        player: string,
+        menu: open-menu,
+    }
+
+    /// The menu a player has open (API 0.4.114); none when only the player's own inventory is
+    /// open, or there is no such player. On the server only.
+    menu-of: func(player: string) -> option<open-menu>;
+    /// UUIDs of the players who have the menu of the machine or block open, spectators too
+    /// (API 0.4.114). On the server only.
+    viewers: func(block: block-ref) -> list<string>;
+    /// Closes the menu a player has open, as if the player closed it (API 0.4.114): what the mouse
+    /// carries goes back to the player. False when no menu is open. On the server only.
+    close-menu: func(player: string) -> bool;
+
+    /// Machines of one kind in a network, for its status window (API 0.4.117).
+    record status-group {
+        /// What they are; its count does not matter.
+        item: item-stack,
+        /// They need a channel and have none.
+        no-channel: bool,
+        count: u32,
+        /// Energy a tick all of them draw.
+        draw: f64,
+        /// Energy a tick all of them could make.
+        makes: f64,
+    }
+
+    /// How a network is doing, for the window `[machines.menu.status]` (API 0.4.117). Energy is in
+    /// AE, rates are for a tick.
+    record network-status {
+        income: f64,
+        usage: f64,
+        stored: f64,
+        most: f64,
+        /// What the channels cost.
+        channel-draw: f64,
+        channels: u32,
+        /// At most 4096 kinds of machines.
+        machines: list<status-group>,
+    }
+
+    /// Shows how a network is doing in the status window a player has open: the menu of a
+    /// machine of the calling mod with `[machines.menu.status]` (API 0.4.117). The window keeps it
+    /// until the next call, so the mod sends it again while the player looks (`menu-handler`;
+    /// the engine's own windows every 16 ticks). False when the player has no such window open.
+    /// On the server only.
+    show-status: func(player: string, status: network-status) -> bool;
+
+    /// How the light of a cell in a bay shines (API 0.4.118).
+    enum cell-light {
+        /// The block has no power.
+        off,
+        /// The cell is empty: green.
+        empty,
+        /// There is room: blue.
+        open,
+        /// No room for more kinds: orange.
+        kinds-full,
+        /// Full: red.
+        full,
+    }
+
+    /// A cell in a bay of a block with `bays` (API 0.4.118).
+    record bay-cell {
+        /// Its model, by its place among the cells of AE2 from 0: `cell` (any other), `1k_item_cell`,
+        /// `4k_item_cell`, `16k_item_cell`, `64k_item_cell`, `256k_item_cell`, `1k_fluid_cell` and
+        /// so on to `256k_fluid_cell`, then `creative_cell`; drawn as `block/drive_<name>` of the
+        /// block's mod.
+        model: u8,
+        light: cell-light,
+    }
+
+    /// Sets what the bays of a machine of a mod show, all of them at once, the first bay first,
+    /// none for an empty one (API 0.4.118). Players near see it at once, and it is saved with the
+    /// machine. Refused: a block without `bays`, more cells than it has bays, a model past the
+    /// twelve, a machine the engine runs. On the server only.
+    set-bays: func(block: block-ref, cells: list<option<bay-cell>>) -> result<_, string>;
 
     /// The item a machine works with as a player would (API 0.4.32): that in one of its slots,
     /// on a block near it in its dimension.
@@ -191,13 +331,98 @@ interface machine-handler {
     on-machine: func(event: machine-event) -> bool;
 }
 
+/// An optional export: hears when machines of the mod come and go with their chunks, so that a
+/// mod that keeps its machines in memory of its own (a network, a multiblock) knows which of
+/// them are in the world. A mod that exports it is built for the world `machine-life-mod`. The
+/// calls come in the tick before the machines' turns, at most 1024 machines at a time, all of one
+/// dimension. On the server only. Since API 0.4.110.
+interface machine-life-handler {
+    use machines.{machine};
+
+    /// Machines whose chunk came in: the server starts, a player comes near, a chunk loader
+    /// starts. They get their turn as well.
+    loaded: func(machines: list<machine>);
+    /// Machines whose chunk went, as they were. They stay in the save with their slots, values
+    /// and data and come back with `loaded`; a machine whose block is broken is `removed`
+    /// instead.
+    unloaded: func(machines: list<machine>);
+}
+
+/// An optional export: hears when players open and close the menus of the mod (API 0.4.114): those
+/// of its machines and items and its `[[player_menus]]`. A mod that keeps something up to date for
+/// those who look, as a terminal shows what a network holds, starts and stops with them. A mod
+/// that exports it is built for the world `menu-mod`. The calls come at the start of the next
+/// tick, before the turns of the machines, in the order things happened, at most 1024 menus at a
+/// time. A mod that starts again (`/mods reload`) hears `opened` of every menu of it that is open.
+/// On the server only.
+interface menu-handler {
+    use machines.{viewing};
+
+    /// Players opened these menus.
+    opened: func(menus: list<viewing>);
+    /// These menus closed: the player closed them, went away, died or changed dimension, another
+    /// menu took the place, the machine or the item went, or a mod called `close-menu`.
+    closed: func(menus: list<viewing>);
+}
+
+/// An optional export: a turn of the mod in the middle of a click on the menu of one of its
+/// machines (API 0.4.115), so that what the menu shows is right when the player sees the click: the
+/// result of a crafting grid, a preview. A mod that exports it is built for the world
+/// `menu-slot-mod`. The calls come at once, one or two for a click; a mod that is busy or out of
+/// its time for the tick misses them, and its machine still gets a turn for the changed slots next
+/// tick. On the server only.
+interface menu-slot-handler {
+    use types.{item-stack};
+    use inventory.{slot};
+    use machines.{viewing};
+
+    /// How a click takes from a `shown` slot.
+    enum shown-take-kind {
+        /// A left click: onto the mouse.
+        one,
+        /// A right click: onto the mouse as well, as many as fit.
+        stack,
+        /// A click with Shift: into the player's inventory.
+        move,
+    }
+
+    /// A click on a `shown` slot of the menu of a machine of the mod.
+    record shown-take {
+        viewing: viewing,
+        /// The slot, counting from 0 as `update.slots` does.
+        slot: u32,
+        kind: shown-take-kind,
+        /// What the slot shows now.
+        shown: item-stack,
+        /// How many of it fit where they go: with what the mouse carries, or into the player's
+        /// inventory.
+        room: u32,
+    }
+
+    /// What a click on a `shown` slot gives.
+    record shown-taken {
+        /// The items for the mouse or the inventory, at most `room` of them; with 0 or air none.
+        item: item-stack,
+        /// Slots of the machine to change at once, as `update.slots` does: what was used up,
+        /// what it shows next.
+        slots: list<slot>,
+    }
+
+    /// A click, a drag or a recipe viewer's `arrange` changed slots of the menu of a machine of
+    /// the mod: slots of the machine to change at once, as `update.slots` does, `shown` ones
+    /// too. The player sees them with the result of the click.
+    changed: func(viewing: viewing) -> list<slot>;
+    /// A click on a `shown` slot: what it gives, or none for nothing.
+    take-shown: func(take: shown-take) -> option<shown-taken>;
+}
+
 /// Energy, fluids and things on their way between machines (`[[machines.ports]]`, `[[fluids]]`
 /// and `[[pipes]]` in `mod.toml`). The engine moves them without a call into a mod; here a mod
 /// looks at them. The amounts are values of the machines: a turn or `machines.set-value` changes
 /// them. Nothing to see on the client. Since 0.4.13.
 interface networks {
     use types.{identifier};
-    use inventory.{block-ref};
+    use inventory.{block-ref, block-face};
 
     record fluid {
         /// What the value `kind` of a port holds when this fluid is in it; 0 is none. It can be
@@ -226,6 +451,44 @@ interface networks {
     fluids: func() -> list<fluid>;
     /// The network of a pipe, or all that a machine or a container is at; loaded chunks only.
     at: func(block: block-ref) -> list<network>;
+
+    /// A tank for fluids that a side of a block reaches (API 0.4.112): a port of a machine that
+    /// carries a fluid, or a cauldron.
+    record tank {
+        /// The port's place among the machine's `[[machines.ports]]`, counting from 0; 0 for a
+        /// cauldron.
+        port: u32,
+        /// The fluid in it; none when it is empty.
+        fluid: option<identifier>,
+        /// How much, in thousandths of a bucket.
+        amount: u32,
+        /// The most it holds. The ports of one `pool` share it: what the others hold leaves less
+        /// room.
+        capacity: u32,
+        /// Whether fluid goes in through this side.
+        takes: bool,
+        /// Whether fluid comes out through this side.
+        gives: bool,
+    }
+
+    /// The tanks a side of a block reaches, as a pipe for fluids at that side reaches them
+    /// (`face` is the block's side, `up` its top; API 0.4.112): the ports of a machine open there
+    /// by their `sides`, `[machines.faces]` and the modes players set, every port through a
+    /// hatch of its structure, a cauldron of water or lava, or an empty one. None when there is
+    /// none of them, the structure is not whole or the chunk is not loaded. On the server only.
+    tanks-at: func(at: block-face) -> option<list<tank>>;
+    /// Pours up to `amount` of a fluid in through a side, as a pipe does: into the tanks that
+    /// take it there, those of machines that use it first, as much as their room and their
+    /// `rate` in this tick let in; a machine waiting for it gets its turn. A cauldron takes water
+    /// a layer, a third of a bucket, at a time and lava only by the bucket. How much went in;
+    /// with `simulate` nothing changes and the answer is how much would. Refused for a fluid
+    /// nobody declared or a side that reaches no tank. On the server only. Since API 0.4.112.
+    pour-at: func(at: block-face, fluid: identifier, amount: u32, simulate: bool) -> result<u32, string>;
+    /// Draws up to `amount` of a fluid out through a side, from the tanks that give it there,
+    /// those of machines that make it first, as much as they hold and their `rate` lets out in
+    /// this tick; a cauldron gives whole layers. How much came out; with `simulate` nothing
+    /// changes. Refused as `pour-at` is. On the server only. Since API 0.4.112.
+    draw-at: func(at: block-face, fluid: identifier, amount: u32, simulate: bool) -> result<u32, string>;
 }
 
 /// Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come

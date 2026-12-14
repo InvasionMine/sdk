@@ -284,7 +284,7 @@
               "type": "null"
             }
           ],
-          "description": "Where storage cells show in it (API 0.4.16), for machines that run `drive` or `me_chest`."
+          "description": "Where storage cells show in it (API 0.4.16), for machines that run `drive` or `me_chest`,\nand since API 0.4.118 for machines of a mod, which set them with `machines.set-bays`."
         },
         "buds": {
           "anyOf": [
@@ -2623,6 +2623,11 @@
             "string",
             "null"
           ]
+        },
+        "neighbors": {
+          "default": false,
+          "description": "Any change of a block beside it gives it a turn (API 0.4.110), as for the game's blocks that\nhear their neighbours: a machine that works on the block in front of it, a crank that\nneeds something to hold on to. Without it only a change of its redstone signal does.",
+          "type": "boolean"
         },
         "part": {
           "default": null,
@@ -5193,6 +5198,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "max_items": {
+          "default": 0,
+          "description": "The most of an item such a slot asks for (API 0.4.116); without it a stack and `limit`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "most": {
           "additionalProperties": {
             "format": "uint32",
@@ -5292,7 +5304,7 @@
         },
         {
           "const": "shown",
-          "description": "Nobody puts in or takes out. Only for machines the engine runs.",
+          "description": "Nobody puts in or takes out: the machine shows what it will make. The engine fills those\nit runs; a mod fills its own with `update.slots`, `put-slots` or `menu-slot-handler`, which\nalso hears clicks on them (API 0.4.115).",
           "type": "string"
         },
         {

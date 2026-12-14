@@ -40,7 +40,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.107" }
+mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.108" }
 
 [profile.release]
 opt-level = "s"
@@ -51,7 +51,7 @@ strip = true
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.107/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.108/sdk/mod.schema.json
 
 [mod]
 id = "greeter"

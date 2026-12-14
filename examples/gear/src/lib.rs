@@ -1,7 +1,8 @@
 //! Gear: items that do something (API 0.4.8). The engine holds the wand in use, keeps the charges,
 //! opens the backpack and has the slots for rings (see mod.toml); this code says what a shot, a
 //! hit and a sunny day do. What players wear in the slots shows on them without code (API 0.4.20);
-//! `/ears` gives the layer `gear:ears` and takes it away.
+//! `/ears` gives the layer `gear:ears` and takes it away; `/twitch` plays `twitch` in its script
+//! with `mobs::play`, as for a mob's model (API 0.4.108).
 
 use mcr_mod::api::inventory::{Owner, Slot};
 use mcr_mod::prelude::*;
@@ -138,6 +139,9 @@ impl Mod for Gear {
         Command::new("ears", "Gives you fox ears, or takes them away")
             .runs()
             .register()?;
+        Command::new("twitch", "Twitches your fox ears")
+            .runs()
+            .register()?;
         Command::new(
             "stash",
             "Opens your stash; `/stash count` says how much lies there",
@@ -180,6 +184,11 @@ impl Mod for Gear {
             };
             reply(&Styled::translated(said, &[]).into());
             return Ok(1);
+        }
+        if call.command == "twitch" {
+            // The input `twitch` of the ears' script counts the seconds since this (API 0.4.108).
+            let player = call.player.ok_or("only players have ears")?;
+            return Ok(i32::from(mobs::play(&player.uuid, "twitch")));
         }
         if call.command == "stash" {
             let player = call.player.as_ref().ok_or("only players have a stash")?;

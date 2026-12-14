@@ -1854,7 +1854,7 @@ Takes a goal or a brain behaviour away from this one mob by its name (as `goals`
 
 ### `play: func(uuid: string, name: string) -> bool`
 
-Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 32 names per mob, of `a-z 0-9 _`.
+Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 32 names per mob, of `a-z 0-9 _`. Since API 0.4.108 the UUID may be a player's too: the inputs are then those of the scripts of its layers and the models of what it wears in slots of mods (those without `part`), seen by everyone with mc-rust's client, the player too; a player's are not saved.
 
 ### `stop-playing: func(uuid: string, name: string) -> bool`
 
@@ -1862,7 +1862,7 @@ Ends an animation: the input is 0 again.
 
 ### `set-variable: func(uuid: string, name: string, value: f32) -> bool`
 
-Sets an input of the mob's model script. Saved with the mob.
+Sets an input of the mob's model script. Saved with the mob. Of a player (API 0.4.108): an input of its layers' and worn models' scripts, as with `play`; not saved.
 
 ### `variable: func(uuid: string, name: string) -> option<f32>`
 

@@ -6,7 +6,7 @@
 id = "gear"
 name = "Gear"
 version = "0.1.0"
-api = "^0.4.106"
+api = "^0.4.108"
 environment = "server"
 entry = "gear.wasm"
 description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
@@ -154,8 +154,8 @@ name = "Look"
 shows_as = "head"
 accepts = ["#minecraft:head_armor"]
 
-# Fox ears over the head. Nobody has them until the code gives them (`/ears`).
+# Fox ears over the head. Nobody has them until the code gives them (`/ears`). Their model's part
+# `head` goes with the player's head, and `/twitch` makes them twitch (API 0.4.108).
 [[player_layers]]
 id = "ears"
 model = "ears"
-part = "head"

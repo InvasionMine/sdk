@@ -1,8 +1,17 @@
 # Fox ears, a layer over the player's head that `/ears` gives and takes away. They stand at the
-# corners of the head and lean out, so that a hat between them leaves them seen.
+# corners of the head and lean out, so that a hat between them leaves them seen. The part `head`
+# goes with the player's head; `/twitch` plays `twitch` (API 0.4.108), and the ears twitch for half a
+# second.
 
 model ears 16 16
-part left at -3.5 -8 -0.5 rot 0 0 -25deg
+part head
+part head/left at -3.5 -8 -0.5 rot 0 0 -25deg
   box 0 0  -1.5 -3 -0.5  3 3 1
-part right at 3.5 -8 -0.5 rot 0 0 25deg
+part head/right at 3.5 -8 -0.5 rot 0 0 25deg
   box 0 0  -1.5 -3 -0.5  3 3 1  mirror
+anim
+  when twitch > 0 && twitch < 0.5
+    left.rz += sin(twitch * 40) * 0.35
+    right.rz -= sin(twitch * 40) * 0.35
+  end
+end

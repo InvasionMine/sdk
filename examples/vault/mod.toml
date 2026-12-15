@@ -1,0 +1,56 @@
+# Vault: a block that holds any number of any item and shows them in a list with a search field, as
+# the terminals of storage mods do (`[machines.menu.terminal]`, API 0.4.155). The client draws, sorts and
+# searches the list; the code says what there is and what a click does.
+[mod]
+id = "vault"
+name = "Vault"
+version = "0.1.0"
+api = "^0.4.155"
+environment = "server"
+entry = "vault.wasm"
+description = "Хранилище без счёта мест: вещи лежат списком с поиском"
+authors = ["mc-rust"]
+
+[[blocks]]
+id = "vault"
+like = "minecraft:stone"
+name = "Vault"
+hardness = 5.0
+sound = "metal"
+
+# The machine has no slots: what it holds is data of the mod (`machines::set_data`), which stays with
+# the block in the save and, with `keep`, in its item when the block is broken. The four values are
+# the settings of the list, switched by buttons.
+[[machines]]
+id = "vault"
+tick = 0
+keep = true
+values = ["sort_by", "view", "direction", "types"]
+
+[machines.menu]
+width = 195
+height = 168
+inventory = [8, 86]
+
+# Three rows in a window of this height; the client puts in as many as the screen has room for.
+[machines.menu.terminal]
+at = [8, 18]
+scroll = [175, 18]
+search = [80, 4, 89, 12]
+style = [-18, 22]
+
+[[machines.menu.buttons]]
+id = "sort"
+value = "sort_by"
+steps = 3
+text = "*"
+tooltips = ["gui.vault.by_name", "gui.vault.by_amount", "gui.vault.by_mod"]
+x = -18
+y = 4
+width = 16
+height = 16
+
+# The words of the list: without this table they are English, and a language file gives them in
+# others by the key `gui.vault.terminal.<name>`.
+[terminals.texts]
+stored = "gui.vault.stored"

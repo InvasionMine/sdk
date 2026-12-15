@@ -1,0 +1,7 @@
+{
+  "block.vault.vault": "Vault",
+  "gui.vault.by_name": "Sorted by name",
+  "gui.vault.by_amount": "Sorted by amount",
+  "gui.vault.by_mod": "Sorted by mod",
+  "gui.vault.stored": "%s in the vault"
+}

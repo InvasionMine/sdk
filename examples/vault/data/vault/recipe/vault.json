@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "minecraft:chest",
+    "E": "minecraft:ender_pearl",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": ["ICI", "CEC", "ICI"],
+  "result": {
+    "id": "vault:vault",
+    "count": 1
+  }
+}

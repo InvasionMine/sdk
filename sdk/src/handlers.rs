@@ -11,11 +11,12 @@ use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::events::{
     Arrival, BiomeRequest, BlockHit, BlockPick, BrokenBlock, Carried, CarveRequest, ChunkRequest,
-    Click, CraftingGrid, Death, DigStart, Dispensed, Dispensing, EffectMoment, Ending, GridCraft,
-    GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction, ItemUse, LoginAttempt,
-    LoginVerdict, MachineEvent, MapEvent, MenuPress, Pickup, PlayedNote, ProcessorRun, RandomTick,
-    Reaction, SchematicEvent, Settled, ShownTake, ShownTaken, SlotAnswer, SlotEvent, Strike,
-    StructureBlock, StructureBuild, Tooltip, UseResult, Verdict, Wearing, WorldInput,
+    Click, CraftingGrid, Death, Deed, DigStart, Dispensed, Dispensing, EffectMoment, Ending,
+    GridCraft, GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction, ItemUse,
+    LoginAttempt, LoginVerdict, MachineEvent, MapEvent, MenuPress, Pickup, PlayedNote,
+    ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled, ShownTake, ShownTaken, SlotAnswer,
+    SlotEvent, Strike, StructureBlock, StructureBuild, Tooltip, UseResult, Verdict, Wearing,
+    WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -242,6 +243,23 @@ pub trait UseOn: Mod {
 pub trait Notes: Mod {
     /// Those of the last tick, from all dimensions.
     fn notes_played(&mut self, notes: Vec<PlayedNote>);
+}
+
+/// Hears what players do in the lists of the mod's menus with `[machines.menu.terminal]`, on the
+/// server: `run!(MyMod, machines, menus, terminals)`. The mod's world is `terminal-mod` (API 0.4.155). What
+/// there is in a list the mod says with `terminals::set_rows`, as a terminal of AE2 or Refined
+/// Storage does.
+pub trait Terminals: Mod {
+    /// A player clicked the thing with this number, or beside the things. What is on the cursor is
+    /// in slot 499 of the player (`inventory`).
+    fn list_clicked(&mut self, viewing: Viewing, serial: Option<u32>, deed: Deed);
+
+    /// A player clicked a slot with Shift, one of the machine (`slot`) or of the inventory: what is
+    /// left of the stack after the mod stored what it takes.
+    fn put_away(&mut self, viewing: Viewing, slot: Option<u32>, stack: ItemStack) -> ItemStack {
+        let _ = (viewing, slot);
+        stack
+    }
 }
 
 /// Hears of the buttons of the mod's `[[entity_menus]]`, the menus that entities carry, on the server:
@@ -624,7 +642,7 @@ impl<M: Mod> State<M> {
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `notes`,
-/// `dispensers`, `entity_menus`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
+/// `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `menus`, `menu_slots`, `background`.
 #[macro_export]
 macro_rules! run {
@@ -1151,6 +1169,40 @@ macro_rules! __part {
 
         $crate::exports::notes::export_notes!(
             $component with_types_in $crate::exports::notes
+        );
+    };
+    (terminals, $component:ident, $state:ident) => {
+        impl $crate::exports::terminals::exports::mcr::api::terminal_handler::Guest for $component {
+            fn clicked(
+                viewing: $crate::api::machines::Viewing,
+                serial: Option<u32>,
+                deed: $crate::events::Deed,
+            ) {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Terminals::list_clicked(m, viewing, serial, deed),
+                        || (),
+                    )
+                })
+            }
+
+            fn put_away(
+                viewing: $crate::api::machines::Viewing,
+                slot: Option<u32>,
+                stack: $crate::api::types::ItemStack,
+            ) -> $crate::api::types::ItemStack {
+                let same = stack.clone();
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Terminals::put_away(m, viewing, slot, stack),
+                        || same,
+                    )
+                })
+            }
+        }
+
+        $crate::exports::terminals::export_terminals!(
+            $component with_types_in $crate::exports::terminals
         );
     };
     (entity_menus, $component:ident, $state:ident) => {

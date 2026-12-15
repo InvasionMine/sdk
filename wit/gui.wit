@@ -551,10 +551,11 @@ interface menus {
     }
 
     /// Changes how the open menu looks while it stays open (API 0.4.121): only the menu of a machine
-    /// of this mod (`<mod>:<id>`), and not one with `[machines.terminal]`. `none` brings back the
-    /// declared menu. Each shape is worked out from the declared menu, not from the one before;
-    /// the new size of the window comes in `gui-event.layout`. Slots that do not show stay slots
-    /// on the server. Gone when the menu closes.
+    /// of this mod (`<mod>:<id>`). `none` brings back the declared menu. Each shape is worked out
+    /// from the declared menu, not from the one before; the new size of the window comes in
+    /// `gui-event.layout`. Slots that do not show stay slots on the server. Gone when the menu
+    /// closes. A menu with a list (`[machines.menu.terminal]`) is stretched by its list, so a shape
+    /// only moves its slots or covers it (API 0.4.155): `by` and `strips` are refused there.
     reshape: func(shape: option<menu-shape>) -> result<_, string>;
 }
 

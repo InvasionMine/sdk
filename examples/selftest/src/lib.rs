@@ -300,6 +300,10 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         "no looks without a part",
         !machines::set_part_looks(&place, &[1]),
     )?;
+    c.is(
+        "no screen without a part",
+        machines::set_part_screen(&place, None).is_err(),
+    )?;
     let height = world::height(dim, at.x, at.z, Heightmap::WorldSurface);
     c.is("the surface is above", height.is_some_and(|y| y > at.y + 2))?;
     c.is("there is a biome", world::biome(dim, at).is_some())?;

@@ -1,0 +1,18 @@
+{
+  "block.vault.vault": "Хранилище",
+  "gui.vault.by_name": "По названию",
+  "gui.vault.by_amount": "По количеству",
+  "gui.vault.by_mod": "По модам",
+  "gui.vault.stored": "В хранилище: %s",
+  "gui.vault.terminal.search": "Поиск...",
+  "gui.vault.terminal.search_name": "Ищет по названию",
+  "gui.vault.terminal.search_mod": "@мод — вещи мода",
+  "gui.vault.terminal.search_tag": "#тег — вещи с тегом",
+  "gui.vault.terminal.search_tooltip": "$текст — ищет в подсказках",
+  "gui.vault.terminal.search_id": "*id — ищет в id",
+  "gui.vault.terminal.rows": "Ряды",
+  "gui.vault.terminal.rows_small": "Четверть окна",
+  "gui.vault.terminal.rows_medium": "Половина окна",
+  "gui.vault.terminal.rows_tall": "Три четверти окна",
+  "gui.vault.terminal.rows_full": "Всё окно"
+}

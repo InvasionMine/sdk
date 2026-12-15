@@ -57,7 +57,7 @@ pub use handlers::{
     Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig,
     DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings, Input, Inventories,
     Items, Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Notes,
-    Picks, Pickups, Schematics, Settings, Slots, Structures, Tooltips, UseOn,
+    Picks, Pickups, Schematics, Settings, Slots, Structures, Terminals, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -97,6 +97,7 @@ pub mod api {
                 import mcr:api/projectiles@0.4.0;
                 import mcr:api/riding@0.4.0;
                 import mcr:api/entity-menus@0.4.0;
+                import mcr:api/terminals@0.4.0;
                 import mcr:api/settings@0.4.0;
                 import mcr:api/view@0.4.0;
                 import mcr:api/textures@0.4.0;
@@ -416,6 +417,21 @@ pub mod exports {
             export_macro_name: "export_use_on",
         });
     }
+    pub mod terminals {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-terminals; world lists { export mcr:api/terminal-handler@0.4.0; }",
+            world: "mcr:sdk-terminals/lists",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+                "mcr:api/machines@0.4.0": crate::api::machines,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_terminals",
+        });
+    }
     pub mod entity_menus {
         wit_bindgen::generate!({
             path: "../wit",
@@ -610,6 +626,7 @@ pub mod events {
     pub use crate::exports::structures::exports::mcr::api::structure_handler::{
         ProcessedBlock, ProcessorRun, StructureBlock, StructureBuild,
     };
+    pub use crate::exports::terminals::exports::mcr::api::terminal_handler::Deed;
     pub use crate::exports::tooltips::exports::mcr::api::tooltip_handler::Tooltip;
     pub use crate::exports::use_on::exports::mcr::api::use_on_handler::{ItemOnBlock, UseResult};
 }
@@ -629,7 +646,7 @@ pub mod prelude {
         background, catalog, channel, database, effects, entities, entity_menus, files, food, game,
         gui, happenings, hud, inventory, items, keys, lenses, logins, machines, maps, menus, mobs,
         mods, networks, overlays, permissions, projectiles, recipes, registries, riding, scene,
-        scheduler, schematics, screens, settings, storage, textures, view, world,
+        scheduler, schematics, screens, settings, storage, terminals, textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
@@ -637,8 +654,8 @@ pub mod prelude {
         Crafting, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects, EntityMenus,
         Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins, MachineLife,
         MachineSettle, Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs, Mod, Notes, Picks,
-        Pickups, Schematics, Settings, Slots, Structures, Styled, Tooltips, UseOn, argument, flags,
-        literal,
+        Pickups, Schematics, Settings, Slots, Structures, Styled, Terminals, Tooltips, UseOn,
+        argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

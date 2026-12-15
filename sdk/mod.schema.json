@@ -3425,6 +3425,11 @@
           "description": "A part on a side of its bus that is no floor or ceiling makes the bus a ladder, as AE2's\ncable anchor does (API 0.4.143).",
           "type": "boolean"
         },
+        "hits": {
+          "default": false,
+          "description": "So with the left button, which digs any other part (API 0.4.155): clients do not begin to dig\nthis one, and its code takes the hit (`block-hit-handler`).",
+          "type": "boolean"
+        },
         "layers": {
           "description": "Its models (API 0.4.133); without them clients draw its boxes in `texture`.",
           "items": {
@@ -3449,6 +3454,11 @@
             "string",
             "null"
           ]
+        },
+        "uses": {
+          "default": false,
+          "description": "What a right click of a player on the part does its code says (API 0.4.155), so clients wait\nfor that: they place no block against the part ahead of the server, and the server swings\nthe arm once the code took the click (`used` with true).",
+          "type": "boolean"
         }
       },
       "required": [
@@ -3572,6 +3582,59 @@
       "required": [
         "id"
       ],
+      "type": "object"
+    },
+    "PartDef": {
+      "additionalProperties": false,
+      "description": "A part of a picture, or a sprite of the interface.",
+      "properties": {
+        "from": {
+          "default": [
+            0,
+            0
+          ],
+          "description": "The upper left corner in the texture.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "size": {
+          "default": [
+            256,
+            256
+          ],
+          "description": "The width and height of the whole texture.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "sprite": {
+          "default": null,
+          "description": "`factory:handle` for `assets/factory/textures/gui/sprites/handle.png`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "texture": {
+          "default": null,
+          "description": "`factory:textures/gui/lists.png`",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
       "type": "object"
     },
     "ParticleDef": {
@@ -6095,7 +6158,7 @@
     },
     "TerminalDef": {
       "additionalProperties": false,
-      "description": "The things of a network, which the client sorts, searches and scrolls. The `texture` of the\nmenu shows three rows of them, 18 pixels each; the client repeats the middle one to fill the\nwindow, and whatever is below the third row moves down with it.",
+      "description": "The things of a storage, which the client sorts, searches and scrolls. The `texture` of the\nmenu shows three rows of them, 18 pixels each; the client repeats the middle one to fill the\nwindow, and whatever is below the third row moves down with it. Without a `texture` the client\ndraws a plain panel with the frames of the rows (API 0.4.155). For a machine of the mod's code the\nmod says what there is and hears of the clicks (`terminals`, `terminal-handler`, API 0.4.155).",
       "properties": {
         "at": {
           "description": "The first thing of the first row.",
@@ -6204,6 +6267,28 @@
         "scroll",
         "search"
       ],
+      "type": "object"
+    },
+    "TerminalsDef": {
+      "additionalProperties": false,
+      "description": "How the lists of the mod's menus look and what they say (API 0.4.155): the search field, the scroll\nbar, the buttons and the words of every `[machines.menu.terminal]` of the mod, and the bar and\nthe words of `[machines.menu.status]`.",
+      "properties": {
+        "pictures": {
+          "additionalProperties": {
+            "$ref": "#/definitions/PartDef"
+          },
+          "description": "Pictures by what they are for: `field` and `field_focused` (the search field: 128 wide, its\nends stay and its middle is cut to the width of the field), `handle` and `handle_off` (12 by\n15: of the scroll bar, and of one with nothing to scroll), `frame` and `frame_over` (18 by 20:\nbehind the button for the rows, and the same under the mouse), `rows_small`, `rows_medium`,\n`rows_tall` and `rows_full` (16 by 16: how much of the window the rows fill), `status`\n(20 by 20) and `status_icon` (16 by 16) of the button `status`, `clear` and\n`clear_to_player` (8 by 8).",
+          "type": "object"
+        },
+        "texts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Translation keys by what they are for: `stored = \"gui.factory.stored\"`. Without one a text has\nthe key `gui.<mod>.terminal.<name>`, and English when no language file has that either.",
+          "type": "object"
+        }
+      },
       "type": "object"
     },
     "TextDef": {
@@ -6984,6 +7069,17 @@
         "$ref": "#/definitions/TabDef"
       },
       "type": "array"
+    },
+    "terminals": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/TerminalsDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How the lists of the mod's menus look and what they say (API 0.4.155): `[terminals]`."
     },
     "world_biomes": {
       "description": "Biomes put into the overworld or the Nether (API 0.4.150): `[[world_biomes]]`.",

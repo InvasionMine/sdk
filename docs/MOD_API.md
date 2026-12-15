@@ -2144,6 +2144,19 @@ The light, 0 to 15, that the part of a mod at its place gives, or at the place o
 
 The numbers of the look of the part of a mod at its place, or at the place of a bus of a mod of its middle, at most 16, 8 before API 0.4.136 (API 0.4.133): they pick the models of the layers of its `[machines.on_bus]`, and since API 0.4.136 their colours and textures. Clients near see them, and they are saved with the part. False without such a part there or with more numbers.
 
+### record `part-screen`
+
+What the front of a part on a bus shows (API 0.4.155): a thing and a line of text under it.
+
+- `item: option<item-stack>` — The item with its components, whatever its count; none for a fluid.
+- `fluid: option<identifier>` — The fluid; none for an item. Without both there is only the line.
+- `text: string` — The line, at most 32 characters, or nothing.
+- `color: u32` — Its colour, `0xrrggbb`.
+
+### `set-part-screen: func(place: block-ref, screen: option<part-screen>) -> result<_, string>`
+
+Shows a thing and a line on the front of the part of a mod at its place, or nothing with none (API 0.4.155), as AE2's storage monitor shows how much of something a network has. The front is the face of the block on the part's side; what is on it turns with the part, glows and is seen from up to 64 blocks. Clients near get it without the look of the bus, so it may change often, and it is saved with the part. Refused: no part of a mod there, both an item and a fluid, an item or a fluid nobody knows, a longer line.
+
 ### `set-facade: func(bus: block-ref, side: direction, block: option<string>) -> result<_, string>`
 
 Puts a facade on a side of the bus of a mod at `bus` (API 0.4.141): a thin plate with the look of `block` (`minecraft:stone`, or a state with properties), as AE2 puts them on its cables; `none` takes it off. The bus draws it, is bumped into and selected by it, and it stays with the bus in the save. Taking facades off and what they drop is the mod's to do: the engine takes none off and drops none, also when the bus breaks. Refused: no bus of a mod there, or no such block.
@@ -2511,6 +2524,80 @@ What a grid makes.
 ### `craft: func(grid: crafting-grid) -> option<grid-craft>`
 
 What the grid makes, if a recipe of the mod fits it. It runs without the world: what the code asks of the game gets nothing back and is not done, so read what it needs beforehand. A recipe of code is special, as `CustomRecipe` is: it needs no unlocking where crafting is limited to the recipes a player knows, and the recipe book does not show it.
+
+## Интерфейс `terminals`
+
+The list in a menu with `[machines.menu.terminal]` (API 0.4.155): all that a storage holds, for machines run by the code of a mod. The client draws the list, names its things in the player's language, searches, sorts and scrolls; the mod says what there is and hears of the clicks. So a storage with tens of thousands of kinds costs the mod only what changed. On the server only.
+
+### variant `thing`
+
+What a row is about: an item with its components, or a fluid.
+
+- `item(item-stack)` — Its count does not matter.
+- `fluid(identifier)`
+
+### record `row`
+
+A kind of thing in the list.
+
+- `serial: u32` — Names the kind for as long as the menu is open: any number of the mod's own.
+- `thing: option<thing>` — Needed in the first row about it, not in later ones.
+- `stored: s64` — How much there is: items, or thousandths of a bucket of a fluid.
+- `requested: s64` — How much of it is being made, written beside the amount.
+- `craftable: bool` — The player can order it: it is in the list even when there is none.
+
+### enum `link`
+
+Whether the list has its storage, or why not. Without it the list is dark and says why.
+
+- `online`
+- `offline`
+- `no-power` — The item in the hand has no charge.
+- `not-linked`
+- `not-found` — What the item is linked to is gone or not loaded.
+- `out-of-range`
+
+### `set-rows: func(player: string, afresh: bool, rows: list<row>) -> result<_, string>`
+
+Brings rows that are new or changed to a player, at most 4096 in a call; `afresh` drops all that came before. A row with nothing stored, requested or craftable leaves the list. Refused: the open menu of the player is none of this mod's with a list, an item or a fluid nobody knows, an amount below 0.
+
+### `set-status: func(player: string, link: link, jobs: u32) -> bool`
+
+Says whether the list has its storage, and how many orders are at work: the button `status` shows that number. False when the player has no such menu open. A menu begins `offline`.
+
+## Интерфейс `terminal-handler`
+
+An optional export: what players do in the lists of `terminals` (API 0.4.155). A mod that exports it is built for the world `terminal-mod`. The calls come at once; what is on the cursor and in the inventory the mod reads and sets with `inventory` (the cursor is slot 499 of a player), and the player sees all of it when the call is over. On the server only.
+
+### enum `deed`
+
+What a click in the list is for. The client only says what the player pressed: whether it takes or puts away follows from what is on the cursor.
+
+- `whole` — Takes a stack onto the cursor, or puts away all that is on it.
+- `half` — Takes half a stack, or puts away one.
+- `move` — Takes a stack into the inventory.
+- `move-all` — Takes stacks until the inventory is full.
+- `take-one` — Takes one more onto the cursor.
+- `put-one` — Puts one away from the cursor.
+- `clone` — A full stack out of nothing, in creative mode.
+- `fill` — Fills a container on the cursor with the fluid, or an empty one of the storage.
+- `fill-all` — Fills all containers on the cursor, each to the brim.
+- `fill-to-player` — The same with an empty cursor: what is full goes into the inventory.
+- `empty` — Empties a container on the cursor into the storage.
+- `empty-all`
+- `craft-all` — Makes what the crafting grid shows until the inventory is full: a click on a `shown` slot while space is held.
+- `clear-grid` — The two buttons `clear`: what is in the crafting grid goes into the storage, or to the player.
+- `clear-grid-to-player`
+- `craft` — Asks for an order of the thing.
+- `status` — The button `status`.
+
+### `clicked: func(viewing: viewing, serial: option<u32>, deed: deed)`
+
+A player clicked the thing of a row, or something beside the things.
+
+### `put-away: func(viewing: viewing, slot: option<u32>, stack: item-stack) -> item-stack`
+
+A player clicked a slot with Shift in such a menu: what is left of the stack in it after the mod stored what it takes. `slot` is the slot of the machine it lies in, a crafting grid say; none for a slot of the player's inventory. What is left goes into a slot of the machine that takes such a thing, or out of the machine, as in any other menu; else it stays.
 
 ## Интерфейс `mobs`
 
@@ -3892,7 +3979,7 @@ How the open menu of a machine of this mod looks otherwise than declared (API 0.
 
 ### `reshape: func(shape: option<menu-shape>) -> result<_, string>`
 
-Changes how the open menu looks while it stays open (API 0.4.121): only the menu of a machine of this mod (`<mod>:<id>`), and not one with `[machines.terminal]`. `none` brings back the declared menu. Each shape is worked out from the declared menu, not from the one before; the new size of the window comes in `gui-event.layout`. Slots that do not show stay slots on the server. Gone when the menu closes.
+Changes how the open menu looks while it stays open (API 0.4.121): only the menu of a machine of this mod (`<mod>:<id>`). `none` brings back the declared menu. Each shape is worked out from the declared menu, not from the one before; the new size of the window comes in `gui-event.layout`. Slots that do not show stay slots on the server. Gone when the menu closes. A menu with a list (`[machines.menu.terminal]`) is stretched by its list, so a shape only moves its slots or covers it (API 0.4.155): `by` and `strips` are refused there.
 
 ## Интерфейс `files`
 
@@ -5125,6 +5212,13 @@ A mod that puts players and mobs on vehicles and seats. Since 0.4.22.
 
 - include `game-mod`
 - import `riding`
+## Мир `terminal-mod`
+
+A mod whose machines have menus with a list of what a storage holds (API 0.4.155).
+
+- include `machine-mod`
+- import `terminals`
+- export `terminal-handler`
 ## Мир `entity-menu-mod`
 
 A mod whose entities carry menus with slots (API 0.4.150).

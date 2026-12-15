@@ -114,6 +114,13 @@ world riding-mod {
     import riding;
 }
 
+/// A mod whose machines have menus with a list of what a storage holds (API 0.4.155).
+world terminal-mod {
+    include machine-mod;
+    import terminals;
+    export terminal-handler;
+}
+
 /// A mod whose entities carry menus with slots (API 0.4.150).
 world entity-menu-mod {
     include game-mod;

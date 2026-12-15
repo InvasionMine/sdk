@@ -322,6 +322,25 @@ interface machines {
     /// near see them, and they are saved with the part. False without such a part there or with
     /// more numbers.
     set-part-looks: func(place: block-ref, looks: list<u8>) -> bool;
+    /// What the front of a part on a bus shows (API 0.4.155): a thing and a line of text under it.
+    record part-screen {
+        /// The item with its components, whatever its count; none for a fluid.
+        item: option<item-stack>,
+        /// The fluid; none for an item. Without both there is only the line.
+        fluid: option<identifier>,
+        /// The line, at most 32 characters, or nothing.
+        text: string,
+        /// Its colour, `0xrrggbb`.
+        color: u32,
+    }
+
+    /// Shows a thing and a line on the front of the part of a mod at its place, or nothing with none
+    /// (API 0.4.155), as AE2's storage monitor shows how much of something a network has. The front is the
+    /// face of the block on the part's side; what is on it turns with the part, glows and is seen
+    /// from up to 64 blocks. Clients near get it without the look of the bus, so it may change
+    /// often, and it is saved with the part. Refused: no part of a mod there, both an item and a
+    /// fluid, an item or a fluid nobody knows, a longer line.
+    set-part-screen: func(place: block-ref, screen: option<part-screen>) -> result<_, string>;
     /// Puts a facade on a side of the bus of a mod at `bus` (API 0.4.141): a thin plate with the
     /// look of `block` (`minecraft:stone`, or a state with properties), as AE2 puts them on its
     /// cables; `none` takes it off. The bus draws it, is bumped into and selected by it, and it

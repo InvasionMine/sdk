@@ -338,10 +338,11 @@ impl Mod for Factory {
 
 /// `/factory part` (API 0.4.129): puts a sensor on the floor of the block over the caller's head,
 /// which makes a frame there, lights it, gives it a flatter shape and a redstone signal
-/// (API 0.4.132), a thinner plate to bump into (API 0.4.143) and its lit front (API 0.4.133), blue on a plate of gold (API 0.4.136), puts a
-/// facade of planks on the top of the frame (API 0.4.141), has the frame leave a dust of iron when it
-/// breaks (API 0.4.145), names the parts of that bus and takes the sensor off again; the frame, a bus of
-/// the mod, stays.
+/// (API 0.4.132), a thinner plate to bump into (API 0.4.143) and its lit front (API 0.4.133), blue on
+/// a plate of gold (API 0.4.136), shows a dust of iron and a number on that front (API 0.4.155), puts a
+/// facade of planks on the top of the frame (API 0.4.141), has the frame leave a dust of iron when
+/// it breaks (API 0.4.145), names the parts of that bus and takes the sensor off again; the frame, a
+/// bus of the mod, stays.
 fn part(call: &Invocation) -> i32 {
     let Vec3 { x, y, z } = call.position;
     let bus = BlockRef {
@@ -364,6 +365,14 @@ fn part(call: &Invocation) -> i32 {
     // Its lit front, the second of the models its first number picks; blue, the third colour of
     // the front; and its plate of gold, the second texture of the plate (API 0.4.136).
     let looked = machines::set_part_looks(&place, &[1, 2, 1]);
+    // What there is of something, as a storage monitor shows it (API 0.4.155).
+    let screen = machines::PartScreen {
+        item: Some(ItemStack::new("factory:iron_dust", 1)),
+        fluid: None,
+        text: "1.2K".to_owned(),
+        color: 0xff_ffff,
+    };
+    let shown = machines::set_part_screen(&place, Some(&screen)).is_ok();
     // A facade of planks on the top of the frame (API 0.4.141).
     let faced = machines::set_facade(&bus, Direction::Up, Some("minecraft:oak_planks")).is_ok();
     let facade = machines::facade_at(&bus, Direction::Up).filter(|_| faced);
@@ -382,7 +391,7 @@ fn part(call: &Invocation) -> i32 {
     let taken = machines::take_part(&bus, Direction::Down).unwrap_or_default();
     let taken: Vec<&str> = taken.iter().map(|stack| stack.item.as_str()).collect();
     reply(&Text::Plain(format!(
-        "factory put a sensor: {put}; lit: {lit}; shaped: {shaped}; bumped: {bumped}; signal: {signal}; looked: {looked}; facade: {}; leaves: {leaves}; parts: {}; took: {}",
+        "factory put a sensor: {put}; lit: {lit}; shaped: {shaped}; bumped: {bumped}; signal: {signal}; looked: {looked}; shown: {shown}; facade: {}; leaves: {leaves}; parts: {}; took: {}",
         facade.unwrap_or_default(),
         parts.join(", "),
         taken.join(", ")

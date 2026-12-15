@@ -3521,6 +3521,14 @@
           "description": "On a floor or a ceiling the part turns with the look of the one who places it.",
           "type": "boolean"
         },
+        "stilt": {
+          "default": null,
+          "description": "Of the middle of a bus: the model that holds a facade on a side without a part\n(`<mod>:part/<name>`, API 0.4.164), drawn as a part on that side: it faces north. Without it\nfacades hang in the air.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "texture": {
           "default": null,
           "description": "The texture of its boxes until parts have models of their own (`<mod>:block/<name>`);\nwithout it a part is iron, `minecraft:block/iron_block`, and the middle of a bus is in the\ntexture of its block (API 0.4.128).",

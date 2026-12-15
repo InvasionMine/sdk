@@ -64,7 +64,8 @@ interface machines {
     set-value: func(block: block-ref, name: string, value: s32) -> bool;
     /// Bytes the mod keeps in the machine beside its values; empty without any.
     data: func(block: block-ref) -> list<u8>;
-    /// Keeps bytes in the machine, 65536 at most. They go when the block goes.
+    /// Keeps bytes in the machine, 1048576 at most (API 0.4.154), 65536 before. They go when the
+    /// block goes.
     set-data: func(block: block-ref, data: list<u8>) -> result<_, string>;
     /// Gives a machine its next turn after this many ticks (at least 1), however long it would
     /// have slept.
@@ -109,9 +110,10 @@ interface machines {
     picture-at: func(block: block-ref, slot: u32) -> option<picture>;
     /// Sets what `config` slots of a machine ask for, or empties them with none (API 0.4.116), as
     /// clicks of a player would: what the slot accepts, at most what it asks for (`amounts`,
-    /// `max_items`, `max_fluid`). The machine does not wake for it. All or nothing: a slot that
-    /// is no `config` slot, an item nobody knows, a fluid the slot does not take or a picture
-    /// with both an item and a fluid refuses the whole call.
+    /// `max_items`, `max_fluid`). A `shown` slot takes pictures too, of anything (API 0.4.154): what a
+    /// screen on the block shows, a fluid as well. The machine does not wake for it. All or
+    /// nothing: a slot of another kind, an item nobody knows, a fluid the slot does not take or a
+    /// picture with both an item and a fluid refuses the whole call.
     set-pictures: func(block: block-ref, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>;
     /// Opens the machine's menu for a player, however far away in the same dimension; false when
     /// it has none.
@@ -481,7 +483,8 @@ interface machine-handler {
 /// mod that keeps its machines in memory of its own (a network, a multiblock) knows which of
 /// them are in the world. A mod that exports it is built for the world `machine-life-mod`. The
 /// calls come in the tick before the machines' turns, at most 1024 machines at a time, all of one
-/// dimension. On the server only. Since API 0.4.110.
+/// dimension. A machine that got other data while it stood, by a command or a template, goes
+/// with the old ones and comes with the new (API 0.4.154). On the server only. Since API 0.4.110.
 interface machine-life-handler {
     use machines.{machine};
 

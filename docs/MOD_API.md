@@ -792,6 +792,18 @@ A box of blocks in a dimension: its lowest corner and how many blocks it is alon
 
 Swaps what is in two boxes of the same size (API 0.4.142): blocks with their data, what is scheduled for them, and the entities in them, which keep their place in their box. The boxes may be in two dimensions, as the spatial IO port of AE2 swaps a region with its plot. Blocks of the tag `keep` (`ae2:blacklisted/spatial`) stay where they are on both sides, and nothing comes into their places. It happens at the end of this tick, once every dimension had its own, with the chunks of both boxes loaded for it. Refused: boxes of another size, more than 128 blocks along a side, reaching out of the world or meeting each other, or a dimension that is not there. On the server only.
 
+### record `swap-rules`
+
+What a swap does beside swapping (API 0.4.154).
+
+- `keep: option<identifier>` — Blocks of this tag stay where they are on both sides, and nothing comes into their places.
+- `blank: option<identifier>` — A block that counts as nothing: where one was, air comes out on the other side. For a dimension filled with a block of its own, as AE2 fills the one its plots are in.
+- `wall: option<identifier>` — A block the second box is walled in with, one block thick all around it, before anything moves.
+
+### `swap-with: func(a: block-box, b: block-box, rules: swap-rules) -> result<_, string>`
+
+The same as `swap` with more rules (API 0.4.154). Also refused: a block nobody knows, and a wall that reaches out of the world.
+
 ### `spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>`
 
 Shows particles to the players who are near. `particle` is written as in `/particle`: `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`, `alpha`, `spin` (degrees a tick) and `to_color` in place of what its declaration says: `magic:spark{lifetime:40,gravity:-0.1,to_color:[0.2,0.4,1.0]}`.
@@ -1938,7 +1950,7 @@ Bytes the mod keeps in the machine beside its values; empty without any.
 
 ### `set-data: func(block: block-ref, data: list<u8>) -> result<_, string>`
 
-Keeps bytes in the machine, 65536 at most. They go when the block goes.
+Keeps bytes in the machine, 1048576 at most (API 0.4.154), 65536 before. They go when the block goes.
 
 ### `wake: func(block: block-ref, ticks: u32) -> bool`
 
@@ -1978,7 +1990,7 @@ What a `config` slot of a machine asks for (API 0.4.116); none for an empty slot
 
 ### `set-pictures: func(block: block-ref, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>`
 
-Sets what `config` slots of a machine ask for, or empties them with none (API 0.4.116), as clicks of a player would: what the slot accepts, at most what it asks for (`amounts`, `max_items`, `max_fluid`). The machine does not wake for it. All or nothing: a slot that is no `config` slot, an item nobody knows, a fluid the slot does not take or a picture with both an item and a fluid refuses the whole call.
+Sets what `config` slots of a machine ask for, or empties them with none (API 0.4.116), as clicks of a player would: what the slot accepts, at most what it asks for (`amounts`, `max_items`, `max_fluid`). A `shown` slot takes pictures too, of anything (API 0.4.154): what a screen on the block shows, a fluid as well. The machine does not wake for it. All or nothing: a slot of another kind, an item nobody knows, a fluid the slot does not take or a picture with both an item and a fluid refuses the whole call.
 
 ### `open: func(player: string, block: block-ref) -> bool`
 
@@ -2252,7 +2264,7 @@ Only `used` looks at the answer.
 
 ## Интерфейс `machine-life-handler`
 
-An optional export: hears when machines of the mod come and go with their chunks, so that a mod that keeps its machines in memory of its own (a network, a multiblock) knows which of them are in the world. A mod that exports it is built for the world `machine-life-mod`. The calls come in the tick before the machines' turns, at most 1024 machines at a time, all of one dimension. On the server only. Since API 0.4.110.
+An optional export: hears when machines of the mod come and go with their chunks, so that a mod that keeps its machines in memory of its own (a network, a multiblock) knows which of them are in the world. A mod that exports it is built for the world `machine-life-mod`. The calls come in the tick before the machines' turns, at most 1024 machines at a time, all of one dimension. A machine that got other data while it stood, by a command or a template, goes with the old ones and comes with the new (API 0.4.154). On the server only. Since API 0.4.110.
 
 ### `loaded: func(machines: list<machine>)`
 

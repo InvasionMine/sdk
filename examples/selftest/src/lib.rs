@@ -401,6 +401,22 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         "boxes that meet do not swap",
         world::swap(&block_box(10, 3), &block_box(11, 3), None).is_err(),
     )?;
+    let mut rules = world::SwapRules {
+        keep: None,
+        blank: None,
+        wall: Some("selftest:nothing".into()),
+    };
+    c.is(
+        "nobody builds walls of unknown blocks",
+        world::swap_with(&block_box(10, 2), &block_box(20, 2), &rules).is_err(),
+    )?;
+    rules.wall = Some("minecraft:stone".into());
+    let mut bottom = block_box(20, 2);
+    bottom.min.y = world::bounds(dim).ok_or("no bounds")?.min_y;
+    c.is(
+        "no wall reaches out of the world",
+        world::swap_with(&block_box(10, 2), &bottom, &rules).is_err(),
+    )?;
 
     world::play_sound(
         dim,

@@ -284,6 +284,23 @@ interface %world {
     /// another size, more than 128 blocks along a side, reaching out of the world or meeting each
     /// other, or a dimension that is not there. On the server only.
     swap: func(a: block-box, b: block-box, keep: option<identifier>) -> result<_, string>;
+
+    /// What a swap does beside swapping (API 0.4.154).
+    record swap-rules {
+        /// Blocks of this tag stay where they are on both sides, and nothing comes into their
+        /// places.
+        keep: option<identifier>,
+        /// A block that counts as nothing: where one was, air comes out on the other side. For a
+        /// dimension filled with a block of its own, as AE2 fills the one its plots are in.
+        blank: option<identifier>,
+        /// A block the second box is walled in with, one block thick all around it, before
+        /// anything moves.
+        wall: option<identifier>,
+    }
+
+    /// The same as `swap` with more rules (API 0.4.154). Also refused: a block nobody knows, and a
+    /// wall that reaches out of the world.
+    swap-with: func(a: block-box, b: block-box, rules: swap-rules) -> result<_, string>;
     /// Shows particles to the players who are near. `particle` is written as in `/particle`:
     /// `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a
     /// mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`,

@@ -3122,6 +3122,18 @@
           "default": null,
           "description": "The column of buttons beside the window (API 0.4.16)."
         },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When a click on the machine opens it at all (API 0.4.154), by its numbers and slots as for the\nparts of a menu: a multiblock that is not whole has none, say. Otherwise the click goes on\nto the item in the hand, as on a block without a menu."
+        },
         "width": {
           "default": 176,
           "format": "uint32",

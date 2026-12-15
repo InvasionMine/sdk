@@ -285,7 +285,7 @@ impl Mod for Factory {
             .then(literal("picture").runs())
             .then(literal("toast").runs())
             .then(literal("part").runs())
-            .then(literal("swap").runs())
+            .then(literal("swap").then(literal("walled").runs()).runs())
             .register()?;
         }
         Ok(Self {
@@ -391,7 +391,8 @@ fn part(call: &Invocation) -> i32 {
 }
 
 /// `/factory swap` (API 0.4.142): swaps the boxes of 2×2×2 blocks 3 and 6 blocks east of the caller,
-/// at the end of the tick, as the spatial IO port of AE2 swaps a region with its plot.
+/// at the end of the tick, as the spatial IO port of AE2 swaps a region with its plot. With `walled`
+/// (API 0.4.154) the second box gets a wall of glass, and crafting tables count as nothing.
 fn swap(call: &Invocation) -> i32 {
     let Vec3 { x, y, z } = call.position;
     let east = |dx: i32| world::BlockBox {
@@ -399,7 +400,17 @@ fn swap(call: &Invocation) -> i32 {
         min: BlockPos::new(x.floor() as i32 + dx, y.floor() as i32, z.floor() as i32),
         size: BlockPos::new(2, 2, 2),
     };
-    let swapped = world::swap(&east(3), &east(6), None);
+    let swapped = match call.has("walled") {
+        true => {
+            let rules = world::SwapRules {
+                keep: None,
+                blank: Some("minecraft:crafting_table".into()),
+                wall: Some("minecraft:glass".into()),
+            };
+            world::swap_with(&east(3), &east(6), &rules)
+        }
+        false => world::swap(&east(3), &east(6), None),
+    };
     let said = match &swapped {
         Ok(()) => "at the end of the tick".to_owned(),
         Err(why) => why.clone(),

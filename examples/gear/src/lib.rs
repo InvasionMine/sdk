@@ -2,7 +2,9 @@
 //! opens the backpack and has the slots for rings (see mod.toml); this code says what a shot, a
 //! hit and a sunny day do. What players wear in the slots shows on them without code (API 0.4.20);
 //! `/ears` gives the layer `gear:ears` and takes it away; `/twitch` plays `twitch` in its script
-//! with `mobs::play`, as for a mob's model (API 0.4.108).
+//! with `mobs::play`, as for a mob's model (API 0.4.108). The right button with a stack on the
+//! backpack, or with the backpack on a stack, stuffs it, as the bundles of the game (`stacking`, API
+//! next).
 
 use mcr_mod::api::inventory::{Owner, Slot};
 use mcr_mod::prelude::*;
@@ -17,8 +19,9 @@ const RING: &str = "gear:speed_ring";
 const HAT: &str = "gear:top_hat";
 const EARS: &str = "gear:ears";
 
-/// The chest among the slots of `/item`.
+/// The chest among the slots of `/item`, and what the mouse carries.
 const CHEST: i32 = 102;
+const CURSOR: i32 = 499;
 /// `max` of the wand's charge in mod.toml.
 const WAND_CHARGE: i32 = 100;
 /// Ticks of holding before the wand shoots, and after which it gets no stronger.
@@ -339,4 +342,40 @@ impl Happenings for Gear {
     }
 }
 
-mcr_mod::run!(Gear, items, happenings);
+impl Stacking for Gear {
+    /// The stack goes into the backpack as far as there is room, the mouse or the slot keeps the rest.
+    fn stack_clicked(&mut self, click: StackClick) -> Option<Stacked> {
+        let (bag, stack) = match click.by_held {
+            true => (&click.held, &click.there),
+            false => (&click.there, &click.held),
+        };
+        if bag.item != BACKPACK || !click.secondary || stack.is_empty() {
+            return None;
+        }
+        let wearer = owner(&click.player);
+        let index = if click.by_held { CURSOR } else { click.index? };
+        let left = items::insert(&wearer, index, stack).ok()?;
+        let bag = inventory::get(&wearer, index)?;
+        let rest = stack.with_count(left);
+        let sound = match left < stack.count {
+            true => "minecraft:item.bundle.insert",
+            false => "minecraft:item.bundle.insert_fail",
+        };
+        if let Some(player) = game::get_player(&click.player) {
+            let at = player.position;
+            world::play_sound(&player.dimension, at, sound, "player", 0.8, 1.0);
+        }
+        Some(match click.by_held {
+            true => Stacked {
+                held: bag,
+                there: rest,
+            },
+            false => Stacked {
+                held: rest,
+                there: bag,
+            },
+        })
+    }
+}
+
+mcr_mod::run!(Gear, items, happenings, stacking);

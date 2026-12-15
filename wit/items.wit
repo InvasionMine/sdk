@@ -44,7 +44,9 @@ interface items {
     /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
     /// something; none when the slot holds no such item.
     contents: func(owner: owner, index: s32) -> option<list<slot>>;
-    /// Replaces what a slot inside an item holds; whether it took it.
+    /// Replaces what a slot inside an item holds; whether it took it. A `shown` slot shows it to
+    /// the player who has the menu of the item open, as long as that stays open (API 0.4.157): it is
+    /// never in the item.
     set-content: func(owner: owner, index: s32, slot: s32, item: item-stack) -> result<bool, string>;
     /// Adds a stack to the inventory inside an item; how many did not fit.
     insert: func(owner: owner, index: s32, item: item-stack) -> result<u32, string>;
@@ -227,6 +229,43 @@ interface use-on-handler {
     }
 
     use-on: func(click: item-on-block) -> use-result;
+}
+
+/// Optional, on the server (API 0.4.157): a player clicks in a menu with an item of this mod on a stack,
+/// or with a stack on an item of this mod, as `Item.overrideStackedOnOther` and
+/// `overrideOtherStackedOnMe` of an item of a NeoForge or Fabric mod: so the bundles of the game are
+/// filled. The world `stacking-mod`. The mod of the item on the mouse is asked first, then that of
+/// the one in the slot, in the player's inventory and in every open menu, before the menu does
+/// anything with the click.
+interface stacking-handler {
+    use types.{item-stack};
+
+    record stack-click {
+        /// UUID of the player.
+        player: string,
+        /// What the mouse carries; a stack of nothing when it carries nothing.
+        held: item-stack,
+        /// What lies in the slot, or a stack of nothing.
+        there: item-stack,
+        /// Whether the item of the mod is the one on the mouse, not the one in the slot.
+        by-held: bool,
+        /// The right button of the mouse, not the left one.
+        secondary: bool,
+        /// The slot of the player it is, as `inventory` numbers them; none for a slot of a chest, of
+        /// a machine or of an item.
+        index: option<s32>,
+    }
+
+    /// What the mouse carries and what lies in the slot now.
+    record stacked {
+        held: item-stack,
+        there: item-stack,
+    }
+
+    /// `none` lets the menu do what it does with any items; the same two stacks use the click up.
+    /// What the slot does not take, and what the player may not take out of it, changes nothing at
+    /// all. Sounds the mod plays itself.
+    clicked: func(click: stack-click) -> option<stacked>;
 }
 
 /// Optional, on the server (API 0.4.130): what a dispenser does with the items of this mod, as a mod

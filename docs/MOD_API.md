@@ -1707,7 +1707,7 @@ What lies in the inventory inside an item (`[items.inventory]`), the slots that 
 
 ### `set-content: func(owner: owner, index: s32, slot: s32, item: item-stack) -> result<bool, string>`
 
-Replaces what a slot inside an item holds; whether it took it.
+Replaces what a slot inside an item holds; whether it took it. A `shown` slot shows it to the player who has the menu of the item open, as long as that stays open (API 0.4.157): it is never in the item.
 
 ### `insert: func(owner: owner, index: s32, item: item-stack) -> result<u32, string>`
 
@@ -1870,6 +1870,30 @@ Optional, on the server (API 0.4.145): a player uses an item of this mod on a bl
 - `refuse` — Nothing comes of the click at all.
 
 ### `use-on: func(click: item-on-block) -> use-result`
+
+## Интерфейс `stacking-handler`
+
+Optional, on the server (API 0.4.157): a player clicks in a menu with an item of this mod on a stack, or with a stack on an item of this mod, as `Item.overrideStackedOnOther` and `overrideOtherStackedOnMe` of an item of a NeoForge or Fabric mod: so the bundles of the game are filled. The world `stacking-mod`. The mod of the item on the mouse is asked first, then that of the one in the slot, in the player's inventory and in every open menu, before the menu does anything with the click.
+
+### record `stack-click`
+
+- `player: string` — UUID of the player.
+- `held: item-stack` — What the mouse carries; a stack of nothing when it carries nothing.
+- `there: item-stack` — What lies in the slot, or a stack of nothing.
+- `by-held: bool` — Whether the item of the mod is the one on the mouse, not the one in the slot.
+- `secondary: bool` — The right button of the mouse, not the left one.
+- `index: option<s32>` — The slot of the player it is, as `inventory` numbers them; none for a slot of a chest, of a machine or of an item.
+
+### record `stacked`
+
+What the mouse carries and what lies in the slot now.
+
+- `held: item-stack`
+- `there: item-stack`
+
+### `clicked: func(click: stack-click) -> option<stacked>`
+
+`none` lets the menu do what it does with any items; the same two stacks use the click up. What the slot does not take, and what the player may not take out of it, changes nothing at all. Sounds the mod plays itself.
 
 ## Интерфейс `dispense-handler`
 
@@ -2317,7 +2341,7 @@ These menus closed: the player closed them, went away, died or changed dimension
 
 ## Интерфейс `menu-slot-handler`
 
-An optional export: a turn of the mod in the middle of a click on the menu of one of its machines (API 0.4.115), so that what the menu shows is right when the player sees the click: the result of a crafting grid, a preview. A mod that exports it is built for the world `menu-slot-mod`. The calls come at once, one or two for a click; a mod that is busy or out of its time for the tick misses them, and its machine still gets a turn for the changed slots next tick. On the server only.
+An optional export: a turn of the mod in the middle of a click on the menu of one of its machines (API 0.4.115), so that what the menu shows is right when the player sees the click: the result of a crafting grid, a preview. A mod that exports it is built for the world `menu-slot-mod`. The calls come at once, one or two for a click; a mod that is busy or out of its time for the tick misses them, and its machine still gets a turn for the changed slots next tick. Of the menus inside items of the mod too (API 0.4.157): there `viewing` has the slot of the player with the item and no block, `changed` comes after every click and when the menu opens, and what the mod says goes into the slots of the item. On the server only.
 
 ### enum `shown-take-kind`
 
@@ -5286,6 +5310,12 @@ A mod whose items do something to blocks (API 0.4.145).
 
 - include `game-mod`
 - export `use-on-handler`
+## Мир `stacking-mod`
+
+A mod whose items do something to the stacks they are clicked on in a menu (API 0.4.157).
+
+- include `game-mod`
+- export `stacking-handler`
 ## Мир `dispense-mod`
 
 A mod that says what dispensers do with its items (API 0.4.130).

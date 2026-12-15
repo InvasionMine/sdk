@@ -6,7 +6,7 @@
 id = "gear"
 name = "Gear"
 version = "0.1.0"
-api = "^0.4.150"
+api = "^0.4.157"
 environment = "server"
 entry = "gear.wasm"
 description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
@@ -32,7 +32,8 @@ color = "#b070ff"
 tick = 10
 in = ["hands"]
 
-# A click opens it, wherever it lies; it is worn in the slot `back`. Sorting goes by name or by
+# A click opens it, wherever it lies; it is worn in the slot `back`. The right button in a menu stuffs
+# it with a stack, by code (`stacking-handler`, API 0.4.157). Sorting goes by name or by
 # count, a number the backpack keeps itself (API 0.4.95); what the filter below the grid shows
 # comes first.
 [[items]]

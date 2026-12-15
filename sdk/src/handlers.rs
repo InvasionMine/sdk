@@ -15,8 +15,8 @@ use crate::events::{
     GridCraft, GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction, ItemUse,
     LoginAttempt, LoginVerdict, MachineEvent, MapEvent, MenuPress, Pickup, PlayedNote,
     ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled, ShownTake, ShownTaken, SlotAnswer,
-    SlotEvent, Strike, StructureBlock, StructureBuild, Tooltip, UseResult, Verdict, Wearing,
-    WorldInput,
+    SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild, Tooltip, UseResult,
+    Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -236,6 +236,16 @@ pub trait UseOn: Mod {
     /// `UseResult::Done` swings the arm and ends the click, `Refuse` ends it without a sign, and with
     /// `Pass` the item does what the one it is `like` does. What the use costs the mod takes itself.
     fn use_on(&mut self, click: ItemOnBlock) -> UseResult;
+}
+
+/// Says what comes of a click in a menu with one of the mod's items on a stack, or with a stack on one
+/// of them, on the server: `run!(MyMod, stacking)`. The mod's world is `stacking-mod` (API 0.4.157), as
+/// `Item.overrideStackedOnOther` and `overrideOtherStackedOnMe` of an item of a NeoForge or Fabric mod:
+/// so the bundles of the game are filled.
+pub trait Stacking: Mod {
+    /// What the mouse carries and what lies in the slot now; `None` lets the menu do what it does with
+    /// any items.
+    fn stack_clicked(&mut self, click: StackClick) -> Option<Stacked>;
 }
 
 /// Hears the note blocks that play, on the server: `run!(MyMod, notes)`. The mod's world is `note-mod`
@@ -641,8 +651,8 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `notes`,
-/// `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
+/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
+/// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `menus`, `menu_slots`, `background`.
 #[macro_export]
 macro_rules! run {
@@ -1146,6 +1156,19 @@ macro_rules! __part {
 
         $crate::exports::block_hits::export_block_hits!(
             $component with_types_in $crate::exports::block_hits
+        );
+    };
+    (stacking, $component:ident, $state:ident) => {
+        impl $crate::exports::stacking::exports::mcr::api::stacking_handler::Guest for $component {
+            fn clicked(
+                click: $crate::events::StackClick,
+            ) -> ::std::option::Option<$crate::events::Stacked> {
+                $state.with(|m| m.call(|m| $crate::Stacking::stack_clicked(m, click), || None))
+            }
+        }
+
+        $crate::exports::stacking::export_stacking!(
+            $component with_types_in $crate::exports::stacking
         );
     };
     (use_on, $component:ident, $state:ident) => {

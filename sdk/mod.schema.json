@@ -2201,7 +2201,7 @@
         },
         "values": {
           "default": [],
-          "description": "Numbers of its own the item keeps (API 0.4.95): buttons and number fields of its menu\nset them, the mod reads them with `items::value`. Each starts at 0.",
+          "description": "Numbers of its own the item keeps (API 0.4.95): buttons and number fields of its menu\nset them, the mod reads them with `items::value`. Each starts at 0. A menu with a list\n(`[items.inventory.menu.terminal]`, API 0.4.157) needs `sort_by`, `view`, `direction` and\n`types` among them.",
           "items": {
             "type": "string"
           },

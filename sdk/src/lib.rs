@@ -57,7 +57,7 @@ pub use handlers::{
     Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig,
     DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings, Input, Inventories,
     Items, Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Notes,
-    Picks, Pickups, Schematics, Settings, Slots, Structures, Terminals, Tooltips, UseOn,
+    Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Terminals, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -417,6 +417,17 @@ pub mod exports {
             export_macro_name: "export_use_on",
         });
     }
+    pub mod stacking {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-stacking; world stacks { export mcr:api/stacking-handler@0.4.0; }",
+            world: "mcr:sdk-stacking/stacks",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_stacking",
+        });
+    }
     pub mod terminals {
         wit_bindgen::generate!({
             path: "../wit",
@@ -623,6 +634,7 @@ pub mod events {
     pub use crate::exports::slots::exports::mcr::api::slot_handler::{
         Gesture, SlotAnswer, SlotClick, SlotEvent,
     };
+    pub use crate::exports::stacking::exports::mcr::api::stacking_handler::{StackClick, Stacked};
     pub use crate::exports::structures::exports::mcr::api::structure_handler::{
         ProcessedBlock, ProcessorRun, StructureBlock, StructureBuild,
     };
@@ -654,8 +666,8 @@ pub mod prelude {
         Crafting, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects, EntityMenus,
         Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins, MachineLife,
         MachineSettle, Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs, Mod, Notes, Picks,
-        Pickups, Schematics, Settings, Slots, Structures, Styled, Terminals, Tooltips, UseOn,
-        argument, flags, literal,
+        Pickups, Schematics, Settings, Slots, Stacking, Structures, Styled, Terminals, Tooltips,
+        UseOn, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

@@ -570,7 +570,9 @@ interface menu-handler {
 /// result of a crafting grid, a preview. A mod that exports it is built for the world
 /// `menu-slot-mod`. The calls come at once, one or two for a click; a mod that is busy or out of
 /// its time for the tick misses them, and its machine still gets a turn for the changed slots next
-/// tick. On the server only.
+/// tick. Of the menus inside items of the mod too (API 0.4.157): there `viewing` has the slot of the
+/// player with the item and no block, `changed` comes after every click and when the menu opens,
+/// and what the mod says goes into the slots of the item. On the server only.
 interface menu-slot-handler {
     use types.{item-stack};
     use inventory.{slot};

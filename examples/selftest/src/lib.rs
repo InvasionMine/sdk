@@ -368,10 +368,7 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     // refused at once.
     let block_box = |dx: i32, size: i32| world::BlockBox {
         dimension: dim.into(),
-        min: BlockPos {
-            x: at.x + dx,
-            ..at
-        },
+        min: BlockPos { x: at.x + dx, ..at },
         size: BlockPos {
             x: size,
             y: 1,

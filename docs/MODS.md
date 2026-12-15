@@ -666,6 +666,7 @@ mcr_mod::run!(Ruby, lying);
 | `using(uuid)`, `stop_using(uuid)` | что игрок сейчас держит в деле (лук, еда, предмет с `hold`) и сколько тиков; прервать |
 | `info(item)` (API 0.4.109) | что общего у всех стопок предмета игры или мода: сколько их в стопке, прочность (0 у того, что не изнашивается), сколько тиков он горит в печи (0 — не топливо; в плавильной печи и коптильне вдвое меньше) и что остаётся в верстаке, когда рецепт его забирает (`minecraft:bucket` у ведра воды или молока). `None` для неизвестного id. Только сервер |
 | `canonical(&stack)` (API 0.4.149) | стопка, как её пишет сам движок: компоненты в том тексте, в каком их отдают все вызовы, без тех, что лишь повторяют свойства предмета. У одинаковых компонентов один и тот же текст, поэтому так сравнивают со слотом то, что мод собрал сам или прочёл в файле рецепта. `None` для пустой стопки, неизвестного предмета или компонента. Только сервер |
+| `name_of(&stack)` (API 0.4.160) | как зовётся стопка — так начинается её подсказка: имя, которое ей дали, или имя предмета. Это текстовый компонент (`Text::Formatted`), и каждый игрок читает его на своём языке; его можно вставить в `extra` своего текста. `None` — стопка пуста или предмета никто не знает. Только сервер |
 
 ### `food` — еда и голод
 
@@ -2222,6 +2223,58 @@ stored = "gui.factory.stored"
 ```
 
 Картинки: `field` и `field_focused` — поле поиска, 128 в ширину (края остаются, середину обрезает ширина поля); `handle` и `handle_off` — ползунок 12×15 и он же, когда прокручивать нечего; `frame` и `frame_over` — рамка 18×20 кнопки рядов, обычная и под мышью; `rows_small`, `rows_medium`, `rows_tall`, `rows_full` — её значки 16×16; `status` 20×20 и `status_icon` 16×16 — кнопка хода создания; `clear` и `clear_to_player` 8×8. `from` — угол в текстуре, `size` — размер всей текстуры (256×256 без него). Тексты: `search`, `search_name`, `search_mod`, `search_tag`, `search_tooltip`, `search_id`, `rows`, `rows_small`, `rows_medium`, `rows_tall`, `rows_full`, `status`, `clear`, `clear_more`, `clear_to_player`, `clear_to_player_more`, `stored`, `requested`, `craftable`, `serial`, `store`, `left`, `right`, `offline`, `no_power`, `not_linked`, `not_found`, `out_of_range`, а для окна сети (`[machines.menu.status]`, ниже) — `network_title`, `network_stored`, `network_most`, `network_channels`, `network_usage`, `network_income`, `no_channel`, `installed`, `draws`, `makes` и единица энергии `unit`.
+
+**Окна заказов** (API 0.4.160). Клиент рисует над списком и окна автокрафта, как у AE2 и Refined Storage: сколько вещей заказать, план с тем, чего не хватает, почему заказ не принят, все процессоры и что каждый делает. Мод считает и решает, а окнам только говорит, что в них, и слышит, чего хочет игрок. Мир такого мода — `crafting-window-mod`, в SDK — трейт `CraftingWindows` и `run!(MyMod, machines, menus, terminals, crafting_windows)`, только сервер.
+
+Говорит мод вызовом `crafting_windows::tell(&uuid, &news)`, где `News` — одно из:
+
+- `AskAmount(AmountWindow { serial, thing })` — открыть окно «сколько»: обычно в ответ на `Deed::Craft` в `list_clicked`. Игрок набирает число или сумму (`3*64`), клиент спросит `Ask::Plan` с тем же `serial`. `ShowCpus` открывает окно процессоров, обычно в ответ на `Deed::Status`.
+- `Planning(AmountOf)` — план считается, `Planned(Plan)` — готов: вещь, сколько, сколько места займёт в процессоре (`bytes`), чего не хватает (`simulation` — начать нельзя), было ли несколько способов и строки `PlanLine` (сколько не хватает, возьмётся со склада, создастся).
+- `Started` — заказ начат, окно закрывается; `Refused(Refusal)` — не начат, и почему.
+- `Cpus(Vec<Cpu>)` — все процессоры: номер мода `serial`, имя, место, помощники, чьи заказы берёт (`Serves`) и работа (`CpuJob`: что, сколько, доля от 0 до 1, сколько миллисекунд, стоит ли). `Job(Job)` — что делает выбранный: строки по видам вещей (лежит, создаётся, будет создано); `afresh` убирает прежние строки, строка с тремя нулями уходит.
+- `Providers(Vec<Provider>)`, `Patterns(ProviderPatterns)` — поставщики шаблонов и их слоты, для меню `window = "providers"`; `Stonecutting` — рецепты камнереза для меню `window = "patterns"`.
+
+Вещь — `terminals::Thing`: стопка или id жидкости, жидкости считаются в тысячных долях ведра. Отказ (`Err`) — у игрока открыто не меню этого мода, предмет или жидкость никому не известны, больше 65 536 записей. Клиент Minecraft таких окон не знает, и ему ничего не шлётся. О законченном заказе говорит `overlays::show_toast`, а имя вещи для него даёт `items::name_of`.
+
+Слышит мод `window_asked(viewing, ask)`, сразу, посреди щелчка. `Ask::Plan(PlanWish { serial, amount, only_missing, start })` — посчитать план (`only_missing` — только то, чего нет на складе, `start` — сразу и начать), `Replan` — то же, но сколько получится, `Start(процессор)` — начать последний план в этом процессоре или в лучшем, `Forget` — игрок ушёл из плана. `Watch(true)` — игрок смотрит на процессоры: шлите `Cpus` и `Job`, пока не придёт `Watch(false)` или меню не закроется; `ShowCpu`, `Cancel`, `Suspend`, `Serve` — о выбранном процессоре. `Pattern`, `GivePattern`, `Encode`, `ClearEncoding`, `CycleOutput`, `Stonecut` — о шаблонах.
+
+```rust
+impl Terminals for Vault {
+    fn list_clicked(&mut self, viewing: Viewing, serial: Option<u32>, deed: Deed) {
+        if let (Deed::Craft, Some(serial)) = (deed, serial) {
+            let thing = self.thing_of(serial);
+            let window = AmountWindow { serial, thing };
+            let _ = crafting_windows::tell(&viewing.player, &News::AskAmount(window));
+        }
+    }
+}
+
+impl CraftingWindows for Vault {
+    fn window_asked(&mut self, viewing: Viewing, ask: Ask) {
+        let news = match ask {
+            Ask::Plan(wish) => News::Planned(self.plan(wish.serial, wish.amount)),
+            Ask::Start(_) => match self.begin(&viewing.player) {
+                true => News::Started,
+                false => News::Refused(Refusal::Incomplete),
+            },
+            _ => return,
+        };
+        let _ = crafting_windows::tell(&viewing.player, &news);
+    }
+}
+```
+
+Меню может и само быть таким окном: `window` в `[machines.menu]`.
+
+- `window = "job"` — меню блока процессора: таблица его работы на весь экран меню, 238×185. Слотов, списка и страниц в нём нет.
+- `window = "providers"` — поставщики шаблонов рядами, с поиском, столько, сколько помещается. Картинка меню — 195 в ширину: 17 пикселей шапки, затем первый, средний и последний ряд по 18 пикселей, под каждым он же с девятью слотами, а с 125-го пикселя — низ с инвентарём игрока; `height = 170`. Слот показывает первое из `makes` шаблона, поиск находит все. Без картинки окно рисует клиент.
+- `window = "patterns"` — меню со списком (`[machines.menu.terminal]`) и панелью, где пишут шаблоны: вкладки верстака, машин, кузнечного стола и камнереза. Клиент сам ставит слоты туда, где они в этом режиме, поэтому первыми идут 108 слотов `config` (81 вход и 27 выходов, с `amounts = true`), слот чистых шаблонов, слот написанного и `shown` с результатом; в `values` есть `mode`, `substitute` и `no_fluids`, а у `[[machines.menu.numbers]]` — поля этих чисел и одно без `value`, для количества в слоте.
+
+Картинки и слова окон — в той же `[terminals]`. Без картинки окно выглядит как интерфейс игры.
+
+- Окна целиком: `amount` 176×107, `plan` 238×206, `refused` 219×87, `jobs` 238×185, список процессоров сбоку `cpus` 94×164 и строка в нём `cpu`, `cpu_shown` 67×22. Кнопки с текстом: `button`, `button_over`, `button_off` (удобнее `sprite`), вкладка «назад» `back` 20×20 с `back_icon` 16×16, узкий ползунок `small_handle`, `small_handle_off` 7×15. Значки 10×10: `job_making`, `job_paused`, `cpu_bytes`, `cpu_helpers`, `cpu_players`, `cpu_machines`.
+- Панель шаблонов: `panel_crafting`, `panel_processing`, `panel_smithing`, `panel_stonecutting` 124×66; вкладки `pattern_tab`, `pattern_tab_open` 22×22 и их значки `pattern_crafting`, `pattern_processing`, `pattern_smithing`, `pattern_stonecutting` 16×16; `encode`, `blank_pattern`, `written_pattern`, `first_output` 16×16; кнопки 8×8 `pattern_clear`, `pattern_cycle`, `pattern_substitute`, `pattern_exact`, `pattern_fluids`, `pattern_no_fluids`; рецепт камнереза `recipe`, `recipe_over`, `recipe_chosen` 20×22.
+- Слова: `amount_title`, `amount_set`, `next`, `start`, `cancel`, `no_number`, `not_whole`, `too_little`, `too_much`; `plan_title`, `plan_bytes`, `plan_wait`, `plan_partial`, `plan_cpu`, `plan_any_cpu`, `cpu_none`, `cpu_picked`, `cpu_automatic`, `from_storage`, `missing`, `to_craft`; `refused_incomplete`, `refused_no_cpu`, `refused_none_fits`, `refused_busy`, `refused_offline`, `refused_too_small`, `refused_missing`, `unfit_offline`, `unfit_busy`, `unfit_small`, `unfit_reserved`, `replan`, `retry`; `job_stuck`, `resume`, `suspend`, `making`, `scheduled`, `cpus`, `cpu`, `cpu_helper`, `cpu_helpers`, `cpu_bytes`, `cpu_players`, `cpu_machines`, `cpu_making`, `cpu_done`, `cpu_suspended`; `providers`, `provider_card`, `provider_cards`, `provider_several`; `pattern_crafting`, `pattern_processing`, `pattern_smithing`, `pattern_stonecutting`, `encode`, `encode_more`, `pattern_clear`, `pattern_cycle`, `pattern_cycle_more`, `pattern_substitute`, `pattern_substitute_more`, `pattern_exact`, `pattern_exact_more`, `pattern_fluids`, `pattern_fluids_more`, `pattern_no_fluids_more`, `first_output`, `first_output_more`, `other_output`, `other_output_more`, `amount`, `amount_change`, `middle`. `%s` в них — то, что клиент подставит: посмотрите на английский текст.
 
 **Окно сети** (0.4.16). Меню контроллера (`runs = "controller"`) показывает, как дела у всей сети: энергию, каналы и машины с их числом и расходом. Его рисует клиент, а движок шлёт данные по каналу `mcr:me`: сразу при открытии и дальше раз в 16 тиков, пока окно открыто.
 

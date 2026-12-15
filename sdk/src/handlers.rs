@@ -10,13 +10,13 @@ use crate::api::machines::{Machine, Ticking, Update, Viewing};
 use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::events::{
-    Arrival, BiomeRequest, BlockHit, BlockPick, BrokenBlock, Carried, CarveRequest, ChunkRequest,
-    Click, CraftingGrid, Death, Deed, DigStart, Dispensed, Dispensing, EffectMoment, Ending,
-    GridCraft, GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction, ItemUse,
-    LitTnt, LoginAttempt, LoginVerdict, LyingThing, MachineEvent, MapEvent, MenuPress, Pickup,
-    PlayedNote, ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled, ShownTake, ShownTaken,
-    SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild, Tooltip,
-    UseResult, Verdict, Wearing, WorldInput,
+    Arrival, Ask, BiomeRequest, BlockHit, BlockPick, BrokenBlock, Carried, CarveRequest,
+    ChunkRequest, Click, CraftingGrid, Death, Deed, DigStart, Dispensed, Dispensing, EffectMoment,
+    Ending, GridCraft, GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction,
+    ItemUse, LitTnt, LoginAttempt, LoginVerdict, LyingThing, MachineEvent, MapEvent, MenuPress,
+    Pickup, PlayedNote, ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled, ShownTake,
+    ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild,
+    Tooltip, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -253,6 +253,14 @@ pub trait Stacking: Mod {
 pub trait Notes: Mod {
     /// Those of the last tick, from all dimensions.
     fn notes_played(&mut self, notes: Vec<PlayedNote>);
+}
+
+/// Hears what players ask for in the windows of crafting orders, on the server:
+/// `run!(MyMod, machines, terminals, crafting_windows)`. The mod's world is `crafting-window-mod`
+/// (API 0.4.160). What is in the windows the mod says with `crafting_windows::tell`, as the autocrafting of
+/// AE2 or Refined Storage does.
+pub trait CraftingWindows: Mod {
+    fn window_asked(&mut self, viewing: Viewing, ask: Ask);
 }
 
 /// Makes something of things that lie in the world as items, on the server: `run!(MyMod, lying)`. The
@@ -686,7 +694,7 @@ impl<M: Mod> State<M> {
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
-/// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`, `lying`, `tnt`.
+/// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`, `crafting_windows`, `lying`, `tnt`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1242,6 +1250,24 @@ macro_rules! __part {
 
         $crate::exports::notes::export_notes!(
             $component with_types_in $crate::exports::notes
+        );
+    };
+    (crafting_windows, $component:ident, $state:ident) => {
+        impl $crate::exports::crafting_windows::exports::mcr::api::crafting_window_handler::Guest
+            for $component
+        {
+            fn asked(viewing: $crate::api::machines::Viewing, ask: $crate::events::Ask) {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::CraftingWindows::window_asked(m, viewing, ask),
+                        || (),
+                    )
+                })
+            }
+        }
+
+        $crate::exports::crafting_windows::export_crafting_windows!(
+            $component with_types_in $crate::exports::crafting_windows
         );
     };
     (lying, $component:ident, $state:ident) => {

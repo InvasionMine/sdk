@@ -56,6 +56,288 @@ interface terminals {
     set-status: func(player: string, link: link, jobs: u32) -> bool;
 }
 
+/// The windows of crafting orders (API 0.4.160), as those of AE2 and Refined Storage: how many of a
+/// thing, the plan of what that takes, why it was refused, the crafting CPUs and what they are doing,
+/// the pattern providers with their patterns, and the stonecutting recipes of a terminal that writes
+/// patterns. The client of the engine draws them over the list of a menu, or in place of the menu that
+/// says so (`window` in `[machines.menu]`); the mod counts, decides, says what is new and hears what
+/// the player asks for in its `crafting-window-handler`. On the server only; a mod with this is built
+/// for the world `crafting-window-mod`.
+interface crafting-windows {
+    use types.{identifier, item-stack};
+    use terminals.{thing};
+
+    /// So much of a thing: items, or thousandths of a bucket of a fluid.
+    record amount-of {
+        thing: thing,
+        amount: s64,
+    }
+
+    /// The window that asks how many of a thing are wanted.
+    record amount-window {
+        /// The row of the list it is about: the player's answer names it.
+        serial: u32,
+        thing: thing,
+    }
+
+    /// What a plan has to do with a kind of thing.
+    record plan-line {
+        thing: thing,
+        missing: s64,
+        /// Is taken out of the storage.
+        stored: s64,
+        /// Will be made.
+        crafts: s64,
+    }
+
+    record plan {
+        thing: thing,
+        amount: s64,
+        /// The room it takes in a CPU.
+        bytes: s64,
+        /// Something is missing, so it cannot begin.
+        simulation: bool,
+        /// There was more than one way to make something.
+        several-ways: bool,
+        /// In the order they are shown in.
+        lines: list<plan-line>,
+    }
+
+    /// How many CPUs cannot take a plan, and why.
+    record none-fits {
+        offline: u32,
+        busy: u32,
+        small: u32,
+        reserved: u32,
+    }
+
+    /// Why a job did not begin.
+    variant refusal {
+        incomplete,
+        no-cpu,
+        none-fits(none-fits),
+        busy,
+        offline,
+        too-small,
+        /// So much of something is gone since the plan was made.
+        missing(amount-of),
+        /// The storage of the menu is gone.
+        no-network,
+    }
+
+    /// Whose jobs a CPU takes when it was not picked by hand.
+    enum serves {
+        anyone,
+        players,
+        machines,
+    }
+
+    record cpu-job {
+        thing: thing,
+        amount: s64,
+        /// From 0 to 1.
+        progress: f32,
+        elapsed-ms: s64,
+        suspended: bool,
+    }
+
+    record cpu {
+        /// Names it for as long as the menu is open: any number of the mod's own. One without a name
+        /// is shown with this number plus one.
+        serial: u32,
+        name: option<string>,
+        bytes: s64,
+        /// Co-processors: things it has made at once, beside the first.
+        helpers: u32,
+        serves: serves,
+        job: option<cpu-job>,
+    }
+
+    /// A line about what a CPU is doing. With three zeros it goes.
+    record job-line {
+        /// Names the kind of thing for as long as the same CPU is shown.
+        serial: u32,
+        /// Needed in the first line about it, not in later ones.
+        thing: option<thing>,
+        /// Lies in the CPU.
+        stored: s64,
+        /// Is being made.
+        active: s64,
+        /// Will be made.
+        scheduled: s64,
+    }
+
+    /// What the CPU that is shown is doing.
+    record job {
+        /// None when there is no CPU.
+        cpu: option<u32>,
+        /// Drops all lines that came before.
+        afresh: bool,
+        progress: f32,
+        elapsed-ms: s64,
+        suspended: bool,
+        /// Holds things the storage has no room for.
+        stuck: bool,
+        serves: serves,
+        lines: list<job-line>,
+    }
+
+    /// A machine a pattern provider pushes into.
+    record maker {
+        icon: item-stack,
+        /// The name somebody gave it; others are called as their icon.
+        name: option<string>,
+        /// Its speed cards.
+        cards: u32,
+    }
+
+    /// What pattern providers are listed under. Those with the same group stand together.
+    record provider-group {
+        icon: item-stack,
+        /// The name somebody gave the provider.
+        name: option<string>,
+        /// The machines around it, no kind twice, at most 6. With one of them the group is called as
+        /// that.
+        makers: list<maker>,
+    }
+
+    /// A pattern in a slot of a provider.
+    record held-pattern {
+        slot: u8,
+        item: item-stack,
+        /// What it makes, the main thing first, at most 32: the slot shows that one, and the search
+        /// finds them all. A pattern without any is shown as one nobody can read.
+        makes: list<thing>,
+    }
+
+    record provider {
+        /// Names it for as long as the menu is open.
+        serial: u32,
+        /// Those of a group are listed by this.
+        order: s64,
+        group: provider-group,
+        /// How many slots it has.
+        slots: u8,
+        /// The slots that are not empty.
+        patterns: list<held-pattern>,
+    }
+
+    /// Slots of a provider that hold something else now, and those that hold nothing any more.
+    record provider-patterns {
+        provider: u32,
+        filled: list<held-pattern>,
+        emptied: list<u8>,
+    }
+
+    /// The stonecutting recipes for what lies in a terminal that writes patterns: their ids and
+    /// results, and the one that is chosen.
+    record stonecutting {
+        recipes: list<tuple<identifier, item-stack>>,
+        chosen: option<u32>,
+    }
+
+    variant news {
+        /// Opens the window that asks how many. The answer is `plan` of the handler.
+        ask-amount(amount-window),
+        /// Opens the window with all CPUs, which asks to `watch` them.
+        show-cpus,
+        /// A plan is being worked out.
+        planning(amount-of),
+        planned(plan),
+        /// The job began, or there was nothing to do: the player goes back to the list.
+        started,
+        refused(refusal),
+        /// All CPUs, in the order of the list.
+        cpus(list<cpu>),
+        job(job),
+        /// All pattern providers, in place of those of before.
+        providers(list<provider>),
+        patterns(provider-patterns),
+        stonecutting(stonecutting),
+    }
+
+    /// Tells a player what is new in the window over the open menu. Refused: the open menu is none of
+    /// this mod's, an item or a fluid nobody knows, more than 65536 entries. A player with the client
+    /// of the game is told nothing. That a job is over says `overlays.show-toast`.
+    tell: func(player: string, news: news) -> result<_, string>;
+}
+
+/// An optional export: what players ask for in the windows of `crafting-windows` (API 0.4.160). The calls
+/// come at once. On the server only.
+interface crafting-window-handler {
+    use machines.{viewing};
+    use crafting-windows.{serves};
+
+    /// A plan for the kind of thing in a row of the list.
+    record plan-wish {
+        serial: u32,
+        amount: s64,
+        /// Only what the storage has less of.
+        only-missing: bool,
+        /// Begin as soon as the plan is there, if nothing is missing.
+        start: bool,
+    }
+
+    /// What a click on a pattern in the list of pattern providers does.
+    enum pattern-deed {
+        /// Takes it onto the cursor, puts down what is there, or swaps both.
+        whole,
+        /// The same with one of a stack.
+        one,
+        /// Takes it into the inventory.
+        move,
+        /// Takes all of the provider into the inventory.
+        move-all,
+        /// Another one out of nothing, in creative mode.
+        clone,
+    }
+
+    record pattern-click {
+        provider: u32,
+        slot: u8,
+        deed: pattern-deed,
+    }
+
+    /// A pattern of the player goes into the first of some providers with room.
+    record pattern-gift {
+        /// The slot of the inventory: 0 to 8 is the hotbar, 9 to 35 the rest.
+        slot: u32,
+        providers: list<u32>,
+    }
+
+    variant ask {
+        plan(plan-wish),
+        /// The same plan again, of as many as there can be.
+        replan,
+        /// Begins with the last plan, in a CPU or in the best one.
+        start(option<u32>),
+        /// The player left the window of the plan.
+        forget,
+        /// The player looks at the CPUs, or no more: tell them `cpus`, and `job` about one of them.
+        watch(bool),
+        /// Another CPU is to be shown.
+        show-cpu(u32),
+        /// Ends the job of the CPU that is shown.
+        cancel,
+        /// Stops it for now, or lets it go on.
+        suspend(bool),
+        /// Whom the CPU that is shown serves. Only in the menu of its own block.
+        serve(serves),
+        pattern(pattern-click),
+        give-pattern(pattern-gift),
+        /// In a terminal that writes patterns: writes it.
+        encode,
+        /// Empties the slots of what is to be written.
+        clear-encoding,
+        /// Makes the next output of the pattern the first one.
+        cycle-output,
+        /// Chooses a recipe of `stonecutting` by its place.
+        stonecut(u32),
+    }
+
+    asked: func(viewing: viewing, ask: ask);
+}
+
 /// An optional export: what players do in the lists of `terminals` (API 0.4.155). A mod that exports it
 /// is built for the world `terminal-mod`. The calls come at once; what is on the cursor and in the
 /// inventory the mod reads and sets with `inventory` (the cursor is slot 499 of a player), and the

@@ -54,11 +54,11 @@ pub use draw::{BeamLook, Drawing, Frames, Hook, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig,
-    DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings, Input, Inventories,
-    Items, Logins, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus,
-    Mobs, Mod, Notes, Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Terminals,
-    Tnt, Tooltips, UseOn,
+    Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, CraftingWindows, Cuts,
+    DataReload, Dig, DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings,
+    Input, Inventories, Items, Logins, Lying, MachineLife, MachineSettle, Machines, Maps,
+    MenuSlots, MenuText, Menus, Mobs, Mod, Notes, Picks, Pickups, Schematics, Settings, Slots,
+    Stacking, Structures, Terminals, Tnt, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -100,6 +100,7 @@ pub mod api {
                 import mcr:api/riding@0.4.0;
                 import mcr:api/entity-menus@0.4.0;
                 import mcr:api/terminals@0.4.0;
+                import mcr:api/crafting-windows@0.4.0;
                 import mcr:api/settings@0.4.0;
                 import mcr:api/view@0.4.0;
                 import mcr:api/textures@0.4.0;
@@ -419,6 +420,23 @@ pub mod exports {
             export_macro_name: "export_use_on",
         });
     }
+    pub mod crafting_windows {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-crafting-windows; world orders { export mcr:api/crafting-window-handler@0.4.0; }",
+            world: "mcr:sdk-crafting-windows/orders",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+                "mcr:api/machines@0.4.0": crate::api::machines,
+                "mcr:api/terminals@0.4.0": crate::api::terminals,
+                "mcr:api/crafting-windows@0.4.0": crate::api::crafting_windows,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_crafting_windows",
+        });
+    }
     pub mod lying {
         wit_bindgen::generate!({
             path: "../wit",
@@ -638,6 +656,9 @@ pub mod events {
     pub use crate::exports::crafting::exports::mcr::api::crafting_handler::{
         CraftingGrid, GridCraft,
     };
+    pub use crate::exports::crafting_windows::exports::mcr::api::crafting_window_handler::{
+        Ask, PatternClick, PatternDeed, PatternGift, PlanWish,
+    };
     pub use crate::exports::dig::exports::mcr::api::dig_handler::{BrokenBlock, Wearing};
     pub use crate::exports::dig_speed::exports::mcr::api::dig_speed_handler::DigStart;
     pub use crate::exports::dispensers::exports::mcr::api::dispense_handler::{
@@ -699,19 +720,20 @@ pub mod prelude {
         Side, Text, Vec3,
     };
     pub use crate::api::{
-        background, catalog, channel, database, effects, entities, entity_menus, files, food, game,
-        gui, happenings, hud, inventory, items, keys, lenses, logins, lying, machines, maps, menus,
-        mobs, mods, networks, overlays, permissions, projectiles, recipes, registries, riding,
-        scene, scheduler, schematics, screens, settings, storage, terminals, textures, view, world,
+        background, catalog, channel, crafting_windows, database, effects, entities, entity_menus,
+        files, food, game, gui, happenings, hud, inventory, items, keys, lenses, logins, lying,
+        machines, maps, menus, mobs, mods, networks, overlays, permissions, projectiles, recipes,
+        registries, riding, scene, scheduler, schematics, screens, settings, storage, terminals,
+        textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
         Background, BeamLook, Biomes, BlockHits, Blocks, Carvers, Column, Command, Config,
-        Crafting, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects, EntityMenus,
-        Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins, Lying,
-        MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs,
-        Mod, Notes, Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Styled,
-        Terminals, Tnt, Tooltips, UseOn, argument, flags, literal,
+        Crafting, CraftingWindows, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects,
+        EntityMenus, Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins,
+        Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus,
+        Mobs, Mod, Notes, Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures,
+        Styled, Terminals, Tnt, Tooltips, UseOn, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

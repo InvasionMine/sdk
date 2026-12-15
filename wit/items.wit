@@ -4,7 +4,7 @@
 /// extra equipment slots, and using an item over time. `index` is a slot as in `inventory`; a
 /// stack that is not in a slot has its charge in `item-handler`'s records only. Since 0.4.8.
 interface items {
-    use types.{identifier, item-stack, hand};
+    use types.{identifier, item-stack, hand, text};
     use inventory.{owner, slot};
 
     record holding {
@@ -100,6 +100,10 @@ interface items {
     /// file of a recipe, before it compares them with those in a slot. None for an empty stack and
     /// for an item or a component nobody knows. On the server only.
     canonical: func(item: item-stack) -> option<item-stack>;
+    /// What a stack is called, as its tooltip begins (API 0.4.160): the name somebody gave it, or that of
+    /// the item, as a text component every player reads in their own language. None for an empty
+    /// stack and for an item nobody knows. On the server only.
+    name-of: func(item: item-stack) -> option<text>;
 }
 
 /// What the items a mod declared tell it. Optional: a mod that exports it is built for the world

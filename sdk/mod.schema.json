@@ -3161,6 +3161,18 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WindowDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The window of crafting orders this menu is (API 0.4.160): `job`, `providers` or `patterns`.\nThe client draws it, and the code of the mod says what is in it (`crafting-windows`)."
         }
       },
       "type": "object"
@@ -6801,6 +6813,26 @@
         "state"
       ],
       "type": "object"
+    },
+    "WindowDef": {
+      "description": "What windows of crafting orders a menu can be, which the client draws in its place (API 0.4.160):\n`crafting-windows` says what is in them.",
+      "oneOf": [
+        {
+          "const": "job",
+          "description": "What one CPU is doing, in the menu of its block: the window `jobs` of `[terminals.pictures]`.",
+          "type": "string"
+        },
+        {
+          "const": "providers",
+          "description": "The pattern providers with their patterns, in as many rows as there is room for. The menu's\npicture is 195 wide: 17 pixels of header, then the first row, one in the middle and the last,\n18 high each and the same with nine slots under each, and at 125 the player's inventory.",
+          "type": "string"
+        },
+        {
+          "const": "patterns",
+          "description": "A menu with a list (`[machines.menu.terminal]`) and the panel that writes patterns under it.\nIts slots begin with 108 of `config` (81 inputs, 27 outputs), one for blank patterns, one\nfor the written one and a `shown` one with what it makes, its values have `mode`,\n`substitute` and `no_fluids`, and the panel is 165 pixels above the lower edge.",
+          "type": "string"
+        }
+      ]
     },
     "WorkingDef": {
       "additionalProperties": false,

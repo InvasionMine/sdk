@@ -134,6 +134,13 @@ world terminal-mod {
     export terminal-handler;
 }
 
+/// A mod with crafting orders in the menus of its machines (API 0.4.160).
+world crafting-window-mod {
+    include terminal-mod;
+    import crafting-windows;
+    export crafting-window-handler;
+}
+
 /// A mod whose entities carry menus with slots (API 0.4.150).
 world entity-menu-mod {
     include game-mod;

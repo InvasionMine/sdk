@@ -4,6 +4,7 @@
 /// storage with tens of thousands of kinds costs the mod only what changed. On the server only.
 interface terminals {
     use types.{identifier, item-stack};
+    use inventory.{block-ref};
 
     /// What a row is about: an item with its components, or a fluid.
     variant thing {
@@ -37,6 +38,13 @@ interface terminals {
         not-found,
         out-of-range,
     }
+
+    /// Opens the second menu of a machine of this mod, `[machines.terminal]`: a list of what it
+    /// holds beside the menu a click opens, as the top of AE2's ME chest does. Its buttons switch
+    /// the numbers of the machine. The id of this menu, in `viewing` too, is that of the machine
+    /// and `_terminal`. False when the machine has none, is none of this mod's or the player is not
+    /// in its dimension, dead or a spectator. The menu closes when the player goes away.
+    open: func(player: string, block: block-ref) -> bool;
 
     /// Brings rows that are new or changed to a player, at most 4096 in a call; `afresh` drops all
     /// that came before. A row with nothing stored, requested or craftable leaves the list. Refused:

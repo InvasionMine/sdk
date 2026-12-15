@@ -2915,7 +2915,7 @@
             }
           ],
           "default": null,
-          "description": "A second menu without slots, which shows what is in its cell (API 0.4.16). Only for a\nmachine that runs `me_chest`."
+          "description": "A second menu without slots: a list of what the machine holds beside its own menu, with a\n`[machines.terminal.terminal]` (API 0.4.16). For a machine that runs `me_chest`, or since API 0.4.156\nfor one of code, which opens it (`terminals::open`) and has the numbers of the list."
         },
         "tick": {
           "default": 1,

@@ -219,9 +219,10 @@ interface machines {
     record gate {
         /// The sides of the block they reach it through; none for a closed one.
         sides: list<direction>,
-        /// Whether they put things in there.
+        /// Whether they put things in there. Into a slot of the kind `output` too (API 0.4.156): players
+        /// put nothing there, and what others do the mod says.
         takes: bool,
-        /// Whether they take things out there.
+        /// Whether they take things out there; never out of an `input`.
         gives: bool,
         /// With something in the list only these go in, of what the slot accepts at all.
         only: list<item-stack>,

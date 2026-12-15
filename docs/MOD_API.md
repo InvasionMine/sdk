@@ -2075,8 +2075,8 @@ Sets what the bays of a machine of a mod show, all of them at once, the first ba
 What hoppers, pipes and other mods may do with a slot of a machine now (API 0.4.147).
 
 - `sides: list<direction>` — The sides of the block they reach it through; none for a closed one.
-- `takes: bool` — Whether they put things in there.
-- `gives: bool` — Whether they take things out there.
+- `takes: bool` — Whether they put things in there. Into a slot of the kind `output` too (API 0.4.156): players put nothing there, and what others do the mod says.
+- `gives: bool` — Whether they take things out there; never out of an `input`.
 - `only: list<item-stack>` — With something in the list only these go in, of what the slot accepts at all.
 - `loose: bool` — Whether the components of those do not matter: a worn pickaxe goes for a new one.
 
@@ -2556,6 +2556,10 @@ Whether the list has its storage, or why not. Without it the list is dark and sa
 - `not-linked`
 - `not-found` — What the item is linked to is gone or not loaded.
 - `out-of-range`
+
+### `open: func(player: string, block: block-ref) -> bool`
+
+Opens the second menu of a machine of this mod, `[machines.terminal]`: a list of what it holds beside the menu a click opens, as the top of AE2's ME chest does. Its buttons switch the numbers of the machine. The id of this menu, in `viewing` too, is that of the machine and `_terminal`. False when the machine has none, is none of this mod's or the player is not in its dimension, dead or a spectator. The menu closes when the player goes away.
 
 ### `set-rows: func(player: string, afresh: bool, rows: list<row>) -> result<_, string>`
 

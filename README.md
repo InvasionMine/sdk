@@ -40,19 +40,19 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.170" }
+mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.171" }
 
 [profile.release]
 opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
 lto = true
 codegen-units = 1
-strip = true
+strip = "debuginfo"      # имена функций остаются: с ними падение мода понятно
 ```
 
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.170/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.171/sdk/mod.schema.json
 
 [mod]
 id = "greeter"

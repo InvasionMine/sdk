@@ -42,6 +42,9 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `build_mod` | собирает, пакует и пробует запустить код без игры |
 | `start_game` | собирает мод и открывает с ним настоящую игру без видимого окна; она остаётся открытой |
 | `play` | играет в ней: ходит, щёлкает, печатает, смотрит; возвращает снимок и всё, что написано на экране |
+| `mod_stats` | сколько в открытой игре стоит каждый мод и как моды падали: причина, функции, строки кода |
+| `mod_trace` | все вызовы в один мод за несколько секунд: что ему сказали, что он ответил, сколько это заняло |
+| `read_log` | конец журнала сервера или клиента открытой игры, по желанию только строки с нужным словом |
 | `swap_mod` | собирает мод заново и подменяет его в открытой игре |
 | `stop_game` | закрывает её |
 | `test_mod` | запускает мод в игре один раз и возвращает снимок и логи |
@@ -154,6 +157,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | жидкости соседа через сторону: `IFluidHandler` (`fill` и `drain` с `FluidAction.SIMULATE`) у NeoForge, `FluidStorage.SIDED` с `Transaction` у Fabric, `CauldronFluidContent` | `networks::tanks_at`, `pour_at`, `draw_at` с `simulate` (API 0.4.112) | MODS «Что видит код» в «Сети: энергия, жидкости, предметы» |
 | поля блок-сущности и состояние блока вне тика: `setChanged()` без `scheduleTick`, `level.setBlock(pos, state.setValue(LIT, true), 3)` из сети или по событию | `machines::put_values`, `put_slots`, `set_states` (API 0.4.113) | MODS «`machines` — машины» |
 | кто смотрит в меню: `player.containerMenu`, `AbstractContainerMenu.removed(Player)`, `ContainerOpenersCounter`, `player.closeContainer()`; `PlayerContainerEvent.Open` и `Close` у NeoForge, `ScreenHandler.onClosed` у Fabric | `machines::menu_of`, `viewers`, `close_menu`, обработчик `menu-handler` (API 0.4.114) | MODS «`machines` — машины», «Кто смотрит в меню» |
+| слот игрока, который нельзя тронуть, пока открыто меню (`Slot.mayPickup` с `false`, `lockPlayerInventorySlot` AE2: инструмент, чья панель стоит рядом с окном машины) | `machines::hold_slots` (API 0.4.171) | MODS «`machines` — машины» |
 | результат верстака в меню: `ResultSlot`, `AbstractContainerMenu.slotsChanged` и `quickMoveStack`, `CraftingMenu.slotChangedCraftingGrid` | слот `kind = "shown"`, обработчик `menu-slot-handler`: `changed`, `take_shown` (API 0.4.115) | MODS «Ход посреди клика» |
 | фильтры с количеством и жидкостью: `GenericStack` и `ConfigInventory` AE2, слоты-призраки (`FakeSlot`) с количеством | слоты `config` с `amounts`, `max_items`, `max_fluid`; `machines::picture_at`, `set_pictures` (API 0.4.116) | MODS «Условия, страницы и числа в меню» |
 | терминал хранилища: список всех вещей сети с поиском, сортировкой и прокруткой (`MEStorageScreen` и `Repo` AE2, `GridScreen` и `GridView` Refined Storage, `StorageControllerScreen` и прочие) | `[machines.menu.terminal]` у своей машины, `terminals::set_rows`, `set_status`, обработчик `terminal-handler` (API 0.4.155): список рисует клиент, мод шлёт только изменившееся; вид и слова — `[terminals]` | MODS «Список из кода мода» |
@@ -292,6 +296,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | предмет в виде блока, по одному на каждый: фасады AE2 и BuildCraft, накладки (`FacadeItem`, `CreativeModeTab.Output.accept` в цикле по `BuiltInRegistries.BLOCK`, `CustomRecipe` под них) | `[items.of_block]`, рецепт `mcr:crafting_of_block`, узел модели `mcr:facade` (API 0.4.163) | MODS «Предметы, которые что-то делают» |
 | `BlockColors.register`, `BlockTintSource` с постоянным цветом или цветом биома | `mcr:tints` в модели блока (API 0.4.163) | MODS «Блоки и предметы в `mod.toml`» |
 | подсказки предметов | `tooltip-handler` | MODS «`tooltip-handler` — подсказки предметов» |
+| картинки вещей в подсказке: `Item.getTooltipImage` и `TooltipComponent`, `ClientTooltipComponent`, `RenderTooltipEvent.GatherComponents` у NeoForge, `TooltipComponentCallback` у Fabric (содержимое ячейки, части шаблона) | `tooltip-things-handler` (API 0.4.171), трейт `TooltipThings` | MODS «`tooltip-handler` — подсказки предметов» |
 | приближение, карты, схемы построек | `lenses`, `maps`, `schematics` | разделы с этими именами в MODS |
 | картина на карте игры: `MapItemSavedData.setColor`, `colors` с `setDirty`, новая карта через `MapItem.create` | `world::create_map`, `world::paint_map`, `world::map_colors` (0.4.90) | MODS «Картины на картах» |
 | пакеты между сторонами | чаще не нужны; иначе `channel` | MOD_API `channel` |
@@ -361,6 +366,8 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `picture` | ещё один снимок посреди шагов |
 
 `swap_mod` собирает мод после правки и подменяет его на ходу. Если изменились блоки, предметы, мобы или машины, сервер и клиенты запускаются заново в том же мире.
+
+Когда мод молчит, тормозит или упал, спросите саму игру. `mod_trace` показывает каждый вызов в мод: пришло ли событие, с какими значениями, что мод ответил (`call` оставляет только нужные, например `block-place`). `mod_stats` меряет время, топливо и память каждого мода и называет функции и строки кода, в которых моды падали. `read_log` отдаёт журнал с нужным словом. Руками то же делают `/mods trace`, `/mods stats` и пульт движка, F3+F7 (MODS, «Отладка»).
 
 Параметры `start_game`: `world` выбирает мир, `players` — имена игроков, до четырёх сразу (`play` с `player` играет за каждого), `options` — строки `options.txt`, например `{"lang": "ru_ru", "guiScale": 3}`, `config` — настройки мода. Без `folder` откроется игра без мода, для сравнения.
 

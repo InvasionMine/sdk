@@ -16,7 +16,7 @@ use crate::events::{
     ItemUse, LitTnt, LoginAttempt, LoginVerdict, LyingThing, MachineEvent, MapEvent, MenuPress,
     OldMachine, Pickup, PlayedNote, ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled,
     ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock,
-    StructureBuild, Tooltip, Touch, UseResult, Verdict, Wearing, WorldInput,
+    StructureBuild, ThingsRow, Tooltip, Touch, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -148,6 +148,13 @@ pub trait Settings: Mod {
 pub trait Tooltips: Mod {
     /// The lines below those of the game, 32 at most.
     fn tooltip(&mut self, of: Tooltip) -> Vec<Text>;
+}
+
+/// Shows rows of things in the tooltips of items, right under the name, on the client:
+/// `run!(MyMod, tooltip_things)` (API 0.4.171).
+pub trait TooltipThings: Mod {
+    /// The rows of an item, 4 at most, each with 16 things at most. `shift` is held.
+    fn things(&mut self, item: ItemStack, shift: bool) -> Vec<ThingsRow>;
 }
 
 /// The mouse over the slots of menus, on the client: `run!(MyMod, slots)`.
@@ -709,7 +716,7 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
+/// `tooltip_things`, `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`, `crafting_windows`, `lying`, `tnt`,
@@ -895,6 +902,25 @@ macro_rules! __part {
 
         $crate::exports::tooltips::export_tooltips!(
             $component with_types_in $crate::exports::tooltips
+        );
+    };
+    (tooltip_things, $component:ident, $state:ident) => {
+        impl $crate::exports::tooltip_things::exports::mcr::api::tooltip_things_handler::Guest
+            for $component
+        {
+            fn tooltip_things(
+                item: $crate::api::types::ItemStack,
+                shift: bool,
+            ) -> ::std::vec::Vec<$crate::events::ThingsRow> {
+                let none = ::std::vec::Vec::new;
+                $state.with(|m| {
+                    m.call(|m| $crate::TooltipThings::things(m, item, shift), none)
+                })
+            }
+        }
+
+        $crate::exports::tooltip_things::export_tooltip_things!(
+            $component with_types_in $crate::exports::tooltip_things
         );
     };
     (slots, $component:ident, $state:ident) => {

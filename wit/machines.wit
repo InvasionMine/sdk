@@ -150,6 +150,13 @@ interface machines {
     /// Closes the menu a player has open, as if the player closed it (API 0.4.114): what the mouse
     /// carries goes back to the player. False when no menu is open. On the server only.
     close-menu: func(player: string) -> bool;
+    /// Keeps things of a player where they are while the menu they have open stays open, by the
+    /// numbers of their slots as `inventory` has them: 0 to 35, and 99 for the other hand (API 0.4.171).
+    /// No click, no key and no Shift moves them, as it is with the item whose own menu is open: a tool
+    /// with a panel beside other menus cannot leave meanwhile. Each call takes the place of the one
+    /// before, and an empty list lets all go. False when no menu of a mod is open. On the server
+    /// only.
+    hold-slots: func(player: string, slots: list<s32>) -> bool;
 
     /// Machines of one kind in a network, for its status window (API 0.4.117).
     record status-group {

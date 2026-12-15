@@ -59,7 +59,7 @@ pub use handlers::{
     DataReload, Dig, DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings,
     Input, Inventories, Items, Logins, Lying, MachineLife, MachineSettle, Machines, Maps,
     MenuSlots, MenuText, Menus, Mobs, Mod, Notes, OldData, Picks, Pickups, Schematics, Settings,
-    Slots, Stacking, Structures, Terminals, Tnt, Tooltips, Touches, UseOn,
+    Slots, Stacking, Structures, Terminals, Tnt, TooltipThings, Tooltips, Touches, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -246,6 +246,21 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_tooltips",
+        });
+    }
+    pub mod tooltip_things {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-tooltip-things; world rows { export mcr:api/tooltip-things-handler@0.4.0; }",
+            world: "mcr:sdk-tooltip-things/rows",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+                "mcr:api/terminals@0.4.0": crate::api::terminals,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_tooltip_things",
         });
     }
     pub mod slots {
@@ -731,6 +746,9 @@ pub mod events {
     };
     pub use crate::exports::terminals::exports::mcr::api::terminal_handler::Deed;
     pub use crate::exports::tnt::exports::mcr::api::tnt_handler::LitTnt;
+    pub use crate::exports::tooltip_things::exports::mcr::api::tooltip_things_handler::{
+        ShownThing, ThingsRow,
+    };
     pub use crate::exports::tooltips::exports::mcr::api::tooltip_handler::Tooltip;
     pub use crate::exports::touches::exports::mcr::api::touch_handler::Touch;
     pub use crate::exports::use_on::exports::mcr::api::use_on_handler::{ItemOnBlock, UseResult};
@@ -761,7 +779,8 @@ pub mod prelude {
         EntityMenus, Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins,
         Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus,
         Mobs, Mod, Notes, OldData, Picks, Pickups, Schematics, Settings, Slots, Stacking,
-        Structures, Styled, Terminals, Tnt, Tooltips, Touches, UseOn, argument, flags, literal,
+        Structures, Styled, Terminals, Tnt, TooltipThings, Tooltips, Touches, UseOn, argument,
+        flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

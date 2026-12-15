@@ -2178,6 +2178,10 @@ UUIDs of the players who have the menu of the machine or block open, spectators 
 
 Closes the menu a player has open, as if the player closed it (API 0.4.114): what the mouse carries goes back to the player. False when no menu is open. On the server only.
 
+### `hold-slots: func(player: string, slots: list<s32>) -> bool`
+
+Keeps things of a player where they are while the menu they have open stays open, by the numbers of their slots as `inventory` has them: 0 to 35, and 99 for the other hand (API 0.4.171). No click, no key and no Shift moves them, as it is with the item whose own menu is open: a tool with a panel beside other menus cannot leave meanwhile. Each call takes the place of the one before, and an empty list lets all go. False when no menu of a mod is open. On the server only.
+
 ### record `status-group`
 
 Machines of one kind in a network, for its status window (API 0.4.117).
@@ -3959,6 +3963,25 @@ An optional export, on the client: adds lines to the tooltips of items. Since 0.
 
 The lines below those of the game, 32 at most. The client keeps them while it shows the tooltip and asks again when the stack or Shift changes, and otherwise once a second.
 
+## Интерфейс `tooltip-things-handler`
+
+An optional export, on the client: rows of things in the tooltips of items, right under the name, as a storage cell shows what is in it (API 0.4.171).
+
+### record `shown-thing`
+
+- `thing: thing`
+- `amount: option<s64>` — Written over it, small and short (`1.2k`), as the lists in menus write amounts: items, or thousandths of a bucket of a fluid. None writes nothing.
+
+### record `things-row`
+
+- `label: option<text>` — Stands before the things, in gray.
+- `things: list<shown-thing>` — At most 16, 16 by 16 pixels each.
+- `more: bool` — There are more than these: `…` stands after them.
+
+### `tooltip-things: func(item: item-stack, shift: bool) -> list<things-row>`
+
+At most 4 rows. It is asked with `tooltip-handler.tooltip-lines`, and as often; `shift` is held or not.
+
 ## Интерфейс `slot-handler`
 
 An optional export, on the client: the mouse over the slots of menus, for mods that move items their own way. Since 0.4.9.  The client calls it when a button goes down or up and when the wheel turns over a slot, and while a button is held each time the mouse comes to another slot or leaves one. It does not call for frames or for moves inside a slot. A mouse that jumped between two of its events is followed over every slot in between. All about the slots comes with the call, and what the mod wants done goes back with the answer: nothing has to be asked.  Mods with a `gui-handler` get the mouse first. A wheel over a bundle with items in it picks one of them and does not get here. While the client still reads the rules of the menus (the first moments in a world) and in menus it has no rules for, nothing is called.
@@ -5629,6 +5652,12 @@ A mod that adds lines to the tooltips of items. Since 0.4.5.
 
 - include `game-mod`
 - export `tooltip-handler`
+## Мир `tooltip-things-mod`
+
+A mod that shows rows of things in the tooltips of items (API 0.4.171).
+
+- include `game-mod`
+- export `tooltip-things-handler`
 ## Мир `slot-mod`
 
 A mod that changes what the mouse does to the slots of menus. Since 0.4.9.

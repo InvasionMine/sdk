@@ -645,6 +645,33 @@ interface tooltip-handler {
     tooltip-lines: func(of: tooltip) -> list<text>;
 }
 
+/// An optional export, on the client: rows of things in the tooltips of items, right under the name,
+/// as a storage cell shows what is in it (API 0.4.171).
+interface tooltip-things-handler {
+    use types.{item-stack, text};
+    use terminals.{thing};
+
+    record shown-thing {
+        thing: thing,
+        /// Written over it, small and short (`1.2k`), as the lists in menus write amounts: items, or
+        /// thousandths of a bucket of a fluid. None writes nothing.
+        amount: option<s64>,
+    }
+
+    record things-row {
+        /// Stands before the things, in gray.
+        label: option<text>,
+        /// At most 16, 16 by 16 pixels each.
+        things: list<shown-thing>,
+        /// There are more than these: `…` stands after them.
+        more: bool,
+    }
+
+    /// At most 4 rows. It is asked with `tooltip-handler.tooltip-lines`, and as often; `shift` is held
+    /// or not.
+    tooltip-things: func(item: item-stack, shift: bool) -> list<things-row>;
+}
+
 /// An optional export, on the client: the mouse over the slots of menus, for mods that move items
 /// their own way. Since 0.4.9.
 ///

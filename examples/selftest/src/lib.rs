@@ -1,6 +1,7 @@
 //! Selftest: tries the world API of 0.4 on a live server. `/selftest` works around the place it
 //! is run at, in the dimension it is run in, and says how many checks passed or which one did
-//! not. `/selftest who <entities>` names the entities a selector finds. The mod also says in
+//! not. `/selftest who <entities>` names the entities a selector finds, and `/selftest crash`
+//! shows what the game tells of a mod that panics. The mod also says in
 //! chat which of the newer events and happenings it sees, and stops some of them. The server's
 //! tests run it; for authors it is a short sample of nearly every call. It is built for a world
 //! of its own with several optional handlers, though it declares neither machines nor mobs.
@@ -33,6 +34,7 @@ use mcr::api::food::{self, FoodChange};
 use mcr::api::game::{CommandSource, broadcast};
 use mcr::api::happenings::{Happening, HappeningKind, Verdict, watch, watch_filtered};
 use mcr::api::inventory::{BlockFace, BlockRef, Owner};
+use mcr::api::log::{Level, write};
 use mcr::api::machines::{Ticking, Update};
 use mcr::api::mobs::{self, Mob};
 use mcr::api::types::{BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Player, Text, Vec3};
@@ -1433,11 +1435,16 @@ struct Selftest;
 
 impl Guest for Selftest {
     fn init(_config: Vec<ConfigEntry>) -> Result<(), String> {
+        // The words of a panic, as the SDK sends them: the game tells them with the crash.
+        std::panic::set_hook(Box::new(|panic| {
+            write(Level::Error, &panic.to_string().replace('\n', " "));
+        }));
         register(&CommandSpec {
             nodes: vec![
                 node(None, "selftest", None, true),
                 node(Some(0), "who", None, false),
                 node(Some(1), "entities", Some(ArgumentKind::Entities), true),
+                node(Some(0), "crash", None, true),
             ],
             description: "Checks the mod API".into(),
         })?;
@@ -1520,6 +1527,9 @@ impl Guest for Selftest {
                 reply(&Text::Formatted(text));
                 return Ok(i32::try_from(found.len()).unwrap_or(i32::MAX));
             }
+        }
+        if invocation.path.last().is_some_and(|name| name == "crash") {
+            panic!("as asked");
         }
         let dim = invocation.dimension.as_str();
         let at = BlockPos {

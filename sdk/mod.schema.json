@@ -992,6 +992,11 @@
             "null"
           ]
         },
+        "line": {
+          "default": true,
+          "description": "False leaves its line out of the tooltip, for a mod that writes one of its own (API 0.4.171).",
+          "type": "boolean"
+        },
         "max": {
           "format": "uint32",
           "minimum": 0,
@@ -3329,6 +3334,14 @@
             "$ref": "#/definitions/ButtonDef"
           },
           "type": "array"
+        },
+        "heading": {
+          "default": null,
+          "description": "What stands there, a text or a translation key, in place of the name of the block or of the\nitem whose menu it is (API 0.4.171). A block that somebody named keeps its name.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "height": {
           "default": 166,

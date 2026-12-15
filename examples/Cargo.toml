@@ -23,4 +23,5 @@ mcr-mod = { path = "../sdk" }
 opt-level = 3
 lto = true
 codegen-units = 1
-strip = true
+# The names of functions stay: a crash in a player's log says where it was.
+strip = "debuginfo"

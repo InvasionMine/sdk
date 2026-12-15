@@ -67,6 +67,12 @@ world tooltip-mod {
     export tooltip-handler;
 }
 
+/// A mod that shows rows of things in the tooltips of items (API 0.4.171).
+world tooltip-things-mod {
+    include game-mod;
+    export tooltip-things-handler;
+}
+
 /// A mod that changes what the mouse does to the slots of menus. Since 0.4.9.
 world slot-mod {
     include game-mod;

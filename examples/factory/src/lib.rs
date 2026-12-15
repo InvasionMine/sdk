@@ -21,19 +21,24 @@
 //! API 0.4.134): the void takes everything hoppers and pipes bring and keeps none of it, the
 //! fountain gives stone without end. A recipe of its code (`crafting-handler`, API 0.4.137): a speed
 //! upgrade beside a raw iron in a crafting grid grinds it into two iron dust and stays in the grid,
-//! as a knife of AE2 does.
+//! as a knife of AE2 does. Its silo counts what goes into it in the memory of this code, without a
+//! word to the engine for each thing, and writes the number down when somebody looks at the silo
+//! (`machine-settle-handler`, API 0.4.147), as a network of AE2 does with its storage cells. Hoppers
+//! reach it only from above (`machines::set_gates`, API 0.4.147).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mcr_mod::api::catalog::{self, KindLook, LookArea, LookLabel, LookProgress, LookSpot};
 use mcr_mod::api::host::current_side;
 use mcr_mod::api::inventory::{BlockRef, Slot};
-use mcr_mod::api::machines::{Machine, Picture, Ticking, Update, ValueChange, Viewing};
+use mcr_mod::api::machines::{Gate, Machine, Picture, Ticking, Update, ValueChange, Viewing};
 use mcr_mod::api::overlays::{self, Toast, ToastIcon};
 use mcr_mod::api::types::Side;
-use mcr_mod::events::{GuiEvent, ShownTake, ShownTaken};
+use mcr_mod::events::{GuiEvent, Settled, ShownTake, ShownTaken};
 use mcr_mod::prelude::*;
-use mcr_mod::{BlockHits, Dispensers, Gui, Inventories, MachineLife, MenuSlots, Menus, Picks};
+use mcr_mod::{
+    BlockHits, Dispensers, Gui, Inventories, MachineLife, MachineSettle, MenuSlots, Menus, Picks,
+};
 
 /// Energy a machine holds.
 const CAPACITY: i32 = 10_000;
@@ -62,16 +67,28 @@ const BATTERY: i32 = 1000;
 /// Where a machine stands: its dimension and block.
 type Place = (String, i32, i32, i32);
 
+/// How many things a silo keeps besides the one in its slot.
+#[derive(Debug, Clone, Copy)]
+struct Silo {
+    stored: i32,
+    /// The number the engine has for it.
+    written: i32,
+}
+
 struct Factory {
     /// The machines of the mod in loaded chunks.
     here: BTreeSet<Place>,
+    silos: BTreeMap<Place, Silo>,
     /// Players with the menu of a machine open, by the news of the menus.
     looking: BTreeSet<(String, Place)>,
 }
 
-fn place(machine: &Machine) -> Place {
-    let at = &machine.block;
+fn place_of(at: &BlockRef) -> Place {
     (at.dimension.clone(), at.pos.x, at.pos.y, at.pos.z)
+}
+
+fn place(machine: &Machine) -> Place {
+    place_of(&machine.block)
 }
 
 fn held(machine: &Machine, index: i32) -> Option<&ItemStack> {
@@ -254,6 +271,7 @@ impl Mod for Factory {
         }
         Ok(Self {
             here: BTreeSet::new(),
+            silos: BTreeMap::new(),
             looking: BTreeSet::new(),
         })
     }
@@ -629,13 +647,87 @@ impl Menus for Factory {
 
 impl MachineLife for Factory {
     fn machines_loaded(&mut self, machines: Vec<Machine>) {
-        self.here.extend(machines.iter().map(place));
+        machines.iter().for_each(|machine| self.came(machine));
     }
 
     fn machines_unloaded(&mut self, machines: Vec<Machine>) {
-        for machine in &machines {
-            self.here.remove(&place(machine));
+        machines.iter().for_each(|machine| self.went(machine));
+    }
+}
+
+impl Factory {
+    fn came(&mut self, machine: &Machine) {
+        self.here.insert(place(machine));
+        if machine.kind == "factory:silo" {
+            let stored = machine.values[0];
+            let silo = Silo {
+                stored,
+                written: stored,
+            };
+            self.silos.insert(place(machine), silo);
+            let lid = Gate {
+                sides: vec![Direction::Up],
+                takes: true,
+                gives: false,
+                only: Vec::new(),
+                loose: false,
+            };
+            if let Err(err) = machines::set_gates(&machine.block, &[lid]) {
+                mcr_mod::api::log::write(mcr_mod::api::log::Level::Warn, &err);
+            }
         }
+    }
+
+    fn went(&mut self, machine: &Machine) {
+        self.here.remove(&place(machine));
+        self.silos.remove(&place(machine));
+    }
+
+    /// The turn of a silo: something came into its slot. All but one of it goes to the rest, of which
+    /// the engine does not hear until it asks.
+    fn silo(&mut self, index: u32, turn: &Ticking) -> Update {
+        let machine = &turn.machine;
+        let mut slots = Vec::new();
+        if let Some(silo) = self.silos.get_mut(&place(machine)) {
+            // A command may have given it another number.
+            if machine.values[0] != silo.written {
+                silo.stored = machine.values[0];
+                silo.written = silo.stored;
+            }
+            if let Some(stack) = held(machine, 0).filter(|stack| stack.count > 1) {
+                silo.stored += stack.count as i32 - 1;
+                slots.push(Slot {
+                    index: 0,
+                    item: stack.with_count(1),
+                });
+            }
+        }
+        Update {
+            index,
+            values: Vec::new(),
+            slots,
+            state: String::new(),
+            next: Some(0),
+        }
+    }
+}
+
+impl MachineSettle for Factory {
+    /// Somebody looks at silos: those whose number the engine does not know say it.
+    fn settle_machines(&mut self, machines: Vec<BlockRef>) -> Vec<Settled> {
+        let mut settled = Vec::new();
+        for (index, block) in (0..).zip(&machines) {
+            let silo = self.silos.get_mut(&place_of(block));
+            if let Some(silo) = silo.filter(|silo| silo.stored != silo.written) {
+                silo.written = silo.stored;
+                settled.push(Settled {
+                    index,
+                    values: vec![silo.stored],
+                    slots: Vec::new(),
+                });
+            }
+        }
+        settled
     }
 }
 
@@ -647,6 +739,7 @@ impl Machines for Factory {
                 "factory:generator" => generator(index, turn),
                 "factory:hand_crusher" => hand_crusher(index, turn),
                 "factory:crusher" => crusher(index, turn),
+                "factory:silo" => self.silo(index, turn),
                 // The others have nothing to do in a turn: the code of the void and the fountain
                 // answers hoppers and pipes at once (`inventory-handler`), and the frame and the
                 // sensor on it only stand there.
@@ -663,12 +756,8 @@ impl Machines for Factory {
 
     fn machine_event(&mut self, event: MachineEvent) -> bool {
         match event {
-            MachineEvent::Placed(placed) => {
-                self.here.insert(place(&placed.machine));
-            }
-            MachineEvent::Removed(machine) => {
-                self.here.remove(&place(&machine));
-            }
+            MachineEvent::Placed(placed) => self.came(&placed.machine),
+            MachineEvent::Removed(machine) => self.went(&machine),
             // "clear" of the crusher; the engine itself turns the buttons of the faces.
             MachineEvent::Pressed(pressed) if pressed.button == "clear" => {
                 machines::set_value(&pressed.machine.block, "progress", 0);
@@ -832,6 +921,7 @@ mcr_mod::run!(
     machines,
     gui,
     machine_life,
+    machine_settle,
     menus,
     menu_slots,
     picks,

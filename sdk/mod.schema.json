@@ -2604,6 +2604,11 @@
           ],
           "description": "What a player can set each face of the block to (API 0.4.27): `[machines.faces]`."
         },
+        "gates": {
+          "default": false,
+          "description": "The code of the mod says through which sides hoppers and pipes reach each slot and what they\nput in and take out (`machines.set-gates`, API 0.4.147), in place of `sides` of the slots.",
+          "type": "boolean"
+        },
         "generator": {
           "anyOf": [
             {
@@ -2773,6 +2778,11 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "settles": {
+          "default": false,
+          "description": "The mod keeps some of what the machine holds in memory, and the engine asks for it\n(`machine-settle-handler`, API 0.4.147) before anything reads or changes its slots, values and data.",
+          "type": "boolean"
         },
         "signal": {
           "anyOf": [
@@ -5326,6 +5336,11 @@
           "maxItems": 2,
           "minItems": 2,
           "type": "array"
+        },
+        "hoppers": {
+          "default": true,
+          "description": "With `false` only players put in and take out, in the menu (API 0.4.147): hoppers, pipes and\nother mods pass the slot by, as that of an upgrade.",
+          "type": "boolean"
         },
         "kind": {
           "allOf": [

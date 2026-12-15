@@ -35,9 +35,7 @@ use mcr::api::happenings::{Happening, HappeningKind, Verdict, watch, watch_filte
 use mcr::api::inventory::{BlockFace, BlockRef, Owner};
 use mcr::api::machines::{Ticking, Update};
 use mcr::api::mobs::{self, Mob};
-use mcr::api::types::{
-    BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Player, Text, Vec3,
-};
+use mcr::api::types::{BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Player, Text, Vec3};
 use mcr::api::world::{BlockChange, Heightmap};
 use mcr::api::{
     entities, game, inventory, items, machines, mods, networks, recipes, registries, storage, world,
@@ -458,7 +456,10 @@ fn facts(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     let sounds = world::sounds_of(STONE).ok_or("failed: stone has sounds")?;
     let placed = "minecraft:block.stone.place";
     c.same("stone sounds like stone", sounds.placed.as_str(), placed)?;
-    c.is("nothing has none", world::sounds_of("mods:nothing").is_none())?;
+    c.is(
+        "nothing has none",
+        world::sounds_of("mods:nothing").is_none(),
+    )?;
     let bounds = world::bounds(dim).ok_or("failed: the dimension has bounds")?;
     let top = bounds.min_y + i32::try_from(bounds.height).unwrap_or(0);
     c.is("the place is inside", bounds.min_y <= at.y && at.y < top)?;
@@ -530,14 +531,16 @@ fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         face: Direction::Up,
     };
     let before = inventory::changes(&place).ok_or("failed: the chest has a number")?;
+    // The same without a look at the slots (API 0.4.147).
+    let cheap = inventory::revision(&place).ok_or("failed: the chest has a revision")?;
     let seen = inventory::slots_at(&top).map(|slots| slots.len());
     c.same("a hopper reaches all 27 slots", seen, Some(27))?;
     let tried = inventory::insert_at(&top, &stack(STICK, 5), true)?;
     c.same("trying fits five", tried, 5)?;
     c.same(
         "and changes nothing",
-        inventory::changes(&place),
-        Some(before),
+        (inventory::changes(&place), inventory::revision(&place)),
+        (Some(before), Some(cheap)),
     )?;
     c.same(
         "five go in from above",
@@ -546,7 +549,8 @@ fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     )?;
     c.is(
         "the number is another",
-        inventory::changes(&place).is_some_and(|now| now != before),
+        inventory::changes(&place).is_some_and(|now| now != before)
+            && inventory::revision(&place).is_some_and(|now| now != cheap),
     )?;
     let plain = inventory::take_at(&top, &stack(STICK, 1), 9, false)?;
     c.same("a plain stick is no wand", plain.count, 5)?;
@@ -1028,18 +1032,46 @@ fn placing(c: &mut Checks, dim: &str, uuid: &str, me: &Player) -> Result<(), Str
     };
     let corner = |v: f64| Vec3 { x: v, y: v, z: v };
     let whole = [(corner(0.0), corner(16.0))];
-    c.is("the player is in the way", !world::is_free(dim, feet, &whole))?;
+    c.is(
+        "the player is in the way",
+        !world::is_free(dim, feet, &whole),
+    )?;
     let over = up(feet, 5);
     c.is("not up there", world::is_free(dim, over, &whole))?;
-    c.is("nor where nothing is loaded", !world::is_free(dim, FAR, &whole))?;
-    c.is("air", world::get_block(dim, over).as_deref() == Some("minecraft:air"))?;
-    c.same("placed", world::place_as(uuid, over, "minecraft:stone")?, true)?;
+    c.is(
+        "nor where nothing is loaded",
+        !world::is_free(dim, FAR, &whole),
+    )?;
+    c.is(
+        "air",
+        world::get_block(dim, over).as_deref() == Some("minecraft:air"),
+    )?;
+    c.same(
+        "placed",
+        world::place_as(uuid, over, "minecraft:stone")?,
+        true,
+    )?;
     let there = world::get_block(dim, over);
     c.same("it is there", there.as_deref(), Some("minecraft:stone"))?;
-    c.same("no room", world::place_as(uuid, over, "minecraft:stone")?, false)?;
-    c.same("not into the player", world::place_as(uuid, feet, "minecraft:stone")?, false)?;
-    c.is("no such block", world::place_as(uuid, over, "no:block").is_err())?;
-    c.same("nobody places", world::place_as(NOBODY, over, "minecraft:stone")?, false)?;
+    c.same(
+        "no room",
+        world::place_as(uuid, over, "minecraft:stone")?,
+        false,
+    )?;
+    c.same(
+        "not into the player",
+        world::place_as(uuid, feet, "minecraft:stone")?,
+        false,
+    )?;
+    c.is(
+        "no such block",
+        world::place_as(uuid, over, "no:block").is_err(),
+    )?;
+    c.same(
+        "nobody places",
+        world::place_as(NOBODY, over, "minecraft:stone")?,
+        false,
+    )?;
     world::set_block(dim, over, "minecraft:air")?;
     Ok(())
 }

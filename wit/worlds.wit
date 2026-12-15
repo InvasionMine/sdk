@@ -212,6 +212,12 @@ world machine-life-mod {
     export machine-life-handler;
 }
 
+/// A mod that keeps in memory what its machines hold (API 0.4.147).
+world machine-settle-mod {
+    include game-mod;
+    export machine-settle-handler;
+}
+
 /// A mod that hears that the data packs were loaded again (since API 0.4.110).
 world data-reload-mod {
     include game-mod;

@@ -56,8 +56,8 @@ pub use handlers::State;
 pub use handlers::{
     Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig, DigSpeed,
     Dispensers, Effects, Generators, Gui, Happenings, Input, Inventories, Items, Logins,
-    MachineLife, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Picks, Pickups, Schematics, Settings,
-    Slots, Structures, Tooltips, UseOn,
+    MachineLife, MachineSettle, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Picks, Pickups,
+    Schematics, Settings, Slots, Structures, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -430,6 +430,20 @@ pub mod exports {
             export_macro_name: "export_machine_life",
         });
     }
+    pub mod machine_settle {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-machine-settle; world machine-settle { export mcr:api/machine-settle-handler@0.4.0; }",
+            world: "mcr:sdk-machine-settle/machine-settle",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_machine_settle",
+        });
+    }
     pub mod menus {
         wit_bindgen::generate!({
             path: "../wit",
@@ -538,6 +552,7 @@ pub mod events {
     pub use crate::exports::logins::exports::mcr::api::login_handler::{
         Attempt as LoginAttempt, Verdict as LoginVerdict,
     };
+    pub use crate::exports::machine_settle::exports::mcr::api::machine_settle_handler::Settled;
     pub use crate::exports::machines::exports::mcr::api::machine_handler::{
         MachineEvent, Placed, Pressed, Used,
     };
@@ -584,9 +599,9 @@ pub mod prelude {
     pub use crate::{
         Biomes, BlockHits, Blocks, Carvers, Column, Command, Config, Crafting, Cuts, DataReload,
         Dig, DigSpeed, Dispensers, Drawing, Effects, Generators, Gui, Happenings, Input,
-        Inventories, Items, Logins, MachineLife, Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs,
-        Mod, Picks, Pickups, Schematics, Settings, Slots, Structures, Styled, Tooltips, UseOn,
-        argument, flags, literal,
+        Inventories, Items, Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlot,
+        MenuSlots, Menus, Mobs, Mod, Picks, Pickups, Schematics, Settings, Slots, Structures,
+        Styled, Tooltips, UseOn, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use crate::Config;
 use crate::api::commands::Invocation;
 use crate::api::events::{Event, Outcome};
-use crate::api::inventory::Slot;
+use crate::api::inventory::{BlockRef, Slot};
 use crate::api::machines::{Machine, Ticking, Update, Viewing};
 use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
@@ -14,7 +14,7 @@ use crate::events::{
     Click, CraftingGrid, Death, DigStart, Dispensed, Dispensing, EffectMoment, Ending, GridCraft,
     GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction, ItemUse, LoginAttempt,
     LoginVerdict, MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction,
-    SchematicEvent, ShownTake, ShownTaken, SlotAnswer, SlotEvent, Strike, StructureBlock,
+    SchematicEvent, Settled, ShownTake, ShownTaken, SlotAnswer, SlotEvent, Strike, StructureBlock,
     StructureBuild, Tooltip, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
@@ -292,6 +292,17 @@ pub trait MachineLife: Mod {
     fn machines_unloaded(&mut self, machines: Vec<Machine>) {
         let _ = machines;
     }
+}
+
+/// Says what the mod keeps in memory of its machines with `settles = true`, on the server:
+/// `run!(MyMod, machines, machine_settle)`. The mod's world is `machine-settle-mod` (API 0.4.147). The
+/// engine asks right before somebody reads or changes such a machine: a click in its menu, a
+/// hopper, a command, the save, its block breaking.
+pub trait MachineSettle: Mod {
+    /// The machines somebody is about to look at, at most 64 of one dimension. Leave out those
+    /// that are as the engine has them. After this, look at their slots again before you count on
+    /// what you keep of them; `inventory::revision` tells whether they are others now.
+    fn settle_machines(&mut self, machines: Vec<BlockRef>) -> Vec<Settled>;
 }
 
 /// Hears when players open and close the menus of the mod: of its machines and items and its
@@ -578,7 +589,7 @@ impl<M: Mod> State<M> {
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `dispensers`,
-/// `crafting`, `inventories`, `machine_life`, `data_reload`, `menus`, `menu_slots`.
+/// `crafting`, `inventories`, `machine_life`, `machine_settle`, `data_reload`, `menus`, `menu_slots`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -900,6 +911,22 @@ macro_rules! __part {
 
         $crate::exports::machine_life::export_machine_life!(
             $component with_types_in $crate::exports::machine_life
+        );
+    };
+    (machine_settle, $component:ident, $state:ident) => {
+        impl $crate::exports::machine_settle::exports::mcr::api::machine_settle_handler::Guest
+            for $component
+        {
+            fn settle(
+                machines: ::std::vec::Vec<$crate::api::inventory::BlockRef>,
+            ) -> ::std::vec::Vec<$crate::events::Settled> {
+                let kept = |m: &mut _| $crate::MachineSettle::settle_machines(m, machines);
+                $state.with(|m| m.call(kept, ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::machine_settle::export_machine_settle!(
+            $component with_types_in $crate::exports::machine_settle
         );
     };
     (menus, $component:ident, $state:ident) => {

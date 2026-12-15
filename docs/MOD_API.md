@@ -943,6 +943,10 @@ Takes up to `count` items like `item`, with all its components, out of the slots
 
 A number that is another whenever what the container holds is another (the items, counts and components of all its slots), so that a mod that keeps an index of a container reads its slots again only then. None when the block is no container or its chunk is not loaded. On the server only. Since API 0.4.111.
 
+### `revision: func(container: block-ref) -> option<u64>`
+
+A number that is another once somebody put something into the container or took something out: `changes` without a look at the slots, for a mod that asks often (API 0.4.147). Another container at the same place, or other data in it, makes it another one too; what a mod answers in `machine-settle-handler` does not count. None when the block is no container, its chunk is not loaded, or only a look can tell: for a furnace, a brewing stand and a chest that nobody looked into yet; then ask `changes`. On the server only.
+
 ## Интерфейс `inventory-handler`
 
 Optional, on the server (API 0.4.134): the containers of this mod's machines with `inventory = true` in `mod.toml`, whose slots the mod's code keeps and answers for itself, as a mod for NeoForge or Fabric gives its block an item handler of its own (`IItemHandler`, `Storage<ItemVariant>`). Hoppers, pipes, droppers, the faces of machines and `inventory` of other mods reach such a container through these calls, each in the middle of the move that asks. The world `inventory-mod`.
@@ -1971,6 +1975,20 @@ A cell in a bay of a block with `bays` (API 0.4.118).
 
 Sets what the bays of a machine of a mod show, all of them at once, the first bay first, none for an empty one (API 0.4.118). Players near see it at once, and it is saved with the machine. Refused: a block without `bays`, more cells than it has bays, a model past the twelve, a machine the engine runs. On the server only.
 
+### record `gate`
+
+What hoppers, pipes and other mods may do with a slot of a machine now (API 0.4.147).
+
+- `sides: list<direction>` — The sides of the block they reach it through; none for a closed one.
+- `takes: bool` — Whether they put things in there.
+- `gives: bool` — Whether they take things out there.
+- `only: list<item-stack>` — With something in the list only these go in, of what the slot accepts at all.
+- `loose: bool` — Whether the components of those do not matter: a worn pickaxe goes for a new one.
+
+### `set-gates: func(block: block-ref, gates: list<gate>) -> result<_, string>`
+
+Says what hoppers, pipes and other mods may do with the slots of a machine with `gates = true` in `mod.toml`, one gate for each slot in their order, all of them at once (API 0.4.147): for rules that depend on how the block is turned and on what the machine is doing. Slots after the last gate are closed, and so are all of them until the mod says something: it is not saved, so a mod says it in `placed` and `loaded` and again when it changes. Players in the menu go by the slots alone, and `sides` in `mod.toml` does not count. Refused for a machine without `gates`, for more gates than slots and for items nobody knows; nothing changes then. On the server only.
+
 ### `set-signals: func(changes: list<tuple<block-ref, list<option<u8>>>>) -> u32`
 
 Has machines of mods give redstone signals of their own side by side, many at once (API 0.4.119): six levels in the order of `direction` (down, up, north, south, west, east), none for a side that has nothing to do with redstone, 0 to 15 for the others. An empty list gives a machine back to its `[machines.signal]`, or to none. The signals stay, and are saved with the machine, until the next change. Machines that are not there or that the engine runs, blocks that give no redstone (without `[machines.signal]` or `signals` in `mod.toml`) and lists of another length are left out. How many it changed. At the place of a part of a mod (`part-place`) the part gives them (API 0.4.132): its bus gives the level of the part's side out of that side, and the other five are of no use.
@@ -2140,6 +2158,22 @@ Machines whose chunk came in: the server starts, a player comes near, a chunk lo
 ### `unloaded: func(machines: list<machine>)`
 
 Machines whose chunk went, as they were. They stay in the save with their slots, values and data and come back with `loaded`; a machine whose block is broken is `removed` instead.
+
+## Интерфейс `machine-settle-handler`
+
+An optional export, on the server (API 0.4.147): the mod keeps in memory some of what its machines hold, as a network knows what is in the storage cells of its drives and the items in the slots do not, and writes it down when the engine asks. The engine asks in the middle of what it does, right before something reads or changes a machine with `settles = true` in `mod.toml`: a click in its menu, a hopper, a pipe or another mod at its slots, a command, the save of its chunk, its block breaking. After the answer the mod counts on nothing it kept of these machines before it has looked at their slots again (`inventory.revision` tells whether they are others now): what it gave away is there, and may be gone from there the next moment. A mod that is running just then is not asked: before it has the engine work on such a machine of its own, it writes it down itself. A mod that exports it is built for the world `machine-settle-mod`.
+
+### record `settled`
+
+What a machine holds by the memory of the mod.
+
+- `index: u32` — The place of the machine in the list that was asked about.
+- `values: list<s32>` — All its values, or an empty list to leave them.
+- `slots: list<slot>` — The slots that hold something else than they say, with what they hold.
+
+### `settle: func(machines: list<block-ref>) -> list<settled>`
+
+The machines somebody is about to look at, at most 64 of one dimension. Those left out of the answer are as the engine has them. Nobody is told of the change: hoppers, comparators and the machine itself see nothing new in it.
 
 ## Интерфейс `menu-handler`
 
@@ -5011,6 +5045,12 @@ A mod that hears its machines come and go with their chunks (since API 0.4.110).
 
 - include `game-mod`
 - export `machine-life-handler`
+## Мир `machine-settle-mod`
+
+A mod that keeps in memory what its machines hold (API 0.4.147).
+
+- include `game-mod`
+- export `machine-settle-handler`
 ## Мир `data-reload-mod`
 
 A mod that hears that the data packs were loaded again (since API 0.4.110).

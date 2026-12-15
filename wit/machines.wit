@@ -213,6 +213,30 @@ interface machines {
     /// twelve, a machine the engine runs. On the server only.
     set-bays: func(block: block-ref, cells: list<option<bay-cell>>) -> result<_, string>;
 
+    /// What hoppers, pipes and other mods may do with a slot of a machine now (API 0.4.147).
+    record gate {
+        /// The sides of the block they reach it through; none for a closed one.
+        sides: list<direction>,
+        /// Whether they put things in there.
+        takes: bool,
+        /// Whether they take things out there.
+        gives: bool,
+        /// With something in the list only these go in, of what the slot accepts at all.
+        only: list<item-stack>,
+        /// Whether the components of those do not matter: a worn pickaxe goes for a new one.
+        loose: bool,
+    }
+
+    /// Says what hoppers, pipes and other mods may do with the slots of a machine with `gates =
+    /// true` in `mod.toml`, one gate for each slot in their order, all of them at once (API 0.4.147):
+    /// for rules that depend on how the block is turned and on what the machine is doing.
+    /// Slots after the last gate are closed, and so are all of them until the mod says
+    /// something: it is not saved, so a mod says it in `placed` and `loaded` and again when it
+    /// changes. Players in the menu go by the slots alone, and `sides` in `mod.toml` does not
+    /// count. Refused for a machine without `gates`, for more gates than slots and for items
+    /// nobody knows; nothing changes then. On the server only.
+    set-gates: func(block: block-ref, gates: list<gate>) -> result<_, string>;
+
     /// Has machines of mods give redstone signals of their own side by side, many at once
     /// (API 0.4.119): six levels in the order of `direction` (down, up, north, south, west, east), none
     /// for a side that has nothing to do with redstone, 0 to 15 for the others. An empty list
@@ -438,6 +462,36 @@ interface machine-life-handler {
     /// and data and come back with `loaded`; a machine whose block is broken is `removed`
     /// instead.
     unloaded: func(machines: list<machine>);
+}
+
+/// An optional export, on the server (API 0.4.147): the mod keeps in memory some of what its machines
+/// hold, as a network knows what is in the storage cells of its drives and the items in the slots
+/// do not, and writes it down when the engine asks. The engine asks in the middle of what it
+/// does, right before something reads or changes a machine with `settles = true` in `mod.toml`:
+/// a click in its menu, a hopper, a pipe or another mod at its slots, a command, the save of its
+/// chunk, its block breaking. After the answer the mod counts on nothing it kept of these
+/// machines before it has looked at their slots again (`inventory.revision` tells whether they
+/// are others now): what it gave away is there, and may be gone from there the next moment. A
+/// mod that is running just then is not asked: before it has the engine work on such a machine of
+/// its own, it writes it down itself. A mod that exports it is built for the world
+/// `machine-settle-mod`.
+interface machine-settle-handler {
+    use inventory.{block-ref, slot};
+
+    /// What a machine holds by the memory of the mod.
+    record settled {
+        /// The place of the machine in the list that was asked about.
+        index: u32,
+        /// All its values, or an empty list to leave them.
+        values: list<s32>,
+        /// The slots that hold something else than they say, with what they hold.
+        slots: list<slot>,
+    }
+
+    /// The machines somebody is about to look at, at most 64 of one dimension. Those left out of
+    /// the answer are as the engine has them. Nobody is told of the change: hoppers, comparators
+    /// and the machine itself see nothing new in it.
+    settle: func(machines: list<block-ref>) -> list<settled>;
 }
 
 /// An optional export: hears when players open and close the menus of the mod (API 0.4.114): those

@@ -156,6 +156,13 @@ interface inventory {
     /// its slots again only then. None when the block is no container or its chunk is not loaded.
     /// On the server only. Since API 0.4.111.
     changes: func(container: block-ref) -> option<u64>;
+    /// A number that is another once somebody put something into the container or took something
+    /// out: `changes` without a look at the slots, for a mod that asks often (API 0.4.147). Another
+    /// container at the same place, or other data in it, makes it another one too; what a mod
+    /// answers in `machine-settle-handler` does not count. None when the block is no container,
+    /// its chunk is not loaded, or only a look can tell: for a furnace, a brewing stand and a
+    /// chest that nobody looked into yet; then ask `changes`. On the server only.
+    revision: func(container: block-ref) -> option<u64>;
 }
 
 /// Optional, on the server (API 0.4.134): the containers of this mod's machines with `inventory =

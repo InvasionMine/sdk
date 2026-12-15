@@ -424,3 +424,23 @@ name = "Fountain"
 [[machines]]
 id = "fountain"
 inventory = true
+
+# API 0.4.147: a silo, whose code counts in its own memory what goes in and writes the number down when
+# somebody looks (`settles`, `machine-settle-handler`). The first thing stays in the slot and says
+# what the silo keeps. Hoppers fill it only from above, as the code says (`gates`,
+# `machines::set_gates`).
+[[blocks]]
+id = "silo"
+like = "minecraft:white_glazed_terracotta"
+name = "Silo"
+
+[[machines]]
+id = "silo"
+values = ["stored"]
+keep = true
+settles = true
+gates = true
+[[machines.slots]]
+kind = "input"
+x = 80
+y = 35

@@ -8,6 +8,8 @@
 //!   it leaves a slime ball. Friend and meals are kept with the snail (`mobs.set-data`).
 //! - A click with an empty hand opens what the snail carries under its shell, the menu `pack` of
 //!   `mod.toml` (API 0.4.150); its button tells the snail to stay where it is.
+//! - With bone meal in the first slot of its pack it fertilizes the ground it crawls on every five
+//!   seconds: it uses the item itself, as a player would (`world.use-item`, API 0.4.166).
 //! - `/snails` counts the loaded snails and shells.
 //!
 //! The empty shell is a thing, not a mob (`like = "minecraft:interaction"`, API 0.4.68): the same
@@ -40,7 +42,9 @@ use exports::mcr::api::mob_handler::{
 use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
 use mcr::api::events::{Event, Outcome};
 use mcr::api::inventory::{self, Owner};
-use mcr::api::types::{ConfigEntry, ConfigValue, GameMode, ItemStack, Text, Vec3};
+use mcr::api::types::{
+    BlockPos, ConfigEntry, ConfigValue, Direction, GameMode, ItemStack, Text, Vec3,
+};
 use mcr::api::{entities, entity_menus, game, mobs, world};
 
 const KIND: &str = "snails:snail";
@@ -97,6 +101,26 @@ fn stays(uuid: &str) -> bool {
     entity_menus::value(uuid, PACK, "stay") == Some(1)
 }
 
+/// Uses the bone meal of the pack on the block under the snail.
+fn fertilize(snail: &Mob) {
+    let slots = entity_menus::contents(&snail.uuid, PACK).unwrap_or_default();
+    let Some(first) = slots.into_iter().find(|slot| slot.index == 0) else {
+        return;
+    };
+    let meal = first.item;
+    if meal.item != "minecraft:bone_meal" {
+        return;
+    }
+    let under = BlockPos {
+        x: snail.position.x.floor() as i32,
+        y: (snail.position.y - 0.5).floor() as i32,
+        z: snail.position.z.floor() as i32,
+    };
+    if let Ok(Some(left)) = world::use_item(&snail.dimension, under, Direction::Up, &meal) {
+        let _ = entity_menus::set_slot(&snail.uuid, PACK, 0, &left);
+    }
+}
+
 /// Keeps near the friend without stepping on their feet.
 fn follow(snail: &Mob, friend: &str) {
     let Some(player) = entities::get(friend) else {
@@ -133,6 +157,10 @@ impl MobGuest for Snails {
             }
         }
         for snail in snails.iter().filter(|m| m.kind == KIND) {
+            // Its turn comes every 10 ticks (`tick` in mod.toml), not at a round time.
+            if now % 100 < 10 {
+                fertilize(snail);
+            }
             match number(&snail.uuid, "hidden_until") {
                 Some(until) if now >= until => come_out(&snail.uuid),
                 Some(_) => {}

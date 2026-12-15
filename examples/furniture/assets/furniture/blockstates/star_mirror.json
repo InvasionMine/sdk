@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "furniture:block/star_mirror" },
+    "facing=east": { "model": "furniture:block/star_mirror", "y": 90 },
+    "facing=south": { "model": "furniture:block/star_mirror", "y": 180 },
+    "facing=west": { "model": "furniture:block/star_mirror", "y": 270 }
+  }
+}

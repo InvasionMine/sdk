@@ -4,7 +4,7 @@
 id = "furniture"
 name = "Furniture"
 version = "0.1.0"
-api = "^0.4.22"
+api = "^0.4.166"
 environment = "server"
 entry = "furniture.wasm"
 description = "Стул, на который садятся щелчком, ступени-скамейки и /sit"
@@ -20,3 +20,34 @@ turns = "player"
 transparent = true
 shape = [[2, 0, 2, 14, 9, 14]]
 seat = { y = 9 }
+
+# A globe (API 0.4.166). Its foot is the model of the block, out of an OBJ file: assets/furniture/models/
+# block/globe.json names it with "mcr:obj". The ball over it is in models/entity/globe.mdl.
+[[blocks]]
+id = "globe"
+like = "minecraft:dark_oak_planks"
+name = "Globe"
+transparent = true
+shape = [[3, 0, 3, 13, 16, 13]]
+
+[[machines]]
+id = "globe"
+[machines.look]
+model = "globe"
+
+# A mirror full of stars (API 0.4.166): the glass is a model whose texture is "mcr:end_portal", which is
+# no picture but the depth of the end portal.
+[[blocks]]
+id = "star_mirror"
+like = "minecraft:dark_oak_planks"
+name = "Star Mirror"
+turns = "player"
+transparent = true
+shape = [[1, 0, 14, 15, 16, 16]]
+
+[[machines]]
+id = "star_mirror"
+[machines.look]
+[[machines.look.models]]
+model = "block/star_glass"
+at = [0.5, 0.5, 0.5]

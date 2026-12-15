@@ -47,6 +47,14 @@ interface entities {
     /// what lies around them; `in-box` finds it, and `machines.watch-items` says when to look. On
     /// the server only.
     take-item: func(uuid: string, count: u32, simulate: bool) -> option<item-stack>;
+    /// Uses an item on an entity with nobody behind it (API 0.4.166), for a mob that works with what
+    /// it holds: what `machines.use-on-entity` does with the item of a slot, as a player's right
+    /// click. It feeds animals, which then breed, heal or grow up, milks, shears, saddles, dyes and
+    /// names; a bucket or a bowl fills only alone. What the stack became, to put back where it came
+    /// from (air when it is used up or broke); none when nothing happened, and for players, armor
+    /// stands, merchants and animals that only a player tames. Refused for an item nobody knows. On
+    /// the server only.
+    use-item: func(uuid: string, item: item-stack) -> result<option<item-stack>, string>;
     /// Kills an entity, as `/kill` does.
     kill: func(uuid: string) -> bool;
     /// Moves an entity. Players go to another dimension after the current event's work; other

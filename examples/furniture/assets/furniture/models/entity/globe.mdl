@@ -1,0 +1,9 @@
+# The ball of the globe over its foot, out of an OBJ file (API 0.4.166): boxes make no ball. It turns by
+# itself. The floor of the block is at y = 24, up is down.
+
+model globe 64 32
+part ball at 0 13 0 rot 0 0 20deg
+  mesh globe group ball
+anim
+  ball.ry = age * 0.02
+end

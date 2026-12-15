@@ -1,0 +1,14 @@
+{
+  "parent": "furniture:block/globe",
+  "mcr:obj": {
+    "file": "furniture:entity/globe",
+    "at": [
+      8,
+      11,
+      8
+    ]
+  },
+  "textures": {
+    "all": "furniture:entity/globe"
+  }
+}

@@ -522,6 +522,17 @@
             "null"
           ]
         },
+        "sounds": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BlockSoundsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Sounds of its own in place of those of `sound` (API 0.4.166): `[blocks.sounds]`."
+        },
         "speed_factor": {
           "default": null,
           "description": "Speed of those who walk on it: soul sand 0.4.",
@@ -603,6 +614,64 @@
         "id",
         "name"
       ],
+      "type": "object"
+    },
+    "BlockSoundsDef": {
+      "additionalProperties": false,
+      "description": "What a block sounds like (API 0.4.166), as a `SoundType` of its own. Each is the id of a sound\nevent, of the mod's `assets/<mod>/sounds.json` without a namespace, or `none` for silence; those\nthat are missing are of `sound`.",
+      "properties": {
+        "break": {
+          "default": null,
+          "description": "When it breaks.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fall": {
+          "default": null,
+          "description": "Somebody falls on it and is hurt.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hit": {
+          "default": null,
+          "description": "While it is dug.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pitch": {
+          "default": 1.0,
+          "description": "Of all its sounds, 0.5 to 2.",
+          "format": "float",
+          "type": "number"
+        },
+        "place": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "default": null,
+          "description": "Steps on it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "volume": {
+          "default": 1.0,
+          "description": "Of all its sounds, 0 to 10.",
+          "format": "float",
+          "type": "number"
+        }
+      },
       "type": "object"
     },
     "Blocks": {

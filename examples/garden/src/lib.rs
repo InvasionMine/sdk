@@ -5,6 +5,7 @@
 //! started.
 //!
 //! `/garden notes` tells how many note blocks played since then (`note-handler`, API 0.4.150), and
+//! `/garden blight` turns the land around into mushroom fields and back (`world::set_biome`, API 0.4.166), and
 //! `/garden mist` closes a morning mist in on the gardener or lets it go (`game::set_fog`, API 0.4.150).
 
 use mcr_mod::prelude::*;
@@ -24,6 +25,7 @@ impl Mod for Garden {
             .runs()
             .then(literal("notes").runs())
             .then(literal("mist").runs())
+            .then(literal("blight").runs())
             .register()?;
         Ok(Self {
             given: 0,
@@ -43,12 +45,33 @@ impl Mod for Garden {
                 let player = call.player.as_ref().ok_or("only players see mist")?;
                 return self.turn_mist(&player.uuid);
             }
+            Some("blight") => return blight(&call),
             _ => {}
         }
         let said = format!("Rich soil helped things grow {} times", self.given);
         reply(&Styled::new(&said).into());
         Ok(i32::try_from(self.given).unwrap_or(i32::MAX))
     }
+}
+
+/// The land 16 blocks around, from 8 below to 8 above, is mushroom fields now, or plains again where
+/// it was that already.
+fn blight(call: &Invocation) -> Result<i32, String> {
+    const FIELDS: &str = "minecraft:mushroom_fields";
+    let (dimension, at) = (&call.dimension, call.position.block());
+    let corner = |by: i32| BlockPos {
+        x: at.x + by * 16,
+        y: at.y + by * 8,
+        z: at.z + by * 16,
+    };
+    let sick = world::biome(dimension, at).as_deref() == Some(FIELDS);
+    let (biome, replaces) = match sick {
+        true => ("minecraft:plains", vec![FIELDS.to_owned()]),
+        false => (FIELDS, Vec::new()),
+    };
+    let cells = world::set_biome(dimension, corner(-1), corner(1), biome, &replaces)?;
+    reply(&Styled::new(&format!("{cells} cells are {biome}")).into());
+    Ok(i32::try_from(cells).unwrap_or(i32::MAX))
 }
 
 impl Garden {

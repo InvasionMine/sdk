@@ -657,6 +657,21 @@ Places a block, a state as in `set-block`, as the player would with an item of i
 
 Places the block of an item with nobody behind it (API 0.4.149), as the formation plane of AE2 and machines that build do: at `pos`, as somebody would who looks toward `toward` and clicks the near face of the place. What is in the item comes with it, its charge and its name, and so do the sound and the game event. Nothing happens where another block stands or somebody is in the way, where the block cannot stay, with an item that has no block and with blocks for operators. With `simulate` it only says whether it would be placed. No item is used up. Whether a block was placed; refused for an item nobody knows. On the server only.
 
+### `use-item: func(dimension: identifier, pos: block-pos, face: direction, item: item-stack) -> result<option<item-stack>, string>`
+
+Uses an item on a block with nobody behind it (API 0.4.166), for a mob that works with what it holds and for anything else without slots: what `machines.use-on` does with the item of a slot. A hoe, an axe or a shovel changes the block and wears, a bucket pours or fills, flint and steel lights, bone meal grows, shears and a brush work as in a dispenser, honeycomb waxes copper; a bucket only alone. `face` is the face of the block it is used on. What the stack became, to put back where it came from (air when it is used up or broke); none when nothing happened. Refused for an item nobody knows. On the server only.
+
+### record `dug`
+
+What a block left to a tool, and the tool after it.
+
+- `drops: list<item-stack>`
+- `tool: item-stack` — Worn by the block; air when it broke.
+
+### `dig-with: func(dimension: identifier, pos: block-pos, tool: item-stack) -> result<option<dug>, string>`
+
+Breaks a block with a tool, or with air for an empty hand, with nobody behind it (API 0.4.166): what `machines.dig` does with the tool of a slot. The enchantments of the tool count, and a block that needs the right tool leaves nothing without it. What it leaves comes back here and does not fall; what a container in it held falls. None when the block does not break: air, fluids, bedrock and the like, a chunk not loaded. Refused for an item nobody knows. On the server only.
+
 ### `take-source: func(dimension: identifier, pos: block-pos, simulate: bool) -> option<identifier>`
 
 Takes a source of a fluid out of the world as an empty bucket does (API 0.4.149), water out of a block that stands in it as well: the fluid, of which that is a bucket. With `simulate` it stays there. None where no source is. On the server only.
@@ -686,6 +701,10 @@ Data of the block entity as SNBT: all of it with an empty path, or what an NBT p
 Merges an SNBT compound into the block entity's data, as `/data merge block` does.
 
 ### `biome: func(dimension: identifier, pos: block-pos) -> option<identifier>`
+
+### `set-biome: func(dimension: identifier, from: block-pos, to: block-pos, biome: identifier, replaces: list<identifier>) -> result<u32, string>`
+
+Makes the land from one corner to the other another biome (API 0.4.166), as `/fillbiome` does: taint that creeps, land that is cleansed. Biomes lie in cells of 4×4×4 blocks, so whole cells change, those of both corners too; at most 32768 cells in a call. With `replaces`, ids and `#tags` of biomes, only cells with one of those change. How many cells changed; players who see them hear of it at once, in one packet a call, so many cells in one call are better than many calls. Refused for a biome nobody knows and where a chunk is not loaded. On the server only.
 
 ### `light: func(dimension: identifier, pos: block-pos) -> option<light-level>`
 
@@ -907,6 +926,10 @@ Takes an entity out of the world without a death. Players refuse.
 ### `take-item: func(uuid: string, count: u32, simulate: bool) -> option<item-stack>`
 
 Takes things out of a stack that lies in the world (API 0.4.149), `count` of them at most: the stack with as many as there were. When none are left the entity goes. With `simulate` all stay there. None for what is no item or is not there any more. For machines that gather what lies around them; `in-box` finds it, and `machines.watch-items` says when to look. On the server only.
+
+### `use-item: func(uuid: string, item: item-stack) -> result<option<item-stack>, string>`
+
+Uses an item on an entity with nobody behind it (API 0.4.166), for a mob that works with what it holds: what `machines.use-on-entity` does with the item of a slot, as a player's right click. It feeds animals, which then breed, heal or grow up, milks, shears, saddles, dyes and names; a bucket or a bowl fills only alone. What the stack became, to put back where it came from (air when it is used up or broke); none when nothing happened, and for players, armor stands, merchants and animals that only a player tames. Refused for an item nobody knows. On the server only.
 
 ### `kill: func(uuid: string) -> bool`
 

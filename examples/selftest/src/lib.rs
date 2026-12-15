@@ -467,6 +467,50 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     Ok(())
 }
 
+/// What a mob does with the things it holds, and land that becomes another biome (API 0.4.166).
+fn hands(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
+    let spot = up(at, 5);
+    let there = || world::get_block(dim, spot);
+    world::set_block(dim, spot, STONE)?;
+    let pick = stack("minecraft:iron_pickaxe", 1);
+    let dug = world::dig_with(dim, spot, &pick)?.ok_or("stone did not break")?;
+    c.same("the block is gone", there().as_deref(), Some(AIR))?;
+    c.same("the pickaxe is there", &dug.tool.item, &pick.item)?;
+    c.is("it is worn", dug.tool.components != pick.components)?;
+    let again = world::dig_with(dim, spot, &pick)?;
+    c.is("nothing breaks air", again.is_none())?;
+    if dim != "minecraft:the_nether" {
+        let full = stack("minecraft:water_bucket", 1);
+        let poured = world::use_item(dim, spot, Direction::Up, &full)?.ok_or("no water")?;
+        c.same("it is empty", poured.item.as_str(), "minecraft:bucket")?;
+        let back = world::use_item(dim, spot, Direction::Up, &poured)?;
+        c.same("and full again", back.map(|s| s.item), Some(full.item))?;
+        c.same("the water is gone", there().as_deref(), Some(AIR))?;
+    }
+    let nothing = stack("mods:nothing", 1);
+    let refused = world::use_item(dim, spot, Direction::Up, &nothing);
+    c.is("an item nobody knows", refused.is_err())?;
+
+    let pig = entities::spawn(dim, "minecraft:pig", middle(spot), "{NoAI:1b}")?;
+    let fed = entities::use_item(&pig.uuid, &stack("minecraft:carrot", 3))?;
+    c.same("a pig eats a carrot", fed.map(|s| s.count), Some(2))?;
+    let stone = entities::use_item(&pig.uuid, &stack(STONE, 1))?;
+    c.is("but no stone", stone.is_none())?;
+    c.is("it goes", entities::remove(&pig.uuid))?;
+
+    let was = world::biome(dim, spot).ok_or("no biome")?;
+    let (desert, forest) = ("minecraft:desert", "minecraft:forest");
+    let set = |biome: &str, only: &[String]| world::set_biome(dim, spot, spot, biome, only);
+    set(desert, &[])?;
+    c.same("a desert", world::biome(dim, spot).as_deref(), Some(desert))?;
+    let other = set(forest, &[forest.to_owned()])?;
+    c.same("another biome is not there", other, 0)?;
+    c.same("one cell", set(forest, &[desert.to_owned()])?, 1)?;
+    c.is("a biome nobody knows", set("mods:nothing", &[]).is_err())?;
+    set(&was, &[])?;
+    c.same("as it was", world::biome(dim, spot), Some(was))
+}
+
 /// What machines do in the world with nobody behind them (API 0.4.149): a block, a source of water and
 /// things that lie there.
 fn alone(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
@@ -1480,6 +1524,7 @@ impl Guest for Selftest {
         let mut c = Checks(0);
         blocks(&mut c, dim, at)?;
         alone(&mut c, dim, at)?;
+        hands(&mut c, dim, at)?;
         facts(&mut c, dim, at)?;
         containers(&mut c, dim, at)?;
         recipe_files(&mut c, dim, at)?;

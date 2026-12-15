@@ -87,6 +87,12 @@ interface items {
     /// What every stack of an item has in common: of the game's items and those of mods. None
     /// for an id nobody knows. On the server only. Since API 0.4.109.
     info: func(item: identifier) -> option<item-info>;
+    /// A stack as the engine itself writes it (API 0.4.149): its components in the text in which every
+    /// call gives them, so that the same components are the same text, and without those that only
+    /// repeat what the item has anyway. For components a mod put together itself or read in the
+    /// file of a recipe, before it compares them with those in a slot. None for an empty stack and
+    /// for an item or a component nobody knows. On the server only.
+    canonical: func(item: item-stack) -> option<item-stack>;
 }
 
 /// What the items a mod declared tell it. Optional: a mod that exports it is built for the world

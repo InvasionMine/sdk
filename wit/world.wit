@@ -100,6 +100,34 @@ interface %world {
     /// come with it. No item is used up: what it costs the mod takes itself. Whether a block was
     /// placed; refused for a block nobody knows. On the server only.
     place-as: func(player: string, pos: block-pos, block: string) -> result<bool, string>;
+    /// Places the block of an item with nobody behind it (API 0.4.149), as the formation plane of AE2
+    /// and machines that build do: at `pos`, as somebody would who looks toward `toward` and
+    /// clicks the near face of the place. What is in the item comes with it, its charge and its
+    /// name, and so do the sound and the game event. Nothing happens where another block stands
+    /// or somebody is in the way, where the block cannot stay, with an item that has no block and
+    /// with blocks for operators. With `simulate` it only says whether it would be placed. No item
+    /// is used up. Whether a block was placed; refused for an item nobody knows. On the server
+    /// only.
+    place-item: func(dimension: identifier, pos: block-pos, toward: direction, item: item-stack, simulate: bool) -> result<bool, string>;
+    /// Takes a source of a fluid out of the world as an empty bucket does (API 0.4.149), water out of
+    /// a block that stands in it as well: the fluid, of which that is a bucket. With `simulate` it
+    /// stays there. None where no source is. On the server only.
+    take-source: func(dimension: identifier, pos: block-pos, simulate: bool) -> option<identifier>;
+    /// What became of a source a mod puts into the world (API 0.4.149).
+    enum poured {
+        /// It does not go there: something is in the way, or the same source is there already.
+        refused,
+        /// It is there now.
+        stands,
+        /// It was water in a place where that steams away.
+        steams,
+    }
+    /// Puts a source of a fluid into the world as a dispenser empties a bucket (API 0.4.149): into
+    /// air, into what gives way to fluids, and water into a block that can stand in it. Fluids of
+    /// mods as well, if they flow in the world. The game event comes with it, sounds do not. With
+    /// `simulate` nothing changes, and `stands` says that it would go there. An error for a fluid
+    /// nobody knows and for one that is in tanks only. On the server only.
+    put-source: func(dimension: identifier, pos: block-pos, fluid: identifier, simulate: bool) -> result<poured, string>;
     /// Whether nobody who keeps blocks from being built, a player, a mob, a boat, stands in these
     /// boxes of the block at `pos` (API 0.4.146): each the corners of the least and the most pixels,
     /// 0 to 16, as in `machines.set-part-boxes`. For blocks whose shape the mod makes: ask before

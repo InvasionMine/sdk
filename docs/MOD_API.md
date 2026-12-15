@@ -607,6 +607,26 @@ Breaks a block as the player would by digging it out with what they hold in the 
 
 Places a block, a state as in `set-block`, as the player would with an item of it (API 0.4.146), in the player's dimension and at any distance: where a block can be put (air, grass, water), the player may build there (`may-build`) and nobody stands in its way. Other mods hear `block-place` and may keep it from happening or have another block put there; the mod that asks hears none of its own. The sound and the game event of placing come with it. No item is used up: what it costs the mod takes itself. Whether a block was placed; refused for a block nobody knows. On the server only.
 
+### `place-item: func(dimension: identifier, pos: block-pos, toward: direction, item: item-stack, simulate: bool) -> result<bool, string>`
+
+Places the block of an item with nobody behind it (API 0.4.149), as the formation plane of AE2 and machines that build do: at `pos`, as somebody would who looks toward `toward` and clicks the near face of the place. What is in the item comes with it, its charge and its name, and so do the sound and the game event. Nothing happens where another block stands or somebody is in the way, where the block cannot stay, with an item that has no block and with blocks for operators. With `simulate` it only says whether it would be placed. No item is used up. Whether a block was placed; refused for an item nobody knows. On the server only.
+
+### `take-source: func(dimension: identifier, pos: block-pos, simulate: bool) -> option<identifier>`
+
+Takes a source of a fluid out of the world as an empty bucket does (API 0.4.149), water out of a block that stands in it as well: the fluid, of which that is a bucket. With `simulate` it stays there. None where no source is. On the server only.
+
+### enum `poured`
+
+What became of a source a mod puts into the world (API 0.4.149).
+
+- `refused` — It does not go there: something is in the way, or the same source is there already.
+- `stands` — It is there now.
+- `steams` — It was water in a place where that steams away.
+
+### `put-source: func(dimension: identifier, pos: block-pos, fluid: identifier, simulate: bool) -> result<poured, string>`
+
+Puts a source of a fluid into the world as a dispenser empties a bucket (API 0.4.149): into air, into what gives way to fluids, and water into a block that can stand in it. Fluids of mods as well, if they flow in the world. The game event comes with it, sounds do not. With `simulate` nothing changes, and `stands` says that it would go there. An error for a fluid nobody knows and for one that is in tanks only. On the server only.
+
 ### `is-free: func(dimension: identifier, pos: block-pos, boxes: list<tuple<vec3, vec3>>) -> bool`
 
 Whether nobody who keeps blocks from being built, a player, a mob, a boat, stands in these boxes of the block at `pos` (API 0.4.146): each the corners of the least and the most pixels, 0 to 16, as in `machines.set-part-boxes`. For blocks whose shape the mod makes: ask before you place or change one. False where nothing is loaded. On the server only.
@@ -802,6 +822,10 @@ Adds an entity, as `/summon` does; `data` is an SNBT compound or empty.
 ### `remove: func(uuid: string) -> bool`
 
 Takes an entity out of the world without a death. Players refuse.
+
+### `take-item: func(uuid: string, count: u32, simulate: bool) -> option<item-stack>`
+
+Takes things out of a stack that lies in the world (API 0.4.149), `count` of them at most: the stack with as many as there were. When none are left the entity goes. With `simulate` all stay there. None for what is no item or is not there any more. For machines that gather what lies around them; `in-box` finds it, and `machines.watch-items` says when to look. On the server only.
 
 ### `kill: func(uuid: string) -> bool`
 
@@ -1671,6 +1695,10 @@ What every stack of an item has in common, as a stack of it without components o
 
 What every stack of an item has in common: of the game's items and those of mods. None for an id nobody knows. On the server only. Since API 0.4.109.
 
+### `canonical: func(item: item-stack) -> option<item-stack>`
+
+A stack as the engine itself writes it (API 0.4.149): its components in the text in which every call gives them, so that the same components are the same text, and without those that only repeat what the item has anyway. For components a mod put together itself or read in the file of a recipe, before it compares them with those in a slot. None for an empty stack and for an item or a component nobody knows. On the server only.
+
 ## Интерфейс `item-handler`
 
 What the items a mod declared tell it. Optional: a mod that exports it is built for the world `item-mod`. Only the mod that declared the item is called, and not while it runs. The engine itself holds the item, draws and keeps the charge and opens the inventory; the mod decides what a use does. Since 0.4.8.
@@ -1993,6 +2021,10 @@ What hoppers, pipes and other mods may do with a slot of a machine now (API 0.4.
 
 Says what hoppers, pipes and other mods may do with the slots of a machine with `gates = true` in `mod.toml`, one gate for each slot in their order, all of them at once (API 0.4.147): for rules that depend on how the block is turned and on what the machine is doing. Slots after the last gate are closed, and so are all of them until the mod says something: it is not saved, so a mod says it in `placed` and `loaded` and again when it changes. Players in the menu go by the slots alone, and `sides` in `mod.toml` does not count. Refused for a machine without `gates`, for more gates than slots and for items nobody knows; nothing changes then. On the server only.
 
+### `set-limits: func(block: block-ref, most: list<option<u32>>) -> result<_, string>`
+
+How many things hoppers, pipes and other mods bring into each slot of a machine with `gates = true` at most, by the slots in their order, all of them at once (API 0.4.149): 1 or more, none for as many as the slot holds, which goes for those after the last too. For a machine whose players choose how much waits in it. What is there already stays, players in the menu go by `limit` in `mod.toml` alone, and a comparator takes a slot with so many for full. Like the gates it is not saved. Refused for a machine without `gates`, for more numbers than slots and for 0; nothing changes then. On the server only.
+
 ### `set-signals: func(changes: list<tuple<block-ref, list<option<u8>>>>) -> u32`
 
 Has machines of mods give redstone signals of their own side by side, many at once (API 0.4.119): six levels in the order of `direction` (down, up, north, south, west, east), none for a side that has nothing to do with redstone, 0 to 15 for the others. An empty list gives a machine back to its `[machines.signal]`, or to none. The signals stay, and are saved with the machine, until the next change. Machines that are not there or that the engine runs, blocks that give no redstone (without `[machines.signal]` or `signals` in `mod.toml`) and lists of another length are left out. How many it changed. At the place of a part of a mod (`part-place`) the part gives them (API 0.4.132): its bus gives the level of the part's side out of that side, and the other five are of no use.
@@ -2008,6 +2040,10 @@ Where the machine of the part of a mod on a side of a bus is (API 0.4.129): ther
 ### `part-of: func(place: block-ref) -> option<tuple<block-ref, direction>>`
 
 The bus and the side the place of a part stands for (API 0.4.129); none for other places.
+
+### `part-item: func(place: block-ref) -> option<item-stack>`
+
+The item a part of a mod stands on its bus as, by the place of the part (API 0.4.149): with its name, its enchantments and whatever else it had when it was put there, as it comes off again. None for other places. On the server only.
 
 ### `parts-at: func(bus: block-ref) -> list<tuple<direction, identifier>>`
 
@@ -2102,6 +2138,10 @@ Takes the items that lie in the box from `min` to `max`, clipped to 16 blocks (i
 
 Takes the experience orbs in that box out of the world: their points.
 
+### `watch-items: func(block: block-ref, box: option<tuple<vec3, vec3>>) -> bool`
+
+Gives a machine a turn whenever a thing that lies in the world touches a box (API 0.4.149): for machines that gather what falls on them, in place of a look every few ticks. The lower and the upper corner in pixels of its block, -16 to 32, so up to a block around it; none ends it. A thing that lies still counts every fourth tick. It is not saved: a mod says it in `placed` and in `loaded`. At the place of a part of a mod (`part-place`) the pixels are those of its bus, and the part gets the turn. False where no machine with code stands. On the server only.
+
 ### `open-player-menu: func(player: string, menu: identifier) -> bool`
 
 Opens a menu of `[[player_menus]]`, of any mod, for a player: the player's own slots of it, wherever the player is. False when there is no such menu or player, or the player cannot open a menu now (dead, a spectator). Since 0.4.92.
@@ -2172,7 +2212,7 @@ An optional export, on the server (API 0.4.147): the mod keeps in memory some of
 What a machine holds by the memory of the mod.
 
 - `index: u32` — The place of the machine in the list that was asked about.
-- `values: list<s32>` — All its values, or an empty list to leave them.
+- `values: list<s32>` — All its values, or an empty list to leave them. Only the first of them will do (API 0.4.149): the others stay.
 - `slots: list<slot>` — The slots that hold something else than they say, with what they hold.
 
 ### `settle: func(machines: list<block-ref>) -> list<settled>`

@@ -96,6 +96,25 @@ fn held(machine: &Machine, index: i32) -> Option<&ItemStack> {
     Some(&slot.item)
 }
 
+/// Takes the things like `stack` that lie on a silo; how many. The engine says when there is
+/// something to look at (`machines::watch_items`, API 0.4.149).
+fn gather(silo: &BlockRef, stack: &ItemStack) -> i32 {
+    let corner = silo.pos.corner();
+    let low = Vec3::new(corner.x, corner.y + 1.0, corner.z);
+    let high = Vec3::new(corner.x + 1.0, corner.y + 1.25, corner.z + 1.0);
+    let things = entities::in_box(&silo.dimension, low, high, &["minecraft:item".into()]);
+    let mut count = 0;
+    for thing in things {
+        // A look first: other things stay where they are.
+        let there = entities::take_item(&thing.uuid, u32::MAX, true);
+        if there.is_some_and(|there| there.same_item(stack)) {
+            let taken = entities::take_item(&thing.uuid, u32::MAX, false);
+            count += taken.map_or(0, |taken| taken.count as i32);
+        }
+    }
+    count
+}
+
 /// `"ticks": 300` in a recipe file.
 fn ticks_of(json: &str) -> Option<i32> {
     let rest = json.split_once("\"ticks\"")?.1.trim_start();
@@ -675,6 +694,9 @@ impl Factory {
             if let Err(err) = machines::set_gates(&machine.block, &[lid]) {
                 mcr_mod::api::log::write(mcr_mod::api::log::Level::Warn, &err);
             }
+            // What falls on it, up to a quarter of a block over the lid (API 0.4.149).
+            let over = (Vec3::new(0.0, 16.0, 0.0), Vec3::new(16.0, 20.0, 16.0));
+            machines::watch_items(&machine.block, Some(over));
         }
     }
 
@@ -683,8 +705,8 @@ impl Factory {
         self.silos.remove(&place(machine));
     }
 
-    /// The turn of a silo: something came into its slot. All but one of it goes to the rest, of which
-    /// the engine does not hear until it asks.
+    /// The turn of a silo: something came into its slot or fell on it. All but one of it goes to the
+    /// rest, of which the engine does not hear until it asks.
     fn silo(&mut self, index: u32, turn: &Ticking) -> Update {
         let machine = &turn.machine;
         let mut slots = Vec::new();
@@ -694,12 +716,16 @@ impl Factory {
                 silo.stored = machine.values[0];
                 silo.written = silo.stored;
             }
-            if let Some(stack) = held(machine, 0).filter(|stack| stack.count > 1) {
+            let there = held(machine, 0).filter(|stack| stack.count > 0);
+            if let Some(stack) = there.filter(|stack| stack.count > 1) {
                 silo.stored += stack.count as i32 - 1;
                 slots.push(Slot {
                     index: 0,
                     item: stack.with_count(1),
                 });
+            }
+            if let Some(stack) = there {
+                silo.stored += gather(&machine.block, stack);
             }
         }
         Update {

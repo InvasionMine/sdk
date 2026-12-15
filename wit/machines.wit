@@ -236,6 +236,14 @@ interface machines {
     /// count. Refused for a machine without `gates`, for more gates than slots and for items
     /// nobody knows; nothing changes then. On the server only.
     set-gates: func(block: block-ref, gates: list<gate>) -> result<_, string>;
+    /// How many things hoppers, pipes and other mods bring into each slot of a machine with `gates
+    /// = true` at most, by the slots in their order, all of them at once (API 0.4.149): 1 or more,
+    /// none for as many as the slot holds, which goes for those after the last too. For a machine
+    /// whose players choose how much waits in it. What is there already stays, players in the menu
+    /// go by `limit` in `mod.toml` alone, and a comparator takes a slot with so many for full.
+    /// Like the gates it is not saved. Refused for a machine without `gates`, for more numbers
+    /// than slots and for 0; nothing changes then. On the server only.
+    set-limits: func(block: block-ref, most: list<option<u32>>) -> result<_, string>;
 
     /// Has machines of mods give redstone signals of their own side by side, many at once
     /// (API 0.4.119): six levels in the order of `direction` (down, up, north, south, west, east), none
@@ -259,6 +267,10 @@ interface machines {
     part-place: func(bus: block-ref, side: direction) -> block-ref;
     /// The bus and the side the place of a part stands for (API 0.4.129); none for other places.
     part-of: func(place: block-ref) -> option<tuple<block-ref, direction>>;
+    /// The item a part of a mod stands on its bus as, by the place of the part (API 0.4.149): with
+    /// its name, its enchantments and whatever else it had when it was put there, as it comes off
+    /// again. None for other places. On the server only.
+    part-item: func(place: block-ref) -> option<item-stack>;
     /// The parts of mods on a bus side by side, each with the machine it is, `factory:sensor`
     /// (API 0.4.129). Empty where no bus stands or its chunk is not loaded.
     parts-at: func(bus: block-ref) -> list<tuple<direction, identifier>>;
@@ -388,6 +400,14 @@ interface machines {
     pick-up: func(machine: block-ref, slots: list<u32>, min: vec3, max: vec3) -> u32;
     /// Takes the experience orbs in that box out of the world: their points.
     pick-up-experience: func(machine: block-ref, min: vec3, max: vec3) -> u32;
+    /// Gives a machine a turn whenever a thing that lies in the world touches a box (API 0.4.149): for
+    /// machines that gather what falls on them, in place of a look every few ticks. The lower and
+    /// the upper corner in pixels of its block, -16 to 32, so up to a block around it; none ends
+    /// it. A thing that lies still counts every fourth tick. It is not saved: a mod says it in
+    /// `placed` and in `loaded`. At the place of a part of a mod (`part-place`) the pixels are
+    /// those of its bus, and the part gets the turn. False where no machine with code stands. On
+    /// the server only.
+    watch-items: func(block: block-ref, box: option<tuple<vec3, vec3>>) -> bool;
 
     /// Opens a menu of `[[player_menus]]`, of any mod, for a player: the player's own slots of
     /// it, wherever the player is. False when there is no such menu or player, or the player
@@ -482,7 +502,8 @@ interface machine-settle-handler {
     record settled {
         /// The place of the machine in the list that was asked about.
         index: u32,
-        /// All its values, or an empty list to leave them.
+        /// All its values, or an empty list to leave them. Only the first of them will do
+        /// (API 0.4.149): the others stay.
         values: list<s32>,
         /// The slots that hold something else than they say, with what they hold.
         slots: list<slot>,

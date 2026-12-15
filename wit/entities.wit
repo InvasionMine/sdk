@@ -2,7 +2,7 @@
 
 /// Entities by UUID; players are entities too.
 interface entities {
-    use types.{identifier, vec3, rotation, entity};
+    use types.{identifier, vec3, rotation, entity, item-stack};
 
     record attribute-value {
         /// With every modifier.
@@ -28,6 +28,12 @@ interface entities {
     spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>;
     /// Takes an entity out of the world without a death. Players refuse.
     remove: func(uuid: string) -> bool;
+    /// Takes things out of a stack that lies in the world (API 0.4.149), `count` of them at most: the
+    /// stack with as many as there were. When none are left the entity goes. With `simulate` all
+    /// stay there. None for what is no item or is not there any more. For machines that gather
+    /// what lies around them; `in-box` finds it, and `machines.watch-items` says when to look. On
+    /// the server only.
+    take-item: func(uuid: string, count: u32, simulate: bool) -> option<item-stack>;
     /// Kills an entity, as `/kill` does.
     kill: func(uuid: string) -> bool;
     /// Moves an entity. Players go to another dimension after the current event's work; other

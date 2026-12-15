@@ -36,7 +36,7 @@ use mcr::api::inventory::{BlockFace, BlockRef, Owner};
 use mcr::api::machines::{Ticking, Update};
 use mcr::api::mobs::{self, Mob};
 use mcr::api::types::{BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Player, Text, Vec3};
-use mcr::api::world::{BlockChange, Heightmap};
+use mcr::api::world::{BlockChange, Heightmap, Poured};
 use mcr::api::{
     entities, game, inventory, items, machines, mods, networks, recipes, registries, storage, world,
 };
@@ -257,6 +257,14 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         machines::part_of(&block).is_none(),
     )?;
     c.is(
+        "no item of a part there either",
+        machines::part_item(&place).is_none(),
+    )?;
+    c.is(
+        "nobody watches for things there",
+        !machines::watch_items(&block, None),
+    )?;
+    c.is(
         "no parts without a bus",
         machines::parts_at(&block).is_empty(),
     )?;
@@ -416,6 +424,57 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     Ok(())
 }
 
+/// What machines do in the world with nobody behind them (API 0.4.149): a block, a source of water and
+/// things that lie there.
+fn alone(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
+    let spot = up(at, 3);
+    let there = || world::get_block(dim, spot);
+    let stone = stack(STONE, 1);
+    let place = |simulate| world::place_item(dim, spot, Direction::Down, &stone, simulate);
+    c.same("a block would go there", place(true)?, true)?;
+    c.same("it does not stand yet", there().as_deref(), Some(AIR))?;
+    c.same("a block without a player", place(false)?, true)?;
+    c.same("it stands", there().as_deref(), Some(STONE))?;
+    c.same("no other one goes there", place(true)?, false)?;
+    let nothing = stack("mods:nothing", 1);
+    c.is(
+        "an item nobody knows",
+        world::place_item(dim, spot, Direction::Down, &nothing, true).is_err(),
+    )?;
+    let water = "minecraft:water";
+    let pour = |simulate| world::put_source(dim, spot, water, simulate);
+    c.same("stone takes no water", pour(true)?, Poured::Refused)?;
+    c.is(
+        "a fluid nobody knows",
+        world::put_source(dim, spot, "mods:nothing", true).is_err(),
+    )?;
+    world::set_block(dim, spot, AIR)?;
+    let take = |simulate| world::take_source(dim, spot, simulate);
+    c.same("no source in the air", take(true), None)?;
+    let poured = pour(false)?;
+    c.is("water goes there", poured != Poured::Refused)?;
+    // In the Nether it steams away.
+    if poured == Poured::Stands {
+        c.same("a source", take(true), Some(water.into()))?;
+        c.same("it comes out", take(false), Some(water.into()))?;
+    }
+    c.same("nothing is left", take(true), None)?;
+
+    world::drop_item(dim, middle(spot), &stack(STICK, 5))?;
+    let (low, high) = around(middle(spot), 0.5);
+    let found = entities::in_box(dim, low, high, &["minecraft:item".into()]);
+    let thing = found.first().ok_or("failed: sticks lie there")?;
+    let take = |count, simulate| {
+        let taken = entities::take_item(&thing.uuid, count, simulate);
+        taken.map(|stack| (stack.item, stack.count))
+    };
+    let sticks = |count| Some((STICK.to_owned(), count));
+    c.same("a look at them", take(3, true), sticks(3))?;
+    c.same("three of them", take(3, false), sticks(3))?;
+    c.same("the others", take(9, false), sticks(2))?;
+    c.same("none are left", take(1, true), None)
+}
+
 /// What items, blocks and dimensions are wherever they stand (API 0.4.109). Only what the game's
 /// catalog knows without its data, so that the server's tests can check it too.
 fn facts(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
@@ -525,6 +584,18 @@ fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     inventory::set(&chest, 8, &wand)?;
     let held = inventory::get(&chest, 8).ok_or("failed: slot 8 is there")?;
     c.is("components stay", held.components.contains("Wand"))?;
+    // What the mod wrote as the engine writes it (API 0.4.149).
+    let written = items::canonical(&wand).map(|wand| (wand.components, wand.count));
+    let wanted = Some((held.components.clone(), 1));
+    c.same("components in the engine's words", written, wanted)?;
+    let other = ItemStack {
+        components: "{\"mods:nothing\":1}".into(),
+        ..wand.clone()
+    };
+    c.is(
+        "a component nobody knows",
+        items::canonical(&other).is_none(),
+    )?;
     // Through a face, as hoppers reach containers (API 0.4.111).
     let top = BlockFace {
         block: place.clone(),
@@ -1334,6 +1405,7 @@ impl Guest for Selftest {
         };
         let mut c = Checks(0);
         blocks(&mut c, dim, at)?;
+        alone(&mut c, dim, at)?;
         facts(&mut c, dim, at)?;
         containers(&mut c, dim, at)?;
         recipe_files(&mut c, dim, at)?;

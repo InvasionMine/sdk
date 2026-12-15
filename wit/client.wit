@@ -270,6 +270,7 @@ interface scene {
 /// never given is 0.
 interface overlays {
     use types.{identifier, item-stack, text};
+    use view.{needle-mark};
 
     /// Where a picture is in a texture.
     record texture-part {
@@ -489,6 +490,12 @@ interface overlays {
     /// alone. A player gets at most 4 toasts of mods in a tick, and a client keeps at most 16 of
     /// them waiting; it leaves out an icon it does not know.
     show-toast: func(player: string, toast: toast) -> result<_, string>;
+    /// Points a needle of this mod for a player (API 0.4.159), as `view.set-needle` does on the client: a
+    /// mod on the server alone has a compass so. On the server it goes to the player's client if it
+    /// is ours (clients of the game see nothing); on the client it is for the client's own player
+    /// alone. The needle stays where it points until the mod points it elsewhere or the player leaves:
+    /// point it again when the player joins, and only when its place changed.
+    point-needle: func(player: string, name: string, mark: option<needle-mark>) -> result<_, string>;
 }
 
 /// Lenses bring the world closer, as a spyglass does, while the player plays. A mod describes them

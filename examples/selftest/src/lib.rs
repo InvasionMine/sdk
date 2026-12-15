@@ -345,7 +345,7 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         source: None,
         blocks: Some(vec![up(at, 5)]),
     };
-    world::explode(&blast)?;
+    world::explode_quietly(&blast)?;
     c.same(
         "a blast breaks the block it names",
         world::get_block(dim, up(at, 5)).as_deref(),

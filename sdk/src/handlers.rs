@@ -13,10 +13,10 @@ use crate::events::{
     Arrival, BiomeRequest, BlockHit, BlockPick, BrokenBlock, Carried, CarveRequest, ChunkRequest,
     Click, CraftingGrid, Death, Deed, DigStart, Dispensed, Dispensing, EffectMoment, Ending,
     GridCraft, GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction, ItemUse,
-    LoginAttempt, LoginVerdict, MachineEvent, MapEvent, MenuPress, Pickup, PlayedNote,
-    ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled, ShownTake, ShownTaken, SlotAnswer,
-    SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild, Tooltip, UseResult,
-    Verdict, Wearing, WorldInput,
+    LitTnt, LoginAttempt, LoginVerdict, LyingThing, MachineEvent, MapEvent, MenuPress, Pickup,
+    PlayedNote, ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled, ShownTake, ShownTaken,
+    SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild, Tooltip,
+    UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -253,6 +253,30 @@ pub trait Stacking: Mod {
 pub trait Notes: Mod {
     /// Those of the last tick, from all dimensions.
     fn notes_played(&mut self, notes: Vec<PlayedNote>);
+}
+
+/// Makes something of things that lie in the world as items, on the server: `run!(MyMod, lying)`. The
+/// mod's world is `lying-mod` (API 0.4.159). Which items it hears of the mod says with `lying::watch`: what
+/// becomes another thing in water, or when TNT goes off beside it.
+pub trait Lying: Mod {
+    /// The watched things that are in a fluid, once a tick and dimension.
+    fn things_soak(&mut self, things: Vec<LyingThing>) {
+        let _ = things;
+    }
+
+    /// An explosion reaches watched things: the UUIDs of those it does not hurt.
+    fn things_blasted(&mut self, things: Vec<LyingThing>) -> Vec<String> {
+        let _ = things;
+        Vec::new()
+    }
+}
+
+/// Says what the mod's TNT does, its blocks with `code = true` in `[blocks.tnt]`, on the server:
+/// `run!(MyMod, tnt)`. The mod's world is `tnt-mod` (API 0.4.159), as the `PrimedTnt` of its own of a
+/// NeoForge or Fabric mod. `world::explode` makes an explosion of the game.
+pub trait Tnt: Mod {
+    /// The fuse is burnt down. Without code for it nothing happens.
+    fn tnt_goes_off(&mut self, tnt: LitTnt);
 }
 
 /// Hears what players do in the lists of the mod's menus with `[machines.menu.terminal]`, on the
@@ -662,7 +686,7 @@ impl<M: Mod> State<M> {
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
-/// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`.
+/// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`, `lying`, `tnt`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1218,6 +1242,35 @@ macro_rules! __part {
 
         $crate::exports::notes::export_notes!(
             $component with_types_in $crate::exports::notes
+        );
+    };
+    (lying, $component:ident, $state:ident) => {
+        impl $crate::exports::lying::exports::mcr::api::lying_handler::Guest for $component {
+            fn soaking(things: ::std::vec::Vec<$crate::events::LyingThing>) {
+                $state.with(|m| m.call(|m| $crate::Lying::things_soak(m, things), || ()))
+            }
+
+            fn blasted(
+                things: ::std::vec::Vec<$crate::events::LyingThing>,
+            ) -> ::std::vec::Vec<::std::string::String> {
+                let none = ::std::vec::Vec::new;
+                $state.with(|m| m.call(|m| $crate::Lying::things_blasted(m, things), none))
+            }
+        }
+
+        $crate::exports::lying::export_lying!(
+            $component with_types_in $crate::exports::lying
+        );
+    };
+    (tnt, $component:ident, $state:ident) => {
+        impl $crate::exports::tnt::exports::mcr::api::tnt_handler::Guest for $component {
+            fn goes_off(tnt: $crate::events::LitTnt) {
+                $state.with(|m| m.call(|m| $crate::Tnt::tnt_goes_off(m, tnt), || ()))
+            }
+        }
+
+        $crate::exports::tnt::export_tnt!(
+            $component with_types_in $crate::exports::tnt
         );
     };
     (terminals, $component:ident, $state:ident) => {

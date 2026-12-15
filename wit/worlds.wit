@@ -102,6 +102,19 @@ world effect-mod {
     export effect-handler;
 }
 
+/// A mod that makes something of things that lie in the world (API 0.4.159).
+world lying-mod {
+    include game-mod;
+    import lying;
+    export lying-handler;
+}
+
+/// A mod whose TNT goes off in its own way (API 0.4.159).
+world tnt-mod {
+    include game-mod;
+    export tnt-handler;
+}
+
 /// A mod that shoots projectiles by itself and hears of hits. Since 0.4.18.
 world projectile-mod {
     include happening-mod;

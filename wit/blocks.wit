@@ -160,6 +160,32 @@ interface block-hit-handler {
     hit: func(hit: block-hit) -> bool;
 }
 
+/// What TNT of the mod does when it goes off, in place of an explosion of the game: for its blocks with
+/// `code = true` in `[blocks.tnt]` (API 0.4.159). Optional: a mod that exports it is built for the world
+/// `tnt-mod`. On the server. Everything that lights TNT of the game lights such a block: redstone, fire,
+/// other explosions, flint and steel, dispensers.
+interface tnt-handler {
+    use types.{identifier, vec3};
+
+    /// Lit TNT whose fuse is burnt down. It is gone after the call.
+    record lit-tnt {
+        /// Its UUID, as `world.explode` takes it for the source of a blast.
+        uuid: string,
+        dimension: identifier,
+        /// The middle of its bottom.
+        position: vec3,
+        /// The block it was: `boom:small_tnt`.
+        block: identifier,
+        /// The UUID of who lit it, if somebody did.
+        owner: option<string>,
+        /// The fluid it is in, by the id of its source, if any. Explosions of the game break no blocks
+        /// from within water.
+        fluid: option<identifier>,
+    }
+
+    goes-off: func(tnt: lit-tnt);
+}
+
 /// Hears the note blocks that play, however they were made to: a click, a hit, redstone (API 0.4.150).
 /// Optional: a mod that exports it is built for the world `note-mod`. On the server: those of one game
 /// tick in one call at the start of the next, from all dimensions, at most 1024 in each. A mod that is

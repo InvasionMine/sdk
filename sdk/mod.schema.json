@@ -553,6 +553,17 @@
           ],
           "description": "Its collision is there only for these (API 0.4.150); all others walk and fly through."
         },
+        "tnt": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TntDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it does when it is lit as TNT (API 0.4.159): `[blocks.tnt]`, for blocks like\n`minecraft:tnt`."
+        },
         "transparent": {
           "default": null,
           "description": "Light passes, and the faces of the blocks behind it are drawn.",
@@ -6410,6 +6421,37 @@
       "required": [
         "colors"
       ],
+      "type": "object"
+    },
+    "TntDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.tnt]` (API 0.4.159): what a block like `minecraft:tnt` does when it is lit.",
+      "properties": {
+        "code": {
+          "default": false,
+          "description": "The mod does what comes of it, in its `tnt-handler`, and nothing explodes.",
+          "type": "boolean"
+        },
+        "fuse": {
+          "default": 80,
+          "description": "Ticks until it goes off, 80 by default; an explosion that lights it shortens that, as the\ngame's.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "power": {
+          "default": 4.0,
+          "description": "The power of its explosion, 0 to 128; 4 by default, as the game's TNT.",
+          "format": "float",
+          "type": "number"
+        },
+        "quenched": {
+          "default": false,
+          "description": "Water puts it out: lit TNT in water becomes the item again.",
+          "type": "boolean"
+        }
+      },
       "type": "object"
     },
     "ToolbarDef": {

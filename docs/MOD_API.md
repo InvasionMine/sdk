@@ -792,6 +792,10 @@ An explosion of a mod (API 0.4.131), as `Level.explode`.
 
 Lets an explosion go off, with the sound and particles of one of the game, for the players near (API 0.4.131). Mods hear the event `explosion` first and may stop it or change its power. Refused: a power past 128 or not a number, more than 4096 blocks, a source that is no UUID, a centre outside the world or not loaded. On the server only.
 
+### `explode-quietly: func(blast: blast) -> result<_, string>`
+
+As `explode`, but without the sound and the particles of the game, for a mod that has its own (API 0.4.159). Such a blast pushes no players, only what else it reaches.
+
 ### record `block-box`
 
 A box of blocks in a dimension: its lowest corner and how many blocks it is along x, y and z (API 0.4.142).
@@ -1120,6 +1124,40 @@ An optional export: hears what happens to effects. Since 0.4.17.
 ### `on-effects: func(moments: list<moment>)`
 
 What happened in the last tick to the mod's own effects with `code = true` and to those it watches, in all dimensions: one call, with at most 1024 at a time. Ticks in which nothing happened bring no call.
+
+## Интерфейс `lying`
+
+Things that lie in the world as items, for mods that make something of them (API 0.4.159): what soaks in a fluid, what an explosion hits. A mod says which items it minds, and its `lying-handler` hears of them. On the server; a mod with this is built for the world `lying-mod`.
+
+### record `thing`
+
+A thing that lies there.
+
+- `uuid: string`
+- `dimension: identifier`
+- `position: vec3`
+- `item: item-stack`
+- `fluid: option<identifier>` — The fluid its middle is in, by the id of its source: `minecraft:water`, or one of a mod. None outside fluids.
+
+### `watch: func(soaking: list<string>, blasted: list<string>) -> result<_, string>`
+
+Says which items the handler hears of, ids and `#tags`: those of `soaking` while they are in a fluid, those of `blasted` when an explosion hits them. Each call takes the place of what the mod said before. Tags are looked up now: say it again after `/reload` (`data-reload-handler`). Refused: what is neither an id nor a tag, more than 4096 in a list.
+
+### `in-box: func(dimension: identifier, min: vec3, max: vec3) -> list<thing>`
+
+The things whose boxes reach into a box, at most 1024. `entities.take-item` takes of them.
+
+## Интерфейс `lying-handler`
+
+An optional export: hears of things that lie in the world, those the mod watches with `lying.watch` (API 0.4.159).
+
+### `soaking: func(things: list<thing>)`
+
+The things of `soaking` that are in a fluid, once a tick and dimension, at most 1024; no call without such things. How long they are there the mod counts itself, by their UUIDs.
+
+### `blasted: func(things: list<thing>) -> list<string>`
+
+An explosion reaches things of `blasted`, which still lie there. The UUIDs of those it does not hurt: of what the mod made something else, say. All others it hurts as ever.
 
 ## Интерфейс `projectiles`
 
@@ -1672,6 +1710,23 @@ Optional, on the server (API 0.4.125): a player hits a block of this mod, the le
 ### `hit: func(hit: block-hit) -> bool`
 
 True takes the hit: nothing is dug, and the player's client gets the block again. False lets the game go on, as for any block.
+
+## Интерфейс `tnt-handler`
+
+What TNT of the mod does when it goes off, in place of an explosion of the game: for its blocks with `code = true` in `[blocks.tnt]` (API 0.4.159). Optional: a mod that exports it is built for the world `tnt-mod`. On the server. Everything that lights TNT of the game lights such a block: redstone, fire, other explosions, flint and steel, dispensers.
+
+### record `lit-tnt`
+
+Lit TNT whose fuse is burnt down. It is gone after the call.
+
+- `uuid: string` — Its UUID, as `world.explode` takes it for the source of a blast.
+- `dimension: identifier`
+- `position: vec3` — The middle of its bottom.
+- `block: identifier` — The block it was: `boom:small_tnt`.
+- `owner: option<string>` — The UUID of who lit it, if somebody did.
+- `fluid: option<identifier>` — The fluid it is in, by the id of its source, if any. Explosions of the game break no blocks from within water.
+
+### `goes-off: func(tnt: lit-tnt)`
 
 ## Интерфейс `note-handler`
 
@@ -3473,6 +3528,10 @@ Gives an amount of this mod (`<id>` or `<mod>:<id>`, `a-z 0-9 _ - /`) to a playe
 ### `show-toast: func(player: string, toast: toast) -> result<_, string>`
 
 Shows a toast to a player (API 0.4.120). On the server it goes to the player's client if it is ours (clients of the game see nothing); on the client it is for the client's own player alone. A player gets at most 4 toasts of mods in a tick, and a client keeps at most 16 of them waiting; it leaves out an icon it does not know.
+
+### `point-needle: func(player: string, name: string, mark: option<needle-mark>) -> result<_, string>`
+
+Points a needle of this mod for a player (API 0.4.159), as `view.set-needle` does on the client: a mod on the server alone has a compass so. On the server it goes to the player's client if it is ours (clients of the game see nothing); on the client it is for the client's own player alone. The needle stays where it points until the mod points it elsewhere or the player leaves: point it again when the player joins, and only when its place changed.
 
 ## Интерфейс `lenses`
 
@@ -5282,6 +5341,19 @@ A mod that hears what happens to effects. Since 0.4.17.
 - include `game-mod`
 - import `effects`
 - export `effect-handler`
+## Мир `lying-mod`
+
+A mod that makes something of things that lie in the world (API 0.4.159).
+
+- include `game-mod`
+- import `lying`
+- export `lying-handler`
+## Мир `tnt-mod`
+
+A mod whose TNT goes off in its own way (API 0.4.159).
+
+- include `game-mod`
+- export `tnt-handler`
 ## Мир `projectile-mod`
 
 A mod that shoots projectiles by itself and hears of hits. Since 0.4.18.

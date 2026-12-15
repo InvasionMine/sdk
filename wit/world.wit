@@ -275,6 +275,10 @@ interface %world {
     /// a centre outside the world or not loaded. On the server only.
     explode: func(blast: blast) -> result<_, string>;
 
+    /// As `explode`, but without the sound and the particles of the game, for a mod that has its own
+    /// (API 0.4.159). Such a blast pushes no players, only what else it reaches.
+    explode-quietly: func(blast: blast) -> result<_, string>;
+
     /// A box of blocks in a dimension: its lowest corner and how many blocks it is along x, y and
     /// z (API 0.4.142).
     record block-box {

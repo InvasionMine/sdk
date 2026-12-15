@@ -284,6 +284,47 @@ interface effect-handler {
     on-effects: func(moments: list<moment>);
 }
 
+/// Things that lie in the world as items, for mods that make something of them (API 0.4.159): what soaks
+/// in a fluid, what an explosion hits. A mod says which items it minds, and its `lying-handler` hears
+/// of them. On the server; a mod with this is built for the world `lying-mod`.
+interface lying {
+    use types.{identifier, vec3, item-stack};
+
+    /// A thing that lies there.
+    record thing {
+        uuid: string,
+        dimension: identifier,
+        position: vec3,
+        item: item-stack,
+        /// The fluid its middle is in, by the id of its source: `minecraft:water`, or one of a mod.
+        /// None outside fluids.
+        fluid: option<identifier>,
+    }
+
+    /// Says which items the handler hears of, ids and `#tags`: those of `soaking` while they are in a
+    /// fluid, those of `blasted` when an explosion hits them. Each call takes the place of what the
+    /// mod said before. Tags are looked up now: say it again after `/reload`
+    /// (`data-reload-handler`). Refused: what is neither an id nor a tag, more than 4096 in a list.
+    watch: func(soaking: list<string>, blasted: list<string>) -> result<_, string>;
+
+    /// The things whose boxes reach into a box, at most 1024. `entities.take-item` takes of them.
+    in-box: func(dimension: identifier, min: vec3, max: vec3) -> list<thing>;
+}
+
+/// An optional export: hears of things that lie in the world, those the mod watches with
+/// `lying.watch` (API 0.4.159).
+interface lying-handler {
+    use lying.{thing};
+
+    /// The things of `soaking` that are in a fluid, once a tick and dimension, at most 1024; no
+    /// call without such things. How long they are there the mod counts itself, by their UUIDs.
+    soaking: func(things: list<thing>);
+
+    /// An explosion reaches things of `blasted`, which still lie there. The UUIDs of those it does
+    /// not hurt: of what the mod made something else, say. All others it hurts as ever.
+    blasted: func(things: list<thing>) -> list<string>;
+}
+
 /// Projectiles of `[[projectiles]]` in `mod.toml`, shot by code, on the server. The engine flies them
 /// and does what the entry says when they hit. Items, dispensers and mobs shoot them without code.
 /// Who wants to hear of hits watches `projectile-hit` of `happenings`. Since 0.4.18.

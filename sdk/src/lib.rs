@@ -56,9 +56,9 @@ pub use handlers::State;
 pub use handlers::{
     Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig,
     DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings, Input, Inventories,
-    Items, Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs,
-    Mod, Notes, Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Terminals,
-    Tooltips, UseOn,
+    Items, Logins, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus,
+    Mobs, Mod, Notes, Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Terminals,
+    Tnt, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -95,6 +95,7 @@ pub mod api {
                 import mcr:api/items@0.4.0;
                 import mcr:api/happenings@0.4.0;
                 import mcr:api/effects@0.4.0;
+                import mcr:api/lying@0.4.0;
                 import mcr:api/projectiles@0.4.0;
                 import mcr:api/riding@0.4.0;
                 import mcr:api/entity-menus@0.4.0;
@@ -418,6 +419,31 @@ pub mod exports {
             export_macro_name: "export_use_on",
         });
     }
+    pub mod lying {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-lying; world things { export mcr:api/lying-handler@0.4.0; }",
+            world: "mcr:sdk-lying/things",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/lying@0.4.0": crate::api::lying,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_lying",
+        });
+    }
+    pub mod tnt {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-tnt; world tnt { export mcr:api/tnt-handler@0.4.0; }",
+            world: "mcr:sdk-tnt/tnt",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_tnt",
+        });
+    }
     pub mod stacking {
         wit_bindgen::generate!({
             path: "../wit",
@@ -602,6 +628,7 @@ pub mod exports {
 pub mod events {
     pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
+    pub use crate::api::lying::Thing as LyingThing;
     pub use crate::exports::biomes::exports::mcr::api::biome_handler::BiomeRequest;
     pub use crate::exports::block_hits::exports::mcr::api::block_hit_handler::BlockHit;
     pub use crate::exports::blocks::exports::mcr::api::block_handler::RandomTick;
@@ -655,6 +682,7 @@ pub mod events {
         ProcessedBlock, ProcessorRun, StructureBlock, StructureBuild,
     };
     pub use crate::exports::terminals::exports::mcr::api::terminal_handler::Deed;
+    pub use crate::exports::tnt::exports::mcr::api::tnt_handler::LitTnt;
     pub use crate::exports::tooltips::exports::mcr::api::tooltip_handler::Tooltip;
     pub use crate::exports::use_on::exports::mcr::api::use_on_handler::{ItemOnBlock, UseResult};
 }
@@ -672,18 +700,18 @@ pub mod prelude {
     };
     pub use crate::api::{
         background, catalog, channel, database, effects, entities, entity_menus, files, food, game,
-        gui, happenings, hud, inventory, items, keys, lenses, logins, machines, maps, menus, mobs,
-        mods, networks, overlays, permissions, projectiles, recipes, registries, riding, scene,
-        scheduler, schematics, screens, settings, storage, terminals, textures, view, world,
+        gui, happenings, hud, inventory, items, keys, lenses, logins, lying, machines, maps, menus,
+        mobs, mods, networks, overlays, permissions, projectiles, recipes, registries, riding,
+        scene, scheduler, schematics, screens, settings, storage, terminals, textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
         Background, BeamLook, Biomes, BlockHits, Blocks, Carvers, Column, Command, Config,
         Crafting, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects, EntityMenus,
-        Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins, MachineLife,
-        MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Notes,
-        Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Styled, Terminals,
-        Tooltips, UseOn, argument, flags, literal,
+        Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins, Lying,
+        MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs,
+        Mod, Notes, Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Styled,
+        Terminals, Tnt, Tooltips, UseOn, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

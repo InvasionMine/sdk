@@ -284,7 +284,7 @@
               "type": "null"
             }
           ],
-          "description": "Where storage cells show in it (API 0.4.16), for machines that run `drive` or `me_chest`,\nand since API 0.4.118 for machines of a mod, which set them with `machines.set-bays`."
+          "description": "Where storage cells show in it: its machine sets them with `machines.set-bays` (API 0.4.118)."
         },
         "buds": {
           "anyOf": [
@@ -299,7 +299,7 @@
         },
         "bus": {
           "default": false,
-          "description": "Cables and parts stand in it (API 0.4.16), for the machine that runs `cable_bus`.",
+          "description": "It is a bus: parts of mods stand on its sides, and the machine of the block is its middle\n(API 0.4.127).",
           "type": "boolean"
         },
         "checker": {
@@ -2452,7 +2452,7 @@
     },
     "LayerDef": {
       "additionalProperties": false,
-      "description": "`[[machines.on_bus.layers]]` (API 0.4.133): a block model of a mod drawn for the part, turned to\nits side as the models of AE2's parts are, which face north; or one of several, picked by a\nnumber of the part's look (`machines::set_part_looks`).",
+      "description": "`[[machines.on_bus.layers]]` (API 0.4.133): a block model of a mod that faces north, drawn for the\npart and turned to its side; or one of several, picked by a number of the part's look\n(`machines::set_part_looks`).",
       "properties": {
         "look": {
           "default": null,
@@ -2808,7 +2808,7 @@
         },
         "part": {
           "default": null,
-          "description": "The item that is this machine as a part on the side of a cable, in place of blocks\n(API 0.4.16): of a machine the engine runs, or since API 0.4.126 of a machine of code with\n`[machines.on_bus]`.",
+          "description": "The item that is this machine as a part on the side of a bus, in place of blocks, with\n`[machines.on_bus]` (API 0.4.126).",
           "type": [
             "string",
             "null"
@@ -2868,7 +2868,7 @@
         },
         "runs": {
           "default": null,
-          "description": "The engine's own machine that this one is (API 0.4.16): the engine does its turns, its\nbuttons and its slots, and the mod hears nothing of it.",
+          "description": "`pipe_side` for a machine that is no block but the settings of one side of item pipes\n(API 0.4.26): the engine runs it, and the mod hears nothing of it. All others run by the code of\ntheir mod.",
           "type": [
             "string",
             "null"
@@ -2948,7 +2948,7 @@
             }
           ],
           "default": null,
-          "description": "A second menu without slots: a list of what the machine holds beside its own menu, with a\n`[machines.terminal.terminal]` (API 0.4.16). For a machine that runs `me_chest`, or since API 0.4.156\nfor one of code, which opens it (`terminals::open`) and has the numbers of the list."
+          "description": "A second menu without slots: a list of what the machine holds beside its own menu, with a\n`[machines.terminal.terminal]` (API 0.4.156). The code of the mod opens it (`terminals::open`), and\nthe machine has the numbers of the list."
         },
         "tick": {
           "default": 1,
@@ -3101,7 +3101,7 @@
             }
           ],
           "default": null,
-          "description": "How the network is doing (API 0.4.16). Only with `runs = \"controller\"`."
+          "description": "How the network is doing (API 0.4.117): the code of the mod says it (`machines.show-status`)."
         },
         "terminal": {
           "anyOf": [
@@ -3496,7 +3496,7 @@
         },
         "climbable": {
           "default": false,
-          "description": "A part on a side of its bus that is no floor or ceiling makes the bus a ladder, as AE2's\ncable anchor does (API 0.4.143).",
+          "description": "A part on a side of its bus that is no floor or ceiling makes the bus a ladder (API 0.4.143).",
           "type": "boolean"
         },
         "hits": {
@@ -5786,12 +5786,12 @@
         },
         {
           "const": "shown",
-          "description": "Nobody puts in or takes out: the machine shows what it will make. The engine fills those\nit runs; a mod fills its own with `update.slots`, `put-slots` or `menu-slot-handler`, which\nalso hears clicks on them (API 0.4.115).",
+          "description": "Nobody puts in or takes out: the machine shows what it will make. The mod fills it with\n`update.slots`, `put-slots` or `menu-slot-handler`, which also hears clicks on it\n(API 0.4.115).",
           "type": "string"
         },
         {
           "const": "config",
-          "description": "A picture of something the machine is to look for; the item stays with the player. Only\nfor machines the engine runs.",
+          "description": "A picture of something the machine is to look for; the item stays with the player\n(API 0.4.95).",
           "type": "string"
         }
       ]
@@ -5915,7 +5915,7 @@
     },
     "StatusDef": {
       "additionalProperties": false,
-      "description": "How a network is doing: its energy and the machines in it, in the window of a controller. Such a\nwindow does not show the player's inventory.",
+      "description": "How a network is doing: its energy and the machines in it, in the window of one of them. Such a\nwindow does not show the player's inventory.",
       "properties": {
         "at": {
           "description": "The table of machines; its cells are 30 by 18.",

@@ -2161,11 +2161,11 @@ How a network is doing, for the window `[machines.menu.status]` (API 0.4.117). E
 
 ### `show-status: func(player: string, status: network-status) -> bool`
 
-Shows how a network is doing in the status window a player has open: the menu of a machine of the calling mod with `[machines.menu.status]` (API 0.4.117). The window keeps it until the next call, so the mod sends it again while the player looks (`menu-handler`; the engine's own windows every 16 ticks). False when the player has no such window open. On the server only.
+Shows how a network is doing in the status window a player has open: the menu of a machine of the calling mod with `[machines.menu.status]` (API 0.4.117). The window keeps it until the next call, so the mod sends it again while the player looks (`menu-handler`). False when the player has no such window open. On the server only.
 
 ### `open-status: func(player: string, machine: identifier, block: block-ref) -> bool`
 
-Opens the status window of a machine of the calling mod, `[machines.menu.status]`, for a player at another block (API 0.4.158): a tool that shows the network of whatever it is clicked on. `menu-handler` hears of it as of the machine's own, with the block it was opened at, and `show-status` fills it. It closes when the player walks away from the block; when that has nothing to show any more, the mod closes it (`close-menu`). False for a machine without such a window or with slots, one of the engine's, and a player in another dimension. On the server only.
+Opens the status window of a machine of the calling mod, `[machines.menu.status]`, for a player at another block (API 0.4.158): a tool that shows the network of whatever it is clicked on. `menu-handler` hears of it as of the machine's own, with the block it was opened at, and `show-status` fills it. It closes when the player walks away from the block; when that has nothing to show any more, the mod closes it (`close-menu`). False for a machine without such a window or with slots, and a player in another dimension. On the server only.
 
 ### enum `cell-light`
 
@@ -2186,7 +2186,7 @@ A cell in a bay of a block with `bays` (API 0.4.118).
 
 ### `set-bays: func(block: block-ref, cells: list<option<bay-cell>>) -> result<_, string>`
 
-Sets what the bays of a machine of a mod show, all of them at once, the first bay first, none for an empty one (API 0.4.118). Players near see it at once, and it is saved with the machine. Refused: a block without `bays`, more cells than it has bays, a model past the twelve, a machine the engine runs. On the server only.
+Sets what the bays of a machine of a mod show, all of them at once, the first bay first, none for an empty one (API 0.4.118). Players near see it at once, and it is saved with the machine. Refused: a block without `bays`, more cells than it has bays, a model past the twelve. On the server only.
 
 ### record `sticker`
 
@@ -2223,7 +2223,7 @@ How many things hoppers, pipes and other mods bring into each slot of a machine 
 
 ### `set-signals: func(changes: list<tuple<block-ref, list<option<u8>>>>) -> u32`
 
-Has machines of mods give redstone signals of their own side by side, many at once (API 0.4.119): six levels in the order of `direction` (down, up, north, south, west, east), none for a side that has nothing to do with redstone, 0 to 15 for the others. An empty list gives a machine back to its `[machines.signal]`, or to none. The signals stay, and are saved with the machine, until the next change. Machines that are not there or that the engine runs, blocks that give no redstone (without `[machines.signal]` or `signals` in `mod.toml`) and lists of another length are left out. How many it changed. At the place of a part of a mod (`part-place`) the part gives them (API 0.4.132): its bus gives the level of the part's side out of that side, and the other five are of no use.
+Has machines of mods give redstone signals of their own side by side, many at once (API 0.4.119): six levels in the order of `direction` (down, up, north, south, west, east), none for a side that has nothing to do with redstone, 0 to 15 for the others. An empty list gives a machine back to its `[machines.signal]`, or to none. The signals stay, and are saved with the machine, until the next change. Machines that are not there, blocks that give no redstone (without `[machines.signal]` or `signals` in `mod.toml`) and lists of another length are left out. How many it changed. At the place of a part of a mod (`part-place`) the part gives them (API 0.4.132): its bus gives the level of the part's side out of that side, and the other five are of no use.
 
 ### `signal-in: func(block: block-ref, side: direction) -> u8`
 
@@ -2259,7 +2259,7 @@ Puts the part an item is onto a side of a bus, as a player does but without taki
 
 ### `take-part: func(bus: block-ref, side: direction) -> option<list<item-stack>>`
 
-Takes the part of a mod off a side of a bus with everything its machine holds, as a wrench does, but gives the items to the caller (API 0.4.129): the part's item first. A bus of AE2 with nothing left goes with it, a bus of a mod stays. None without a part of a mod there.
+Takes the part of a mod off a side of a bus with everything its machine holds, as a wrench does, but gives the items to the caller (API 0.4.129): the part's item first. The bus stays, also without parts. None without a part there.
 
 ### `set-part-boxes: func(place: block-ref, boxes: list<tuple<vec3, vec3>>) -> result<_, string>`
 

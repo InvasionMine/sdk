@@ -354,6 +354,17 @@
             "null"
           ]
         },
+        "grows": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/GrowsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tree it grows into (API 0.4.169): `[blocks.grows]`, for blocks like a sapling."
+        },
         "hardness": {
           "default": null,
           "description": "Breaking time, as the game counts it: stone 1.5, obsidian 50, -1 for never.",
@@ -1528,6 +1539,14 @@
             "null"
           ]
         },
+        "pushable": {
+          "default": null,
+          "description": "False keeps it in its place (API 0.4.169): neither players nor mobs push it by walking into it.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "size": {
           "default": null,
           "description": "Width and height of the grown in blocks.",
@@ -2171,6 +2190,29 @@
       "required": [
         "do"
       ],
+      "type": "object"
+    },
+    "GrowsDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.grows]` (API 0.4.169): what a block like a sapling grows into, in place of the tree of that\nsapling.",
+      "properties": {
+        "big": {
+          "default": [],
+          "description": "What four of them in a square grow into together.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "trees": {
+          "default": [],
+          "description": "Features, `data/<mod>/worldgen/feature/<id>.json` or the game's, each as likely as the\nothers. Without them the sapling grows only in a square of four.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
       "type": "object"
     },
     "GuideDef": {

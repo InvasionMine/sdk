@@ -214,6 +214,8 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | блок, который собирает упавшее (`BlockBehaviour.entityInside`, `stepOn`, `ItemEntity.getItem` и `setItem`) | `machines::watch_items` даёт ход, `entities::take_item` берёт (API 0.4.149) | MODS, таблицы `machines` и `entities` |
 | `BlockBehaviour.entityInside`, `stepOn`, `onEntityCollidedWithBlock` и `onEntityWalking` (1.7.10) для живых: порча, шипы, целебная вода | `touch = true` у блока или жидкости и `touch-handler` (API 0.4.168), трейт `Touches` | MODS «Блоки и предметы в `mod.toml`» |
 | `DropExperienceBlock`, `spawnAfterBreak` с опытом, `getExpDrop` | `experience` у `[[blocks]]` (API 0.4.168) | MODS «Блоки и предметы в `mod.toml`» |
+| `SaplingBlock` со своим `TreeGrower`, `BlockSapling` и `WorldGenAbstractTree` (1.7.10) | `like = "minecraft:oak_sapling"` и `[blocks.grows]` (API 0.4.169); дерево — файл `worldgen/feature` | MODS «Блоки и предметы в `mod.toml`» |
+| `Entity.isPushable`, `canBePushed` (1.7.10), который возвращает `false` | `pushable = false` у `[[entities]]` (API 0.4.169) | MODS «Мобы в `mod.toml`» |
 | `Level.destroyBlockProgress`, `RenderGlobal.destroyBlockPartially` (1.7.10) | `world::set_cracks` (API 0.4.168) | MODS «`world` — блоки и места» |
 | `RenderType.entityTranslucent` у своего моба, `glColor4f` с прозрачностью вокруг `ModelBase.render` (1.7.10) | `opacity` в сценарии `.mdl` (API 0.4.168) | MODS «Формат `.mdl`» |
 | `BlockState.getSoundType`, `SoundType.getPlaceSound` | `world::sounds_of` (API 0.4.146) | MODS «`world` — блоки и места» |

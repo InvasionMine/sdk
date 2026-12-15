@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.141"
+api = "^0.4.142"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"

@@ -249,6 +249,7 @@ impl Mod for Factory {
             .then(literal("picture").runs())
             .then(literal("toast").runs())
             .then(literal("part").runs())
+            .then(literal("swap").runs())
             .register()?;
         }
         Ok(Self {
@@ -266,6 +267,9 @@ impl Mod for Factory {
         }
         if call.has("part") {
             return Ok(part(&call));
+        }
+        if call.has("swap") {
+            return Ok(swap(&call));
         }
         if call.has("toast") {
             return Ok(toasts(call.player.as_ref().map(|p| p.uuid.as_str())));
@@ -332,6 +336,24 @@ fn part(call: &Invocation) -> i32 {
         taken.join(", ")
     )));
     i32::from(put)
+}
+
+/// `/factory swap` (API 0.4.142): swaps the boxes of 2×2×2 blocks 3 and 6 blocks east of the caller,
+/// at the end of the tick, as the spatial IO port of AE2 swaps a region with its plot.
+fn swap(call: &Invocation) -> i32 {
+    let Vec3 { x, y, z } = call.position;
+    let east = |dx: i32| world::BlockBox {
+        dimension: call.dimension.clone(),
+        min: BlockPos::new(x.floor() as i32 + dx, y.floor() as i32, z.floor() as i32),
+        size: BlockPos::new(2, 2, 2),
+    };
+    let swapped = world::swap(&east(3), &east(6), None);
+    let said = match &swapped {
+        Ok(()) => "at the end of the tick".to_owned(),
+        Err(why) => why.clone(),
+    };
+    reply(&Text::Plain(format!("factory swaps: {said}")));
+    i32::from(swapped.is_ok())
 }
 
 fn side_name(side: Direction) -> &'static str {

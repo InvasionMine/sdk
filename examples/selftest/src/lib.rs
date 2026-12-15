@@ -360,6 +360,32 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         ingredients: Vec::new(),
     };
     c.is("nobody crafts for nobody", !game::crafted_by(NOBODY, &made))?;
+    // Swaps of boxes (API 0.4.142): boxes of other sizes, too long ones and ones that meet are
+    // refused at once.
+    let block_box = |dx: i32, size: i32| world::BlockBox {
+        dimension: dim.into(),
+        min: BlockPos {
+            x: at.x + dx,
+            ..at
+        },
+        size: BlockPos {
+            x: size,
+            y: 1,
+            z: size,
+        },
+    };
+    c.is(
+        "boxes of other sizes do not swap",
+        world::swap(&block_box(10, 2), &block_box(20, 3), None).is_err(),
+    )?;
+    c.is(
+        "too long boxes do not swap",
+        world::swap(&block_box(10, 129), &block_box(400, 129), None).is_err(),
+    )?;
+    c.is(
+        "boxes that meet do not swap",
+        world::swap(&block_box(10, 3), &block_box(11, 3), None).is_err(),
+    )?;
 
     world::play_sound(
         dim,

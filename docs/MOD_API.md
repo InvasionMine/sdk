@@ -694,6 +694,18 @@ An explosion of a mod (API 0.4.131), as `Level.explode`.
 
 Lets an explosion go off, with the sound and particles of one of the game, for the players near (API 0.4.131). Mods hear the event `explosion` first and may stop it or change its power. Refused: a power past 128 or not a number, more than 4096 blocks, a source that is no UUID, a centre outside the world or not loaded. On the server only.
 
+### record `block-box`
+
+A box of blocks in a dimension: its lowest corner and how many blocks it is along x, y and z (API 0.4.142).
+
+- `dimension: identifier`
+- `min: block-pos`
+- `size: block-pos`
+
+### `swap: func(a: block-box, b: block-box, keep: option<identifier>) -> result<_, string>`
+
+Swaps what is in two boxes of the same size (API 0.4.142): blocks with their data, what is scheduled for them, and the entities in them, which keep their place in their box. The boxes may be in two dimensions, as the spatial IO port of AE2 swaps a region with its plot. Blocks of the tag `keep` (`ae2:blacklisted/spatial`) stay where they are on both sides, and nothing comes into their places. It happens at the end of this tick, once every dimension had its own, with the chunks of both boxes loaded for it. Refused: boxes of another size, more than 128 blocks along a side, reaching out of the world or meeting each other, or a dimension that is not there. On the server only.
+
 ### `spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>`
 
 Shows particles to the players who are near. `particle` is written as in `/particle`: `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`, `alpha`, `spin` (degrees a tick) and `to_color` in place of what its declaration says: `magic:spark{lifetime:40,gravity:-0.1,to_color:[0.2,0.4,1.0]}`.

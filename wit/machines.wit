@@ -261,6 +261,15 @@ interface machines {
     /// near see them, and they are saved with the part. False without such a part there or with
     /// more numbers.
     set-part-looks: func(place: block-ref, looks: list<u8>) -> bool;
+    /// Puts a facade on a side of the bus of a mod at `bus` (API 0.4.141): a thin plate with the
+    /// look of `block` (`minecraft:stone`, or a state with properties), as AE2 puts them on its
+    /// cables; `none` takes it off. The bus draws it, is bumped into and selected by it, and it
+    /// stays with the bus in the save. Taking facades off and what they drop is the mod's to do:
+    /// the engine takes none off and drops none, also when the bus breaks. Refused: no bus of a
+    /// mod there, or no such block.
+    set-facade: func(bus: block-ref, side: direction, block: option<string>) -> result<_, string>;
+    /// The block of the facade on a side of the bus of a mod at `bus`, if there is one (API 0.4.141).
+    facade-at: func(bus: block-ref, side: direction) -> option<string>;
 
     /// The item a machine works with as a player would (API 0.4.32): that in one of its slots,
     /// on a block near it in its dimension.

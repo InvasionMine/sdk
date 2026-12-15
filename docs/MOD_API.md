@@ -1942,6 +1942,14 @@ The light, 0 to 15, that the part of a mod at its place gives, or at the place o
 
 The numbers of the look of the part of a mod at its place, or at the place of a bus of a mod of its middle, at most 16, 8 before API 0.4.136 (API 0.4.133): they pick the models of the layers of its `[machines.on_bus]`, and since API 0.4.136 their colours and textures. Clients near see them, and they are saved with the part. False without such a part there or with more numbers.
 
+### `set-facade: func(bus: block-ref, side: direction, block: option<string>) -> result<_, string>`
+
+Puts a facade on a side of the bus of a mod at `bus` (API 0.4.141): a thin plate with the look of `block` (`minecraft:stone`, or a state with properties), as AE2 puts them on its cables; `none` takes it off. The bus draws it, is bumped into and selected by it, and it stays with the bus in the save. Taking facades off and what they drop is the mod's to do: the engine takes none off and drops none, also when the bus breaks. Refused: no bus of a mod there, or no such block.
+
+### `facade-at: func(bus: block-ref, side: direction) -> option<string>`
+
+The block of the facade on a side of the bus of a mod at `bus`, if there is one (API 0.4.141).
+
 ### record `hand`
 
 The item a machine works with as a player would (API 0.4.32): that in one of its slots, on a block near it in its dimension.

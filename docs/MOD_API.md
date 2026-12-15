@@ -931,6 +931,10 @@ A face of a block with a container, as a hopper or a pipe reaches the container 
 
 The slots a hopper at this face reaches, with what they hold, empty ones too, numbered as in `get`. None when the block is no container or its chunk is not loaded. On the server only. Since API 0.4.111.
 
+### `contents-at: func(at: block-face, takeable: bool) -> option<list<item-stack>>`
+
+All that the slots a hopper at this face reaches hold, every item once, however many there are in however many slots (API 0.4.148): for a mod that counts what is in a container. The same item with other components is another one. With `takeable` only what a hopper there takes out. None when the block is no container or its chunk is not loaded. On the server only.
+
 ### `insert-at: func(at: block-face, item: item-stack, simulate: bool) -> result<u32, string>`
 
 Puts as much of a stack in as a hopper at this face would put: into the slots it reaches that take the item (a furnace's fuel slot takes only fuel, a shulker box no shulker box), filling stacks of the same item before empty slots. How many went in; with `simulate` nothing changes and the answer is how many would. On the server only. Since API 0.4.111.

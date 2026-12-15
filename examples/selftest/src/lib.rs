@@ -554,6 +554,12 @@ fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     )?;
     let plain = inventory::take_at(&top, &stack(STICK, 1), 9, false)?;
     c.same("a plain stick is no wand", plain.count, 5)?;
+    // Every item once, however many slots hold it (API 0.4.148).
+    let all = inventory::contents_at(&top, false).ok_or("failed: the chest has contents")?;
+    let wands = all
+        .iter()
+        .filter(|s| s.item == held.item && s.components == held.components);
+    c.same("the wand is there once", wands.count(), 1)?;
     let wand_out = inventory::take_at(&top, &wand, 1, true)?;
     c.same("the wand would come as it is", wand_out.count, 1)?;
     let oven = BlockRef {

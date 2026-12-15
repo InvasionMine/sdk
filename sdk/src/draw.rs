@@ -132,6 +132,40 @@ impl Drawing {
         self.string(block);
     }
 
+    /// Text on a plane (API 0.4.138): its lines run along `right`, its top is towards `up`, and it is
+    /// seen from the side that `right × up` points to, as the amount on a storage monitor of AE2.
+    /// A scale of 1 is as big as a name over a player. Flags: `THROUGH`, `LIT`.
+    pub fn flat_label(
+        &mut self,
+        middle: [f32; 3],
+        [right, up]: [[f32; 3]; 2],
+        scale: f32,
+        colors: [u32; 2],
+        flags: u32,
+        text: &str,
+    ) {
+        self.op(9, &[middle, right, up].concat());
+        self.ops
+            .extend([scale.to_bits(), colors[0], colors[1], flags]);
+        self.string(text);
+    }
+
+    /// An item on a plane as in a slot of a menu (API 0.4.138): `size` blocks wide, just in front of
+    /// it on the side that `right × up` points to, as the thing on a storage monitor of AE2.
+    /// Flags: `THROUGH`, `LIT`.
+    pub fn flat_item(
+        &mut self,
+        middle: [f32; 3],
+        [right, up]: [[f32; 3]; 2],
+        size: f32,
+        flags: u32,
+        item: &str,
+    ) {
+        self.op(10, &[middle, right, up].concat());
+        self.ops.extend([size.to_bits(), flags]);
+        self.string(item);
+    }
+
     /// Puts the drawing on one of the mod's 64 layers in place of what was there; an empty one
     /// clears it. `origin` is where the positions count from.
     pub fn show(&self, layer: u32, dimension: &str, origin: Vec3) -> Result<(), String> {
@@ -153,5 +187,19 @@ mod tests {
         let label = [6, one, one, one, two, 3, 4, flags::THROUGH, 3, 2];
         assert_eq!(drawing.ops, [&block[..], &label[..]].concat());
         assert_eq!(drawing.text, "a:bhi");
+    }
+
+    #[test]
+    fn flat_things_have_two_directions() {
+        let mut drawing = Drawing::new();
+        let plane = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+        drawing.flat_label([0.0; 3], plane, 0.5, [7, 8], flags::LIT, "9");
+        drawing.flat_item([0.0; 3], plane, 0.25, 0, "a:b");
+        let (one, zero) = (1f32.to_bits(), 0f32.to_bits());
+        let axes = [zero, zero, zero, one, zero, zero, zero, one, zero];
+        let label = [&[9][..], &axes, &[0.5f32.to_bits(), 7, 8, flags::LIT, 0, 1]].concat();
+        let item = [&[10][..], &axes, &[0.25f32.to_bits(), 0, 1, 3]].concat();
+        assert_eq!(drawing.ops, [label, item].concat());
+        assert_eq!(drawing.text, "9a:b");
     }
 }

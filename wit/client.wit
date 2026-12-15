@@ -212,6 +212,13 @@ interface scene {
     ///   breaks work.
     /// - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length
     /// - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]`
+    /// - 9 flat text (API 0.4.138): middle, right, up, scale, text color, color behind it, flags
+    ///   (1, 2), text, length. Its lines run along `right` and its top is towards `up`, `up` is
+    ///   made square to `right`, and it is seen from the side `right × up` points to: the amount on
+    ///   a storage monitor of AE2.
+    /// - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in
+    ///   a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage
+    ///   monitor of AE2.
     ///
     /// Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then
     /// they are fully bright whatever flag 2 says, without the shading of their sides, and only

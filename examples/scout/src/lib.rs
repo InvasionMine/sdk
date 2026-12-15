@@ -2,7 +2,8 @@
 //!
 //! - It reads the world the client knows (`world`, `view`) and draws in it (`scene`): `L` marks
 //!   the blocks around the player where monsters can appear at night, `B` puts a marker where
-//!   the player stands, seen through walls with the distance to it, and `V` stands a map of the
+//!   the player stands, seen through walls with the distance to it, its name lying flat on its
+//!   top and a compass flat on its north face (API 0.4.138), and `V` stands a map of the
 //!   land where the player looks, a texture the mod paints itself (`textures`).
 //! - What the crosshair is on stands on the HUD.
 //! - The tooltips of items get their id and, with Shift, how the item is called in the API.
@@ -91,6 +92,12 @@ impl Scout {
             THROUGH | CONSTANT,
             &format!("§bMarker\n§f{distance:.0} m"),
         );
+        // API 0.4.138: its name flat on the top, read from above with its top to the north, and a
+        // compass flat on the north face, as a storage monitor of AE2 shows its thing.
+        let top = [[1.0, 0.0, 0.0], [0.0, 0.0, -1.0]];
+        drawing.flat_label([0.5, 1.01, 0.5], top, 0.5, [0xFF40_C0FF, 0], LIT, "Marker");
+        let north = [[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+        drawing.flat_item([0.5, 0.5, -0.01], north, 0.6, LIT, "minecraft:compass");
         drawing.show(MARKER_LAYER, dimension, at.corner())
     }
 

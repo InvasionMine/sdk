@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.38"
+api = "^0.4.168"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"

@@ -130,6 +130,13 @@ interface %world {
     /// air, fluids, bedrock and the like, a chunk not loaded. Refused for an item nobody knows. On
     /// the server only.
     dig-with: func(dimension: identifier, pos: block-pos, tool: item-stack) -> result<option<dug>, string>;
+    /// Shows how far a block is dug through (API 0.4.168), as the cracks of a player who mines it: 0 to 9,
+    /// none to take them away. For tools and machines that take their time; the block itself does
+    /// not change. Players within 32 blocks see it. The cracks go away by themselves 20 seconds
+    /// after the last call; when the block is gone, take them away. One picture a block, and those
+    /// of players beside it. False for another number and where nothing is loaded. On the server
+    /// only.
+    set-cracks: func(dimension: identifier, pos: block-pos, stage: option<u8>) -> bool;
     /// Takes a source of a fluid out of the world as an empty bucket does (API 0.4.149), water out of
     /// a block that stands in it as well: the fluid, of which that is a bucket. With `simulate` it
     /// stays there. None where no source is. On the server only.

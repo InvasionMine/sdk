@@ -6,7 +6,7 @@
 id = "garden"
 name = "Garden"
 version = "0.1.0"
-api = "^0.4.166"
+api = "^0.4.168"
 environment = "server"
 entry = "garden.wasm"
 description = "Плодородная почва: то, что растёт на ней, растёт вдвое быстрее"
@@ -44,3 +44,13 @@ name = "Tomatoes"
 
 [blocks.stands]
 on = ["rich_soil"]
+
+# Nettles sting who walks through them (API 0.4.168): with `touch` the code hears in `touch-handler` of
+# everyone alive who is in the block or stands on it.
+[[blocks]]
+id = "nettle"
+like = "minecraft:wheat"
+name = "Nettles"
+touch = true
+[blocks.stands]
+on = ["#minecraft:dirt", "rich_soil"]

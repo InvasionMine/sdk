@@ -192,6 +192,12 @@ world pick-mod {
     export pick-handler;
 }
 
+/// A mod that hears who is in its blocks and fluids or stands on them (API 0.4.168).
+world touch-mod {
+    include game-mod;
+    export touch-handler;
+}
+
 /// A mod that hears note blocks play (API 0.4.150).
 world note-mod {
     include game-mod;

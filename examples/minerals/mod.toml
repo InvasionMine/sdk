@@ -4,7 +4,7 @@
 id = "minerals"
 name = "Minerals"
 version = "0.1.0"
-api = "^0.4.1"
+api = "^0.4.168"
 environment = "server"
 description = "Рубиновая руда, блок, лампа и кирка: настоящие блоки и предметы без кода"
 authors = ["mc-rust"]
@@ -27,6 +27,8 @@ id = "ruby_ore"
 like = "minecraft:iron_ore"
 name = "Ruby Ore"
 drops = "ruby"
+# Iron ore gives no experience, this one as much as emeralds (API 0.4.168).
+experience = [3, 7]
 
 [[blocks]]
 id = "ruby_block"

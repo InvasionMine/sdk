@@ -212,6 +212,10 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | установка блока машиной (`FakePlayer` с `useOn`, `DirectionalPlaceContext`, `BlockItem.place` без игрока) | `world::place_item` (API 0.4.149); из слота машины — `machines::place` | MODS «`world` — блоки и места» |
 | ведро без игрока (`BucketPickup.pickupBlock`, `LiquidBlockContainer.placeLiquid`, `DispensibleContainerItem.emptyContents`, `FluidUtil.tryPickUpFluid` и `tryPlaceFluid`) | `world::take_source`, `world::put_source` (API 0.4.149) | MODS «`world` — блоки и места» |
 | блок, который собирает упавшее (`BlockBehaviour.entityInside`, `stepOn`, `ItemEntity.getItem` и `setItem`) | `machines::watch_items` даёт ход, `entities::take_item` берёт (API 0.4.149) | MODS, таблицы `machines` и `entities` |
+| `BlockBehaviour.entityInside`, `stepOn`, `onEntityCollidedWithBlock` и `onEntityWalking` (1.7.10) для живых: порча, шипы, целебная вода | `touch = true` у блока или жидкости и `touch-handler` (API 0.4.168), трейт `Touches` | MODS «Блоки и предметы в `mod.toml`» |
+| `DropExperienceBlock`, `spawnAfterBreak` с опытом, `getExpDrop` | `experience` у `[[blocks]]` (API 0.4.168) | MODS «Блоки и предметы в `mod.toml`» |
+| `Level.destroyBlockProgress`, `RenderGlobal.destroyBlockPartially` (1.7.10) | `world::set_cracks` (API 0.4.168) | MODS «`world` — блоки и места» |
+| `RenderType.entityTranslucent` у своего моба, `glColor4f` с прозрачностью вокруг `ModelBase.render` (1.7.10) | `opacity` в сценарии `.mdl` (API 0.4.168) | MODS «Формат `.mdl`» |
 | `BlockState.getSoundType`, `SoundType.getPlaceSound` | `world::sounds_of` (API 0.4.146) | MODS «`world` — блоки и места» |
 | свой `SoundType` (`new SoundType(…)`, `DeferredSoundType`, `Block.SoundType` в 1.7.10) | `[blocks.sounds]` (API 0.4.166) | MODS «Блоки и предметы в `mod.toml`» |
 | смена биома на месте: `Chunk.setBiomeArray` (1.7.10), `LevelChunkSection.getBiomes().set`, `FillBiomeCommand.fill`, `ClientboundChunksBiomesPacket` | `world::set_biome` (API 0.4.166) | MODS «`world` — блоки и места» |

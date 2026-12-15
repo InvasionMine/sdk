@@ -4,7 +4,7 @@
 id = "snails"
 name = "Snails"
 version = "0.1.0"
-api = "^0.4.166"
+api = "^0.4.168"
 environment = "server"
 entry = "snails.wasm"
 description = "Улитки: моб мода со своей моделью, который прячется в раковину и дружит за ягоды, и пустая раковина, которая смотрит на игрока"

@@ -16,7 +16,7 @@ use crate::events::{
     ItemUse, LitTnt, LoginAttempt, LoginVerdict, LyingThing, MachineEvent, MapEvent, MenuPress,
     OldMachine, Pickup, PlayedNote, ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled,
     ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock,
-    StructureBuild, Tooltip, UseResult, Verdict, Wearing, WorldInput,
+    StructureBuild, Tooltip, Touch, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -253,6 +253,14 @@ pub trait Stacking: Mod {
 pub trait Notes: Mod {
     /// Those of the last tick, from all dimensions.
     fn notes_played(&mut self, notes: Vec<PlayedNote>);
+}
+
+/// Hears who is in the mod's blocks and fluids with `touch = true` or stands on them, on the server:
+/// `run!(MyMod, touches)`. The mod's world is `touch-mod` (API 0.4.168), as `entityInside` and `stepOn`
+/// of a block of a NeoForge or Fabric mod.
+pub trait Touches: Mod {
+    /// Those who came in this tick, and every 10 ticks those who stay, of one dimension.
+    fn blocks_touched(&mut self, touches: Vec<Touch>);
 }
 
 /// Hears what players ask for in the windows of crafting orders, on the server:
@@ -705,7 +713,7 @@ impl<M: Mod> State<M> {
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`, `crafting_windows`, `lying`, `tnt`,
-/// `old_data`.
+/// `touches`, `old_data`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1311,6 +1319,17 @@ macro_rules! __part {
 
         $crate::exports::lying::export_lying!(
             $component with_types_in $crate::exports::lying
+        );
+    };
+    (touches, $component:ident, $state:ident) => {
+        impl $crate::exports::touches::exports::mcr::api::touch_handler::Guest for $component {
+            fn touched(touches: ::std::vec::Vec<$crate::events::Touch>) {
+                $state.with(|m| m.call(|m| $crate::Touches::blocks_touched(m, touches), || ()))
+            }
+        }
+
+        $crate::exports::touches::export_touches!(
+            $component with_types_in $crate::exports::touches
         );
     };
     (tnt, $component:ident, $state:ident) => {

@@ -473,6 +473,12 @@ fn hands(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     let there = || world::get_block(dim, spot);
     world::set_block(dim, spot, STONE)?;
     let pick = stack("minecraft:iron_pickaxe", 1);
+    c.is("it cracks", world::set_cracks(dim, spot, Some(5)))?;
+    c.is(
+        "not further than 9",
+        !world::set_cracks(dim, spot, Some(10)),
+    )?;
+    c.is("and is whole again", world::set_cracks(dim, spot, None))?;
     let dug = world::dig_with(dim, spot, &pick)?.ok_or("stone did not break")?;
     c.same("the block is gone", there().as_deref(), Some(AIR))?;
     c.same("the pickaxe is there", &dug.tool.item, &pick.item)?;

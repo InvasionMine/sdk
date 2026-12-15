@@ -59,7 +59,7 @@ pub use handlers::{
     DataReload, Dig, DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings,
     Input, Inventories, Items, Logins, Lying, MachineLife, MachineSettle, Machines, Maps,
     MenuSlots, MenuText, Menus, Mobs, Mod, Notes, OldData, Picks, Pickups, Schematics, Settings,
-    Slots, Stacking, Structures, Terminals, Tnt, Tooltips, UseOn,
+    Slots, Stacking, Structures, Terminals, Tnt, Tooltips, Touches, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -452,6 +452,17 @@ pub mod exports {
             export_macro_name: "export_lying",
         });
     }
+    pub mod touches {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-touch; world touches { export mcr:api/touch-handler@0.4.0; }",
+            world: "mcr:sdk-touch/touches",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_touches",
+        });
+    }
     pub mod tnt {
         wit_bindgen::generate!({
             path: "../wit",
@@ -721,6 +732,7 @@ pub mod events {
     pub use crate::exports::terminals::exports::mcr::api::terminal_handler::Deed;
     pub use crate::exports::tnt::exports::mcr::api::tnt_handler::LitTnt;
     pub use crate::exports::tooltips::exports::mcr::api::tooltip_handler::Tooltip;
+    pub use crate::exports::touches::exports::mcr::api::touch_handler::Touch;
     pub use crate::exports::use_on::exports::mcr::api::use_on_handler::{ItemOnBlock, UseResult};
 }
 
@@ -749,7 +761,7 @@ pub mod prelude {
         EntityMenus, Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins,
         Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus,
         Mobs, Mod, Notes, OldData, Picks, Pickups, Schematics, Settings, Slots, Stacking,
-        Structures, Styled, Terminals, Tnt, Tooltips, UseOn, argument, flags, literal,
+        Structures, Styled, Terminals, Tnt, Tooltips, Touches, UseOn, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

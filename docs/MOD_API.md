@@ -672,6 +672,10 @@ What a block left to a tool, and the tool after it.
 
 Breaks a block with a tool, or with air for an empty hand, with nobody behind it (API 0.4.166): what `machines.dig` does with the tool of a slot. The enchantments of the tool count, and a block that needs the right tool leaves nothing without it. What it leaves comes back here and does not fall; what a container in it held falls. None when the block does not break: air, fluids, bedrock and the like, a chunk not loaded. Refused for an item nobody knows. On the server only.
 
+### `set-cracks: func(dimension: identifier, pos: block-pos, stage: option<u8>) -> bool`
+
+Shows how far a block is dug through (API 0.4.168), as the cracks of a player who mines it: 0 to 9, none to take them away. For tools and machines that take their time; the block itself does not change. Players within 32 blocks see it. The cracks go away by themselves 20 seconds after the last call; when the block is gone, take them away. One picture a block, and those of players beside it. False for another number and where nothing is loaded. On the server only.
+
 ### `take-source: func(dimension: identifier, pos: block-pos, simulate: bool) -> option<identifier>`
 
 Takes a source of a fluid out of the world as an empty bucket does (API 0.4.149), water out of a block that stands in it as well: the fluid, of which that is a bucket. With `simulate` it stays there. None where no source is. On the server only.
@@ -1754,6 +1758,20 @@ Lit TNT whose fuse is burnt down. It is gone after the call.
 - `fluid: option<identifier>` — The fluid it is in, by the id of its source, if any. Explosions of the game break no blocks from within water.
 
 ### `goes-off: func(tnt: lit-tnt)`
+
+## Интерфейс `touch-handler`
+
+Hears of living things, players among them, that are in the mod's blocks and fluids or stand on them (API 0.4.168): those with `touch = true` in `[[blocks]]` and `[[fluids]]`. Optional: a mod that exports it is built for the world `touch-mod`. On the server: those of one tick in one call for each dimension, at most 1024 at once. Each comes when it touches the first block of a kind, and again every 10 ticks while it stays with that kind; `entered` tells one from the other. A mod that is over its time for the tick misses them. Spectators touch nothing. For things that lie there see `lying` and `machines.watch-items`.
+
+### record `touch`
+
+- `entity: entity`
+- `pos: block-pos` — The block: of those of one kind the one nearest to the feet, rather one it is in.
+- `block: string` — Its state, `swamp:taint[level=3]`.
+- `standing: bool` — It stands on the block and is not in one of that kind.
+- `entered: bool` — It did not touch this kind of block in the tick before.
+
+### `touched: func(touches: list<touch>)`
 
 ## Интерфейс `note-handler`
 
@@ -5706,6 +5724,12 @@ A mod that says which item the pick-block key gives for its blocks (API 0.4.124)
 
 - include `game-mod`
 - export `pick-handler`
+## Мир `touch-mod`
+
+A mod that hears who is in its blocks and fluids or stands on them (API 0.4.168).
+
+- include `game-mod`
+- export `touch-handler`
 ## Мир `note-mod`
 
 A mod that hears note blocks play (API 0.4.150).

@@ -25,6 +25,8 @@ anim
   # animations, which read here as the seconds since they began and as 0 when they do not run.
   stripes.visible = striped
   when hidden
+    # The whole snail turns to glass in its shell (API 0.4.168).
+    opacity = 0.45
     when hide
       play tuck at hide
     else

@@ -187,6 +187,31 @@ interface tnt-handler {
     goes-off: func(tnt: lit-tnt);
 }
 
+/// Hears of living things, players among them, that are in the mod's blocks and fluids or stand on
+/// them (API 0.4.168): those with `touch = true` in `[[blocks]]` and `[[fluids]]`. Optional: a mod that
+/// exports it is built for the world `touch-mod`. On the server: those of one tick in one call for
+/// each dimension, at most 1024 at once. Each comes when it touches the first block of a kind, and
+/// again every 10 ticks while it stays with that kind; `entered` tells one from the other. A mod that
+/// is over its time for the tick misses them. Spectators touch nothing. For things that lie there
+/// see `lying` and `machines.watch-items`.
+interface touch-handler {
+    use types.{block-pos, entity};
+
+    record touch {
+        entity: entity,
+        /// The block: of those of one kind the one nearest to the feet, rather one it is in.
+        pos: block-pos,
+        /// Its state, `swamp:taint[level=3]`.
+        block: string,
+        /// It stands on the block and is not in one of that kind.
+        standing: bool,
+        /// It did not touch this kind of block in the tick before.
+        entered: bool,
+    }
+
+    touched: func(touches: list<touch>);
+}
+
 /// Hears the note blocks that play, however they were made to: a click, a hit, redstone (API 0.4.150).
 /// Optional: a mod that exports it is built for the world `note-mod`. On the server: those of one game
 /// tick in one call at the start of the next, from all dimensions, at most 1024 in each. A mod that is

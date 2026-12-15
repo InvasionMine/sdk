@@ -7,6 +7,9 @@
 //! `/garden notes` tells how many note blocks played since then (`note-handler`, API 0.4.150), and
 //! `/garden blight` turns the land around into mushroom fields and back (`world::set_biome`, API 0.4.166), and
 //! `/garden mist` closes a morning mist in on the gardener or lets it go (`game::set_fog`, API 0.4.150).
+//!
+//! Nettles sting who walks through them (`touch-handler`, API 0.4.168), not who sneaks; `/garden nettles`
+//! tells how often they did.
 
 use mcr_mod::prelude::*;
 
@@ -15,6 +18,8 @@ struct Garden {
     given: u64,
     /// Note blocks that played.
     heard: u64,
+    /// Stings of the nettles.
+    stings: u64,
     /// Who is in the mist.
     misty: Vec<String>,
 }
@@ -24,12 +29,14 @@ impl Mod for Garden {
         Command::new("garden", "Tells how often rich soil helped things grow")
             .runs()
             .then(literal("notes").runs())
+            .then(literal("nettles").runs())
             .then(literal("mist").runs())
             .then(literal("blight").runs())
             .register()?;
         Ok(Self {
             given: 0,
             heard: 0,
+            stings: 0,
             misty: Vec::new(),
         })
     }
@@ -40,6 +47,10 @@ impl Mod for Garden {
                 let said = format!("Note blocks played {} times", self.heard);
                 reply(&Styled::new(&said).into());
                 return Ok(i32::try_from(self.heard).unwrap_or(i32::MAX));
+            }
+            Some("nettles") => {
+                reply(&Styled::new(&format!("Nettles stung {} times", self.stings)).into());
+                return Ok(i32::try_from(self.stings).unwrap_or(i32::MAX));
             }
             Some("mist") => {
                 let player = call.player.as_ref().ok_or("only players see mist")?;
@@ -101,6 +112,19 @@ impl Notes for Garden {
     }
 }
 
+impl Touches for Garden {
+    /// Comes when somebody walks in and every half second while they stay.
+    fn blocks_touched(&mut self, touches: Vec<Touch>) {
+        for touch in touches.iter().filter(|touch| !touch.standing) {
+            let careful = touch.entity.player.as_ref().is_some_and(|p| p.sneaking);
+            let sting = || entities::damage(&touch.entity.uuid, 1.0, "minecraft:generic", None);
+            if !careful && sting().is_ok() {
+                self.stings += 1;
+            }
+        }
+    }
+}
+
 impl Blocks for Garden {
     fn random_ticks(&mut self, ticks: Vec<RandomTick>) {
         for tick in ticks {
@@ -115,4 +139,4 @@ impl Blocks for Garden {
     }
 }
 
-mcr_mod::run!(Garden, blocks, notes);
+mcr_mod::run!(Garden, blocks, notes, touches);

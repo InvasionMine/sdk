@@ -90,6 +90,9 @@ fn miner(index: u32, machine: &Machine) -> Update {
             next: None,
         };
     };
+    // The next block shows that it is being worked on (API 0.4.168).
+    let next = hand.at.offset(0, -1, 0);
+    world::set_cracks(&machine.block.dimension, next, Some(4));
     let mut slots = Vec::new();
     for drop in drops {
         // Onto a stack of the same, else into an empty slot. A block seldom leaves more kinds

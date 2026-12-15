@@ -334,6 +334,17 @@
             "null"
           ]
         },
+        "experience": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ExperienceDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The experience it gives when a player mines it (API 0.4.168): `3`, or `[2, 5]` for as much as\nthe draw says. Without it as much as the block of `like` gives."
+        },
         "friction": {
           "default": null,
           "description": "Slipperiness: 0.6 for most blocks, ice 0.98.",
@@ -582,6 +593,11 @@
             }
           ],
           "description": "What it does when it is lit as TNT (API 0.4.159): `[blocks.tnt]`, for blocks like\n`minecraft:tnt`."
+        },
+        "touch": {
+          "default": false,
+          "description": "The mod hears of living things that are in it or stand on it in `touch-handler` (API 0.4.168).",
+          "type": "boolean"
         },
         "transparent": {
           "default": null,
@@ -1678,6 +1694,28 @@
       ],
       "type": "object"
     },
+    "ExperienceDef": {
+      "anyOf": [
+        {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "items": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      ],
+      "description": "`experience` of `[[blocks]]` (API 0.4.168): what mining the block gives, always as much or between\ntwo numbers."
+    },
     "ExplosionDef": {
       "additionalProperties": false,
       "properties": {
@@ -1890,6 +1928,11 @@
             "string",
             "null"
           ]
+        },
+        "touch": {
+          "default": false,
+          "description": "The mod hears of living things in it in `touch-handler` (API 0.4.168). Needs `flows`.",
+          "type": "boolean"
         }
       },
       "required": [

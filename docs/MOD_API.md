@@ -415,6 +415,20 @@ How a player glides; none when the player is not on the server. Since 0.4.97.
 
 Lets a player climb any wall as spiders do, as the arachnids of Origins do: pushing against a wall takes them up at `speed` blocks a tick (0.12 is about as fast as a ladder; at most 1), sneaking holds them on it, and they fall off as soon as they stop pushing. On the wall the fall ends, as on a ladder. Speed 0 takes it away. One grant for all mods: the last call counts. It lasts through game modes and dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. Players of the game's own client climb too: the server tells their client the motion. On the server only. Since 0.4.98.
 
+### record `fog`
+
+Fog that closes in on one player (API 0.4.150).
+
+- `color: option<u32>` — `0xRRGGBB`; without it the fog keeps the colour it has there.
+- `start: f32` — Where it begins and where nothing is seen behind it, in blocks from the eyes: `start` -64 to 512, `end` above it, 1 to 1024. Where the world's own fog is nearer, that counts.
+- `end: f32`
+- `hides-sky: bool` — The sky with the sun and the stars is gone behind it, as behind the fog of a boss.
+- `ticks: u32` — Ticks until it is all there, from the fog before, and as many until it is gone: 0 to 1200.
+
+### `set-fog: func(player: string, fog: option<fog>) -> result<_, string>`
+
+Closes fog in on a player, or with none lets it go (API 0.4.150). Only the player sees it, and only with mc-rust's client; nothing of the game changes. Under water, in lava and with blindness or darkness their own fog counts. One for all mods: the last call counts. It lasts through dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+
 ### `climb-of: func(player: string) -> option<climb>`
 
 How a player climbs walls; none when the player is not on the server. Since 0.4.98.
@@ -1600,6 +1614,19 @@ Optional, on the server (API 0.4.125): a player hits a block of this mod, the le
 
 True takes the hit: nothing is dug, and the player's client gets the block again. False lets the game go on, as for any block.
 
+## Интерфейс `note-handler`
+
+Hears the note blocks that play, however they were made to: a click, a hit, redstone (API 0.4.150). Optional: a mod that exports it is built for the world `note-mod`. On the server: those of one game tick in one call at the start of the next, from all dimensions, at most 1024 in each. A mod that is over its time for the tick misses them. For blocks that listen to a tune.
+
+### record `played-note`
+
+- `dimension: identifier`
+- `pos: block-pos` — The note block.
+- `instrument: string` — Its `instrument`: `harp`, `basedrum`, `bell`, `zombie`, `custom_head`...
+- `note: u8` — 0 to 24. Mob heads sound the same at each.
+
+### `played: func(notes: list<played-note>)`
+
 ## Интерфейс `items`
 
 Items that mods declared and what is in them: the charge, the inventory inside an item, the extra equipment slots, and using an item over time. `index` is a slot as in `inventory`; a stack that is not in a slot has its charge in `item-handler`'s records only. Since 0.4.8.
@@ -2617,6 +2644,55 @@ A player right-clicks a mob, after `event.entity-interact`.
 
 A mob died; it is still there.
 
+## Интерфейс `entity-menus`
+
+Menus with slots that entities carry (API 0.4.150): the pack of a golem, the chest of a walking trunk, what a trader holds. `[[entity_menus]]` in `mod.toml` declares the slots, the numbers and the window, as for an item with an inventory; every entity of any kind but players may carry any of them. The slots and the numbers are saved with the entity and go with it to other dimensions, and all who look into one menu see the same slots. When the entity dies, what its menus hold falls where it died, after `mob-handler` heard of it; an entity that is removed takes it along. Only on the server.
+
+### `open: func(player: string, entity: string, menu: identifier) -> bool`
+
+Opens a menu of an entity for a player. It closes by itself when the entity dies, is gone or is more than 7 blocks from the player's eyes. False when there is no such menu, player or entity in the player's dimension, when it is that far away, or the player cannot open a menu now (dead, a spectator).
+
+### `opened: func(player: string) -> option<string>`
+
+The entity whose menu of `[[entity_menus]]` the player has open.
+
+### `viewers: func(entity: string) -> list<string>`
+
+The players who have a menu of the entity open.
+
+### `contents: func(entity: string, menu: identifier) -> option<list<slot>>`
+
+The slots of a menu of the entity that hold something; none for no such entity or menu.
+
+### `set-slot: func(entity: string, menu: identifier, index: u32, item: item-stack) -> result<bool, string>`
+
+Replaces what a slot holds, by its number in the menu; whether there is such a slot. Kinds and filters of the slot do not count.
+
+### `insert: func(entity: string, menu: identifier, item: item-stack) -> result<u32, string>`
+
+Puts a stack into the menu as a hopper would, first to the same things, then into empty slots that take it; how many went in. `output`, `config` and `shown` slots take nothing.
+
+### `value: func(entity: string, menu: identifier, name: string) -> option<s32>`
+
+One of the `values` of a menu of the entity; 0 until something sets it. None for no such entity, menu or number.
+
+### `set-value: func(entity: string, menu: identifier, name: string, to: s32) -> bool`
+
+Sets one of the `values`; players who look see it at once. False for no such number.
+
+## Интерфейс `entity-menu-handler`
+
+An optional export: hears of the buttons of the mod's `[[entity_menus]]` (API 0.4.150). A button with a `value` has switched the number before the call comes. A mod that exports it is built for the world `entity-menu-mod`. Opening and closing is told by `menu-handler`.
+
+### record `menu-press`
+
+- `player: string` — UUID of the player.
+- `entity: string` — UUID of the entity.
+- `menu: identifier`
+- `button: string` — The button's id in `mod.toml`.
+
+### `pressed: func(press: menu-press)`
+
 ## Интерфейс `structure-handler`
 
 Structures and template processors that the mod's code builds (`"type": "mcr:code"` of `worldgen/structure` and `"processor_type": "mcr:code"` of a processor list in its pack). The world is generated on threads that cannot call a mod: the generator notes what is to be built in each chunk, and the server calls these when the chunk comes in, for each chunk the structure reaches. A chunk built while the mod did not run stays without it. Since 0.4.67.
@@ -3005,7 +3081,7 @@ Drawing in the world, on the client. What a mod draws stays until it draws somet
 
 ### `draw: func(`
 
-Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows in one dimension. `ops` are drawing operations one after the other, a code and its numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`, so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at most 262144 numbers together.  Flags: 1 also shows through everything in front of it; 2 has the light of its place instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera; 8 turns slowly about itself.  - 1 line: from, to, color, width in pixels, flags (1) - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1) - 3 box: lower corner, upper corner, color, flags (1, 2) - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture, length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of `textures`. Without one (length 0) the quad has only its color, else the color tints it. - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture, length - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line breaks work. - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]` - 9 flat text (API 0.4.138): middle, right, up, scale, text color, color behind it, flags (1, 2), text, length. Its lines run along `right` and its top is towards `up`, `up` is made square to `right`, and it is seen from the side `right × up` points to: the amount on a storage monitor of AE2. - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage monitor of AE2.  Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then they are fully bright whatever flag 2 says, without the shading of their sides, and only their sides turned to the camera show, so a block that is not a box (stairs) may show a side through another one of its own. Ore scanners and highlights of machines draw so.
+Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows in one dimension. `ops` are drawing operations one after the other, a code and its numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`, so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at most 262144 numbers together.  Flags: 1 also shows through everything in front of it; 2 has the light of its place instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera; 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the operations 1 to 5, 11 and 13. With 1 it is drawn as without 16.  - 1 line: from, to, color, width in pixels, flags (1) - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1) - 3 box: lower corner, upper corner, color, flags (1, 2) - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture, length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of `textures`. Without one (length 0) the quad has only its color, else the color tints it. - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture, length - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line breaks work. - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]` - 9 flat text (API 0.4.138): middle, right, up, scale, text color, color behind it, flags (1, 2), text, length. Its lines run along `right` and its top is towards `up`, `up` is made square to `right`, and it is seen from the side `right × up` points to: the amount on a storage monitor of AE2. - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage monitor of AE2. - 11 beam (API 0.4.150): two ends, width in blocks, blocks for one length of the texture (0 stretches it over the whole beam), lengths of the texture it runs on from the first end in a second, color, flags (1, 16), texture, length. A ribbon that faces the camera. An end is what it hangs on, an entity (text and length of its UUID, length 0 without one) and three numbers: 0 is the origin, the numbers are the place; 1 the feet of the entity, 2 its eyes, 3 its main hand, 4 its off hand, the numbers are added to the place; 5 what the entity looks at, the first block up to so many blocks (the first number, at most 256) from its eyes. - 12 follow (API 0.4.150): what it hangs on (0 to 5), an entity as above, three numbers. The operations after it count their positions from there instead of the origin, until another 12; with 0 from the origin again. They move with the entity, but do not turn with it. - 13 moving picture (API 0.4.150): middle, width, height, color, flags (1, 2, 4, 16), frames, ticks a frame, degrees it turns in a second, texture, length. Like 5; the texture is a strip of so many frames, one under another, shown in turn.  What hangs on an entity moves smoothly with it in every frame, without a call into the mod, and shows only while the client sees that entity. The player of this client counts too; in the first person its hands are where they are on the screen.  Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then they are fully bright whatever flag 2 says, without the shading of their sides, and only their sides turned to the camera show, so a block that is not a box (stairs) may show a side through another one of its own. Ore scanners and highlights of machines draw so.
 
 ## Интерфейс `overlays`
 
@@ -4990,6 +5066,13 @@ A mod that puts players and mobs on vehicles and seats. Since 0.4.22.
 
 - include `game-mod`
 - import `riding`
+## Мир `entity-menu-mod`
+
+A mod whose entities carry menus with slots (API 0.4.150).
+
+- include `game-mod`
+- import `entity-menus`
+- export `entity-menu-handler`
 ## Мир `login-mod`
 
 A server mod that lets players in: logins, its databases and dialogs. Since 0.4.39.
@@ -5034,6 +5117,12 @@ A mod that says which item the pick-block key gives for its blocks (API 0.4.124)
 
 - include `game-mod`
 - export `pick-handler`
+## Мир `note-mod`
+
+A mod that hears note blocks play (API 0.4.150).
+
+- include `game-mod`
+- export `note-handler`
 ## Мир `use-on-mod`
 
 A mod whose items do something to blocks (API 0.4.145).

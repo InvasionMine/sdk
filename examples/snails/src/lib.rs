@@ -6,6 +6,8 @@
 //!   the damage.
 //! - A snail fed with its food makes friends with the player and follows them. Every third meal
 //!   it leaves a slime ball. Friend and meals are kept with the snail (`mobs.set-data`).
+//! - A click with an empty hand opens what the snail carries under its shell, the menu `pack` of
+//!   `mod.toml` (API 0.4.150); its button tells the snail to stay where it is.
 //! - `/snails` counts the loaded snails and shells.
 //!
 //! The empty shell is a thing, not a mob (`like = "minecraft:interaction"`, API 0.4.68): the same
@@ -17,11 +19,20 @@
 
 wit_bindgen::generate!({
     path: "../../wit",
-    world: "mob-mod",
+    inline: "
+        package mods:snails;
+        world snails {
+            include mcr:api/mob-mod@0.4.0;
+            include mcr:api/entity-menu-mod@0.4.0;
+        }
+    ",
+    world: "mods:snails/snails",
+    generate_all,
 });
 
 use std::cell::{Cell, RefCell};
 
+use exports::mcr::api::entity_menu_handler::{Guest as MenuGuest, MenuPress};
 use exports::mcr::api::handler::Guest;
 use exports::mcr::api::mob_handler::{
     Arrival, Click, Death, Guest as MobGuest, Hit, Mob, Reaction,
@@ -30,10 +41,11 @@ use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
 use mcr::api::events::{Event, Outcome};
 use mcr::api::inventory::{self, Owner};
 use mcr::api::types::{ConfigEntry, ConfigValue, GameMode, ItemStack, Text, Vec3};
-use mcr::api::{entities, game, mobs, world};
+use mcr::api::{entities, entity_menus, game, mobs, world};
 
 const KIND: &str = "snails:snail";
 const SHELL: &str = "snails:shell";
+const PACK: &str = "snails:pack";
 
 thread_local! {
     static FOOD: RefCell<String> = RefCell::new("minecraft:sweet_berries".into());
@@ -80,6 +92,11 @@ fn come_out(uuid: &str) {
     mobs::play(uuid, "peek");
 }
 
+/// Whether a player told it to stay, with the button of its pack.
+fn stays(uuid: &str) -> bool {
+    entity_menus::value(uuid, PACK, "stay") == Some(1)
+}
+
 /// Keeps near the friend without stepping on their feet.
 fn follow(snail: &Mob, friend: &str) {
     let Some(player) = entities::get(friend) else {
@@ -120,7 +137,7 @@ impl MobGuest for Snails {
                 Some(until) if now >= until => come_out(&snail.uuid),
                 Some(_) => {}
                 None => {
-                    if let Some(friend) = friend(&snail.uuid) {
+                    if let Some(friend) = friend(&snail.uuid).filter(|_| !stays(&snail.uuid)) {
                         follow(snail, &friend);
                     }
                 }
@@ -147,6 +164,12 @@ impl MobGuest for Snails {
             let text = Text::Plain(format!("The shell was clicked {clicks} times"));
             game::send_action_bar(&click.player.uuid, &text);
             return Reaction::Done;
+        }
+        if click.item.count == 0 {
+            return match entity_menus::open(&click.player.uuid, uuid, PACK) {
+                true => Reaction::Done,
+                false => Reaction::Pass,
+            };
         }
         if FOOD.with_borrow(|food| click.item.item != *food) {
             return Reaction::Pass;
@@ -185,6 +208,16 @@ impl MobGuest for Snails {
         if let Some(friend) = friend(&death.mob.uuid) {
             let text = Text::Plain("Your snail is gone".into());
             game::send_action_bar(&friend, &text);
+        }
+    }
+}
+
+impl MenuGuest for Snails {
+    /// The button has switched `stay` already.
+    fn pressed(press: MenuPress) {
+        if stays(&press.entity) {
+            mobs::stop(&press.entity);
+            mobs::play(&press.entity, "eat");
         }
     }
 }

@@ -50,14 +50,14 @@ mod text;
 
 pub use command::{Command, Node, argument, literal};
 pub use config::Config;
-pub use draw::{Drawing, flags};
+pub use draw::{BeamLook, Drawing, Frames, Hook, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
     Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig, DigSpeed,
-    Dispensers, Effects, Generators, Gui, Happenings, Input, Inventories, Items, Logins,
-    MachineLife, MachineSettle, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Picks, Pickups,
-    Schematics, Settings, Slots, Structures, Tooltips, UseOn,
+    Dispensers, Effects, EntityMenus, Generators, Gui, Happenings, Input, Inventories, Items,
+    Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Notes, Picks,
+    Pickups, Schematics, Settings, Slots, Structures, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -95,6 +95,7 @@ pub mod api {
                 import mcr:api/effects@0.4.0;
                 import mcr:api/projectiles@0.4.0;
                 import mcr:api/riding@0.4.0;
+                import mcr:api/entity-menus@0.4.0;
                 import mcr:api/settings@0.4.0;
                 import mcr:api/view@0.4.0;
                 import mcr:api/textures@0.4.0;
@@ -382,6 +383,17 @@ pub mod exports {
             export_macro_name: "export_block_hits",
         });
     }
+    pub mod notes {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-notes; world notes { export mcr:api/note-handler@0.4.0; }",
+            world: "mcr:sdk-notes/notes",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_notes",
+        });
+    }
     pub mod use_on {
         wit_bindgen::generate!({
             path: "../wit",
@@ -391,6 +403,17 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_use_on",
+        });
+    }
+    pub mod entity_menus {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-entity-menus; world carried { export mcr:api/entity-menu-handler@0.4.0; }",
+            world: "mcr:sdk-entity-menus/carried",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_entity_menus",
         });
     }
     pub mod picks {
@@ -539,6 +562,7 @@ pub mod events {
     pub use crate::exports::dispensers::exports::mcr::api::dispense_handler::{
         Dispensed, Dispensing,
     };
+    pub use crate::exports::entity_menus::exports::mcr::api::entity_menu_handler::MenuPress;
     pub use crate::exports::generators::exports::mcr::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
@@ -563,6 +587,7 @@ pub mod events {
     pub use crate::exports::mobs::exports::mcr::api::mob_handler::{
         Arrival, Click, Death, Hit, Reaction,
     };
+    pub use crate::exports::notes::exports::mcr::api::note_handler::PlayedNote;
     pub use crate::exports::picks::exports::mcr::api::pick_handler::BlockPick;
     pub use crate::exports::pickup::exports::mcr::api::pickup_handler::Pickup;
     pub use crate::exports::schematics::exports::mcr::api::schematic_handler::{
@@ -590,18 +615,18 @@ pub mod prelude {
         Side, Text, Vec3,
     };
     pub use crate::api::{
-        catalog, channel, database, effects, entities, files, food, game, gui, happenings, hud,
-        inventory, items, keys, lenses, logins, machines, maps, menus, mobs, mods, networks,
-        overlays, permissions, projectiles, recipes, registries, riding, scene, scheduler,
-        schematics, screens, settings, storage, textures, view, world,
+        catalog, channel, database, effects, entities, entity_menus, files, food, game, gui,
+        happenings, hud, inventory, items, keys, lenses, logins, machines, maps, menus, mobs, mods,
+        networks, overlays, permissions, projectiles, recipes, registries, riding, scene,
+        scheduler, schematics, screens, settings, storage, textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
-        Biomes, BlockHits, Blocks, Carvers, Column, Command, Config, Crafting, Cuts, DataReload,
-        Dig, DigSpeed, Dispensers, Drawing, Effects, Generators, Gui, Happenings, Input,
-        Inventories, Items, Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlot,
-        MenuSlots, Menus, Mobs, Mod, Picks, Pickups, Schematics, Settings, Slots, Structures,
-        Styled, Tooltips, UseOn, argument, flags, literal,
+        BeamLook, Biomes, BlockHits, Blocks, Carvers, Column, Command, Config, Crafting, Cuts,
+        DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects, EntityMenus, Frames, Generators,
+        Gui, Happenings, Hook, Input, Inventories, Items, Logins, MachineLife, MachineSettle,
+        Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs, Mod, Notes, Picks, Pickups, Schematics,
+        Settings, Slots, Structures, Styled, Tooltips, UseOn, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

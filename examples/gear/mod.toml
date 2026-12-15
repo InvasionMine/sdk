@@ -6,7 +6,7 @@
 id = "gear"
 name = "Gear"
 version = "0.1.0"
-api = "^0.4.108"
+api = "^0.4.150"
 environment = "server"
 entry = "gear.wasm"
 description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
@@ -107,12 +107,13 @@ part = "left_arm"
 at = [1, 10, -2.2]
 scale = 0.35
 
-# Nothing but its look: models/entity/top_hat.mdl, the whole of it on the head.
+# Nothing but its look: models/entity/top_hat.mdl, the whole of it on the head. `equippable` lets it
+# into the game's own helmet slot too, where it looks the same (API 0.4.150).
 [[items]]
 id = "top_hat"
 like = "minecraft:leather"
 name = "Top Hat"
-components = { max_stack_size = 1 }
+components = { max_stack_size = 1, equippable = { slot = "head" } }
 [items.worn]
 model = "top_hat"
 part = "head"

@@ -196,7 +196,8 @@ interface scene {
     ///
     /// Flags: 1 also shows through everything in front of it; 2 has the light of its place
     /// instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera;
-    /// 8 turns slowly about itself.
+    /// 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the
+    /// operations 1 to 5, 11 and 13. With 1 it is drawn as without 16.
     ///
     /// - 1 line: from, to, color, width in pixels, flags (1)
     /// - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1)
@@ -219,6 +220,23 @@ interface scene {
     /// - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in
     ///   a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage
     ///   monitor of AE2.
+    /// - 11 beam (API 0.4.150): two ends, width in blocks, blocks for one length of the texture (0
+    ///   stretches it over the whole beam), lengths of the texture it runs on from the first end in a
+    ///   second, color, flags (1, 16), texture, length. A ribbon that faces the camera. An end is what
+    ///   it hangs on, an entity (text and length of its UUID, length 0 without one) and three numbers:
+    ///   0 is the origin, the numbers are the place; 1 the feet of the entity, 2 its eyes, 3 its
+    ///   main hand, 4 its off hand, the numbers are added to the place; 5 what the entity looks at,
+    ///   the first block up to so many blocks (the first number, at most 256) from its eyes.
+    /// - 12 follow (API 0.4.150): what it hangs on (0 to 5), an entity as above, three numbers. The
+    ///   operations after it count their positions from there instead of the origin, until another 12;
+    ///   with 0 from the origin again. They move with the entity, but do not turn with it.
+    /// - 13 moving picture (API 0.4.150): middle, width, height, color, flags (1, 2, 4, 16), frames, ticks a
+    ///   frame, degrees it turns in a second, texture, length. Like 5; the texture is a strip of so
+    ///   many frames, one under another, shown in turn.
+    ///
+    /// What hangs on an entity moves smoothly with it in every frame, without a call into the mod, and
+    /// shows only while the client sees that entity. The player of this client counts too; in the first
+    /// person its hands are where they are on the screen.
     ///
     /// Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then
     /// they are fully bright whatever flag 2 says, without the shading of their sides, and only

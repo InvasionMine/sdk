@@ -542,6 +542,17 @@
           ],
           "description": "Where it can stand (API 0.4.82): `[blocks.stands]`."
         },
+        "stops": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StopsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its collision is there only for these (API 0.4.150); all others walk and fly through."
+        },
         "transparent": {
           "default": null,
           "description": "Light passes, and the faces of the blocks behind it are drawn.",
@@ -1437,6 +1448,53 @@
         "id",
         "like",
         "name"
+      ],
+      "type": "object"
+    },
+    "EntityMenuDef": {
+      "additionalProperties": false,
+      "description": "A menu of slots entities carry (API 0.4.150): `[[entity_menus]]`. The mod's code opens it; what lies\nthere and its numbers stay with the entity.",
+      "properties": {
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "menu": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As in `[items.inventory]`: by default a plain panel the slots fit in."
+        },
+        "name": {
+          "description": "The title of the menu, unless the entity has a name of its own.",
+          "type": "string"
+        },
+        "slots": {
+          "description": "As in `[items.inventory]`.",
+          "items": {
+            "$ref": "#/definitions/SlotDef"
+          },
+          "type": "array"
+        },
+        "values": {
+          "default": [],
+          "description": "Numbers each entity keeps, shown and switched by the menu. Each starts at 0.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slots"
       ],
       "type": "object"
     },
@@ -5656,6 +5714,22 @@
       ],
       "type": "object"
     },
+    "StopsDef": {
+      "description": "Whom a block stops (API 0.4.150).",
+      "oneOf": [
+        {
+          "enum": [
+            "players"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "mobs",
+          "description": "Living things that are not players.",
+          "type": "string"
+        }
+      ]
+    },
     "StructureDef": {
       "additionalProperties": false,
       "description": "What makes a machine whole.",
@@ -6436,6 +6510,46 @@
       ],
       "type": "object"
     },
+    "WorldBiomeDef": {
+      "additionalProperties": false,
+      "description": "A biome the mod puts into a dimension of the game (`[[world_biomes]]`, API 0.4.150): in a part of the\nregions of that dimension it takes the place of some of the game's biomes.",
+      "properties": {
+        "biome": {
+          "description": "`data/<namespace>/worldgen/biome/<path>.json` of a pack; without a namespace the mod's.",
+          "type": "string"
+        },
+        "dimension": {
+          "default": "minecraft:overworld",
+          "description": "`minecraft:overworld` or `minecraft:the_nether`.",
+          "type": "string"
+        },
+        "replaces": {
+          "description": "The biomes that give way, by ids and `#tags`: `#minecraft:is_forest`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "share": {
+          "default": 0.10000000149011612,
+          "description": "The part of the regions that are the mod's, above 0 and up to 1.",
+          "format": "float",
+          "type": "number"
+        },
+        "size": {
+          "default": 512,
+          "description": "Blocks from one region to the next, 64 to 8192.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "biome",
+        "replaces"
+      ],
+      "type": "object"
+    },
     "WornLookDef": {
       "additionalProperties": false,
       "description": "What a worn item shows on its wearer: a model of the mod's `.mdl` files with a picture, or the\nitem's own model on a part of the body. Without it an item with an `equippable` asset shows as\narmor, and others show nothing.",
@@ -6538,6 +6652,13 @@
       "description": "Kinds of mobs the mod adds (API 0.4.3): `[[entities]]`.",
       "items": {
         "$ref": "#/definitions/EntityDef"
+      },
+      "type": "array"
+    },
+    "entity_menus": {
+      "description": "Menus of slots entities carry (API 0.4.150): `[[entity_menus]]`.",
+      "items": {
+        "$ref": "#/definitions/EntityMenuDef"
       },
       "type": "array"
     },
@@ -6663,6 +6784,13 @@
       "description": "Tabs of the creative inventory (API 0.4.16): `[[tabs]]`.",
       "items": {
         "$ref": "#/definitions/TabDef"
+      },
+      "type": "array"
+    },
+    "world_biomes": {
+      "description": "Biomes put into the overworld or the Nether (API 0.4.150): `[[world_biomes]]`.",
+      "items": {
+        "$ref": "#/definitions/WorldBiomeDef"
       },
       "type": "array"
     }

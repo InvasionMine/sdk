@@ -198,3 +198,57 @@ interface mob-handler {
     /// A mob died; it is still there.
     died: func(death: death);
 }
+
+/// Menus with slots that entities carry (API 0.4.150): the pack of a golem, the chest of a walking
+/// trunk, what a trader holds. `[[entity_menus]]` in `mod.toml` declares the slots, the numbers and
+/// the window, as for an item with an inventory; every entity of any kind but players may carry any
+/// of them. The slots and the numbers are saved with the entity and go with it to other dimensions,
+/// and all who look into one menu see the same slots. When the entity dies, what its menus hold
+/// falls where it died, after `mob-handler` heard of it; an entity that is removed takes it along.
+/// Only on the server.
+interface entity-menus {
+    use types.{identifier, item-stack};
+    use inventory.{slot};
+
+    /// Opens a menu of an entity for a player. It closes by itself when the entity dies, is gone or
+    /// is more than 7 blocks from the player's eyes. False when there is no such menu, player or
+    /// entity in the player's dimension, when it is that far away, or the player cannot open a menu
+    /// now (dead, a spectator).
+    open: func(player: string, entity: string, menu: identifier) -> bool;
+    /// The entity whose menu of `[[entity_menus]]` the player has open.
+    opened: func(player: string) -> option<string>;
+    /// The players who have a menu of the entity open.
+    viewers: func(entity: string) -> list<string>;
+    /// The slots of a menu of the entity that hold something; none for no such entity or menu.
+    contents: func(entity: string, menu: identifier) -> option<list<slot>>;
+    /// Replaces what a slot holds, by its number in the menu; whether there is such a slot. Kinds
+    /// and filters of the slot do not count.
+    set-slot: func(entity: string, menu: identifier, index: u32, item: item-stack) -> result<bool, string>;
+    /// Puts a stack into the menu as a hopper would, first to the same things, then into empty
+    /// slots that take it; how many went in. `output`, `config` and `shown` slots take nothing.
+    insert: func(entity: string, menu: identifier, item: item-stack) -> result<u32, string>;
+    /// One of the `values` of a menu of the entity; 0 until something sets it. None for no such
+    /// entity, menu or number.
+    value: func(entity: string, menu: identifier, name: string) -> option<s32>;
+    /// Sets one of the `values`; players who look see it at once. False for no such number.
+    set-value: func(entity: string, menu: identifier, name: string, to: s32) -> bool;
+}
+
+/// An optional export: hears of the buttons of the mod's `[[entity_menus]]` (API 0.4.150). A button with
+/// a `value` has switched the number before the call comes. A mod that exports it is built for the
+/// world `entity-menu-mod`. Opening and closing is told by `menu-handler`.
+interface entity-menu-handler {
+    use types.{identifier};
+
+    record menu-press {
+        /// UUID of the player.
+        player: string,
+        /// UUID of the entity.
+        entity: string,
+        menu: identifier,
+        /// The button's id in `mod.toml`.
+        button: string,
+    }
+
+    pressed: func(press: menu-press);
+}

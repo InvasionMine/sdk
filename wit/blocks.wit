@@ -159,3 +159,23 @@ interface block-hit-handler {
     /// lets the game go on, as for any block.
     hit: func(hit: block-hit) -> bool;
 }
+
+/// Hears the note blocks that play, however they were made to: a click, a hit, redstone (API 0.4.150).
+/// Optional: a mod that exports it is built for the world `note-mod`. On the server: those of one game
+/// tick in one call at the start of the next, from all dimensions, at most 1024 in each. A mod that is
+/// over its time for the tick misses them. For blocks that listen to a tune.
+interface note-handler {
+    use types.{identifier, block-pos};
+
+    record played-note {
+        dimension: identifier,
+        /// The note block.
+        pos: block-pos,
+        /// Its `instrument`: `harp`, `basedrum`, `bell`, `zombie`, `custom_head`...
+        instrument: string,
+        /// 0 to 24. Mob heads sound the same at each.
+        note: u8,
+    }
+
+    played: func(notes: list<played-note>);
+}

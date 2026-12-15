@@ -3,26 +3,78 @@
 //! random tick of its own with `world::random_tick`: saplings, bamboo and grass on rich soil
 //! grow about twice as fast. `/garden` tells how many ticks the soil gave since the server
 //! started.
+//!
+//! `/garden notes` tells how many note blocks played since then (`note-handler`, API 0.4.150), and
+//! `/garden mist` closes a morning mist in on the gardener or lets it go (`game::set_fog`, API 0.4.150).
 
 use mcr_mod::prelude::*;
 
 struct Garden {
     /// Random ticks the soil gave what grows on it.
     given: u64,
+    /// Note blocks that played.
+    heard: u64,
+    /// Who is in the mist.
+    misty: Vec<String>,
 }
 
 impl Mod for Garden {
     fn start(_: Config) -> Result<Self, String> {
         Command::new("garden", "Tells how often rich soil helped things grow")
             .runs()
+            .then(literal("notes").runs())
+            .then(literal("mist").runs())
             .register()?;
-        Ok(Self { given: 0 })
+        Ok(Self {
+            given: 0,
+            heard: 0,
+            misty: Vec::new(),
+        })
     }
 
-    fn command(&mut self, _: Invocation) -> Result<i32, String> {
+    fn command(&mut self, call: Invocation) -> Result<i32, String> {
+        match call.path.last().map(String::as_str) {
+            Some("notes") => {
+                let said = format!("Note blocks played {} times", self.heard);
+                reply(&Styled::new(&said).into());
+                return Ok(i32::try_from(self.heard).unwrap_or(i32::MAX));
+            }
+            Some("mist") => {
+                let player = call.player.as_ref().ok_or("only players see mist")?;
+                return self.turn_mist(&player.uuid);
+            }
+            _ => {}
+        }
         let said = format!("Rich soil helped things grow {} times", self.given);
         reply(&Styled::new(&said).into());
         Ok(i32::try_from(self.given).unwrap_or(i32::MAX))
+    }
+}
+
+impl Garden {
+    /// Closes the mist in on a player or lets it go.
+    fn turn_mist(&mut self, player: &str) -> Result<i32, String> {
+        if let Some(at) = self.misty.iter().position(|p| p == player) {
+            self.misty.remove(at);
+            game::set_fog(player, None)?;
+            return Ok(0);
+        }
+        let mist = game::Fog {
+            color: Some(0x00D8_E4E0),
+            start: -4.0,
+            end: 24.0,
+            hides_sky: false,
+            ticks: 60,
+        };
+        game::set_fog(player, Some(mist))?;
+        self.misty.push(player.to_owned());
+        Ok(1)
+    }
+}
+
+impl Notes for Garden {
+    fn notes_played(&mut self, notes: Vec<PlayedNote>) {
+        self.heard += notes.len() as u64;
     }
 }
 
@@ -40,4 +92,4 @@ impl Blocks for Garden {
     }
 }
 
-mcr_mod::run!(Garden, blocks);
+mcr_mod::run!(Garden, blocks, notes);

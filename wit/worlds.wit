@@ -114,6 +114,13 @@ world riding-mod {
     import riding;
 }
 
+/// A mod whose entities carry menus with slots (API 0.4.150).
+world entity-menu-mod {
+    include game-mod;
+    import entity-menus;
+    export entity-menu-handler;
+}
+
 /// A server mod that lets players in: logins, its databases and dialogs. Since 0.4.39.
 world login-mod {
     include game-mod;
@@ -156,6 +163,12 @@ world dig-speed-mod {
 world pick-mod {
     include game-mod;
     export pick-handler;
+}
+
+/// A mod that hears note blocks play (API 0.4.150).
+world note-mod {
+    include game-mod;
+    export note-handler;
 }
 
 /// A mod whose items do something to blocks (API 0.4.145).

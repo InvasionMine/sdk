@@ -5,6 +5,8 @@
 //!   the player stands, seen through walls with the distance to it, its name lying flat on its
 //!   top and a compass flat on its north face (API 0.4.138), and `V` stands a map of the
 //!   land where the player looks, a texture the mod paints itself (`textures`).
+//! - `G` turns a beam on and off from the player's hand to what they look at (API 0.4.150). The client
+//!   moves it in every frame; the mod draws it once.
 //! - What the crosshair is on stands on the HUD.
 //! - The tooltips of items get their id and, with Shift, how the item is called in the API.
 //! - Its settings are declared in `mod.toml`, so the game has a screen for them. The mod hears
@@ -13,12 +15,13 @@
 //! Things are drawn when they change and stay until then: the mod does nothing in most ticks.
 
 use mcr_mod::api::view::{Target, get_camera, land_map, looked_at, own_player};
-use mcr_mod::flags::{CONSTANT, LIT, THROUGH, TURNING};
+use mcr_mod::flags::{CONSTANT, GLOWS, LIT, THROUGH, TURNING};
 use mcr_mod::prelude::*;
 
 const DARK_LAYER: u32 = 0;
 const MARKER_LAYER: u32 = 1;
 const MAP_LAYER: u32 = 2;
+const BEAM_LAYER: u32 = 3;
 
 struct Scout {
     config: Config,
@@ -26,6 +29,8 @@ struct Scout {
     marker: Option<(String, BlockPos)>,
     /// The block the player was in when the dark places were drawn.
     dark_at: Option<BlockPos>,
+    /// The dimension the beam shines in.
+    beam: Option<String>,
 }
 
 impl Scout {
@@ -180,6 +185,37 @@ impl Scout {
         self.draw_marker()
     }
 
+    /// Turns the beam on or off. Its ends hang on the player, so it is drawn once and follows.
+    fn turn_beam(&mut self) -> Result<(), String> {
+        let player = own_player().ok_or("there is no world")?;
+        let mut drawing = Drawing::new();
+        if let Some(dimension) = self.beam.take() {
+            return drawing.show(BEAM_LAYER, &dimension, player.position);
+        }
+        let look = BeamLook {
+            width: 0.12,
+            length: 0.0,
+            speed: 0.0,
+            color: 0xC040_C0FF,
+            flags: GLOWS,
+            texture: "",
+        };
+        let aim = Hook::Aim(&player.uuid, 24.0);
+        drawing.beam(Hook::Hand(&player.uuid, [0.0; 3]), aim, look);
+        // A spark that turns where the beam ends.
+        drawing.follow(aim);
+        let frames = Frames {
+            count: 1,
+            ticks: 1.0,
+            spin: 180.0,
+        };
+        let star = "minecraft:particle/glint";
+        drawing.moving_picture([0.0; 3], [0.4, 0.4], 0xFF80_E0FF, GLOWS, frames, star);
+        drawing.show(BEAM_LAYER, &player.dimension, player.position)?;
+        self.beam = Some(player.dimension);
+        Ok(())
+    }
+
     /// Changes a setting, in the file too.
     fn set(&mut self, key: &str, value: ConfigValue) -> Result<(), String> {
         settings::set(key, &value)?;
@@ -210,11 +246,13 @@ impl Mod for Scout {
         keys::register("dark", "key.keyboard.l", "Dark places")?;
         keys::register("marker", "key.keyboard.b", "Put the marker here")?;
         keys::register("map", "key.keyboard.v", "Stand a map there")?;
+        keys::register("beam", "key.keyboard.g", "Beam from the hand")?;
         subscribe(&[EventKind::Tick, EventKind::Connected]);
         Ok(Self {
             config,
             marker: None,
             dark_at: None,
+            beam: None,
         })
     }
 
@@ -232,6 +270,7 @@ impl Mod for Scout {
                         .and_then(|()| self.draw_dark())
                 }
                 "marker" => self.set_marker(),
+                "beam" => self.turn_beam(),
                 _ => self.draw_map(),
             },
             _ => Ok(()),

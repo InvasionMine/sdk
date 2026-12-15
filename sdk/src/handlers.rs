@@ -13,9 +13,9 @@ use crate::events::{
     Arrival, BiomeRequest, BlockHit, BlockPick, BrokenBlock, Carried, CarveRequest, ChunkRequest,
     Click, CraftingGrid, Death, DigStart, Dispensed, Dispensing, EffectMoment, Ending, GridCraft,
     GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction, ItemUse, LoginAttempt,
-    LoginVerdict, MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction,
-    SchematicEvent, Settled, ShownTake, ShownTaken, SlotAnswer, SlotEvent, Strike, StructureBlock,
-    StructureBuild, Tooltip, UseResult, Verdict, Wearing, WorldInput,
+    LoginVerdict, MachineEvent, MapEvent, MenuPress, Pickup, PlayedNote, ProcessorRun, RandomTick,
+    Reaction, SchematicEvent, Settled, ShownTake, ShownTaken, SlotAnswer, SlotEvent, Strike,
+    StructureBlock, StructureBuild, Tooltip, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -235,6 +235,20 @@ pub trait UseOn: Mod {
     /// `UseResult::Done` swings the arm and ends the click, `Refuse` ends it without a sign, and with
     /// `Pass` the item does what the one it is `like` does. What the use costs the mod takes itself.
     fn use_on(&mut self, click: ItemOnBlock) -> UseResult;
+}
+
+/// Hears the note blocks that play, on the server: `run!(MyMod, notes)`. The mod's world is `note-mod`
+/// (API 0.4.150).
+pub trait Notes: Mod {
+    /// Those of the last tick, from all dimensions.
+    fn notes_played(&mut self, notes: Vec<PlayedNote>);
+}
+
+/// Hears of the buttons of the mod's `[[entity_menus]]`, the menus that entities carry, on the server:
+/// `run!(MyMod, mobs, entity_menus)`. The mod's world is `entity-menu-mod` (API 0.4.150).
+pub trait EntityMenus: Mod {
+    /// A player pressed a button. One with a `value` has switched the number already.
+    fn menu_pressed(&mut self, press: MenuPress);
 }
 
 /// Keeps the containers of the mod's machines with `inventory = true`, on the server:
@@ -588,7 +602,8 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `dispensers`,
+/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `notes`,
+/// `dispensers`, `entity_menus`,
 /// `crafting`, `inventories`, `machine_life`, `machine_settle`, `data_reload`, `menus`, `menu_slots`.
 #[macro_export]
 macro_rules! run {
@@ -1081,6 +1096,30 @@ macro_rules! __part {
 
         $crate::exports::use_on::export_use_on!(
             $component with_types_in $crate::exports::use_on
+        );
+    };
+    (notes, $component:ident, $state:ident) => {
+        impl $crate::exports::notes::exports::mcr::api::note_handler::Guest for $component {
+            fn played(notes: ::std::vec::Vec<$crate::events::PlayedNote>) {
+                $state.with(|m| m.call(|m| $crate::Notes::notes_played(m, notes), || ()))
+            }
+        }
+
+        $crate::exports::notes::export_notes!(
+            $component with_types_in $crate::exports::notes
+        );
+    };
+    (entity_menus, $component:ident, $state:ident) => {
+        impl $crate::exports::entity_menus::exports::mcr::api::entity_menu_handler::Guest
+            for $component
+        {
+            fn pressed(press: $crate::events::MenuPress) {
+                $state.with(|m| m.call(|m| $crate::EntityMenus::menu_pressed(m, press), || ()))
+            }
+        }
+
+        $crate::exports::entity_menus::export_entity_menus!(
+            $component with_types_in $crate::exports::entity_menus
         );
     };
     (picks, $component:ident, $state:ident) => {

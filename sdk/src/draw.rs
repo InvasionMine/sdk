@@ -14,6 +14,48 @@ pub mod flags {
     pub const CONSTANT: u32 = 4;
     /// Turns slowly about itself.
     pub const TURNING: u32 = 8;
+    /// Its color is added to what is behind it (API 0.4.150).
+    pub const GLOWS: u32 = 16;
+}
+
+/// Where an end of a beam is, or what a drawing follows (API 0.4.150): a place, or an entity by its UUID
+/// with an offset in blocks.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Hook<'a> {
+    /// A place from the origin of the drawing.
+    At([f32; 3]),
+    Feet(&'a str, [f32; 3]),
+    Eyes(&'a str, [f32; 3]),
+    Hand(&'a str, [f32; 3]),
+    OffHand(&'a str, [f32; 3]),
+    /// What the entity looks at: the first block up to so many blocks from its eyes.
+    Aim(&'a str, f32),
+}
+
+/// How a [`Drawing::beam`] looks (API 0.4.150).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BeamLook<'a> {
+    /// In blocks.
+    pub width: f32,
+    /// Blocks one length of the texture takes; 0 stretches it over the whole beam.
+    pub length: f32,
+    /// Lengths of the texture it runs on in a second, from the first end.
+    pub speed: f32,
+    pub color: u32,
+    /// `THROUGH`, `GLOWS`.
+    pub flags: u32,
+    /// May be empty.
+    pub texture: &'a str,
+}
+
+/// A strip of frames, one under another, for [`Drawing::moving_picture`] (API 0.4.150).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Frames {
+    pub count: u32,
+    /// Ticks of each.
+    pub ticks: f32,
+    /// Degrees the picture turns in a second.
+    pub spin: f32,
 }
 
 /// What a layer of `scene` shows. Positions are in blocks from the origin given to
@@ -166,6 +208,57 @@ impl Drawing {
         self.string(item);
     }
 
+    fn hook(&mut self, hook: Hook<'_>) {
+        let (code, entity, place) = match hook {
+            Hook::At(place) => (0, "", place),
+            Hook::Feet(entity, offset) => (1, entity, offset),
+            Hook::Eyes(entity, offset) => (2, entity, offset),
+            Hook::Hand(entity, offset) => (3, entity, offset),
+            Hook::OffHand(entity, offset) => (4, entity, offset),
+            Hook::Aim(entity, reach) => (5, entity, [reach, 0.0, 0.0]),
+        };
+        self.ops.push(code);
+        self.string(entity);
+        self.ops.extend(place.map(f32::to_bits));
+    }
+
+    /// A ribbon between two ends that faces the camera (API 0.4.150), as the beam of a wand. Ends on
+    /// entities move with them in every frame.
+    pub fn beam(&mut self, from: Hook<'_>, to: Hook<'_>, look: BeamLook<'_>) {
+        self.ops.push(11);
+        self.hook(from);
+        self.hook(to);
+        let sizes = [look.width, look.length, look.speed];
+        self.ops.extend(sizes.map(f32::to_bits));
+        self.ops.extend([look.color, look.flags]);
+        self.string(look.texture);
+    }
+
+    /// What is drawn after it counts its positions from there (API 0.4.150) and moves along, until the
+    /// next `follow`; `Hook::At([0.0; 3])` goes back to the origin.
+    pub fn follow(&mut self, hook: Hook<'_>) {
+        self.ops.push(12);
+        self.hook(hook);
+    }
+
+    /// [`Drawing::picture`] out of a strip of frames (API 0.4.150). Flags: `THROUGH`, `LIT`, `CONSTANT`,
+    /// `GLOWS`.
+    pub fn moving_picture(
+        &mut self,
+        middle: [f32; 3],
+        size: [f32; 2],
+        color: u32,
+        flags: u32,
+        frames: Frames,
+        texture: &str,
+    ) {
+        self.op(13, &[&middle[..], &size].concat());
+        self.ops.extend([color, flags, frames.count]);
+        self.ops
+            .extend([frames.ticks, frames.spin].map(f32::to_bits));
+        self.string(texture);
+    }
+
     /// Puts the drawing on one of the mod's 64 layers in place of what was there; an empty one
     /// clears it. `origin` is where the positions count from.
     pub fn show(&self, layer: u32, dimension: &str, origin: Vec3) -> Result<(), String> {
@@ -187,6 +280,26 @@ mod tests {
         let label = [6, one, one, one, two, 3, 4, flags::THROUGH, 3, 2];
         assert_eq!(drawing.ops, [&block[..], &label[..]].concat());
         assert_eq!(drawing.text, "a:bhi");
+    }
+
+    #[test]
+    fn beams_have_two_ends() {
+        let mut drawing = Drawing::new();
+        let look = BeamLook {
+            width: 0.5,
+            length: 0.0,
+            speed: 0.0,
+            color: 7,
+            flags: flags::GLOWS,
+            texture: "a:b",
+        };
+        drawing.beam(Hook::Hand("id", [0.0; 3]), Hook::At([1.0, 0.0, 0.0]), look);
+        let (one, half) = (1f32.to_bits(), 0.5f32.to_bits());
+        let hand = [3, 0, 2, 0, 0, 0];
+        let place = [0, 2, 0, one, 0, 0];
+        let rest = [half, 0, 0, 7, 16, 2, 3];
+        assert_eq!(drawing.ops, [&[11][..], &hand, &place, &rest].concat());
+        assert_eq!(drawing.text, "ida:b");
     }
 
     #[test]

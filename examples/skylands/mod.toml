@@ -11,11 +11,18 @@
 id = "skylands"
 name = "Skylands"
 version = "0.1.0"
-api = "^0.4.105"
+api = "^0.4.150"
 environment = "server"
 entry = "skylands.wasm"
 description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает"
 authors = ["mc-rust"]
+
+# The biome of the high terraces stands in the overworld as well, in place of some of its hills
+# (API 0.4.150).
+[[world_biomes]]
+biome = "hollows"
+replaces = ["#minecraft:is_hill"]
+share = 0.2
 
 # What fills a lit frame. It is a nether portal block of the mod: the engine draws and handles it
 # as that one.

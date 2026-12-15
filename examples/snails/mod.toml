@@ -1,10 +1,10 @@
 # Snails: a mob with an id, a model and a behaviour of its own (API 0.4.3), and an empty shell, a
-# thing that is no mob (API 0.4.68).
+# thing that is no mob (API 0.4.68). A snail carries a menu with slots (API 0.4.150).
 [mod]
 id = "snails"
 name = "Snails"
 version = "0.1.0"
-api = "^0.4.68"
+api = "^0.4.150"
 environment = "server"
 entry = "snails.wasm"
 description = "Улитки: моб мода со своей моделью, который прячется в раковину и дружит за ягоды, и пустая раковина, которая смотрит на игрока"
@@ -40,6 +40,31 @@ tick = 10
 biomes = ["#minecraft:is_forest", "minecraft:swamp"]
 weight = 10
 count = [1, 3]
+
+# What a snail carries under its shell (API 0.4.150): a click with an empty hand opens it. The slots and
+# the number `stay` are saved with the snail, and what lies there falls when it dies.
+[[entity_menus]]
+id = "pack"
+name = "Snail"
+values = ["stay"]
+[[entity_menus.slots]]
+x = 8
+y = 20
+grid = [4, 1]
+[entity_menus.menu]
+height = 133
+inventory = [8, 51]
+# The button switches `stay` by itself; the code reads it before it follows its friend.
+[[entity_menus.menu.buttons]]
+id = "stay"
+text = "gui.snails.stay"
+x = 90
+y = 20
+width = 78
+height = 18
+value = "stay"
+steps = 2
+tooltips = ["gui.snails.follows", "gui.snails.stays"]
 
 # A thing, not a mob (API 0.4.68): it stands where its egg put it, with no health, goals, sounds
 # or drops. The game's clients see an invisible interaction box of `size`; ours draw

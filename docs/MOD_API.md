@@ -1754,10 +1754,10 @@ A machine in a loaded chunk.
 
 - `block: block-ref`
 - `kind: identifier` — The machine's id in `mod.toml` with the mod's: `factory:crusher`.
-- `state: string` — The block with its properties: `factory:crusher[facing=north,lit=false]`.
+- `state: string` — The block with its properties: `factory:crusher[facing=north,lit=false]`; of a part on a bus, that of the bus (API 0.4.143).
 - `values: list<s32>` — The numbers of the machine in the order of `values` in `mod.toml`.
 - `slots: list<slot>` — The slots that hold something.
-- `power: u8` — The strongest redstone signal the block gets, 0 to 15.
+- `power: u8` — The strongest redstone signal the block gets, 0 to 15; a part on a bus gets that of the bus (API 0.4.143).
 
 ### record `ticking`
 
@@ -1945,6 +1945,10 @@ Takes the part of a mod off a side of a bus with everything its machine holds, a
 ### `set-part-boxes: func(place: block-ref, boxes: list<tuple<vec3, vec3>>) -> result<_, string>`
 
 Gives the part of a mod at its place boxes of its own, or, at the place of a bus of a mod, its middle (API 0.4.132): from 1 to 16 boxes, each the corners of the least and the most pixels, from 0 to 16 in quarters of a pixel, z out of the part's side as in `[machines.on_bus]`. The part is selected, bumped into and drawn by them, and they are saved with it. An empty list gives back the boxes of `[machines.on_bus]`. Refused: no part of a mod there, more than 16 boxes, a box past 0 to 16, off the quarters or empty.
+
+### `set-part-collision: func(place: block-ref, boxes: list<tuple<vec3, vec3>>) -> result<_, string>`
+
+Gives the part of a mod at its place, or at the place of a bus of a mod its middle, boxes that entities bump into in place of those of `set-part-boxes`, which the crosshair finds (API 0.4.143), as AE2's dense cables are bumped into thinner than they are selected: from 1 to 16 boxes, each the corners of the least and the most pixels, from 0 to 16 in hundredths of a pixel, z out of the part's side. They are saved with the part. An empty list makes them those of `set-part-boxes` again. Refused: no part of a mod there, more than 16 boxes, a box past 0 to 16, finer than hundredths or empty.
 
 ### `set-part-light: func(place: block-ref, light: u8) -> bool`
 

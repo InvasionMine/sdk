@@ -2684,7 +2684,7 @@
         },
         "neighbors": {
           "default": false,
-          "description": "Any change of a block beside it gives it a turn (API 0.4.110), as for the game's blocks that\nhear their neighbours: a machine that works on the block in front of it, a crank that\nneeds something to hold on to. Without it only a change of its redstone signal does.",
+          "description": "Any change of a block beside it gives it a turn (API 0.4.110), as for the game's blocks that\nhear their neighbours: a machine that works on the block in front of it, a crank that\nneeds something to hold on to. Without it only a change of its redstone signal does. A part on\na bus and a bus of a mod hear the blocks beside the bus (API 0.4.143).",
           "type": "boolean"
         },
         "on_bus": {
@@ -3305,7 +3305,7 @@
           ]
         },
         "boxes": {
-          "description": "Its boxes `[x0, y0, z0, x1, y1, z1]` in pixels, 0 to 16 in quarters of a pixel, with z out\nof its side: the side's face is at z 16. One to 16 of them.",
+          "description": "Its boxes `[x0, y0, z0, x1, y1, z1]` in pixels, 0 to 16 in quarters of a pixel, with z out\nof its side: the side's face is at z 16. One to 16 of them; the middle of a bus of a mod may\nhave none (`boxes = []`, API 0.4.143) and is then not there until its code gives it some.",
           "items": {
             "items": {
               "format": "float",
@@ -3316,6 +3316,11 @@
             "type": "array"
           },
           "type": "array"
+        },
+        "climbable": {
+          "default": false,
+          "description": "A part on a side of its bus that is no floor or ceiling makes the bus a ladder, as AE2's\ncable anchor does (API 0.4.143).",
+          "type": "boolean"
         },
         "layers": {
           "description": "Its models (API 0.4.133); without them clients draw its boxes in `texture`.",

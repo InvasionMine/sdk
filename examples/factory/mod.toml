@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.142"
+api = "^0.4.143"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -380,6 +380,9 @@ values = ["seen"]
 boxes = [[4, 4, 14, 12, 12, 16], [7, 7, 10, 9, 9, 14]]
 block = "frame"
 texture = "minecraft:block/observer_front"
+# API 0.4.143: on a wall of its frame the sensor makes the frame a ladder, as AE2's cable anchor
+# makes a cable one.
+climbable = true
 # API 0.4.133: its own models, a plate and a front that the first number of its look picks: dark or
 # lit (`machines::set_part_looks`).
 [[machines.on_bus.layers]]

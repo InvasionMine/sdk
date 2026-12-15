@@ -285,6 +285,10 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         machines::set_part_boxes(&place, &[plate]).is_err(),
     )?;
     c.is(
+        "no boxes to bump into without a part",
+        machines::set_part_collision(&place, &[plate]).is_err(),
+    )?;
+    c.is(
         "no looks without a part",
         !machines::set_part_looks(&place, &[1]),
     )?;

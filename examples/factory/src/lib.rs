@@ -298,7 +298,7 @@ impl Mod for Factory {
 
 /// `/factory part` (API 0.4.129): puts a sensor on the floor of the block over the caller's head,
 /// which makes a frame there, lights it, gives it a flatter shape and a redstone signal
-/// (API 0.4.132) and its lit front (API 0.4.133), blue on a plate of gold (API 0.4.136), puts a
+/// (API 0.4.132), a thinner plate to bump into (API 0.4.143) and its lit front (API 0.4.133), blue on a plate of gold (API 0.4.136), puts a
 /// facade of planks on the top of the frame (API 0.4.141), names the parts of that bus and takes the
 /// sensor off again; the frame, a bus of the mod, stays.
 fn part(call: &Invocation) -> i32 {
@@ -313,6 +313,9 @@ fn part(call: &Invocation) -> i32 {
     let lit = machines::set_part_light(&place, 7);
     let flat = (Vec3::new(3.0, 3.0, 15.0), Vec3::new(13.0, 13.0, 16.0));
     let shaped = machines::set_part_boxes(&place, &[flat]).is_ok();
+    // A thinner plate to bump into than the crosshair finds, in hundredths of a pixel (API 0.4.143).
+    let thin = (Vec3::new(4.9, 4.9, 15.5), Vec3::new(11.1, 11.1, 16.0));
+    let bumped = machines::set_part_collision(&place, &[thin]).is_ok();
     // A full redstone signal out of its side, the floor of the frame.
     let mut levels = vec![None; 6];
     levels[0] = Some(15);
@@ -330,7 +333,7 @@ fn part(call: &Invocation) -> i32 {
     let taken = machines::take_part(&bus, Direction::Down).unwrap_or_default();
     let taken: Vec<&str> = taken.iter().map(|stack| stack.item.as_str()).collect();
     reply(&Text::Plain(format!(
-        "factory put a sensor: {put}; lit: {lit}; shaped: {shaped}; signal: {signal}; looked: {looked}; facade: {}; parts: {}; took: {}",
+        "factory put a sensor: {put}; lit: {lit}; shaped: {shaped}; bumped: {bumped}; signal: {signal}; looked: {looked}; facade: {}; parts: {}; took: {}",
         facade.unwrap_or_default(),
         parts.join(", "),
         taken.join(", ")
@@ -605,16 +608,17 @@ impl Machines for Factory {
             .map(|(index, turn)| match turn.machine.kind.as_str() {
                 "factory:generator" => generator(index, turn),
                 "factory:hand_crusher" => hand_crusher(index, turn),
-                // The void and the fountain have nothing to do in a turn: their code answers
-                // hoppers and pipes at once (`inventory-handler`).
-                "factory:void" | "factory:fountain" => Update {
+                "factory:crusher" => crusher(index, turn),
+                // The others have nothing to do in a turn: the code of the void and the fountain
+                // answers hoppers and pipes at once (`inventory-handler`), and the frame and the
+                // sensor on it only stand there.
+                _ => Update {
                     index,
                     values: Vec::new(),
                     slots: Vec::new(),
                     state: String::new(),
                     next: Some(0),
                 },
-                _ => crusher(index, turn),
             })
             .collect()
     }

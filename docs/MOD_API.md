@@ -2096,6 +2096,14 @@ The bus and the side the place of a part stands for (API 0.4.129); none for othe
 
 The item a part of a mod stands on its bus as, by the place of the part (API 0.4.149): with its name, its enchantments and whatever else it had when it was put there, as it comes off again. None for other places. On the server only.
 
+### `name-of: func(block: block-ref) -> option<string>`
+
+The name a machine got with a named item or an anvil, as plain text (API 0.4.152), at its place (`part-place`) that of a part on a bus; menus show it in place of their title. None without a name, where no machine stands and where the chunk is not loaded. On the server only.
+
+### `set-name: func(block: block-ref, name: option<string>) -> bool`
+
+Gives a machine, or a part at its place, another name, or takes it away with none (API 0.4.152), as a tool that carries the settings of one machine to another does. It is saved, and the item has it again when the machine is taken down. False where no machine stands. On the server only.
+
 ### `parts-at: func(bus: block-ref) -> list<tuple<direction, identifier>>`
 
 The parts of mods on a bus side by side, each with the machine it is, `factory:sensor` (API 0.4.129). Empty where no bus stands or its chunk is not loaded.

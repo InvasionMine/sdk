@@ -54,6 +54,9 @@ interface machines {
     /// None when the chunk is not loaded or the block is no machine. Machines of other mods
     /// answer too.
     get: func(block: block-ref) -> option<machine>;
+    /// The machines of this mod that its code runs, `factory:crusher` and the others of its
+    /// `mod.toml` (API 0.4.145). It is known before there is a world, in `init`.
+    declared: func() -> list<identifier>;
     /// The machines in a box of at most 4096 chunks, both corners included, loaded chunks only.
     in-box: func(dimension: identifier, min: block-pos, max: block-pos) -> list<machine>;
     /// Changes the value called `name` and wakes the machine when that is a change; false when
@@ -280,6 +283,16 @@ interface machines {
     set-facade: func(bus: block-ref, side: direction, block: option<string>) -> result<_, string>;
     /// The block of the facade on a side of the bus of a mod at `bus`, if there is one (API 0.4.141).
     facade-at: func(bus: block-ref, side: direction) -> option<string>;
+    /// What the middle of the bus of a mod at `bus` leaves when the bus breaks, in place of the
+    /// item of its block (API 0.4.145): a cable and the facades on it, say. The parts on its sides
+    /// fall as before, after these. The first of them is also what the middle mouse button picks
+    /// from the middle. An empty list leaves nothing, `none` gives the item of the block back.
+    /// Saved with the bus. Refused: no bus of a mod there, more than 64 stacks, an item nobody
+    /// knows.
+    set-bus-drops: func(bus: block-ref, drops: option<list<item-stack>>) -> result<_, string>;
+    /// What `set-bus-drops` said the middle of the bus of a mod at `bus` leaves (API 0.4.145); none
+    /// when it leaves the item of its block.
+    bus-drops: func(bus: block-ref) -> option<list<item-stack>>;
 
     /// The item a machine works with as a player would (API 0.4.32): that in one of its slots,
     /// on a block near it in its dimension.

@@ -291,7 +291,10 @@ impl Mod for Factory {
             return Ok(i32::from(closed));
         }
         let count = self.here.len();
-        reply(&Text::Plain(format!("factory knows {count} machines")));
+        // The kinds its code runs are known without a world, too (API 0.4.145).
+        let kinds = machines::declared().len();
+        let said = format!("factory knows {count} machines of {kinds} kinds");
+        reply(&Text::Plain(said));
         Ok(i32::try_from(count).unwrap_or(i32::MAX))
     }
 }
@@ -299,8 +302,9 @@ impl Mod for Factory {
 /// `/factory part` (API 0.4.129): puts a sensor on the floor of the block over the caller's head,
 /// which makes a frame there, lights it, gives it a flatter shape and a redstone signal
 /// (API 0.4.132), a thinner plate to bump into (API 0.4.143) and its lit front (API 0.4.133), blue on a plate of gold (API 0.4.136), puts a
-/// facade of planks on the top of the frame (API 0.4.141), names the parts of that bus and takes the
-/// sensor off again; the frame, a bus of the mod, stays.
+/// facade of planks on the top of the frame (API 0.4.141), has the frame leave a dust of iron when it
+/// breaks (API 0.4.145), names the parts of that bus and takes the sensor off again; the frame, a bus of
+/// the mod, stays.
 fn part(call: &Invocation) -> i32 {
     let Vec3 { x, y, z } = call.position;
     let bus = BlockRef {
@@ -326,6 +330,14 @@ fn part(call: &Invocation) -> i32 {
     // A facade of planks on the top of the frame (API 0.4.141).
     let faced = machines::set_facade(&bus, Direction::Up, Some("minecraft:oak_planks")).is_ok();
     let facade = machines::facade_at(&bus, Direction::Up).filter(|_| faced);
+    // It leaves a dust of iron beside its block (API 0.4.145).
+    let left = [
+        ItemStack::new("factory:frame", 1),
+        ItemStack::new("factory:iron_dust", 1),
+    ];
+    let left = machines::set_bus_drops(&bus, Some(&left)).is_ok();
+    let leaves = machines::bus_drops(&bus).filter(|_| left);
+    let leaves = leaves.map_or(0, |leaves| leaves.len());
     let parts = machines::parts_at(&bus).into_iter();
     let parts: Vec<String> = parts
         .map(|(side, id)| format!("{} {id}", side_name(side)))
@@ -333,7 +345,7 @@ fn part(call: &Invocation) -> i32 {
     let taken = machines::take_part(&bus, Direction::Down).unwrap_or_default();
     let taken: Vec<&str> = taken.iter().map(|stack| stack.item.as_str()).collect();
     reply(&Text::Plain(format!(
-        "factory put a sensor: {put}; lit: {lit}; shaped: {shaped}; bumped: {bumped}; signal: {signal}; looked: {looked}; facade: {}; parts: {}; took: {}",
+        "factory put a sensor: {put}; lit: {lit}; shaped: {shaped}; bumped: {bumped}; signal: {signal}; looked: {looked}; facade: {}; leaves: {leaves}; parts: {}; took: {}",
         facade.unwrap_or_default(),
         parts.join(", "),
         taken.join(", ")
@@ -507,6 +519,32 @@ impl BlockHits for Factory {
     /// something in the hand it is dug as any block.
     fn hit(&mut self, hit: BlockHit) -> bool {
         hit.block.starts_with("factory:hand_crusher") && hit.tool.item == "minecraft:air"
+    }
+}
+
+impl UseOn for Factory {
+    /// Iron dust on a frame makes it glow (API 0.4.145): one of the dust is used up, and a frame that
+    /// glows takes no more. On other blocks the dust does nothing of its own.
+    fn use_on(&mut self, click: ItemOnBlock) -> UseResult {
+        if click.item.item != "factory:iron_dust" || !click.block.starts_with("factory:frame") {
+            return UseResult::Pass;
+        }
+        if click.block.contains("light_level=15") {
+            return UseResult::Refuse;
+        }
+        let frame = BlockRef {
+            dimension: click.dimension,
+            pos: click.pos,
+        };
+        if !machines::set_part_light(&frame, 15) {
+            return UseResult::Refuse;
+        }
+        if click.player.game_mode != GameMode::Creative {
+            let owner = inventory::Owner::Entity(click.player.uuid);
+            let left = click.item.with_count(click.item.count - 1);
+            let _ = inventory::set(&owner, click.index, &left);
+        }
+        UseResult::Done
     }
 }
 
@@ -798,6 +836,7 @@ mcr_mod::run!(
     menu_slots,
     picks,
     block_hits,
+    use_on,
     dispensers,
     inventories,
     crafting,

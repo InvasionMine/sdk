@@ -158,6 +158,12 @@ world pick-mod {
     export pick-handler;
 }
 
+/// A mod whose items do something to blocks (API 0.4.145).
+world use-on-mod {
+    include game-mod;
+    export use-on-handler;
+}
+
 /// A mod that says what dispensers do with its items (API 0.4.130).
 world dispense-mod {
     include game-mod;

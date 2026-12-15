@@ -57,7 +57,7 @@ pub use handlers::{
     Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig, DigSpeed,
     Dispensers, Effects, Generators, Gui, Happenings, Input, Inventories, Items, Logins,
     MachineLife, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Picks, Pickups, Schematics, Settings,
-    Slots, Structures, Tooltips,
+    Slots, Structures, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -382,6 +382,17 @@ pub mod exports {
             export_macro_name: "export_block_hits",
         });
     }
+    pub mod use_on {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-use-on; world use-on-items { export mcr:api/use-on-handler@0.4.0; }",
+            world: "mcr:sdk-use-on/use-on-items",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_use_on",
+        });
+    }
     pub mod picks {
         wit_bindgen::generate!({
             path: "../wit",
@@ -549,6 +560,7 @@ pub mod events {
         ProcessedBlock, ProcessorRun, StructureBlock, StructureBuild,
     };
     pub use crate::exports::tooltips::exports::mcr::api::tooltip_handler::Tooltip;
+    pub use crate::exports::use_on::exports::mcr::api::use_on_handler::{ItemOnBlock, UseResult};
 }
 
 /// What most mods use.
@@ -573,8 +585,8 @@ pub mod prelude {
         Biomes, BlockHits, Blocks, Carvers, Column, Command, Config, Crafting, Cuts, DataReload,
         Dig, DigSpeed, Dispensers, Drawing, Effects, Generators, Gui, Happenings, Input,
         Inventories, Items, Logins, MachineLife, Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs,
-        Mod, Picks, Pickups, Schematics, Settings, Slots, Structures, Styled, Tooltips, argument,
-        flags, literal,
+        Mod, Picks, Pickups, Schematics, Settings, Slots, Structures, Styled, Tooltips, UseOn,
+        argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

@@ -1719,6 +1719,31 @@ Every `tick` ticks of `[items.carried]`: all such items of all players in one ca
 
 A player pressed a button of the item's menu.
 
+## Интерфейс `use-on-handler`
+
+Optional, on the server (API 0.4.145): a player uses an item of this mod on a block, as `Item.useOn` of an item of a NeoForge or Fabric mod. The block comes first: a chest opens and a door swings instead, unless the player sneaks; `event.block-interact` comes before both. The world `use-on-mod`.
+
+### record `item-on-block`
+
+- `player: player`
+- `hand: hand`
+- `index: s32` — The slot it is in, for `inventory` and `items`.
+- `item: item-stack`
+- `charge: u32` — Its charge, 0 for items without one.
+- `dimension: identifier`
+- `pos: block-pos`
+- `block: string` — The state of the block, `minecraft:oak_log[axis=y]`, or a mod's block id.
+- `face: direction` — The face the player clicks.
+- `point: vec3` — Where exactly, in world coordinates.
+
+### enum `use-result`
+
+- `pass` — The game goes on: on a block the item does what the one it is `like` does, and then `item-handler.used` hears the click.
+- `done` — It worked: the player's arm swings, and nothing else comes of the click. What it costs the mod takes itself, with `inventory.set` at `index`.
+- `refuse` — Nothing comes of the click at all.
+
+### `use-on: func(click: item-on-block) -> use-result`
+
 ## Интерфейс `dispense-handler`
 
 Optional, on the server (API 0.4.130): what a dispenser does with the items of this mod, as a mod for NeoForge or Fabric registers a `DispenseItemBehavior` for its item. The world `dispense-mod`. The dispenser asks the mod of the item it fires; without the handler, or when it says `thrown`, the item flies out as any other. Droppers always throw items out.
@@ -1779,6 +1804,10 @@ What a machine's turn changes.
 ### `get: func(block: block-ref) -> option<machine>`
 
 None when the chunk is not loaded or the block is no machine. Machines of other mods answer too.
+
+### `declared: func() -> list<identifier>`
+
+The machines of this mod that its code runs, `factory:crusher` and the others of its `mod.toml` (API 0.4.145). It is known before there is a world, in `init`.
 
 ### `in-box: func(dimension: identifier, min: block-pos, max: block-pos) -> list<machine>`
 
@@ -1965,6 +1994,14 @@ Puts a facade on a side of the bus of a mod at `bus` (API 0.4.141): a thin plate
 ### `facade-at: func(bus: block-ref, side: direction) -> option<string>`
 
 The block of the facade on a side of the bus of a mod at `bus`, if there is one (API 0.4.141).
+
+### `set-bus-drops: func(bus: block-ref, drops: option<list<item-stack>>) -> result<_, string>`
+
+What the middle of the bus of a mod at `bus` leaves when the bus breaks, in place of the item of its block (API 0.4.145): a cable and the facades on it, say. The parts on its sides fall as before, after these. The first of them is also what the middle mouse button picks from the middle. An empty list leaves nothing, `none` gives the item of the block back. Saved with the bus. Refused: no bus of a mod there, more than 64 stacks, an item nobody knows.
+
+### `bus-drops: func(bus: block-ref) -> option<list<item-stack>>`
+
+What `set-bus-drops` said the middle of the bus of a mod at `bus` leaves (API 0.4.145); none when it leaves the item of its block.
 
 ### record `hand`
 
@@ -4887,6 +4924,12 @@ A mod that says which item the pick-block key gives for its blocks (API 0.4.124)
 
 - include `game-mod`
 - export `pick-handler`
+## Мир `use-on-mod`
+
+A mod whose items do something to blocks (API 0.4.145).
+
+- include `game-mod`
+- export `use-on-handler`
 ## Мир `dispense-mod`
 
 A mod that says what dispensers do with its items (API 0.4.130).

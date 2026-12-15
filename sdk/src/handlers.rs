@@ -12,10 +12,10 @@ use crate::api::types::{ItemStack, Text};
 use crate::events::{
     Arrival, BiomeRequest, BlockHit, BlockPick, BrokenBlock, Carried, CarveRequest, ChunkRequest,
     Click, CraftingGrid, Death, DigStart, Dispensed, Dispensing, EffectMoment, Ending, GridCraft,
-    GuiEvent, Happening, Hit, Holder, ItemPress, ItemReaction, ItemUse, LoginAttempt, LoginVerdict,
-    MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction, SchematicEvent, ShownTake,
-    ShownTaken, SlotAnswer, SlotEvent, Strike, StructureBlock, StructureBuild, Tooltip, Verdict,
-    Wearing, WorldInput,
+    GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction, ItemUse, LoginAttempt,
+    LoginVerdict, MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction,
+    SchematicEvent, ShownTake, ShownTaken, SlotAnswer, SlotEvent, Strike, StructureBlock,
+    StructureBuild, Tooltip, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -226,6 +226,15 @@ pub trait Picks: Mod {
 pub trait BlockHits: Mod {
     /// True takes the hit: nothing is dug. False lets the digging begin as for any block.
     fn hit(&mut self, hit: BlockHit) -> bool;
+}
+
+/// Says what the mod's items do to the blocks players use them on, on the server:
+/// `run!(MyMod, use_on)`. The mod's world is `use-on-mod` (API 0.4.145), as `Item.useOn` of an item of a
+/// NeoForge or Fabric mod. The block comes first: a chest opens instead, unless the player sneaks.
+pub trait UseOn: Mod {
+    /// `UseResult::Done` swings the arm and ends the click, `Refuse` ends it without a sign, and with
+    /// `Pass` the item does what the one it is `like` does. What the use costs the mod takes itself.
+    fn use_on(&mut self, click: ItemOnBlock) -> UseResult;
 }
 
 /// Keeps the containers of the mod's machines with `inventory = true`, on the server:
@@ -568,7 +577,7 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `dispensers`,
+/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `dispensers`,
 /// `crafting`, `inventories`, `machine_life`, `data_reload`, `menus`, `menu_slots`.
 #[macro_export]
 macro_rules! run {
@@ -1033,6 +1042,18 @@ macro_rules! __part {
 
         $crate::exports::block_hits::export_block_hits!(
             $component with_types_in $crate::exports::block_hits
+        );
+    };
+    (use_on, $component:ident, $state:ident) => {
+        impl $crate::exports::use_on::exports::mcr::api::use_on_handler::Guest for $component {
+            fn use_on(click: $crate::events::ItemOnBlock) -> $crate::events::UseResult {
+                let pass = || $crate::events::UseResult::Pass;
+                $state.with(|m| m.call(|m| $crate::UseOn::use_on(m, click), pass))
+            }
+        }
+
+        $crate::exports::use_on::export_use_on!(
+            $component with_types_in $crate::exports::use_on
         );
     };
     (picks, $component:ident, $state:ident) => {

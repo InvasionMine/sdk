@@ -9,7 +9,19 @@
 //! (`menu-handler`, API 0.4.114): `/factory viewers` compares that with `machines::viewers`, and
 //! `/factory close` closes the caller's menu. Its hand crusher shows in a `shown` slot what the
 //! ore will become and crushes one at a click there, both in the middle of the click
-//! (`menu-slot-handler`, API 0.4.115).
+//! (`menu-slot-handler`, API 0.4.115). `/factory toast` shows the caller toasts of the mod, as
+//! AE2 says that a crafting job is done (`overlays::show_toast`, API 0.4.120). The pick-block key
+//! on a hand crusher gives a battery, as the mod says (`pick-handler`, API 0.4.124), and a hit
+//! with an empty hand on it is taken instead of digging it (`block-hit-handler`, API 0.4.125).
+//! Its sensor is a part on a side of a cable bus, and its frame a bus of its own: `/factory part`
+//! puts a sensor on, names the parts there and takes it off again (`machines::put_part`,
+//! `parts_at`, `take_part`, API 0.4.129).
+//! A battery that a dispenser fires at a crusher charges it with 1000 energy (`dispense-handler`,
+//! API 0.4.130). Its void and fountain keep containers of their own (`inventory-handler`,
+//! API 0.4.134): the void takes everything hoppers and pipes bring and keeps none of it, the
+//! fountain gives stone without end. A recipe of its code (`crafting-handler`, API 0.4.137): a speed
+//! upgrade beside a raw iron in a crafting grid grinds it into two iron dust and stays in the grid,
+//! as a knife of AE2 does.
 
 use std::collections::BTreeSet;
 
@@ -17,10 +29,11 @@ use mcr_mod::api::catalog::{self, KindLook, LookArea, LookLabel, LookProgress, L
 use mcr_mod::api::host::current_side;
 use mcr_mod::api::inventory::{BlockRef, Slot};
 use mcr_mod::api::machines::{Machine, Picture, Ticking, Update, ValueChange, Viewing};
+use mcr_mod::api::overlays::{self, Toast, ToastIcon};
 use mcr_mod::api::types::Side;
 use mcr_mod::events::{GuiEvent, ShownTake, ShownTaken};
 use mcr_mod::prelude::*;
-use mcr_mod::{Gui, MachineLife, MenuSlots, Menus};
+use mcr_mod::{BlockHits, Dispensers, Gui, Inventories, MachineLife, MenuSlots, Menus, Picks};
 
 /// Energy a machine holds.
 const CAPACITY: i32 = 10_000;
@@ -42,6 +55,9 @@ const SPEED: usize = 13;
 const USE: usize = 14;
 /// The value `energy` of a generator.
 const GENERATOR_ENERGY: u32 = 2;
+/// The value `energy` of a crusher, and what a battery from a dispenser gives it.
+const CRUSHER_ENERGY: usize = 2;
+const BATTERY: i32 = 1000;
 
 /// Where a machine stands: its dimension and block.
 type Place = (String, i32, i32, i32);
@@ -231,6 +247,8 @@ impl Mod for Factory {
             .then(literal("viewers").runs())
             .then(literal("close").runs())
             .then(literal("picture").runs())
+            .then(literal("toast").runs())
+            .then(literal("part").runs())
             .register()?;
         }
         Ok(Self {
@@ -245,6 +263,12 @@ impl Mod for Factory {
         }
         if call.has("picture") {
             return self.picture();
+        }
+        if call.has("part") {
+            return Ok(part(&call));
+        }
+        if call.has("toast") {
+            return Ok(toasts(call.player.as_ref().map(|p| p.uuid.as_str())));
         }
         if call.has("viewers") {
             return Ok(self.viewers(call.player.as_ref().map(|p| p.uuid.as_str())));
@@ -265,6 +289,54 @@ impl Mod for Factory {
         let count = self.here.len();
         reply(&Text::Plain(format!("factory knows {count} machines")));
         Ok(i32::try_from(count).unwrap_or(i32::MAX))
+    }
+}
+
+/// `/factory part` (API 0.4.129): puts a sensor on the floor of the block over the caller's head,
+/// which makes a frame there, lights it, gives it a flatter shape and a redstone signal
+/// (API 0.4.132) and its lit front (API 0.4.133), blue on a plate of gold (API 0.4.136), names the
+/// parts of that bus and takes the sensor off again; the frame, a bus of the mod, stays.
+fn part(call: &Invocation) -> i32 {
+    let Vec3 { x, y, z } = call.position;
+    let bus = BlockRef {
+        dimension: call.dimension.clone(),
+        pos: BlockPos::new(x.floor() as i32, y.floor() as i32 + 2, z.floor() as i32),
+    };
+    let put = machines::put_part(&bus, Direction::Down, &ItemStack::new("factory:sensor", 1));
+    // Its light and a flatter shape of its own (API 0.4.132).
+    let place = machines::part_place(&bus, Direction::Down);
+    let lit = machines::set_part_light(&place, 7);
+    let flat = (Vec3::new(3.0, 3.0, 15.0), Vec3::new(13.0, 13.0, 16.0));
+    let shaped = machines::set_part_boxes(&place, &[flat]).is_ok();
+    // A full redstone signal out of its side, the floor of the frame.
+    let mut levels = vec![None; 6];
+    levels[0] = Some(15);
+    let signal = machines::set_signals(&[(place.clone(), levels)]);
+    // Its lit front, the second of the models its first number picks; blue, the third colour of
+    // the front; and its plate of gold, the second texture of the plate (API 0.4.136).
+    let looked = machines::set_part_looks(&place, &[1, 2, 1]);
+    let parts = machines::parts_at(&bus).into_iter();
+    let parts: Vec<String> = parts
+        .map(|(side, id)| format!("{} {id}", side_name(side)))
+        .collect();
+    let taken = machines::take_part(&bus, Direction::Down).unwrap_or_default();
+    let taken: Vec<&str> = taken.iter().map(|stack| stack.item.as_str()).collect();
+    reply(&Text::Plain(format!(
+        "factory put a sensor: {put}; lit: {lit}; shaped: {shaped}; signal: {signal}; looked: {looked}; parts: {}; took: {}",
+        parts.join(", "),
+        taken.join(", ")
+    )));
+    i32::from(put)
+}
+
+fn side_name(side: Direction) -> &'static str {
+    match side {
+        Direction::Down => "down",
+        Direction::Up => "up",
+        Direction::North => "north",
+        Direction::South => "south",
+        Direction::West => "west",
+        Direction::East => "east",
     }
 }
 
@@ -367,6 +439,60 @@ impl Factory {
     }
 }
 
+/// `/factory toast`: five toasts for the caller at once. A player gets at most four toasts of mods
+/// in a tick, so the fifth is refused, and the answer says how many went out.
+fn toasts(caller: Option<&str>) -> i32 {
+    let Some(player) = caller else {
+        return 0;
+    };
+    let toast = |n: u32| Toast {
+        title: Text::Plain("Factory".into()),
+        lines: vec![
+            Text::Plain(format!("Toast {n} of the factory")),
+            Text::Formatted(r#"{"text":"with some dust","color":"dark_gray"}"#.into()),
+        ],
+        icon: Some(ToastIcon::Item(ItemStack {
+            item: "factory:iron_dust".into(),
+            count: 1,
+            components: String::new(),
+        })),
+        millis: 2500,
+    };
+    let mut shown = 0;
+    let mut refused = String::from("none refused");
+    for n in 1..=5 {
+        match overlays::show_toast(player, &toast(n)) {
+            Ok(()) => shown += 1,
+            Err(e) => refused = e,
+        }
+    }
+    reply(&Text::Plain(format!(
+        "factory showed {shown} toasts; {refused}"
+    )));
+    shown
+}
+
+impl BlockHits for Factory {
+    /// A hit with an empty hand on a hand crusher turns its crank instead of digging it; with
+    /// something in the hand it is dug as any block.
+    fn hit(&mut self, hit: BlockHit) -> bool {
+        hit.block.starts_with("factory:hand_crusher") && hit.tool.item == "minecraft:air"
+    }
+}
+
+impl Picks for Factory {
+    /// A hand crusher is picked as the battery it runs on; the other blocks as the game picks them.
+    fn picked(&mut self, pick: BlockPick) -> Option<ItemStack> {
+        pick.block
+            .starts_with("factory:hand_crusher")
+            .then(|| ItemStack {
+                item: "factory:battery".into(),
+                count: 1,
+                components: String::new(),
+            })
+    }
+}
+
 fn looker(viewing: &Viewing) -> Option<(String, Place)> {
     let block = viewing.menu.block.as_ref()?;
     let place = (
@@ -452,6 +578,15 @@ impl Machines for Factory {
             .map(|(index, turn)| match turn.machine.kind.as_str() {
                 "factory:generator" => generator(index, turn),
                 "factory:hand_crusher" => hand_crusher(index, turn),
+                // The void and the fountain have nothing to do in a turn: their code answers
+                // hoppers and pipes at once (`inventory-handler`).
+                "factory:void" | "factory:fountain" => Update {
+                    index,
+                    values: Vec::new(),
+                    slots: Vec::new(),
+                    state: String::new(),
+                    next: Some(0),
+                },
                 _ => crusher(index, turn),
             })
             .collect()
@@ -526,4 +661,113 @@ impl Gui for Factory {
     }
 }
 
-mcr_mod::run!(Factory, machines, gui, machine_life, menus, menu_slots);
+/// The kind of the machine whose container is asked.
+fn kind_at(at: &Holder) -> Option<String> {
+    let block = BlockRef {
+        dimension: at.dimension.clone(),
+        pos: at.pos,
+    };
+    machines::get(&block).map(|machine| machine.kind)
+}
+
+impl Inventories for Factory {
+    /// The fountain shows a stack of stone, the void one empty slot.
+    fn slots(&mut self, at: Holder) -> Vec<ItemStack> {
+        match kind_at(&at).as_deref() {
+            Some("factory:fountain") => vec![ItemStack::new("minecraft:stone", 64)],
+            Some("factory:void") => vec![ItemStack::new("minecraft:air", 0)],
+            _ => Vec::new(),
+        }
+    }
+
+    /// The void takes all, the fountain nothing.
+    fn insert(&mut self, at: Holder, item: ItemStack, _simulate: bool) -> ItemStack {
+        match kind_at(&at).as_deref() {
+            Some("factory:void") => ItemStack::new("minecraft:air", 0),
+            _ => item,
+        }
+    }
+
+    /// The fountain gives as much stone as is asked, a stack at most.
+    fn take(&mut self, at: Holder, slot: u32, count: u32, _simulate: bool) -> ItemStack {
+        match (kind_at(&at).as_deref(), slot) {
+            (Some("factory:fountain"), 0) => ItemStack::new("minecraft:stone", count.min(64)),
+            _ => ItemStack::new("minecraft:air", 0),
+        }
+    }
+}
+
+impl Dispensers for Factory {
+    /// A battery charges the crusher the dispenser faces with 1000 energy and is used up; a full
+    /// crusher makes the dispenser fail, and before anything else the battery flies out.
+    fn dispense(&mut self, at: Dispensing) -> Dispensed {
+        if at.item.item != "factory:battery" {
+            return Dispensed::Thrown;
+        }
+        let (dx, dy, dz) = match at.facing {
+            Direction::Down => (0, -1, 0),
+            Direction::Up => (0, 1, 0),
+            Direction::North => (0, 0, -1),
+            Direction::South => (0, 0, 1),
+            Direction::West => (-1, 0, 0),
+            Direction::East => (1, 0, 0),
+        };
+        let front = BlockRef {
+            dimension: at.dimension,
+            pos: BlockPos::new(at.pos.x + dx, at.pos.y + dy, at.pos.z + dz),
+        };
+        let crusher = machines::get(&front).filter(|m| m.kind == "factory:crusher");
+        let Some(crusher) = crusher else {
+            return Dispensed::Thrown;
+        };
+        let energy = crusher.values.get(CRUSHER_ENERGY).copied().unwrap_or(0);
+        if energy >= CAPACITY {
+            return Dispensed::Failed;
+        }
+        machines::set_value(&front, "energy", (energy + BATTERY).min(CAPACITY));
+        let mut left = at.item;
+        left.count -= 1;
+        Dispensed::Done(left)
+    }
+}
+
+impl Crafting for Factory {
+    /// A speed upgrade and a raw iron, alone in the grid anywhere, make two iron dust; the upgrade
+    /// stays in its cell.
+    fn craft(&mut self, grid: CraftingGrid) -> Option<GridCraft> {
+        let used: Vec<&ItemStack> = grid.items.iter().filter(|s| s.count > 0).collect();
+        let one = |item: &str| used.iter().filter(|s| s.item == item).count() == 1;
+        if used.len() != 2 || !one(UPGRADE) || !one("minecraft:raw_iron") {
+            return None;
+        }
+        let stays = |cell: &ItemStack| match cell.item.as_str() {
+            UPGRADE => ItemStack {
+                count: 1,
+                ..cell.clone()
+            },
+            _ => ItemStack::new("minecraft:air", 0),
+        };
+        Some(GridCraft {
+            recipe: "factory:grinding_by_upgrade".into(),
+            result: ItemStack::new("factory:iron_dust", 2),
+            remaining: grid.items.iter().map(stays).collect(),
+        })
+    }
+}
+
+/// The speed upgrade, which grinds raw iron in a crafting grid.
+const UPGRADE: &str = "factory:speed_upgrade";
+
+mcr_mod::run!(
+    Factory,
+    machines,
+    gui,
+    machine_life,
+    menus,
+    menu_slots,
+    picks,
+    block_hits,
+    dispensers,
+    inventories,
+    crafting,
+);

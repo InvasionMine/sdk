@@ -183,3 +183,38 @@ interface item-handler {
     /// A player pressed a button of the item's menu.
     pressed: func(press: press);
 }
+
+/// Optional, on the server (API 0.4.130): what a dispenser does with the items of this mod, as a mod
+/// for NeoForge or Fabric registers a `DispenseItemBehavior` for its item. The world
+/// `dispense-mod`. The dispenser asks the mod of the item it fires; without the handler, or when it
+/// says `thrown`, the item flies out as any other. Droppers always throw items out.
+interface dispense-handler {
+    use types.{identifier, block-pos, direction, item-stack};
+
+    /// A dispenser fires an item of the mod.
+    record dispensing {
+        dimension: identifier,
+        /// The dispenser.
+        pos: block-pos,
+        /// The way it faces: the block it works on is the next one that way.
+        facing: direction,
+        /// The slot it fires from, from 0, and all that is in it.
+        slot: u32,
+        item: item-stack,
+    }
+
+    /// What came of it.
+    variant dispensed {
+        /// It worked: the slot holds this now, and the dispenser clicks and puffs smoke as for an
+        /// item of the game.
+        done(item-stack),
+        /// It shot something: as `done`, with the sound of a shot.
+        shot(item-stack),
+        /// It did not work: the dispenser clicks as it fails, and nothing changes.
+        failed,
+        /// What a dispenser does with any item: one of it flies out.
+        thrown,
+    }
+
+    dispense: func(at: dispensing) -> dispensed;
+}

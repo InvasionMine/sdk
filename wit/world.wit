@@ -70,6 +70,16 @@ interface %world {
     /// Breaks a block with its effects. With `drops` its loot falls and a container spills what
     /// it holds; without, both are gone. False for air.
     break-block: func(dimension: identifier, pos: block-pos, drops: bool) -> bool;
+    /// What a block would drop if `tool` broke it, by its loot table, without breaking it
+    /// (API 0.4.122); with `player`, as that player breaking it (what tables ask of the one who
+    /// breaks it). What a container holds is not in it. `none` for a tool the game does not know,
+    /// where nothing is loaded and on the client.
+    block-loot: func(dimension: identifier, pos: block-pos, tool: item-stack, player: option<string>) -> option<list<item-stack>>;
+    /// Removes a block as breaking it does, with its sound, particles and game event, and lets a
+    /// container spill what it holds, but drops none of the block's own loot (API 0.4.122): what the
+    /// annihilation plane of AE2 does after it took the loot with `block-loot`. False for air, a
+    /// place that is not loaded and on the client.
+    remove-block: func(dimension: identifier, pos: block-pos) -> bool;
     /// Breaks a block as the player would by digging it out with what they hold in the main
     /// hand, in the player's dimension and at any distance (a hammer that digs three by three).
     /// Other mods hear `block-break` and may keep the block, and their `dig-handler` hears the
@@ -97,6 +107,10 @@ interface %world {
     /// The first block whose outline a line meets, at most 256 blocks long. `fluids` also stops
     /// at fluid sources. Ends without a hit where nothing is loaded.
     raycast: func(dimension: identifier, %from: vec3, to: vec3, fluids: bool) -> option<ray-hit>;
+    /// As `raycast` with `fluids`, but it also stops at a fluid that is not a source, however
+    /// little of it there is, as the entropy manipulator of AE2 aims (API 0.4.122): the first block
+    /// outline or fluid the line meets.
+    raycast-fluids: func(dimension: identifier, %from: vec3, to: vec3) -> option<ray-hit>;
 
     /// What a block state is, wherever it stands. Since API 0.4.109.
     record block-facts {
@@ -142,6 +156,54 @@ interface %world {
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
     play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
+    /// Posts a game event (`minecraft:block_destroy`, `step`, `eat`...) at a place, as the game
+    /// does when something happens there (API 0.4.122): sculk sensors, wardens and other listeners
+    /// hear it. `source` is the UUID of the player that made it, if a player did; shriekers answer
+    /// only players. False for an event the game does not know and a place that is not loaded.
+    /// On the server only.
+    game-event: func(dimension: identifier, event: identifier, position: vec3, source: option<string>) -> bool;
+
+    /// What an explosion does to blocks, as `Level.ExplosionInteraction` of the game (API 0.4.131).
+    /// The game rules decide the rest as for explosions of the game: `mob_griefing`, and whether
+    /// blocks drop all their loot or one in so many (`block_explosion_drop_decay`,
+    /// `mob_explosion_drop_decay`, `tnt_explosion_drop_decay`).
+    enum blast-blocks {
+        /// Blocks stay.
+        none,
+        /// As a bed or a respawn anchor.
+        block,
+        /// As a creeper: blocks stay without `mob_griefing`.
+        mob,
+        /// As TNT.
+        tnt,
+        /// Blocks stay, but buttons, levers, doors, bells and candles react, as to a wind charge.
+        trigger,
+    }
+
+    /// An explosion of a mod (API 0.4.131), as `Level.explode`.
+    record blast {
+        dimension: identifier,
+        center: vec3,
+        /// Its power, from 0 to 128: 4 for TNT, 3 for a creeper. It says how far the blast hurts
+        /// and pushes entities and, without `blocks`, how far its rays break blocks.
+        power: f32,
+        /// Fire on some of the blocks it reaches, as a ghast's fireball.
+        fire: bool,
+        interaction: blast-blocks,
+        /// The UUID of the entity that explodes: its own blast spares it, and the damage is its,
+        /// or its owner's, as for TNT that a player lit.
+        source: option<string>,
+        /// The blocks it breaks in place of those its rays find, at most 4096, as AE2's tiny TNT
+        /// does. Their loot falls as the interaction says, TNT among them is lit, and other mods
+        /// hear them in the happening `blast` and may spare some.
+        blocks: option<list<block-pos>>,
+    }
+
+    /// Lets an explosion go off, with the sound and particles of one of the game, for the players
+    /// near (API 0.4.131). Mods hear the event `explosion` first and may stop it or change its power.
+    /// Refused: a power past 128 or not a number, more than 4096 blocks, a source that is no UUID,
+    /// a centre outside the world or not loaded. On the server only.
+    explode: func(blast: blast) -> result<_, string>;
     /// Shows particles to the players who are near. `particle` is written as in `/particle`:
     /// `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a
     /// mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`,

@@ -54,9 +54,10 @@ pub use draw::{Drawing, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Biomes, Blocks, Carvers, Column, Cuts, DataReload, Dig, DigSpeed, Effects, Generators, Gui,
-    Happenings, Input, Items, Logins, MachineLife, Machines, Maps, MenuSlots, Menus, Mobs, Mod,
-    Pickups, Schematics, Settings, Slots, Structures, Tooltips,
+    Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig, DigSpeed,
+    Dispensers, Effects, Generators, Gui, Happenings, Input, Inventories, Items, Logins,
+    MachineLife, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Picks, Pickups, Schematics, Settings,
+    Slots, Structures, Tooltips,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -337,6 +338,61 @@ pub mod exports {
             export_macro_name: "export_dig_speed",
         });
     }
+    pub mod inventories {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-inventories; world inventories { export mcr:api/inventory-handler@0.4.0; }",
+            world: "mcr:sdk-inventories/inventories",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_inventories",
+        });
+    }
+    pub mod dispensers {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-dispensers; world dispensers { export mcr:api/dispense-handler@0.4.0; }",
+            world: "mcr:sdk-dispensers/dispensers",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_dispensers",
+        });
+    }
+    pub mod crafting {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-crafting; world crafting { export mcr:api/crafting-handler@0.4.0; }",
+            world: "mcr:sdk-crafting/crafting",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_crafting",
+        });
+    }
+    pub mod block_hits {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-block-hits; world block-hits { export mcr:api/block-hit-handler@0.4.0; }",
+            world: "mcr:sdk-block-hits/block-hits",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_block_hits",
+        });
+    }
+    pub mod picks {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-picks; world picks { export mcr:api/pick-handler@0.4.0; }",
+            world: "mcr:sdk-picks/picks",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_picks",
+        });
+    }
     pub mod pickup {
         wit_bindgen::generate!({
             path: "../wit",
@@ -445,17 +501,25 @@ pub mod events {
     pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
     pub use crate::exports::biomes::exports::mcr::api::biome_handler::BiomeRequest;
+    pub use crate::exports::block_hits::exports::mcr::api::block_hit_handler::BlockHit;
     pub use crate::exports::blocks::exports::mcr::api::block_handler::RandomTick;
     pub use crate::exports::carvers::exports::mcr::api::carver_handler::{
         CarveRequest, CarverStart,
     };
+    pub use crate::exports::crafting::exports::mcr::api::crafting_handler::{
+        CraftingGrid, GridCraft,
+    };
     pub use crate::exports::dig::exports::mcr::api::dig_handler::{BrokenBlock, Wearing};
     pub use crate::exports::dig_speed::exports::mcr::api::dig_speed_handler::DigStart;
+    pub use crate::exports::dispensers::exports::mcr::api::dispense_handler::{
+        Dispensed, Dispensing,
+    };
     pub use crate::exports::generators::exports::mcr::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
     };
     pub use crate::exports::input::exports::mcr::api::input_handler::WorldInput;
+    pub use crate::exports::inventories::exports::mcr::api::inventory_handler::Holder;
     pub use crate::exports::items::exports::mcr::api::item_handler::{
         Carried, Ending, ItemUse, Place as CarriedPlace, Press as ItemPress,
         Reaction as ItemReaction, Strike,
@@ -473,6 +537,7 @@ pub mod events {
     pub use crate::exports::mobs::exports::mcr::api::mob_handler::{
         Arrival, Click, Death, Hit, Reaction,
     };
+    pub use crate::exports::picks::exports::mcr::api::pick_handler::BlockPick;
     pub use crate::exports::pickup::exports::mcr::api::pickup_handler::Pickup;
     pub use crate::exports::schematics::exports::mcr::api::schematic_handler::{
         Failure, Finish, Progress, SchematicEvent,
@@ -505,10 +570,11 @@ pub mod prelude {
     };
     pub use crate::events::*;
     pub use crate::{
-        Biomes, Blocks, Carvers, Column, Command, Config, Cuts, DataReload, Dig, DigSpeed, Drawing,
-        Effects, Generators, Gui, Happenings, Input, Items, Logins, MachineLife, Machines, Maps,
-        MenuSlot, MenuSlots, Menus, Mobs, Mod, Pickups, Schematics, Settings, Slots, Structures,
-        Styled, Tooltips, argument, flags, literal,
+        Biomes, BlockHits, Blocks, Carvers, Column, Command, Config, Crafting, Cuts, DataReload,
+        Dig, DigSpeed, Dispensers, Drawing, Effects, Generators, Gui, Happenings, Input,
+        Inventories, Items, Logins, MachineLife, Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs,
+        Mod, Picks, Pickups, Schematics, Settings, Slots, Structures, Styled, Tooltips, argument,
+        flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

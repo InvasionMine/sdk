@@ -1,0 +1,15 @@
+{
+  "textures": {
+    "particle": "minecraft:block/observer_front",
+    "front": "minecraft:block/observer_front"
+  },
+  "elements": [
+    {
+      "from": [4, 4, 0],
+      "to": [12, 12, 2],
+      "faces": {
+        "north": { "texture": "#front" }
+      }
+    }
+  ]
+}

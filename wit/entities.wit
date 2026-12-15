@@ -20,6 +20,10 @@ interface entities {
     /// Entities whose box touches the given one. `kinds` holds entity ids and `#tags`; an empty
     /// list finds every kind.
     in-box: func(dimension: identifier, min: vec3, max: vec3, kinds: list<string>) -> list<entity>;
+    /// The boxes of entities and players by their UUIDs, the lower and the upper corner, as the
+    /// game moves, collides and hits with them (API 0.4.122); `none` for one that is not there. At
+    /// most 1024 at once, the rest come back as `none`. On the client all are `none`.
+    boxes: func(uuids: list<string>) -> list<option<tuple<vec3, vec3>>>;
     /// Adds an entity, as `/summon` does; `data` is an SNBT compound or empty.
     spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>;
     /// Takes an entity out of the world without a death. Players refuse.
@@ -64,6 +68,10 @@ interface entities {
     /// bubbles. Under water it runs out from there, as in the game. On the server only. Since
     /// 0.4.77.
     set-air: func(uuid: string, air: s32) -> result<_, string>;
+    /// Sets an entity or a player on fire for so many ticks, as fire and lava do (API 0.4.122): a
+    /// longer fire it has stays, Fire Protection shortens the fire of living ones, and frost on
+    /// them melts. 0 or less puts the fire out. On the server only.
+    set-fire: func(uuid: string, ticks: s32) -> result<_, string>;
     /// Tames an animal for an owner, without a player at hand (API 0.4.102): wolves, cats and
     /// parrots, horses, donkeys, mules, llamas and their skeleton and zombie kin, nautiluses.
     /// `owner` is a UUID: a player on the server or not, or anything a mod chooses; the pet
@@ -148,6 +156,35 @@ interface inventory {
     /// its slots again only then. None when the block is no container or its chunk is not loaded.
     /// On the server only. Since API 0.4.111.
     changes: func(container: block-ref) -> option<u64>;
+}
+
+/// Optional, on the server (API 0.4.134): the containers of this mod's machines with `inventory =
+/// true` in `mod.toml`, whose slots the mod's code keeps and answers for itself, as a mod for
+/// NeoForge or Fabric gives its block an item handler of its own (`IItemHandler`,
+/// `Storage<ItemVariant>`). Hoppers, pipes, droppers, the faces of machines and `inventory` of
+/// other mods reach such a container through these calls, each in the middle of the move that
+/// asks. The world `inventory-mod`.
+interface inventory-handler {
+    use types.{identifier, block-pos, direction, item-stack};
+
+    /// The container that is asked.
+    record holder {
+        dimension: identifier,
+        pos: block-pos,
+        /// The face of the block it is reached through: `up` for a hopper above it; none for the
+        /// calls of `inventory` that name no face.
+        face: option<direction>,
+    }
+
+    /// What its slots hold at that face, empty ones as `minecraft:air`, at most 256: hoppers and
+    /// pipes take from these, by their places in the list.
+    slots: func(at: holder) -> list<item-stack>;
+    /// Puts as much of `item` in as the container takes: what is left of it. With `simulate`
+    /// nothing changes and the answer is what would be left.
+    insert: func(at: holder, item: item-stack, simulate: bool) -> item-stack;
+    /// Takes up to `count` of what the slot at its place in `slots` holds: what came out, of count
+    /// 0 when nothing. With `simulate` nothing changes.
+    take: func(at: holder, slot: u32, count: u32, simulate: bool) -> item-stack;
 }
 
 /// Status effects of players and mobs, on the server. `entities` gives them and takes them away. An

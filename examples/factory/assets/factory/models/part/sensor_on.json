@@ -1,0 +1,15 @@
+{
+  "textures": {
+    "particle": "minecraft:block/redstone_lamp_on",
+    "front": "minecraft:block/redstone_lamp_on"
+  },
+  "elements": [
+    {
+      "from": [4, 4, 0],
+      "to": [12, 12, 2],
+      "faces": {
+        "north": { "texture": "#front", "tintindex": 0 }
+      }
+    }
+  ]
+}

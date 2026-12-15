@@ -10,11 +10,12 @@ use crate::api::machines::{Machine, Ticking, Update, Viewing};
 use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::events::{
-    Arrival, BiomeRequest, BrokenBlock, Carried, CarveRequest, ChunkRequest, Click, Death,
-    DigStart, EffectMoment, Ending, GuiEvent, Happening, Hit, ItemPress, ItemReaction, ItemUse,
-    LoginAttempt, LoginVerdict, MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction,
-    SchematicEvent, ShownTake, ShownTaken, SlotAnswer, SlotEvent, Strike, StructureBlock,
-    StructureBuild, Tooltip, Verdict, Wearing, WorldInput,
+    Arrival, BiomeRequest, BlockHit, BlockPick, BrokenBlock, Carried, CarveRequest, ChunkRequest,
+    Click, CraftingGrid, Death, DigStart, Dispensed, Dispensing, EffectMoment, Ending, GridCraft,
+    GuiEvent, Happening, Hit, Holder, ItemPress, ItemReaction, ItemUse, LoginAttempt, LoginVerdict,
+    MachineEvent, MapEvent, Pickup, ProcessorRun, RandomTick, Reaction, SchematicEvent, ShownTake,
+    ShownTaken, SlotAnswer, SlotEvent, Strike, StructureBlock, StructureBuild, Tooltip, Verdict,
+    Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -208,6 +209,55 @@ pub trait Dig: Mod {
 pub trait DigSpeed: Mod {
     /// The factor of the speed: 1 leaves it, 2 digs twice as fast, 0 never breaks the block.
     fn factor(&mut self, dig: DigStart) -> f32;
+}
+
+/// Says which item the pick-block key gives for the mod's blocks, on the server:
+/// `run!(MyMod, picks)`. The mod's world is `pick-mod` (API 0.4.124). Asked when a player picks a block
+/// of this mod with the middle mouse button, as `getCloneItemStack` of a block of a NeoForge or Fabric
+/// mod; the player gets one of the item.
+pub trait Picks: Mod {
+    /// The item to give; `None` gives what the game would, the item of the block.
+    fn picked(&mut self, pick: BlockPick) -> Option<ItemStack>;
+}
+
+/// Hears players hit the mod's blocks, the left click that starts digging, on the server:
+/// `run!(MyMod, block_hits)`. The mod's world is `block-hit-mod` (API 0.4.125), as `Block.attack` of a
+/// block of a NeoForge or Fabric mod; in creative mode too.
+pub trait BlockHits: Mod {
+    /// True takes the hit: nothing is dug. False lets the digging begin as for any block.
+    fn hit(&mut self, hit: BlockHit) -> bool;
+}
+
+/// Keeps the containers of the mod's machines with `inventory = true`, on the server:
+/// `run!(MyMod, inventories)`. The mod's world is `inventory-mod` (API 0.4.134), as a NeoForge or
+/// Fabric mod gives its block an item handler of its own. Hoppers, pipes, droppers, the faces of
+/// machines and `inventory` of other mods ask it in the middle of their moves.
+pub trait Inventories: Mod {
+    /// What the slots hold at that face, empty ones as `minecraft:air`.
+    fn slots(&mut self, at: Holder) -> Vec<ItemStack>;
+    /// Puts as much of `item` in as the container takes: what is left. With `simulate` nothing
+    /// changes.
+    fn insert(&mut self, at: Holder, item: ItemStack, simulate: bool) -> ItemStack;
+    /// Takes up to `count` of what a slot holds: what came out. With `simulate` nothing changes.
+    fn take(&mut self, at: Holder, slot: u32, count: u32, simulate: bool) -> ItemStack;
+}
+
+/// Says what dispensers do with the mod's items, on the server: `run!(MyMod, dispensers)`. The
+/// mod's world is `dispense-mod` (API 0.4.130), as a `DispenseItemBehavior` that a NeoForge or Fabric
+/// mod registers for its item. Asked when a dispenser fires an item of this mod.
+pub trait Dispensers: Mod {
+    /// What came of it: the slot's new stack and the sound, or `Dispensed::Thrown` to let the item
+    /// fly out as any other.
+    fn dispense(&mut self, at: Dispensing) -> Dispensed;
+}
+
+/// Makes recipes of crafting grids by code: `run!(MyMod, crafting)`. The mod's world is
+/// `crafting-mod` (API 0.4.137), as a `CustomRecipe` that a NeoForge or Fabric mod registers: what a
+/// recipe file cannot say. Asked when no recipe of the data fits a grid, mods in load order; it runs
+/// without the world, so what it asks of the game gets nothing back.
+pub trait Crafting: Mod {
+    /// What the grid makes, with its recipe and what stays in each cell, or `None`.
+    fn craft(&mut self, grid: CraftingGrid) -> Option<GridCraft>;
 }
 
 /// Takes what players pick up before the inventory does, on the server: `run!(MyMod, pickups)`.
@@ -518,8 +568,8 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `machine_life`, `data_reload`, `menus`,
-/// `menu_slots`.
+/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `dispensers`,
+/// `crafting`, `inventories`, `machine_life`, `data_reload`, `menus`, `menu_slots`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -894,6 +944,106 @@ macro_rules! __part {
 
         $crate::exports::data_reload::export_data_reload!(
             $component with_types_in $crate::exports::data_reload
+        );
+    };
+    (inventories, $component:ident, $state:ident) => {
+        impl $crate::exports::inventories::exports::mcr::api::inventory_handler::Guest
+            for $component
+        {
+            fn slots(
+                at: $crate::events::Holder,
+            ) -> ::std::vec::Vec<$crate::api::types::ItemStack> {
+                $state.with(|m| m.call(|m| $crate::Inventories::slots(m, at), Default::default))
+            }
+
+            fn insert(
+                at: $crate::events::Holder,
+                item: $crate::api::types::ItemStack,
+                simulate: bool,
+            ) -> $crate::api::types::ItemStack {
+                let back = item.clone();
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Inventories::insert(m, at, item, simulate),
+                        || back,
+                    )
+                })
+            }
+
+            fn take(
+                at: $crate::events::Holder,
+                slot: u32,
+                count: u32,
+                simulate: bool,
+            ) -> $crate::api::types::ItemStack {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Inventories::take(m, at, slot, count, simulate),
+                        || $crate::api::types::ItemStack::new("minecraft:air", 0),
+                    )
+                })
+            }
+        }
+
+        $crate::exports::inventories::export_inventories!(
+            $component with_types_in $crate::exports::inventories
+        );
+    };
+    (dispensers, $component:ident, $state:ident) => {
+        impl $crate::exports::dispensers::exports::mcr::api::dispense_handler::Guest
+            for $component
+        {
+            fn dispense(at: $crate::events::Dispensing) -> $crate::events::Dispensed {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Dispensers::dispense(m, at),
+                        || $crate::events::Dispensed::Thrown,
+                    )
+                })
+            }
+        }
+
+        $crate::exports::dispensers::export_dispensers!(
+            $component with_types_in $crate::exports::dispensers
+        );
+    };
+    (crafting, $component:ident, $state:ident) => {
+        impl $crate::exports::crafting::exports::mcr::api::crafting_handler::Guest
+            for $component
+        {
+            fn craft(
+                grid: $crate::events::CraftingGrid,
+            ) -> Option<$crate::events::GridCraft> {
+                $state.with(|m| m.call(|m| $crate::Crafting::craft(m, grid), || None))
+            }
+        }
+
+        $crate::exports::crafting::export_crafting!(
+            $component with_types_in $crate::exports::crafting
+        );
+    };
+    (block_hits, $component:ident, $state:ident) => {
+        impl $crate::exports::block_hits::exports::mcr::api::block_hit_handler::Guest
+            for $component
+        {
+            fn hit(hit: $crate::events::BlockHit) -> bool {
+                $state.with(|m| m.call(|m| $crate::BlockHits::hit(m, hit), || false))
+            }
+        }
+
+        $crate::exports::block_hits::export_block_hits!(
+            $component with_types_in $crate::exports::block_hits
+        );
+    };
+    (picks, $component:ident, $state:ident) => {
+        impl $crate::exports::picks::exports::mcr::api::pick_handler::Guest for $component {
+            fn picked(pick: $crate::events::BlockPick) -> Option<$crate::api::types::ItemStack> {
+                $state.with(|m| m.call(|m| $crate::Picks::picked(m, pick), || None))
+            }
+        }
+
+        $crate::exports::picks::export_picks!(
+            $component with_types_in $crate::exports::picks
         );
     };
     (dig_speed, $component:ident, $state:ident) => {

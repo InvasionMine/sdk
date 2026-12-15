@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.114"
+api = "^0.4.137"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -349,3 +349,68 @@ y = 35
 amounts = true
 max_items = 64
 [machines.menu]
+
+# API 0.4.129: a frame, a bus of the mod's own without AE2 (a block with `bus`, the `[machines.on_bus]`
+# of its machine is its middle), and a sensor, a part that stands on a side of a bus and makes a
+# frame where none stands. `/factory part` puts one on through the code, names the parts and takes
+# it off again (`machines::put_part`, `parts_at`, `take_part`).
+[[blocks]]
+id = "frame"
+like = "minecraft:white_glazed_terracotta"
+name = "Frame"
+bus = true
+
+[[machines]]
+id = "frame"
+blocks = ["frame"]
+[machines.on_bus]
+boxes = [[6, 6, 6, 10, 10, 10]]
+texture = "minecraft:block/iron_block"
+
+[[items]]
+id = "sensor"
+like = "minecraft:stick"
+name = "Sensor"
+
+[[machines]]
+id = "sensor"
+part = "sensor"
+[machines.on_bus]
+boxes = [[4, 4, 14, 12, 12, 16], [7, 7, 10, 9, 9, 14]]
+block = "frame"
+texture = "minecraft:block/observer_front"
+# API 0.4.133: its own models, a plate and a front that the first number of its look picks: dark or
+# lit (`machines::set_part_looks`).
+[[machines.on_bus.layers]]
+model = "factory:part/sensor_base"
+# API 0.4.136: the plate of iron or of gold, by the third number of its look.
+[[machines.on_bus.layers.textures]]
+from = "minecraft:block/iron_block"
+to = ["minecraft:block/iron_block", "minecraft:block/gold_block"]
+look = 2
+[[machines.on_bus.layers]]
+models = ["factory:part/sensor_off", "factory:part/sensor_on"]
+look = 0
+# API 0.4.136: the lit front, whose face has `tintindex` 0, in the colour the second number picks.
+tints = [{ look = 1, colors = ["#ff6060", "#60ff60", "#6080ff"] }]
+
+# API 0.4.134: containers the code keeps (`inventory = true`, `inventory-handler`): a void that takes
+# everything a hopper, a pipe, a dropper or a face of a machine brings and keeps none of it,
+# and a fountain that gives stone without end.
+[[blocks]]
+id = "void"
+like = "minecraft:white_glazed_terracotta"
+name = "Void"
+
+[[machines]]
+id = "void"
+inventory = true
+
+[[blocks]]
+id = "fountain"
+like = "minecraft:white_glazed_terracotta"
+name = "Fountain"
+
+[[machines]]
+id = "fountain"
+inventory = true

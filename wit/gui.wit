@@ -278,6 +278,8 @@ interface catalog {
 /// something happens. Positions are GUI pixels from the top left corner. Ignored on the server.
 /// Since 0.4.6.
 interface gui {
+    use types.{item-stack};
+
     record rect {
         x: s32,
         y: s32,
@@ -353,10 +355,22 @@ interface gui {
     /// - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not
     ///   from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a
     ///   `catalog.kind-look` among its own as they are.
+    /// - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's
+    ///   `set-stacks`, counted from 0, with all its components; the text is written where 6 writes
+    ///   the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text
+    ///   small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with
+    ///   the lines of mods, and those of an 11 after it. Not in looks of `catalog`.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
     draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>;
+
+    /// Replaces this mod's own stacks for the operation 20 of `draw` (API 0.4.121): stacks with all
+    /// their components, as a terminal shows what its network holds; their counts do not matter.
+    /// At most 4096; an empty list takes them away. A stack of an item the client does not know
+    /// draws nothing. They are gone when the catalogue is built anew (`catalog-ready`), when the
+    /// player leaves the world and when the mod stops.
+    set-stacks: func(stacks: list<item-stack>) -> result<_, string>;
 
     /// Shows this mod's window over the game and takes the mouse and the keys. An open menu
     /// stays open under it, out of reach. Closes the window of another mod.
@@ -500,6 +514,48 @@ interface menus {
     /// own inventory, a mount, a menu the server opened by itself or with a command, and when
     /// no menu is open. Recipe viewers remember what lies where by it. Since 0.4.62.
     opened-at: func() -> option<menu-block>;
+
+    /// Where a slot of the open menu is after `reshape` (API 0.4.121).
+    record slot-place {
+        /// The slot, as `slots` counts them.
+        slot: u32,
+        /// From the upper left corner of the window, as in `[[machines.slots]]`.
+        x: s32,
+        y: s32,
+        shown: bool,
+    }
+
+    /// One picture for the whole window instead of the menu (API 0.4.121), as a terminal shows a
+    /// window of its own over it: no slot shows then.
+    record menu-cover {
+        /// A texture file of 256 by 256, `ae2:textures/guis/craftingcpu.png`.
+        texture: string,
+        width: u32,
+        height: u32,
+    }
+
+    /// How the open menu of a machine of this mod looks otherwise than declared (API 0.4.121).
+    record menu-shape {
+        /// What is declared at this height of the window or lower (slots, bars, texts, buttons,
+        /// pictures, places of recipes, the field of the name, the player's inventory) moves down by
+        /// `by`, and the window grows by as much; a negative `by` moves it up.
+        %from: s32,
+        by: s32,
+        /// Parts of the menu's texture, each its `v` and height, drawn one under another from the
+        /// top of the window instead of the whole picture, as terminals stretch the rows; empty
+        /// draws the picture as it is. At most 64.
+        strips: list<tuple<s32, s32>>,
+        /// Places of slots after the move, at most 256; the other slots stay where it put them.
+        slots: list<slot-place>,
+        cover: option<menu-cover>,
+    }
+
+    /// Changes how the open menu looks while it stays open (API 0.4.121): only the menu of a machine
+    /// of this mod (`<mod>:<id>`), and not one with `[machines.terminal]`. `none` brings back the
+    /// declared menu. Each shape is worked out from the declared menu, not from the one before;
+    /// the new size of the window comes in `gui-event.layout`. Slots that do not show stay slots
+    /// on the server. Gone when the menu closes.
+    reshape: func(shape: option<menu-shape>) -> result<_, string>;
 }
 
 /// Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the

@@ -201,6 +201,93 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         (at.y + 2, Direction::Up),
     )?;
     c.is("the ray names the block", hit.block == STONE)?;
+    // A little flowing water over the column (API 0.4.122): only `raycast_fluids` stops at it.
+    world::set_block(dim, up(at, 3), "minecraft:water[level=7]")?;
+    let wet = world::raycast_fluids(dim, middle(up(at, 4)), middle(at));
+    let wet = wet.ok_or("failed: the ray meets the water")?;
+    c.same("the ray stops at flowing water", wet.pos.y, at.y + 3)?;
+    let sources = world::raycast(dim, middle(up(at, 4)), middle(at), true);
+    c.same("sources only", sources.map(|hit| hit.pos.y), Some(at.y + 2))?;
+    c.is(
+        "a game event goes out",
+        world::game_event(dim, "minecraft:step", middle(up(at, 3)), None),
+    )?;
+    c.is(
+        "an unknown one does not",
+        !world::game_event(dim, "minecraft:no_such_event", middle(up(at, 3)), None),
+    )?;
+    world::set_block(dim, up(at, 3), AIR)?;
+    // The loot of a block without breaking it, and breaking without loot (API 0.4.122).
+    let pick = ItemStack {
+        item: "minecraft:iron_pickaxe".into(),
+        count: 1,
+        components: String::new(),
+    };
+    c.is(
+        "the loot of a block",
+        world::block_loot(dim, at, &pick, None).is_some(),
+    )?;
+    c.is(
+        "none where nothing is loaded",
+        world::block_loot(dim, FAR, &pick, None).is_none(),
+    )?;
+    world::set_block(dim, up(at, 3), STONE)?;
+    c.is("a block is removed", world::remove_block(dim, up(at, 3)))?;
+    c.same(
+        "air is left",
+        world::get_block(dim, up(at, 3)).as_deref(),
+        Some(AIR),
+    )?;
+    c.is("air is not removed", !world::remove_block(dim, up(at, 3)))?;
+    // The places of parts on buses (API 0.4.129); no bus stands here, so there is nothing on it.
+    let block = BlockRef {
+        dimension: dim.into(),
+        pos: at,
+    };
+    let place = machines::part_place(&block, Direction::North);
+    c.is("a part has a place of its own", place.pos.y > at.y)?;
+    let back = machines::part_of(&place).map(|(bus, side)| (bus.pos.x, bus.pos.y, bus.pos.z, side));
+    c.same(
+        "the place stands for its side of the bus",
+        back,
+        Some((at.x, at.y, at.z, Direction::North)),
+    )?;
+    c.is(
+        "a block's place is no part",
+        machines::part_of(&block).is_none(),
+    )?;
+    c.is(
+        "no parts without a bus",
+        machines::parts_at(&block).is_empty(),
+    )?;
+    let stick = ItemStack {
+        item: STICK.into(),
+        count: 1,
+        components: String::new(),
+    };
+    c.is(
+        "a stick is no part",
+        !machines::put_part(&block, Direction::Up, &stick),
+    )?;
+    c.is(
+        "nothing to take off",
+        machines::take_part(&block, Direction::Up).is_none(),
+    )?;
+    // Shapes and light of parts (API 0.4.132), of no part here.
+    c.is(
+        "no light without a part",
+        !machines::set_part_light(&place, 7),
+    )?;
+    let corner = |x: f64, y: f64, z: f64| Vec3 { x, y, z };
+    let plate = (corner(0.0, 0.0, 15.0), corner(16.0, 16.0, 16.0));
+    c.is(
+        "no boxes without a part",
+        machines::set_part_boxes(&place, &[plate]).is_err(),
+    )?;
+    c.is(
+        "no looks without a part",
+        !machines::set_part_looks(&place, &[1]),
+    )?;
     let height = world::height(dim, at.x, at.z, Heightmap::WorldSurface);
     c.is("the surface is above", height.is_some_and(|y| y > at.y + 2))?;
     c.is("there is a biome", world::biome(dim, at).is_some())?;
@@ -212,6 +299,67 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
 
     c.is("a block breaks", world::break_block(dim, up(at, 2), false))?;
     c.is("air does not", !world::break_block(dim, up(at, 2), false))?;
+    // An explosion of a mod (API 0.4.131) breaks the blocks it names, and the planks under them stay.
+    // Glass drops nothing, and five blocks up the blast hurts nobody who runs the test.
+    world::set_block(dim, up(at, 5), "minecraft:glass")?;
+    world::set_block(dim, up(at, 4), PLANKS)?;
+    let blast = world::Blast {
+        dimension: dim.into(),
+        center: middle(up(at, 5)),
+        power: 0.5,
+        fire: false,
+        interaction: world::BlastBlocks::Tnt,
+        source: None,
+        blocks: Some(vec![up(at, 5)]),
+    };
+    world::explode(&blast)?;
+    c.same(
+        "a blast breaks the block it names",
+        world::get_block(dim, up(at, 5)).as_deref(),
+        Some(AIR),
+    )?;
+    c.same(
+        "and no other",
+        world::get_block(dim, up(at, 4)).as_deref(),
+        Some(PLANKS),
+    )?;
+    world::set_block(dim, up(at, 4), AIR)?;
+    let strong = world::Blast {
+        power: 200.0,
+        ..blast.clone()
+    };
+    c.is("no power past 128", world::explode(&strong).is_err())?;
+    let far = world::Blast {
+        center: middle(FAR),
+        ..blast
+    };
+    c.is(
+        "no blast where nothing is loaded",
+        world::explode(&far).is_err(),
+    )?;
+    // Workstations from the code (API 0.4.135): air cuts into nothing, sticks smith into nothing,
+    // and nobody crafts for a player who is not there.
+    let air = ItemStack {
+        item: AIR.into(),
+        count: 0,
+        components: String::new(),
+    };
+    let stick = ItemStack {
+        item: STICK.into(),
+        count: 1,
+        components: String::new(),
+    };
+    c.is("air has no cuts", recipes::cuts(&air).is_empty())?;
+    c.is(
+        "sticks smith into nothing",
+        recipes::smith(&stick, &stick, &stick).is_none(),
+    )?;
+    let made = game::CraftedByPlayer {
+        recipe: None,
+        result: stick.clone(),
+        ingredients: Vec::new(),
+    };
+    c.is("nobody crafts for nobody", !game::crafted_by(NOBODY, &made))?;
 
     world::play_sound(
         dim,
@@ -612,6 +760,29 @@ fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     c.is("not to death", entities::set_health(id, 0.0).is_err())?;
     entities::set_air(id, 50)?;
     c.same("air set", entities::data(id, "Air"), Some("50s".into()))?;
+    entities::set_fire(id, 100)?;
+    c.same("on fire", entities::data(id, "Fire"), Some("100s".into()))?;
+    entities::set_fire(id, 40)?;
+    c.same(
+        "a longer fire stays",
+        entities::data(id, "Fire"),
+        Some("100s".into()),
+    )?;
+    entities::set_fire(id, 0)?;
+    c.same("put out", entities::data(id, "Fire"), Some("0s".into()))?;
+    c.is("nobody burns", entities::set_fire("nobody", 5).is_err())?;
+    let boxes = entities::boxes(&[id.to_owned(), "nobody".to_owned()]);
+    let (low, high) = boxes
+        .first()
+        .cloned()
+        .flatten()
+        .ok_or("failed: the pig has a box")?;
+    c.is("a pig is 0.9 high", (high.y - low.y - 0.9).abs() < 1e-6)?;
+    c.same(
+        "nobody has none",
+        boxes.get(1).cloned().flatten().is_none(),
+        true,
+    )?;
     c.is(
         "not of nobody",
         entities::set_health("nobody", 5.0).is_err(),
@@ -812,6 +983,15 @@ fn maps(c: &mut Checks, dim: &str) -> Result<(), String> {
 fn players(c: &mut Checks, dim: &str, uuid: &str) -> Result<(), String> {
     let me = game::get_player(uuid).ok_or("failed: the player is online")?;
     c.same("the player's dimension", me.dimension.as_str(), dim)?;
+    // API 0.4.123: no click of the player is heard now, so nothing is used up.
+    c.is(
+        "no click to use up",
+        !game::use_up_click(uuid, mcr::api::types::Hand::MainHand, false),
+    )?;
+    c.is(
+        "not of nobody",
+        !game::use_up_click("nobody", mcr::api::types::Hand::MainHand, false),
+    )?;
     c.is(
         "in the list",
         game::players().iter().any(|p| p.uuid == uuid),

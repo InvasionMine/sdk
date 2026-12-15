@@ -3,7 +3,7 @@
 /// Players and the server. On the client queries find nothing and changes are ignored, here and
 /// in `world`, `entities`, `inventory` and `registries`.
 interface game {
-    use types.{identifier, vec3, player, item-stack, text, game-mode};
+    use types.{identifier, vec3, player, item-stack, text, game-mode, hand};
 
     record title {
         title: text,
@@ -134,6 +134,27 @@ interface game {
     /// from the command. Whether anything changed; an error for no such player, advancement or
     /// criterion, and on a client (API 0.4.85).
     award-advancement: func(player: string, advancement: identifier, criterion: option<string>, granted: bool) -> result<bool, string>;
+    /// Uses up the click the player makes now, as an item or a block of the game does when its use
+    /// worked (API 0.4.123): the other hand and the item's own use do not come after it, and with
+    /// `swing` the arm swings, also on the player's own screen. Call it while a `block-interact`,
+    /// `entity-interact` or `item-use` of the click is handled, and cancel the event; a cancelled
+    /// click on a block then counts as a use of the item (`minecraft:item_used_on_block`). It holds
+    /// for the clicks of this tick and the next one. False, and nothing happens, at any other time
+    /// (since API 0.4.125), for a player that is not online and on the client.
+    use-up-click: func(player: string, hand: hand, swing: bool) -> bool;
+    /// Something the code of a mod made for a player, as AE2's terminals craft (API 0.4.135).
+    record crafted-by-player {
+        /// The recipe that made it, if one did: it counts for the advancements of recipes.
+        recipe: option<identifier>,
+        %result: item-stack,
+        /// What went into it.
+        ingredients: list<item-stack>,
+    }
+    /// Counts what the code of a mod made for a player as if the player had crafted it
+    /// (API 0.4.135): the statistic of crafted items and the advancements that wait for crafted
+    /// items and recipes, at the end of the tick as for the game's own crafting; the recipe book
+    /// is left as it is. False for a player that is not online, and on the client.
+    crafted-by: func(player: string, made: crafted-by-player) -> bool;
     /// Hides a player from everyone else, or shows them again: they vanish from the world and the
     /// tab list, and their joining and leaving are not announced while hidden. They still see
     /// others and can be reached by commands. Works for an offline player too: they join hidden.

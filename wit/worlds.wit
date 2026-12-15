@@ -152,6 +152,30 @@ world dig-speed-mod {
     export dig-speed-handler;
 }
 
+/// A mod that says which item the pick-block key gives for its blocks (API 0.4.124).
+world pick-mod {
+    include game-mod;
+    export pick-handler;
+}
+
+/// A mod that says what dispensers do with its items (API 0.4.130).
+world dispense-mod {
+    include game-mod;
+    export dispense-handler;
+}
+
+/// A mod whose code makes recipes of crafting grids (API 0.4.137).
+world crafting-mod {
+    include game-mod;
+    export crafting-handler;
+}
+
+/// A mod that hears players hit its blocks (API 0.4.125).
+world block-hit-mod {
+    include game-mod;
+    export block-hit-handler;
+}
+
 world generator-mod {
     include game-mod;
     export generator-handler;
@@ -192,6 +216,12 @@ world data-reload-mod {
 world menu-mod {
     include game-mod;
     export menu-handler;
+}
+
+/// A mod whose machines keep their own containers (API 0.4.134).
+world inventory-mod {
+    include game-mod;
+    export inventory-handler;
 }
 
 /// A mod that takes part in clicks on the menus of its machines (since API 0.4.115).

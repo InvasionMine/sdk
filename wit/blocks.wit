@@ -109,3 +109,53 @@ interface dig-speed-handler {
     /// breaks it; from 0 to 1024.
     factor: func(dig: dig-start) -> f32;
 }
+
+/// Optional, on the server (API 0.4.124): which item the pick-block key gives for the blocks of this
+/// mod, as a mod for NeoForge or Fabric overrides `getCloneItemStack`. The world `pick-mod`. The
+/// cables and parts of the engine pick as before.
+interface pick-handler {
+    use types.{identifier, block-pos, item-stack};
+
+    /// A player picks a block of the mod with the middle mouse button.
+    record block-pick {
+        /// The player's UUID.
+        player: string,
+        dimension: identifier,
+        pos: block-pos,
+        /// The state, `<mod>:<id>[...]`.
+        block: string,
+        /// Ctrl is held: in creative mode the game copies what the block holds into the item.
+        include-data: bool,
+    }
+
+    /// The item the player gets, one of it whatever the count says; `none` gives what the game
+    /// would, the item of the block.
+    picked: func(pick: block-pick) -> option<item-stack>;
+}
+
+/// Optional, on the server (API 0.4.125): a player hits a block of this mod, the left click that
+/// starts digging it, as `Block.attack` of a block of a NeoForge or Fabric mod; in creative mode
+/// too. The world `block-hit-mod`. The cables and parts of the engine are not asked.
+interface block-hit-handler {
+    use types.{identifier, block-pos, direction, item-stack, vec3};
+
+    record block-hit {
+        /// The player's UUID.
+        player: string,
+        dimension: identifier,
+        pos: block-pos,
+        /// The state, `<mod>:<id>[...]`.
+        block: string,
+        /// The face the player hits.
+        face: direction,
+        /// Where the crosshair meets the block, from its lower north-western corner, 0 to 1 on
+        /// each axis; `none` when the server does not see the player look at it.
+        point: option<vec3>,
+        /// What the player holds in the main hand.
+        tool: item-stack,
+    }
+
+    /// True takes the hit: nothing is dug, and the player's client gets the block again. False
+    /// lets the game go on, as for any block.
+    hit: func(hit: block-hit) -> bool;
+}

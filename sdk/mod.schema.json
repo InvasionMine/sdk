@@ -2352,6 +2352,59 @@
       ],
       "type": "object"
     },
+    "LayerDef": {
+      "additionalProperties": false,
+      "description": "`[[machines.on_bus.layers]]` (API 0.4.133): a block model of a mod drawn for the part, turned to\nits side as the models of AE2's parts are, which face north; or one of several, picked by a\nnumber of the part's look (`machines::set_part_looks`).",
+      "properties": {
+        "look": {
+          "default": null,
+          "description": "The place of the number among the numbers of the part's look, 0 to 7.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "model": {
+          "default": null,
+          "description": "A model drawn always, a full id: `ruby:part/sensor_base`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "models": {
+          "default": [],
+          "description": "Models of which the number at `look` picks one, from 0; a number past the list draws none.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sides": {
+          "default": false,
+          "description": "Of the middle of a bus of the mod: drawn on each side and turned to it, picked by the\nnumber at `look` and the five after it, one for each side in the order of `direction`\n(down, up, north, south, west, east); 0 draws nothing there, 1 the first model.",
+          "type": "boolean"
+        },
+        "textures": {
+          "description": "Textures of its models that others take the place of by the look (API 0.4.136): one model\nin many colours; up to 8.",
+          "items": {
+            "$ref": "#/definitions/SwapDef"
+          },
+          "type": "array"
+        },
+        "tints": {
+          "description": "The colours of the faces of its models with a `tintindex` (API 0.4.136): the first colours\nthe faces with `tintindex` 0, the second those with 1, and so on; up to 8.",
+          "items": {
+            "$ref": "#/definitions/TintDef"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "LevelsDef": {
       "description": "What the levels of an effect above the first do.",
       "oneOf": [
@@ -2566,6 +2619,11 @@
           "description": "The path of the id, as for blocks.",
           "type": "string"
         },
+        "inventory": {
+          "default": false,
+          "description": "Its container is kept by the mod's code, not by the engine (API 0.4.134): hoppers, pipes,\ndroppers, the faces of machines and `inventory` ask the mod's `inventory-handler` what its\nslots hold, what goes in and what comes out. Not with `runs`, `slots` or `keep`.",
+          "type": "boolean"
+        },
         "keep": {
           "default": false,
           "description": "Slots, numbers and the mod's data stay in the block's item when the block is broken, as\nin a shulker box, and come back when it is placed (API 0.4.24).",
@@ -2629,9 +2687,20 @@
           "description": "Any change of a block beside it gives it a turn (API 0.4.110), as for the game's blocks that\nhear their neighbours: a machine that works on the block in front of it, a crank that\nneeds something to hold on to. Without it only a change of its redstone signal does.",
           "type": "boolean"
         },
+        "on_bus": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OnBusDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the part of a machine of code stands on a bus, or with `blocks` that are buses the\nmiddle of a bus of the mod (API 0.4.126; the middle API 0.4.127)."
+        },
         "part": {
           "default": null,
-          "description": "The item that is this machine as a part on the side of a cable, in place of blocks\n(API 0.4.16). Only for machines the engine runs.",
+          "description": "The item that is this machine as a part on the side of a cable, in place of blocks\n(API 0.4.16): of a machine the engine runs, or since API 0.4.126 of a machine of code with\n`[machines.on_bus]`.",
           "type": [
             "string",
             "null"
@@ -2715,6 +2784,17 @@
             }
           ],
           "description": "The redstone signal it gives by a number (API 0.4.41): `[machines.signal]`."
+        },
+        "signals": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SignalsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its block gives redstone signals that the code sets side by side with\n`machines.set-signals` (API 0.4.119): `weak` or `strong`."
         },
         "slots": {
           "default": [],
@@ -3209,6 +3289,57 @@
         "x",
         "y",
         "width"
+      ],
+      "type": "object"
+    },
+    "OnBusDef": {
+      "additionalProperties": false,
+      "description": "`[machines.on_bus]`: how the part of a machine of code stands on a bus.",
+      "properties": {
+        "block": {
+          "default": null,
+          "description": "The block with `bus` that the part makes where no bus stands, of this mod (`frame`) or of\nanother (`ae2:cable_bus`); without it the part goes only onto a bus that stands.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "boxes": {
+          "description": "Its boxes `[x0, y0, z0, x1, y1, z1]` in pixels, 0 to 16 in quarters of a pixel, with z out\nof its side: the side's face is at z 16. One to 16 of them.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "layers": {
+          "description": "Its models (API 0.4.133); without them clients draw its boxes in `texture`.",
+          "items": {
+            "$ref": "#/definitions/LayerDef"
+          },
+          "type": "array"
+        },
+        "spins": {
+          "default": false,
+          "description": "On a floor or a ceiling the part turns with the look of the one who places it.",
+          "type": "boolean"
+        },
+        "texture": {
+          "default": null,
+          "description": "The texture of its boxes until parts have models of their own (`<mod>:block/<name>`);\nwithout it a part is iron, `minecraft:block/iron_block`, and the middle of a bus is in the\ntexture of its block (API 0.4.128).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "boxes"
       ],
       "type": "object"
     },
@@ -5108,6 +5239,21 @@
       ],
       "type": "object"
     },
+    "SignalsDef": {
+      "description": "How the block of a machine whose code sets its signals gives them (API 0.4.119): `signals`.",
+      "oneOf": [
+        {
+          "const": "weak",
+          "description": "Into what stands beside, as a lever on a wall gives to the wall it is on.",
+          "type": "string"
+        },
+        {
+          "const": "strong",
+          "description": "Through the block beside as well, as a repeater's does.",
+          "type": "string"
+        }
+      ]
+    },
     "SlotDef": {
       "additionalProperties": false,
       "description": "A slot, or a grid of equal ones.",
@@ -5632,6 +5778,41 @@
       },
       "type": "object"
     },
+    "SwapDef": {
+      "additionalProperties": false,
+      "description": "A texture of the models of a layer that another takes the place of, picked by a number of the\npart's look (API 0.4.136).",
+      "properties": {
+        "from": {
+          "description": "The texture of the models that is replaced, a full id: `ruby:part/cable_white`.",
+          "type": "string"
+        },
+        "look": {
+          "description": "The place of the number among the numbers of the part's look.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sides": {
+          "default": false,
+          "description": "In a layer with `sides`: as `sides` of a colour.",
+          "type": "boolean"
+        },
+        "to": {
+          "description": "Textures, 1 to 64, of which the number at `look` picks one, from 0; a number past the list\nkeeps `from`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "look"
+      ],
+      "type": "object"
+    },
     "TabDef": {
       "additionalProperties": false,
       "description": "A tab of the mod after the game's. Ids without a namespace are the mod's own; those of items\nthat are not there are passed over.",
@@ -5870,6 +6051,39 @@
         "text",
         "x",
         "y"
+      ],
+      "type": "object"
+    },
+    "TintDef": {
+      "additionalProperties": false,
+      "description": "A colour of the faces of a layer with one `tintindex`, picked by a number of the part's look\n(API 0.4.136).",
+      "properties": {
+        "colors": {
+          "description": "Colours `#rrggbb`, 1 to 64, of which the number at `look` picks one, from 0; a number past\nthe list leaves the faces as they are. Without `look`, the first always.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "look": {
+          "default": null,
+          "description": "The place of the number among the numbers of the part's look.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sides": {
+          "default": false,
+          "description": "In a layer with `sides`: on each side the number for that side picks, the one at `look`\nand the five after it in the order of the sides of the layer.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "colors"
       ],
       "type": "object"
     },

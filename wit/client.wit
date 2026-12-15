@@ -127,6 +127,18 @@ interface view {
         depths: list<u32>,
     }
 
+    /// Where the needle of a mod's compass points (API 0.4.120): a place in the world by its x and
+    /// z. Item models show such a needle with `"needle": "<mod>:<name>"` in `mcr:needle`.
+    record needle-mark {
+        /// Only in this dimension; in the others the needle goes round slowly. `none`: in all.
+        dimension: option<identifier>,
+        x: f64,
+        z: f64,
+        /// Nearer than so many blocks the needle goes round fast, as the meteorite compass of AE2
+        /// does over its meteorite; 0 never.
+        close: f32,
+    }
+
     /// The player of this client; `none` before the world is there.
     own-player: func() -> option<player>;
     get-camera: func() -> option<camera>;
@@ -141,6 +153,11 @@ interface view {
         depth: u32,
         below: option<s32>,
     ) -> result<map-area, string>;
+    /// Points the needle `<mod>:<name>` (or `<name>` of this mod, `a-z 0-9 _ - /`) at a place, or
+    /// with `none` lets it go round slowly (API 0.4.120). The engine swings it in every frame; a
+    /// needle no mod pointed goes round slowly too. At most 16 needles a mod. Ignored on the
+    /// server.
+    set-needle: func(name: string, mark: option<needle-mark>) -> result<_, string>;
 }
 
 /// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`
@@ -220,7 +237,7 @@ interface scene {
 /// `<mod>:<id>`: what a bar shows, what its conditions ask and what F3 lines print. One that was
 /// never given is 0.
 interface overlays {
-    use types.{identifier};
+    use types.{identifier, item-stack, text};
 
     /// Where a picture is in a texture.
     record texture-part {
@@ -398,6 +415,26 @@ interface overlays {
         text: string,
     }
 
+    /// What a toast shows at its left, 16 by 16 (API 0.4.120).
+    variant toast-icon {
+        /// The stack as a slot shows it, without its count.
+        item(item-stack),
+        /// A fluid (`minecraft:water`) as the game draws it in a slot of a tank.
+        fluid(identifier),
+    }
+
+    /// A toast in the column on the right of the screen, in the picture of the game's recipe
+    /// toast: the title in purple, the lines in black under it, both wrapped at 125 pixels, and
+    /// the icon at the left. It grows with its lines, as toasts of AE2 do (API 0.4.120).
+    record toast {
+        title: text,
+        /// At most 8.
+        lines: list<text>,
+        icon: option<toast-icon>,
+        /// How long it shows, 500 to 30000; the game's notification time stretches it.
+        millis: u32,
+    }
+
     /// At most 64, drawn in this order.
     set-bar-layers: func(layers: list<bar-layer>) -> result<_, string>;
     /// At most 16, from top to bottom.
@@ -415,6 +452,11 @@ interface overlays {
     /// leaves, and a mod gives them again when it joins. At most 64 a mod for a player.
     /// Since 0.4.21.
     set-amount: func(player: string, id: string, value: f32) -> result<_, string>;
+    /// Shows a toast to a player (API 0.4.120). On the server it goes to the player's client if it is
+    /// ours (clients of the game see nothing); on the client it is for the client's own player
+    /// alone. A player gets at most 4 toasts of mods in a tick, and a client keeps at most 16 of
+    /// them waiting; it leaves out an icon it does not know.
+    show-toast: func(player: string, toast: toast) -> result<_, string>;
 }
 
 /// Lenses bring the world closer, as a spyglass does, while the player plays. A mod describes them

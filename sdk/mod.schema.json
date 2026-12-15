@@ -793,7 +793,7 @@
             }
           ],
           "default": null,
-          "description": "What the client does by itself when it is pressed (API 0.4.167): `style` is the button of a\nlist (`[machines.menu.terminal]`, `window = \"providers\"`) for how much of the window its\nrows fill, for one that stands in the `toolbar`; `unit` turns the unit energy is told in\n(`[[terminals.units]]`). They look and are named as `[terminals]` says, and neither the\nserver nor the mod hears of them."
+          "description": "What the client does by itself when it is pressed (API 0.4.167): `style` is the button of a\nlist (`[machines.menu.terminal]`, `window = \"providers\"`) for how much of the window its\nrows fill, for one that stands in the `toolbar`; `settings` opens the window with what\nplayers choose for lists; `unit` turns the unit energy is told in (`[[terminals.units]]`).\nThey look and are named as `[terminals]` says, and neither the server nor the mod hears of\nthem."
         },
         "height": {
           "default": 20,
@@ -817,9 +817,31 @@
           "description": "What the mod gets when a player presses it.",
           "type": "string"
         },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LabelDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Words beside the icon, as a checkbox has them (API 0.4.170). A click on them presses the\nbutton."
+        },
+        "next": {
+          "default": [],
+          "description": "What a press makes of each of the numbers of `value`, in place of the next one (API 0.4.170):\nwith `[2, 1, 0]` it makes 2 of 0 and 0 of 2. Where a number stays as it is the button is\noff: it is drawn half as strong and does nothing.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
         "opens": {
           "default": null,
-          "description": "The page it opens, `main` for the window itself (API 0.4.16). Neither the server nor the\nmod hears of it.",
+          "description": "The page it opens, `main` for the window itself (API 0.4.16). Neither the server nor the\nmod hears of it. A button that has a `value`, too, switches that with Shift (API 0.4.170).",
           "type": [
             "string",
             "null"
@@ -865,9 +887,9 @@
         },
         "tooltips": {
           "default": [],
-          "description": "Shown under the mouse: one for all, or one for each step of `value`. Lines end with `\\n`.",
+          "description": "Shown under the mouse: one for all, or one for each step of `value`. Lines end with `\\n`.\nIn place of a text one may be `{ text, with }`, as those of slots (API 0.4.170).",
           "items": {
-            "type": "string"
+            "$ref": "#/definitions/WordDef"
           },
           "type": "array"
         },
@@ -1058,6 +1080,7 @@
       "description": "What buttons are for that only the client knows (API 0.4.167).",
       "enum": [
         "style",
+        "settings",
         "unit"
       ],
       "type": "string"
@@ -2360,6 +2383,36 @@
             "null"
           ]
         },
+        "overs": {
+          "default": [],
+          "description": "The same for each step of `value` (API 0.4.170).",
+          "items": {
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "size": {
+          "default": [
+            256,
+            256
+          ],
+          "description": "The width and height of the whole texture (API 0.4.170).",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
         "tab": {
           "default": null,
           "description": "The upper left corner of a tab as large as the button, in place of a frame (API 0.4.16).\nThe icon on it is 16 by 16.",
@@ -2541,6 +2594,14 @@
           ],
           "description": "One of it for every block (API 0.4.163): `[items.of_block]`."
         },
+        "shows": {
+          "default": [],
+          "description": "The way to a thing in the `custom_data` of a stack (API 0.4.170), key after key, with numbers\nfor places in lists: `[\"gems:plan\", \"makes\", \"0\"]`. While Shift is held the stack is drawn as\nthat thing, in menus and on the hotbar, and in slots with `shows` always. The thing is a\nstack as saves have it, `{id, components}`, something with one under `item`, or something\nwith the id of a fluid under `fluid`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "use": {
           "anyOf": [
             {
@@ -2596,6 +2657,56 @@
       },
       "required": [
         "capacity"
+      ],
+      "type": "object"
+    },
+    "LabelDef": {
+      "additionalProperties": false,
+      "description": "Words beside the icon of a button.",
+      "properties": {
+        "at": {
+          "default": null,
+          "description": "Where it begins, from the upper left corner of the button; by default 4 pixels to the right\nof it, in its middle.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "color": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "off": {
+          "default": null,
+          "description": "Their color while the button is off.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "A text or a translation key.",
+          "type": "string"
+        },
+        "width": {
+          "default": 100,
+          "description": "How far they go: longer ones go on in the next line, and a click within it counts.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "text"
       ],
       "type": "object"
     },
@@ -3953,6 +4064,21 @@
       "additionalProperties": false,
       "description": "A part of a picture, or a sprite of the interface.",
       "properties": {
+        "frames": {
+          "default": null,
+          "description": "The texture is a strip of square pictures under one another that are shown in turn: how many\nthere are and for how many ticks each is there (API 0.4.170).",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "from": {
           "default": [
             0,
@@ -3973,7 +4099,7 @@
             256,
             256
           ],
-          "description": "The width and height of the whole texture.",
+          "description": "The width and height of the whole texture, or of one of its `frames`.",
           "items": {
             "format": "uint32",
             "minimum": 0,
@@ -3988,6 +4114,21 @@
           "description": "`factory:handle` for `assets/factory/textures/gui/sprites/handle.png`.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "take": {
+          "default": null,
+          "description": "The width and height of the part in the texture, when it is drawn larger or smaller than it\nis (API 0.4.170).",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -6028,6 +6169,11 @@
             "null"
           ]
         },
+        "shows": {
+          "default": false,
+          "description": "What lies here is drawn as the thing inside it that it shows with Shift elsewhere (`shows`\nof `[[items]]`, API 0.4.170).",
+          "type": "boolean"
+        },
         "sides": {
           "default": [],
           "description": "Where hoppers and pipes reach it: `up`, `down`, `side` (all four), a direction, or\n`front`, `back`, `left` and `right` by the `facing` of the block, or `around` for all but\nthe front (API 0.4.16); everywhere when empty.",
@@ -6705,8 +6851,13 @@
           "additionalProperties": {
             "$ref": "#/definitions/PartDef"
           },
-          "description": "Pictures by what they are for: `field` and `field_focused` (the search field: 128 wide, its\nends stay and its middle is cut to the width of the field), `handle` and `handle_off` (12 by\n15: of the scroll bar, and of one with nothing to scroll), `frame` and `frame_over` (18 by 20:\nbehind the button for the rows, and the same under the mouse), `rows_small`, `rows_medium`,\n`rows_tall` and `rows_full` (16 by 16: how much of the window the rows fill), `status`\n(20 by 20) and `status_icon` (16 by 16) of the button `status`, `clear` and\n`clear_to_player` (8 by 8).",
+          "description": "Pictures by what they are for: `field` and `field_focused` (the search field: 128 wide, its\nends stay and its middle is cut to the width of the field), `handle` and `handle_off` (12 by\n15: of the scroll bar, and of one with nothing to scroll), `frame` and `frame_over` (18 by 20:\nbehind the button for the rows, and the same under the mouse), `rows_small`, `rows_medium`,\n`rows_tall` and `rows_full` (16 by 16: how much of the window the rows fill), `status`\n(20 by 20) and `status_icon` (16 by 16) of the button `status`, `clear` and\n`clear_to_player` (8 by 8). And these (API 0.4.170): `window` is behind every window of the\nmod's menus and pages that has no `texture`, as large as that: a sprite with `nine_slice` in\nits `.mcmeta`; `settings` (16 by 16) is on the button for the settings, `check`, `check_over`,\n`check_on` and `check_on_over` (22 by 12) and `radio`, `radio_over`, `radio_on` and\n`radio_on_over` (14 by 14) are beside them in their window; `pinned` (18 for each column\nby 18) is behind the first row while things that are being made stand there, and `pending`\n(18 by 18) over each of them.",
           "type": "object"
+        },
+        "space_moves_all": {
+          "default": false,
+          "description": "In every menu of the mod a click with Space held moves all things of the slots like the one\nthat was clicked, as Shift moves one stack (API 0.4.170): those of the same use that take the\nsame things, the rows of the inventory, or the hotbar.",
+          "type": "boolean"
         },
         "texts": {
           "additionalProperties": {

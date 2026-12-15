@@ -53,7 +53,42 @@ interface terminals {
     set-rows: func(player: string, afresh: bool, rows: list<row>) -> result<_, string>;
     /// Says whether the list has its storage, and how many orders are at work: the button `status`
     /// shows that number. False when the player has no such menu open. A menu begins `offline`.
+    /// The window of the pattern providers, which begins `online`, hears of it, too (API 0.4.170).
     set-status: func(player: string, link: link, jobs: u32) -> bool;
+
+    /// Says in the words of the mod why such a menu is dark, in place of those for its `link`: a text
+    /// or a translation key of at most 256 characters (API 0.4.170). None brings those back. False when
+    /// the player has no such menu open.
+    set-reason: func(player: string, reason: option<string>) -> bool;
+
+    /// How a job goes that a player ordered (API 0.4.170).
+    enum job-state {
+        begun,
+        done,
+        /// Nothing comes of it any more.
+        dropped,
+    }
+
+    /// A job a player ordered (API 0.4.170).
+    record job {
+        /// Names the job: any number of the mod's own.
+        id: u64,
+        thing: thing,
+        /// How much was ordered: items, or thousandths of a bucket of a fluid.
+        amount: s64,
+        state: job-state,
+        /// With `done`: while the player looks into no list, a toast may say so (`job_done` and
+        /// `job_done_more` of `[terminals.texts]`).
+        tells: bool,
+    }
+
+    /// Tells a player how a job goes, whatever menu they have open (API 0.4.170). Its thing is in the
+    /// first row of their lists from then on, before everything else and with the picture
+    /// `pending` behind it until the job is over; it leaves the row when the list is closed after
+    /// that. Players turn that off, and the toasts, in the settings of lists (a button with
+    /// `does = "settings"`). Refused: no such player is online, an item or a fluid nobody knows, an
+    /// amount below 0. A player with the client of the game is told nothing.
+    tell-job: func(player: string, job: job) -> result<_, string>;
 }
 
 /// The windows of crafting orders (API 0.4.160), as those of AE2 and Refined Storage: how many of a

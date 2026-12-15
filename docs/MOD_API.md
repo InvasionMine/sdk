@@ -2766,7 +2766,33 @@ Brings rows that are new or changed to a player, at most 4096 in a call; `afresh
 
 ### `set-status: func(player: string, link: link, jobs: u32) -> bool`
 
-Says whether the list has its storage, and how many orders are at work: the button `status` shows that number. False when the player has no such menu open. A menu begins `offline`.
+Says whether the list has its storage, and how many orders are at work: the button `status` shows that number. False when the player has no such menu open. A menu begins `offline`. The window of the pattern providers, which begins `online`, hears of it, too (API 0.4.170).
+
+### `set-reason: func(player: string, reason: option<string>) -> bool`
+
+Says in the words of the mod why such a menu is dark, in place of those for its `link`: a text or a translation key of at most 256 characters (API 0.4.170). None brings those back. False when the player has no such menu open.
+
+### enum `job-state`
+
+How a job goes that a player ordered (API 0.4.170).
+
+- `begun`
+- `done`
+- `dropped` — Nothing comes of it any more.
+
+### record `job`
+
+A job a player ordered (API 0.4.170).
+
+- `id: u64` — Names the job: any number of the mod's own.
+- `thing: thing`
+- `amount: s64` — How much was ordered: items, or thousandths of a bucket of a fluid.
+- `state: job-state`
+- `tells: bool` — With `done`: while the player looks into no list, a toast may say so (`job_done` and `job_done_more` of `[terminals.texts]`).
+
+### `tell-job: func(player: string, job: job) -> result<_, string>`
+
+Tells a player how a job goes, whatever menu they have open (API 0.4.170). Its thing is in the first row of their lists from then on, before everything else and with the picture `pending` behind it until the job is over; it leaves the row when the list is closed after that. Players turn that off, and the toasts, in the settings of lists (a button with `does = "settings"`). Refused: no such player is online, an item or a fluid nobody knows, an amount below 0. A player with the client of the game is told nothing.
 
 ## Интерфейс `crafting-windows`
 
@@ -4262,6 +4288,10 @@ Text fields belong to the client: it draws them and handles typing, selecting, c
 Gives the keys to a field, or takes them back.
 
 ### `focused: func() -> option<u32>`
+
+### `share-search: func(field: option<u32>)`
+
+Says that a field is the search of a list of all things beside the menus, as a catalog has it (API 0.4.170). The lists in menus of mods can look for the same then, as the player wants it in their settings: what they put into the field comes as `gui-event.typed`. Of several mods the last one has it; none gives it up.
 
 ### `text-width: func(text: string) -> u32`
 

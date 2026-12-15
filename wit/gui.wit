@@ -385,6 +385,11 @@ interface gui {
     /// Gives the keys to a field, or takes them back.
     focus: func(field: option<u32>);
     focused: func() -> option<u32>;
+    /// Says that a field is the search of a list of all things beside the menus, as a catalog has
+    /// it (API 0.4.170). The lists in menus of mods can look for the same then, as the player wants
+    /// it in their settings: what they put into the field comes as `gui-event.typed`. Of several
+    /// mods the last one has it; none gives it up.
+    share-search: func(field: option<u32>);
 
     /// How wide a text is.
     text-width: func(text: string) -> u32;

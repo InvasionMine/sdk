@@ -193,6 +193,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | HUD | `hud::draw`, а значки шкал и строки F3 — `overlays` | MODS «`overlays` — шкалы, подсказки еды и F3» |
 | ломание блока игроком из кода (`ServerPlayerGameMode.destroyBlock`, молоты 3×3) | `world::break_as` (0.4.79): выпавшее возвращается моду | MODS «`world` — блоки и места» |
 | установка блока игроком из кода (`BlockItem.place`, `Level.setBlock` с `mayBuild` и `BlockEvent.EntityPlaceEvent`) | `world::place_as` (API 0.4.146); мешает ли кто-нибудь (`Level.isUnobstructed`) — `world::is_free` | MODS «`world` — блоки и места» |
+| часть на кабеле с инвентарём, баком или энергией (`IPart.getCapability`, `IPartHost`, интерфейс и приёмник AE2) | `open = true` в `[machines.on_bus]` части, её `slots` и `ports` (API 0.4.151) | MODS «Части модов с кодом» |
 | установка блока машиной (`FakePlayer` с `useOn`, `DirectionalPlaceContext`, `BlockItem.place` без игрока) | `world::place_item` (API 0.4.149); из слота машины — `machines::place` | MODS «`world` — блоки и места» |
 | ведро без игрока (`BucketPickup.pickupBlock`, `LiquidBlockContainer.placeLiquid`, `DispensibleContainerItem.emptyContents`, `FluidUtil.tryPickUpFluid` и `tryPlaceFluid`) | `world::take_source`, `world::put_source` (API 0.4.149) | MODS «`world` — блоки и места» |
 | блок, который собирает упавшее (`BlockBehaviour.entityInside`, `stepOn`, `ItemEntity.getItem` и `setItem`) | `machines::watch_items` даёт ход, `entities::take_item` берёт (API 0.4.149) | MODS, таблицы `machines` и `entities` |
@@ -269,6 +270,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 - Опишите один раз, что показать, и пусть рисует движок: `overlays`, `lenses`, `maps`, `scene`, `hud::draw` и `gui` хранят нарисованное до следующего изменения. Так сделаны AppleSkin, Zoomify и JourneyMap.
 - Тиковый обработчик оригинала почти всегда чего-то ждёт. Найдите событие об этом или поставьте `scheduler`.
 - Подписывайтесь с фильтром (`subscribe_filtered`): чужие блоки не дойдут до мода.
+- Что оригинал считает в своём потоке (`CompletableFuture`, `ExecutorService`, `Util.backgroundExecutor`), считайте во втором экземпляре мода: `background::start` и `background-handler` (API 0.4.151). Снимок мира для него соберите заранее: игры там нет.
 - Спящая машина не стоит ничего. Пусть `machine-handler` говорит, когда разбудить её снова.
 - Берите данные одним вызовом: область блоков, все слоты сразу. Сто запросов по одному блоку — сто переходов.
 - Пределы песочницы — в MODS «Песочница и лимиты». Если мод к ним близок, он делает работу движка: попросите её в API.

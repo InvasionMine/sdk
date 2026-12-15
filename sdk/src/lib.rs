@@ -54,10 +54,10 @@ pub use draw::{BeamLook, Drawing, Frames, Hook, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig, DigSpeed,
-    Dispensers, Effects, EntityMenus, Generators, Gui, Happenings, Input, Inventories, Items,
-    Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Notes, Picks,
-    Pickups, Schematics, Settings, Slots, Structures, Tooltips, UseOn,
+    Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig,
+    DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings, Input, Inventories,
+    Items, Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Notes,
+    Picks, Pickups, Schematics, Settings, Slots, Structures, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -74,6 +74,7 @@ pub mod api {
                 import mcr:api/host@0.4.0;
                 import mcr:api/storage@0.4.0;
                 import mcr:api/scheduler@0.4.0;
+                import mcr:api/background@0.4.0;
                 import mcr:api/game@0.4.0;
                 import mcr:api/%world@0.4.0;
                 import mcr:api/entities@0.4.0;
@@ -372,6 +373,16 @@ pub mod exports {
             export_macro_name: "export_crafting",
         });
     }
+    pub mod background {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-background; world background-work { export mcr:api/background-handler@0.4.0; }",
+            world: "mcr:sdk-background/background-work",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_background",
+        });
+    }
     pub mod block_hits {
         wit_bindgen::generate!({
             path: "../wit",
@@ -615,18 +626,19 @@ pub mod prelude {
         Side, Text, Vec3,
     };
     pub use crate::api::{
-        catalog, channel, database, effects, entities, entity_menus, files, food, game, gui,
-        happenings, hud, inventory, items, keys, lenses, logins, machines, maps, menus, mobs, mods,
-        networks, overlays, permissions, projectiles, recipes, registries, riding, scene,
+        background, catalog, channel, database, effects, entities, entity_menus, files, food, game,
+        gui, happenings, hud, inventory, items, keys, lenses, logins, machines, maps, menus, mobs,
+        mods, networks, overlays, permissions, projectiles, recipes, registries, riding, scene,
         scheduler, schematics, screens, settings, storage, textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
-        BeamLook, Biomes, BlockHits, Blocks, Carvers, Column, Command, Config, Crafting, Cuts,
-        DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects, EntityMenus, Frames, Generators,
-        Gui, Happenings, Hook, Input, Inventories, Items, Logins, MachineLife, MachineSettle,
-        Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs, Mod, Notes, Picks, Pickups, Schematics,
-        Settings, Slots, Structures, Styled, Tooltips, UseOn, argument, flags, literal,
+        Background, BeamLook, Biomes, BlockHits, Blocks, Carvers, Column, Command, Config,
+        Crafting, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects, EntityMenus,
+        Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins, MachineLife,
+        MachineSettle, Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs, Mod, Notes, Picks,
+        Pickups, Schematics, Settings, Slots, Structures, Styled, Tooltips, UseOn, argument, flags,
+        literal,
     };
     pub use crate::{debug, error, info, warn};
 }

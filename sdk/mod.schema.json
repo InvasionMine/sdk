@@ -2613,6 +2613,11 @@
       "additionalProperties": false,
       "description": "A block entity type of the mod and the menu with the same id.",
       "properties": {
+        "alert": {
+          "default": false,
+          "description": "Somebody's change of its slots, and what goes through a port with `wakes`, gives it a turn in\nthe next tick also while it waits for one (API 0.4.151): for a machine that looks for work less\nand less often and must not be late when a player puts something in. Without it only a machine\nthat sleeps until something happens wakes so.",
+          "type": "boolean"
+        },
         "blocks": {
           "default": [],
           "description": "The mod's registered blocks that are this machine; by default the one with the same id.",
@@ -3396,6 +3401,11 @@
             "$ref": "#/definitions/LayerDef"
           },
           "type": "array"
+        },
+        "open": {
+          "default": false,
+          "description": "Hoppers, pipes and other mods get into the slots and the `ports` of the part through its\nside, from the block it looks at (API 0.4.151), as into those of a block: an interface of a\nnetwork, a hatch. Without it nobody but players and the code reaches them.",
+          "type": "boolean"
         },
         "spins": {
           "default": false,

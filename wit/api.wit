@@ -200,6 +200,32 @@ interface scheduler {
     cancel: func(tag: string) -> u32;
 }
 
+/// Work that takes too long for a tick: a search, a plan, a big table (API 0.4.151). A second copy of
+/// the mod does it on a thread of its own, while the game goes on. A mod that uses it is built for
+/// the world `background-mod`.
+interface background {
+    /// Gives `task` to `background-handler.work` of the second copy: the number of the work, under
+    /// which `background-handler.done` hears what came of it in one of the next ticks. Works of one
+    /// mod are done one after another, in their order. Refused: a mod without the handler, a task
+    /// of more than 8 MiB, and while 64 works wait for their end. Reloading the mod drops them.
+    start: func(kind: string, task: list<u8>) -> result<u64, string>;
+    /// The mod does not wait for a work any more: it is not begun, or goes on to its end and is
+    /// not told of. False when there is none of this number under way.
+    cancel: func(number: u64) -> bool;
+}
+
+/// An optional export beside `background` (API 0.4.151).
+interface background-handler {
+    /// Does a work, in the second copy of the mod. That one starts with the first work, without
+    /// `init`; it has no world, and a call of any function of the API ends the work with an error.
+    /// So all it needs has to be in `task`. What it keeps in memory is there for the next works, as
+    /// long as none ends with an error. It may take a hundred times the instructions of a call in
+    /// the game, and answers with 8 MiB at most.
+    work: func(kind: string, task: list<u8>) -> list<u8>;
+    /// What came of a work, in the mod itself: the answer of `work`, or why there is none.
+    done: func(number: u64, answer: result<list<u8>, string>);
+}
+
 /// Other mods. Since 0.3.
 interface mods {
     /// The version of a loaded and running mod, or none.

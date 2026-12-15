@@ -189,6 +189,13 @@ world crafting-mod {
     export crafting-handler;
 }
 
+/// A mod that does long work on a thread of its own (API 0.4.151).
+world background-mod {
+    include game-mod;
+    import background;
+    export background-handler;
+}
+
 /// A mod that hears players hit its blocks (API 0.4.125).
 world block-hit-mod {
     include game-mod;

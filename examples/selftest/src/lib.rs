@@ -366,6 +366,12 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         "sticks smith into nothing",
         recipes::smith(&stick, &stick, &stick).is_none(),
     )?;
+    // One recipe by its id (API 0.4.151) keeps to its own kind of workstation.
+    let three = [stick.clone(), stick.clone(), stick.clone()];
+    c.is(
+        "sticks are not smithed by the recipe for sticks",
+        recipes::craft_by(STICK, &three).is_none(),
+    )?;
     let made = game::CraftedByPlayer {
         recipe: None,
         result: stick.clone(),
@@ -742,6 +748,29 @@ fn recipe_files(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     c.same("count", made.result.count, 4)?;
     c.same("a slot each", made.remainders.len(), 4)?;
     c.is("a wrong grid", recipes::craft(3, 3, &grid).is_none())?;
+    let mut table = vec![stack(AIR, 0); 9];
+    table[4] = stack(PLANKS, 1);
+    table[7] = stack(PLANKS, 1);
+    let made = recipes::craft_by(STICK, &table).ok_or("failed: sticks by their recipe")?;
+    c.same(
+        "the same four",
+        (made.result.item.as_str(), made.result.count),
+        (STICK, 4),
+    )?;
+    c.same("a slot each of the table", made.remainders.len(), 9)?;
+    table[0] = stack(STONE, 1);
+    c.is(
+        "stone does not belong there",
+        recipes::craft_by(STICK, &table).is_none(),
+    )?;
+    let needs = recipes::needs_of(STICK).ok_or("failed: sticks need something")?;
+    c.same("two ingredients", needs.ingredients.len(), 2)?;
+    c.is(
+        "any planks",
+        (needs.ingredients.iter()).all(|items| items.iter().any(|item| item == PLANKS)),
+    )?;
+    c.is("components do not matter", needs.items_only)?;
+    c.is("nobody knows it", recipes::needs_of("no:recipe").is_none())?;
     let place = BlockRef {
         dimension: dim.into(),
         pos: at,

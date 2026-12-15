@@ -720,6 +720,27 @@ interface recipes {
     /// choices players save, AE2's patterns among them, are places in this list. Nothing is used
     /// up.
     cuts: func(input: item-stack) -> list<made>;
+    /// What one recipe makes of the slots of its workstation (API 0.4.151): the nine of a crafting
+    /// table row by row, the three of a smithing table (template, base, addition) or the one of a
+    /// stonecutter, empty ones as `minecraft:air`. `craft`, `smith` and `cuts` look for a recipe;
+    /// this keeps to the one it is given, as an encoded pattern of AE2 does. Nothing is used up.
+    /// None when the recipe does not fit the slots, is of another kind or is gone, and for recipes
+    /// of code (`crafting-handler`), which have no file.
+    craft-by: func(recipe: identifier, slots: list<item-stack>) -> option<crafted>;
+
+    /// What a recipe takes (API 0.4.151).
+    record needs {
+        /// For each ingredient, every item that will do, those of its tags too, in the order of the
+        /// recipe.
+        ingredients: list<list<identifier>>,
+        /// Whether only the items count, whatever their components: so for shaped and shapeless
+        /// recipes and for stonecutters, not where the result takes something over from an item.
+        items-only: bool,
+    }
+
+    /// The ingredients of a recipe of a crafting table, a smithing table or a stonecutter
+    /// (API 0.4.151); none for one of another kind and for an id nobody knows.
+    needs-of: func(recipe: identifier) -> option<needs>;
 
     /// A fluid and how much of it, in thousandths of a bucket. Since 0.4.30.
     record fluid-amount {

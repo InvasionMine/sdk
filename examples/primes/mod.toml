@@ -1,0 +1,10 @@
+# Primes: /primes 5000000 counts prime numbers without holding up the game.
+[mod]
+id = "primes"
+name = "Primes"
+version = "0.1.0"
+api = "^0.4.151"
+environment = "server"
+entry = "primes.wasm"
+description = "Команда /primes считает простые числа в своём потоке, а игра идёт дальше"
+authors = ["mc-rust"]

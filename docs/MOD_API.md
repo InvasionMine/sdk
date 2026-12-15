@@ -185,6 +185,30 @@ Sends `event.scheduled(tag)` every `ticks` server ticks (0 counts as 1) until ca
 
 Drops this mod's pending tasks with the tag, repeating ones too, and returns how many there were.
 
+## Интерфейс `background`
+
+Work that takes too long for a tick: a search, a plan, a big table (API 0.4.151). A second copy of the mod does it on a thread of its own, while the game goes on. A mod that uses it is built for the world `background-mod`.
+
+### `start: func(kind: string, task: list<u8>) -> result<u64, string>`
+
+Gives `task` to `background-handler.work` of the second copy: the number of the work, under which `background-handler.done` hears what came of it in one of the next ticks. Works of one mod are done one after another, in their order. Refused: a mod without the handler, a task of more than 8 MiB, and while 64 works wait for their end. Reloading the mod drops them.
+
+### `cancel: func(number: u64) -> bool`
+
+The mod does not wait for a work any more: it is not begun, or goes on to its end and is not told of. False when there is none of this number under way.
+
+## Интерфейс `background-handler`
+
+An optional export beside `background` (API 0.4.151).
+
+### `work: func(kind: string, task: list<u8>) -> list<u8>`
+
+Does a work, in the second copy of the mod. That one starts with the first work, without `init`; it has no world, and a call of any function of the API ends the work with an error. So all it needs has to be in `task`. What it keeps in memory is there for the next works, as long as none ends with an error. It may take a hundred times the instructions of a call in the game, and answers with 8 MiB at most.
+
+### `done: func(number: u64, answer: result<list<u8>, string>)`
+
+What came of a work, in the mod itself: the answer of `work`, or why there is none.
+
 ## Интерфейс `mods`
 
 Other mods. Since 0.3.
@@ -2407,6 +2431,21 @@ What a smithing table makes of a template, a base and an addition, as its three 
 ### `cuts: func(input: item-stack) -> list<made>`
 
 What a stonecutter offers for an input, in the order its screen shows them (API 0.4.135): the choices players save, AE2's patterns among them, are places in this list. Nothing is used up.
+
+### `craft-by: func(recipe: identifier, slots: list<item-stack>) -> option<crafted>`
+
+What one recipe makes of the slots of its workstation (API 0.4.151): the nine of a crafting table row by row, the three of a smithing table (template, base, addition) or the one of a stonecutter, empty ones as `minecraft:air`. `craft`, `smith` and `cuts` look for a recipe; this keeps to the one it is given, as an encoded pattern of AE2 does. Nothing is used up. None when the recipe does not fit the slots, is of another kind or is gone, and for recipes of code (`crafting-handler`), which have no file.
+
+### record `needs`
+
+What a recipe takes (API 0.4.151).
+
+- `ingredients: list<list<identifier>>` — For each ingredient, every item that will do, those of its tags too, in the order of the recipe.
+- `items-only: bool` — Whether only the items count, whatever their components: so for shaped and shapeless recipes and for stonecutters, not where the result takes something over from an item.
+
+### `needs-of: func(recipe: identifier) -> option<needs>`
+
+The ingredients of a recipe of a crafting table, a smithing table or a stonecutter (API 0.4.151); none for one of another kind and for an id nobody knows.
 
 ### record `fluid-amount`
 
@@ -5141,6 +5180,13 @@ A mod whose code makes recipes of crafting grids (API 0.4.137).
 
 - include `game-mod`
 - export `crafting-handler`
+## Мир `background-mod`
+
+A mod that does long work on a thread of its own (API 0.4.151).
+
+- include `game-mod`
+- import `background`
+- export `background-handler`
 ## Мир `block-hit-mod`
 
 A mod that hears players hit its blocks (API 0.4.125).

@@ -283,6 +283,19 @@ pub trait Crafting: Mod {
     fn craft(&mut self, grid: CraftingGrid) -> Option<GridCraft>;
 }
 
+/// Does long work on a thread of its own: `run!(MyMod, background)`. The mod's world is
+/// `background-mod` (API 0.4.151). `background::start` gives a task to a second copy of the mod, and the
+/// game goes on meanwhile: a search, a plan, a big table.
+pub trait Background: Mod {
+    /// Does a work in the second copy. [`Mod::start`] did not run there and the mod's value does not
+    /// exist; the functions of the game (`world`, `storage`, logging...) end the work with an error.
+    /// So everything it needs is in `task`.
+    fn work(kind: &str, task: Vec<u8>) -> Vec<u8>;
+
+    /// What came of a work, in one of the next ticks: the answer, or why there is none.
+    fn work_done(&mut self, number: u64, answer: Result<Vec<u8>, String>);
+}
+
 /// Takes what players pick up before the inventory does, on the server: `run!(MyMod, pickups)`.
 /// The mod's world is `pickup-mod` (API 0.4.83). Mods are asked one after the other in load
 /// order, also when the inventory is full; each about what the one before left.
@@ -590,6 +603,14 @@ impl<M: Mod> State<M> {
         M::carve(request)
     }
 
+    /// Does a long work; the mod's value is not needed.
+    pub fn work(&self, kind: &str, task: Vec<u8>) -> Vec<u8>
+    where
+        M: Background,
+    {
+        M::work(kind, task)
+    }
+
     /// Calls the mod; `otherwise` when it did not start.
     pub fn call<R>(&self, call: impl FnOnce(&mut M) -> R, otherwise: impl FnOnce() -> R) -> R {
         match self.0.borrow_mut().as_mut() {
@@ -603,8 +624,8 @@ impl<M: Mod> State<M> {
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `notes`,
-/// `dispensers`, `entity_menus`,
-/// `crafting`, `inventories`, `machine_life`, `machine_settle`, `data_reload`, `menus`, `menu_slots`.
+/// `dispensers`, `entity_menus`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
+/// `data_reload`, `menus`, `menu_slots`, `background`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1071,6 +1092,29 @@ macro_rules! __part {
 
         $crate::exports::crafting::export_crafting!(
             $component with_types_in $crate::exports::crafting
+        );
+    };
+    (background, $component:ident, $state:ident) => {
+        impl $crate::exports::background::exports::mcr::api::background_handler::Guest
+            for $component
+        {
+            fn work(
+                kind: ::std::string::String,
+                task: ::std::vec::Vec<u8>,
+            ) -> ::std::vec::Vec<u8> {
+                $state.with(|m| m.work(&kind, task))
+            }
+
+            fn done(
+                number: u64,
+                answer: ::std::result::Result<::std::vec::Vec<u8>, ::std::string::String>,
+            ) {
+                $state.with(|m| m.call(|m| $crate::Background::work_done(m, number, answer), || ()))
+            }
+        }
+
+        $crate::exports::background::export_background!(
+            $component with_types_in $crate::exports::background
         );
     };
     (block_hits, $component:ident, $state:ident) => {

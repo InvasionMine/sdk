@@ -4,5 +4,8 @@
   "fluid.skylands.mist": "Туман",
   "item.skylands.mist_bucket": "Ведро тумана",
   "biome.skylands.hollows": "Полые террасы",
-  "block.skylands.terraces_portal": "Портал на террасы"
+  "block.skylands.terraces_portal": "Портал на террасы",
+  "block.skylands.aether": "Эфир",
+  "fluid.skylands.aether": "Эфир",
+  "item.skylands.aether_bucket": "Ведро эфира"
 }

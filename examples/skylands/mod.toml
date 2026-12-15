@@ -68,6 +68,22 @@ color = "#d8e4ff"
 flows = "water"
 bucket = "mist_bucket"
 
+# A gas (API 0.4.153): it goes up and gathers under ceilings, and there is only as much of it as was
+# poured.
+[[fluids]]
+id = "aether"
+name = "Aether"
+color = "#ffe08a"
+flows = "water"
+finite = true
+rises = true
+bucket = "aether_bucket"
+
+[[items]]
+id = "aether_bucket"
+like = "minecraft:water_bucket"
+name = "Bucket of Aether"
+
 [[items]]
 id = "mist_bucket"
 like = "minecraft:water_bucket"

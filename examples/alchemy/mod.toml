@@ -4,7 +4,7 @@
 id = "alchemy"
 name = "Alchemy"
 version = "0.1.0"
-api = "^0.4.71"
+api = "^0.4.153"
 environment = "server"
 entry = "alchemy.wasm"
 description = "Холод и Возвращение: свои эффекты, зелья, атрибут, тип урона и добавка к луту зимогоров"
@@ -93,3 +93,37 @@ id = "recall"
 name = "Recall"
 effects = [{ id = "recall", duration = 1200 }]
 brew = [{ from = "minecraft:awkward", with = "minecraft:echo_shard" }]
+
+# Where apothecaries work. It looks as assets/alchemy/blockstates/apothecary_table.json says.
+[[blocks]]
+id = "apothecary_table"
+like = "minecraft:oak_planks"
+name = "Apothecary's Table"
+
+# A profession of villagers (API 0.4.153): a jobless one takes it at the table. Its clothes are
+# textures/entity/villager/profession/apothecary.png, those of a zombie villager lie in
+# textures/entity/zombie_villager/profession. A file data/alchemy/trade_set/apothecary/
+# level_3.json would say what it trades at level 3.
+[[professions]]
+id = "apothecary"
+name = "Apothecary"
+blocks = ["apothecary_table"]
+sound = "minecraft:entity.villager.work_cleric"
+wants = ["frost_powder"]
+
+[[professions.trades]]
+wants = { item = "frost_powder", count = 6 }
+gives = { item = "minecraft:emerald" }
+uses = 16
+
+[[professions.trades]]
+wants = { item = "minecraft:emerald", count = 2 }
+gives = { item = "minecraft:glass_bottle", count = 6 }
+
+[[professions.trades]]
+level = 2
+wants = { item = "minecraft:emerald", count = 24 }
+also = { item = "minecraft:gold_nugget" }
+gives = { item = "ember_charm" }
+uses = 3
+xp = 10

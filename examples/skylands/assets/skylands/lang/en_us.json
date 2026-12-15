@@ -4,5 +4,8 @@
   "fluid.skylands.mist": "Mist",
   "item.skylands.mist_bucket": "Bucket of Mist",
   "biome.skylands.hollows": "Hollows",
-  "block.skylands.terraces_portal": "Terraces Portal"
+  "block.skylands.terraces_portal": "Terraces Portal",
+  "block.skylands.aether": "Aether",
+  "fluid.skylands.aether": "Aether",
+  "item.skylands.aether_bucket": "Bucket of Aether"
 }

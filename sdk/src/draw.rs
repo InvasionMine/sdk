@@ -241,6 +241,19 @@ impl Drawing {
         self.hook(hook);
     }
 
+    /// What is drawn after it, until the next `follow` or `on_item`, lies on the item an entity holds
+    /// (API 0.4.153) and tilts and swings with it in the first person and on its body: the readings of a
+    /// scanner. `item` is the id of the item it is for, empty for any. Positions and sizes are parts
+    /// of the cell of the item's model: x to the right, y up, z to the front, all 0 to 1; the front
+    /// of a flat item is at z 0.53. Shows [`Drawing::quad`], `cuboid`, `picture`, `moving_picture`,
+    /// `label`, `flat_label` and `flat_item`; those that face the camera face the front of the item.
+    pub fn on_item(&mut self, holder: &str, off_hand: bool, item: &str) {
+        self.ops.push(14);
+        self.string(holder);
+        self.ops.push(off_hand.into());
+        self.string(item);
+    }
+
     /// [`Drawing::picture`] out of a strip of frames (API 0.4.150). Flags: `THROUGH`, `LIT`, `CONSTANT`,
     /// `GLOWS`.
     pub fn moving_picture(
@@ -299,6 +312,14 @@ mod tests {
         let place = [0, 2, 0, one, 0, 0];
         let rest = [half, 0, 0, 7, 16, 2, 3];
         assert_eq!(drawing.ops, [&[11][..], &hand, &place, &rest].concat());
+        assert_eq!(drawing.text, "ida:b");
+    }
+
+    #[test]
+    fn drawings_lie_on_items() {
+        let mut drawing = Drawing::new();
+        drawing.on_item("id", true, "a:b");
+        assert_eq!(drawing.ops, [14, 0, 2, 1, 2, 3]);
         assert_eq!(drawing.text, "ida:b");
     }
 

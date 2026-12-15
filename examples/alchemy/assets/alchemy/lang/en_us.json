@@ -7,5 +7,7 @@
   "death.attack.alchemy.chill": "%1$s was chilled to the bone",
   "death.attack.alchemy.chill.player": "%1$s was chilled to the bone whilst fighting %2$s",
   "catalog.alchemy.frost_powder": "Strays drop it. In a brewing stand it makes a Potion of Chill of an Awkward Potion.",
-  "catalog.alchemy.ember_charm": "In the off hand it holds off half of the cold."
+  "catalog.alchemy.ember_charm": "In the off hand it holds off half of the cold.",
+  "block.alchemy.apothecary_table": "Apothecary's Table",
+  "entity.alchemy.villager.apothecary": "Apothecary"
 }

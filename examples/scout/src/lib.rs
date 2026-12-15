@@ -7,6 +7,8 @@
 //!   land where the player looks, a texture the mod paints itself (`textures`).
 //! - `G` turns a beam on and off from the player's hand to what they look at (API 0.4.150). The client
 //!   moves it in every frame; the mod draws it once.
+//! - `K` turns a compass in the hand into a scanner (API 0.4.153): the height and the biome stand on it
+//!   and tilt with it.
 //! - What the crosshair is on stands on the HUD.
 //! - The tooltips of items get their id and, with Shift, how the item is called in the API.
 //! - Its settings are declared in `mod.toml`, so the game has a screen for them. The mod hears
@@ -22,6 +24,7 @@ const DARK_LAYER: u32 = 0;
 const MARKER_LAYER: u32 = 1;
 const MAP_LAYER: u32 = 2;
 const BEAM_LAYER: u32 = 3;
+const SCANNER_LAYER: u32 = 4;
 
 struct Scout {
     config: Config,
@@ -31,6 +34,8 @@ struct Scout {
     dark_at: Option<BlockPos>,
     /// The dimension the beam shines in.
     beam: Option<String>,
+    /// Compasses in the hand show readings.
+    scanner: bool,
 }
 
 impl Scout {
@@ -216,6 +221,27 @@ impl Scout {
         Ok(())
     }
 
+    /// Writes the readings on the compass in the main hand. They lie on the item, so only new
+    /// numbers need a new drawing.
+    fn draw_scanner(&mut self) -> Result<(), String> {
+        let Some(player) = own_player() else {
+            return Ok(());
+        };
+        let mut drawing = Drawing::new();
+        if self.scanner {
+            let at = player.position.block();
+            drawing.on_item(&player.uuid, false, "minecraft:compass");
+            // Just before the front of the item.
+            let (dark, front) = (0xC010_1820, 0.56);
+            let corners = [[0.15, 0.72], [0.15, 0.3], [0.85, 0.3], [0.85, 0.72]];
+            let corners = corners.map(|[x, y]| [x, y, front]);
+            drawing.quad(corners, dark, 0, "");
+            let line = format!("y {}\n{} {}", at.y, at.x, at.z);
+            drawing.label([0.5, 0.51, front + 0.01], 0.6, [0xFF80_FFA0, 0], 0, &line);
+        }
+        drawing.show(SCANNER_LAYER, &player.dimension, player.position)
+    }
+
     /// Changes a setting, in the file too.
     fn set(&mut self, key: &str, value: ConfigValue) -> Result<(), String> {
         settings::set(key, &value)?;
@@ -237,6 +263,9 @@ impl Scout {
         if tick.is_multiple_of(2) {
             self.draw_info();
         }
+        if self.scanner && tick.is_multiple_of(5) {
+            self.draw_scanner()?;
+        }
         Ok(())
     }
 }
@@ -247,12 +276,14 @@ impl Mod for Scout {
         keys::register("marker", "key.keyboard.b", "Put the marker here")?;
         keys::register("map", "key.keyboard.v", "Stand a map there")?;
         keys::register("beam", "key.keyboard.g", "Beam from the hand")?;
+        keys::register("scanner", "key.keyboard.k", "Readings on a compass")?;
         subscribe(&[EventKind::Tick, EventKind::Connected]);
         Ok(Self {
             config,
             marker: None,
             dark_at: None,
             beam: None,
+            scanner: false,
         })
     }
 
@@ -271,6 +302,10 @@ impl Mod for Scout {
                 }
                 "marker" => self.set_marker(),
                 "beam" => self.turn_beam(),
+                "scanner" => {
+                    self.scanner = !self.scanner;
+                    self.draw_scanner()
+                }
                 _ => self.draw_map(),
             },
             _ => Ok(()),

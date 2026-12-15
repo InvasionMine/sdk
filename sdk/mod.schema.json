@@ -1745,6 +1745,11 @@
             "null"
           ]
         },
+        "finite": {
+          "default": false,
+          "description": "In the world there is only as much of it as was poured (API 0.4.153): it spreads out evenly and\nmakes no sources. Needs `flows`.",
+          "type": "boolean"
+        },
         "flows": {
           "default": null,
           "description": "`water` or `lava` (API 0.4.19): the fluid is in the world too, in a block with its id,\nand flows, falls and meets other fluids as that one does, without mixing with it.",
@@ -1759,6 +1764,11 @@
         },
         "name": {
           "type": "string"
+        },
+        "rises": {
+          "default": false,
+          "description": "In the world it falls up and spreads under ceilings, as a gas does (API 0.4.153). Needs `flows`.",
+          "type": "boolean"
         },
         "texture": {
           "default": null,
@@ -2038,6 +2048,14 @@
         "folder"
       ],
       "type": "object"
+    },
+    "HatDef": {
+      "enum": [
+        "none",
+        "partial",
+        "full"
+      ],
+      "type": "string"
     },
     "HomingDef": {
       "additionalProperties": false,
@@ -4619,6 +4637,79 @@
       ],
       "type": "object"
     },
+    "ProfessionDef": {
+      "additionalProperties": false,
+      "description": "A profession a jobless villager takes at one of its blocks, as it becomes a librarian at a\nlectern. Its clothes are `textures/entity/villager/profession/<id>.png`, and\n`textures/entity/zombie_villager/profession/<id>.png` on a zombie villager. Ids without a namespace\nare the mod's own.",
+      "properties": {
+        "blocks": {
+          "description": "The blocks it works at: the mod's or the game's, but not those of the game's professions.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "gift": {
+          "default": null,
+          "description": "The loot table of its gifts to a hero of the village; without one those of the jobless.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hat": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/HatDef"
+            }
+          ],
+          "description": "How much of the head its hat covers: the hood of the desert's and the snow's clothes goes\naway under a `partial` one, any hat of theirs under a `full` one."
+        },
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What such a villager is called without a translation for `entity.<mod>.villager.<id>`.",
+          "type": "string"
+        },
+        "offers": {
+          "default": 2,
+          "description": "How many of the trades of a level one villager has.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sound": {
+          "default": null,
+          "description": "What is heard when it takes the job and works; silent by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trades": {
+          "description": "`[[professions.trades]]`. A file `data/<mod>/trade_set/<id>/level_<n>.json` of a pack takes\nthe place of those of its level.",
+          "items": {
+            "$ref": "#/definitions/TradeDef"
+          },
+          "type": "array"
+        },
+        "wants": {
+          "default": [],
+          "description": "Items it picks up and other villagers bring it, as they bring seeds to a farmer.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "blocks"
+      ],
+      "type": "object"
+    },
     "ProjectileDef": {
       "additionalProperties": false,
       "description": "Something that flies. The engine flies it and does what is said here when it hits. The mod's\ncode hears of hits through the happening `projectile-hit` if it wants to.\n\nIds without a namespace are the mod's own. Only mc-rust's own client can join a server with\nsuch entries.",
@@ -6229,6 +6320,84 @@
       ],
       "type": "string"
     },
+    "TradeDef": {
+      "additionalProperties": false,
+      "description": "Something a villager may trade.",
+      "properties": {
+        "also": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TradeItemDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the player gives besides."
+        },
+        "discount": {
+          "default": 0.05000000074505806,
+          "description": "How much demand and reputation change the price.",
+          "format": "float",
+          "type": "number"
+        },
+        "gives": {
+          "$ref": "#/definitions/TradeItemDef"
+        },
+        "level": {
+          "default": 1,
+          "description": "The level it comes with, 1 (novice) to 5 (master).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "uses": {
+          "default": 12,
+          "description": "How often, until the villager has worked again.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "wants": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/TradeItemDef"
+            }
+          ],
+          "description": "What the player gives."
+        },
+        "xp": {
+          "default": 2,
+          "description": "The experience the villager gets.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wants",
+        "gives"
+      ],
+      "type": "object"
+    },
+    "TradeItemDef": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "default": 1,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "item": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "type": "object"
+    },
     "TrailDef": {
       "additionalProperties": false,
       "properties": {
@@ -6766,6 +6935,13 @@
       "description": "Potions the mod adds (API 0.4.17): `[[potions]]`.",
       "items": {
         "$ref": "#/definitions/PotionDef"
+      },
+      "type": "array"
+    },
+    "professions": {
+      "description": "Professions of villagers (API 0.4.153): `[[professions]]`.",
+      "items": {
+        "$ref": "#/definitions/ProfessionDef"
       },
       "type": "array"
     },

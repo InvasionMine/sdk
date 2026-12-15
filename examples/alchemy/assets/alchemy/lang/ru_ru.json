@@ -15,5 +15,7 @@
   "death.attack.alchemy.chill": "%1$s продрог до костей",
   "death.attack.alchemy.chill.player": "%1$s продрог до костей, сражаясь с %2$s",
   "catalog.alchemy.frost_powder": "Выпадает из зимогоров. В варочной стойке превращает грубое зелье в зелье холода.",
-  "catalog.alchemy.ember_charm": "В левой руке удерживает половину урона от холода."
+  "catalog.alchemy.ember_charm": "В левой руке удерживает половину урона от холода.",
+  "block.alchemy.apothecary_table": "Стол аптекаря",
+  "entity.alchemy.villager.apothecary": "Аптекарь"
 }

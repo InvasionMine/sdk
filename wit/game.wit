@@ -74,6 +74,9 @@ interface game {
     send-action-bar: func(player: string, text: text);
     /// Puts items into the player's inventory; what does not fit drops at their feet.
     give-item: func(player: string, item: item-stack) -> result<_, string>;
+    /// Throws a stack out in front of a player, as the game does with what is left in a menu that
+    /// closes (API 0.4.158). On the server only.
+    throw-item: func(player: string, item: item-stack) -> result<_, string>;
     /// Whether the mode changed.
     set-game-mode: func(player: string, mode: game-mode) -> bool;
     /// Adds experience points, or whole levels; negative amounts take away.

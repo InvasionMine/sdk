@@ -395,6 +395,10 @@ A system chat line for everyone.
 
 Puts items into the player's inventory; what does not fit drops at their feet.
 
+### `throw-item: func(player: string, item: item-stack) -> result<_, string>`
+
+Throws a stack out in front of a player, as the game does with what is left in a menu that closes (API 0.4.158). On the server only.
+
 ### `set-game-mode: func(player: string, mode: game-mode) -> bool`
 
 Whether the mode changed.
@@ -695,6 +699,14 @@ The first block whose outline a line meets, at most 256 blocks long. `fluids` al
 
 As `raycast` with `fluids`, but it also stops at a fluid that is not a source, however little of it there is, as the entropy manipulator of AE2 aims (API 0.4.122): the first block outline or fluid the line meets.
 
+### `raycast-solid: func(dimension: identifier, from: vec3, to: vec3) -> option<ray-hit>`
+
+As `raycast` without `fluids`, but it stops at what things bump into, not at outlines, as shots do (API 0.4.158): it goes through grass, torches and signs, and over the bottom slab of a block.
+
+### `is-sturdy: func(dimension: identifier, pos: block-pos, face: direction) -> option<bool>`
+
+Whether a face of the block at a place is whole, so that a torch, a lever or a painting holds on to it (API 0.4.158): that of stone, of the lower side of a bottom slab, not that of a fence. None where nothing is loaded. On the server only.
+
 ### record `block-facts`
 
 What a block state is, wherever it stands. Since API 0.4.109.
@@ -864,6 +876,17 @@ Entities whose box touches the given one. `kinds` holds entity ids and `#tags`; 
 ### `boxes: func(uuids: list<string>) -> list<option<tuple<vec3, vec3>>>`
 
 The boxes of entities and players by their UUIDs, the lower and the upper corner, as the game moves, collides and hits with them (API 0.4.122); `none` for one that is not there. At most 1024 at once, the rest come back as `none`. On the client all are `none`.
+
+### record `sight`
+
+Where an entity or a player looks (API 0.4.158).
+
+- `eye: vec3` — Its eyes, lower for one that sneaks, swims or glides.
+- `way: vec3` — The way it looks, one block long: the eyes and a piece of this are what `world.raycast` takes.
+
+### `sight-of: func(uuid: string) -> option<sight>`
+
+Where an entity or a player looks from and which way (API 0.4.158), for tools that work on what their holder looks at. None for one that is not there, and on the client.
 
 ### `spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>`
 
@@ -1685,6 +1708,10 @@ Sets the charge, at most to the item's `max`; the charge it has now.
 
 Adds to the charge, or takes from it when `amount` is negative, as far as it goes: how much it changed, 0 when the slot holds no item with a charge. Works for items of every mod.
 
+### `wear: func(owner: owner, index: s32, amount: u32) -> option<bool>`
+
+Wears the item in a slot as its use does (API 0.4.158): Unbreaking may spare it, nothing of a player in creative mode wears, and one that bears no more goes with the sound of a breaking item. Whether it broke; none when nothing that wears is there. On the server only.
+
 ### record `item-fluid`
 
 The fluid inside an item (`[items.fluid]` in `mod.toml`). Since 0.4.50.
@@ -2073,6 +2100,10 @@ How a network is doing, for the window `[machines.menu.status]` (API 0.4.117). E
 
 Shows how a network is doing in the status window a player has open: the menu of a machine of the calling mod with `[machines.menu.status]` (API 0.4.117). The window keeps it until the next call, so the mod sends it again while the player looks (`menu-handler`; the engine's own windows every 16 ticks). False when the player has no such window open. On the server only.
 
+### `open-status: func(player: string, machine: identifier, block: block-ref) -> bool`
+
+Opens the status window of a machine of the calling mod, `[machines.menu.status]`, for a player at another block (API 0.4.158): a tool that shows the network of whatever it is clicked on. `menu-handler` hears of it as of the machine's own, with the block it was opened at, and `show-status` fills it. It closes when the player walks away from the block; when that has nothing to show any more, the mod closes it (`close-menu`). False for a machine without such a window or with slots, one of the engine's, and a player in another dimension. On the server only.
+
 ### enum `cell-light`
 
 How the light of a cell in a bay shines (API 0.4.118).
@@ -2093,6 +2124,21 @@ A cell in a bay of a block with `bays` (API 0.4.118).
 ### `set-bays: func(block: block-ref, cells: list<option<bay-cell>>) -> result<_, string>`
 
 Sets what the bays of a machine of a mod show, all of them at once, the first bay first, none for an empty one (API 0.4.118). Players near see it at once, and it is saved with the machine. Refused: a block without `bays`, more cells than it has bays, a model past the twelve, a machine the engine runs. On the server only.
+
+### record `sticker`
+
+A small picture flat on the inside of a side of a machine's block (API 0.4.158): paint on the walls around an empty block, a label, a scratch.
+
+- `side: direction` — The side of the block it lies on, seen from inside the block.
+- `u: f32` — Where its middle is on that side, two numbers from 0 to 1: along x and z at the bottom and the top, x and y in the north and the south, y and z in the west and the east. It never reaches over the edge.
+- `v: f32`
+- `picture: u8` — Its place in `textures` of `[machines.stickers]`, from 0.
+- `color: u32` — The colour of the picture as `0xrrggbb`; white leaves it as it is.
+- `glows: bool` — As bright in the dark.
+
+### `set-stickers: func(block: block-ref, stickers: list<sticker>) -> result<_, string>`
+
+Sets the stickers of a machine of a mod with `[machines.stickers]`, all of them at once, the later ones over the others; none takes them away (API 0.4.158). Players near see it at once, and it is saved with the machine. Refused: a machine without `[machines.stickers]`, a picture past its `textures`, more than 32 of them, no machine in a loaded chunk. On the server only.
 
 ### record `gate`
 
@@ -2375,6 +2421,14 @@ A click, a drag or a recipe viewer's `arrange` changed slots of the menu of a ma
 ### `take-shown: func(take: shown-take) -> option<shown-taken>`
 
 A click on a `shown` slot: what it gives, or none for nothing.
+
+## Интерфейс `menu-text-handler`
+
+An optional export: what players type into the field of a menu of the mod (`name` in `[machines.menu]` and `[items.inventory.menu]`, API 0.4.158): the name a press is to write, what to look for. A mod that exports it is built for the world `menu-text-mod`. On the server only.
+
+### `typed: func(viewing: viewing, text: string) -> list<slot>`
+
+The text in the field now, at most 32 characters; the field is empty when a menu opens, and nothing comes then. The answer is slots of the machine or the item to change at once, as `menu-slot-handler.changed` gives them.
 
 ## Интерфейс `networks`
 
@@ -5396,6 +5450,12 @@ A mod whose machines keep their own containers (API 0.4.134).
 
 - include `game-mod`
 - export `inventory-handler`
+## Мир `menu-text-mod`
+
+A mod that hears what players type into the fields of its menus (API 0.4.158).
+
+- include `game-mod`
+- export `menu-text-handler`
 ## Мир `menu-slot-mod`
 
 A mod that takes part in clicks on the menus of its machines (since API 0.4.115).

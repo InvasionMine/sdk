@@ -24,6 +24,19 @@ interface entities {
     /// game moves, collides and hits with them (API 0.4.122); `none` for one that is not there. At
     /// most 1024 at once, the rest come back as `none`. On the client all are `none`.
     boxes: func(uuids: list<string>) -> list<option<tuple<vec3, vec3>>>;
+
+    /// Where an entity or a player looks (API 0.4.158).
+    record sight {
+        /// Its eyes, lower for one that sneaks, swims or glides.
+        eye: vec3,
+        /// The way it looks, one block long: the eyes and a piece of this are what `world.raycast`
+        /// takes.
+        way: vec3,
+    }
+
+    /// Where an entity or a player looks from and which way (API 0.4.158), for tools that work on what
+    /// their holder looks at. None for one that is not there, and on the client.
+    sight-of: func(uuid: string) -> option<sight>;
     /// Adds an entity, as `/summon` does; `data` is an SNBT compound or empty.
     spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>;
     /// Takes an entity out of the world without a death. Players refuse.

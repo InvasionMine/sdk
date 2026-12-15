@@ -184,6 +184,13 @@ interface machines {
     /// the engine's own windows every 16 ticks). False when the player has no such window open.
     /// On the server only.
     show-status: func(player: string, status: network-status) -> bool;
+    /// Opens the status window of a machine of the calling mod, `[machines.menu.status]`, for a player at
+    /// another block (API 0.4.158): a tool that shows the network of whatever it is clicked on.
+    /// `menu-handler` hears of it as of the machine's own, with the block it was opened at, and
+    /// `show-status` fills it. It closes when the player walks away from the block; when that has nothing
+    /// to show any more, the mod closes it (`close-menu`). False for a machine without such a window or
+    /// with slots, one of the engine's, and a player in another dimension. On the server only.
+    open-status: func(player: string, machine: identifier, block: block-ref) -> bool;
 
     /// How the light of a cell in a bay shines (API 0.4.118).
     enum cell-light {
@@ -214,6 +221,30 @@ interface machines {
     /// machine. Refused: a block without `bays`, more cells than it has bays, a model past the
     /// twelve, a machine the engine runs. On the server only.
     set-bays: func(block: block-ref, cells: list<option<bay-cell>>) -> result<_, string>;
+
+    /// A small picture flat on the inside of a side of a machine's block (API 0.4.158): paint on the
+    /// walls around an empty block, a label, a scratch.
+    record sticker {
+        /// The side of the block it lies on, seen from inside the block.
+        side: direction,
+        /// Where its middle is on that side, two numbers from 0 to 1: along x and z at the bottom
+        /// and the top, x and y in the north and the south, y and z in the west and the east. It never
+        /// reaches over the edge.
+        u: f32,
+        v: f32,
+        /// Its place in `textures` of `[machines.stickers]`, from 0.
+        picture: u8,
+        /// The colour of the picture as `0xrrggbb`; white leaves it as it is.
+        color: u32,
+        /// As bright in the dark.
+        glows: bool,
+    }
+
+    /// Sets the stickers of a machine of a mod with `[machines.stickers]`, all of them at once, the
+    /// later ones over the others; none takes them away (API 0.4.158). Players near see it at once, and it
+    /// is saved with the machine. Refused: a machine without `[machines.stickers]`, a picture past
+    /// its `textures`, more than 32 of them, no machine in a loaded chunk. On the server only.
+    set-stickers: func(block: block-ref, stickers: list<sticker>) -> result<_, string>;
 
     /// What hoppers, pipes and other mods may do with a slot of a machine now (API 0.4.147).
     record gate {
@@ -616,6 +647,19 @@ interface menu-slot-handler {
     changed: func(viewing: viewing) -> list<slot>;
     /// A click on a `shown` slot: what it gives, or none for nothing.
     take-shown: func(take: shown-take) -> option<shown-taken>;
+}
+
+/// An optional export: what players type into the field of a menu of the mod (`name` in
+/// `[machines.menu]` and `[items.inventory.menu]`, API 0.4.158): the name a press is to write, what to
+/// look for. A mod that exports it is built for the world `menu-text-mod`. On the server only.
+interface menu-text-handler {
+    use inventory.{slot};
+    use machines.{viewing};
+
+    /// The text in the field now, at most 32 characters; the field is empty when a menu opens, and
+    /// nothing comes then. The answer is slots of the machine or the item to change at once, as
+    /// `menu-slot-handler.changed` gives them.
+    typed: func(viewing: viewing, text: string) -> list<slot>;
 }
 
 /// Energy, fluids and things on their way between machines (`[[machines.ports]]`, `[[fluids]]`

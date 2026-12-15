@@ -24,6 +24,11 @@ interface items {
     /// mod.
     add-charge: func(owner: owner, index: s32, amount: s32) -> s32;
 
+    /// Wears the item in a slot as its use does (API 0.4.158): Unbreaking may spare it, nothing of a player
+    /// in creative mode wears, and one that bears no more goes with the sound of a breaking item.
+    /// Whether it broke; none when nothing that wears is there. On the server only.
+    wear: func(owner: owner, index: s32, amount: u32) -> option<bool>;
+
     /// The fluid inside an item (`[items.fluid]` in `mod.toml`). Since 0.4.50.
     record item-fluid {
         /// Empty when there is none.

@@ -2894,6 +2894,17 @@
           },
           "type": "array"
         },
+        "stickers": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StickersDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Small pictures flat on the insides of the sides of its block, which the code sets with\n`machines.set-stickers` (API 0.4.158): paint on the walls around an empty block, labels."
+        },
         "structure": {
           "anyOf": [
             {
@@ -3006,7 +3017,7 @@
         },
         "name": {
           "default": null,
-          "description": "The field for a name: its place and size (API 0.4.16). Only in the cutting knives.",
+          "description": "A field for a name: its place and size (API 0.4.16). In the menus of items, and since API 0.4.158\nof machines without `runs`: the code of the mod hears what players type into it\n(`menu-text-handler`).",
           "items": {
             "format": "int32",
             "type": "integer"
@@ -5887,6 +5898,28 @@
         "at",
         "scroll",
         "lines"
+      ],
+      "type": "object"
+    },
+    "StickersDef": {
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "default": 4.0,
+          "description": "How wide and high a sticker is in pixels of the block, above 0 up to 16.",
+          "format": "float",
+          "type": "number"
+        },
+        "textures": {
+          "description": "The pictures, 1 to 16 full ids of textures: `ruby:block/splotch`. A sticker names one by its\nplace in the list.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "textures"
       ],
       "type": "object"
     },

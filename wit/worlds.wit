@@ -269,6 +269,12 @@ world inventory-mod {
     export inventory-handler;
 }
 
+/// A mod that hears what players type into the fields of its menus (API 0.4.158).
+world menu-text-mod {
+    include game-mod;
+    export menu-text-handler;
+}
+
 /// A mod that takes part in clicks on the menus of its machines (since API 0.4.115).
 world menu-slot-mod {
     include game-mod;

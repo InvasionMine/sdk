@@ -152,6 +152,14 @@ interface %world {
     /// little of it there is, as the entropy manipulator of AE2 aims (API 0.4.122): the first block
     /// outline or fluid the line meets.
     raycast-fluids: func(dimension: identifier, %from: vec3, to: vec3) -> option<ray-hit>;
+    /// As `raycast` without `fluids`, but it stops at what things bump into, not at outlines, as shots
+    /// do (API 0.4.158): it goes through grass, torches and signs, and over the bottom slab of a block.
+    raycast-solid: func(dimension: identifier, %from: vec3, to: vec3) -> option<ray-hit>;
+
+    /// Whether a face of the block at a place is whole, so that a torch, a lever or a painting holds on
+    /// to it (API 0.4.158): that of stone, of the lower side of a bottom slab, not that of a fence. None where
+    /// nothing is loaded. On the server only.
+    is-sturdy: func(dimension: identifier, pos: block-pos, face: direction) -> option<bool>;
 
     /// What a block state is, wherever it stands. Since API 0.4.109.
     record block-facts {

@@ -396,6 +396,15 @@ pub trait MenuSlots: Mod {
     }
 }
 
+/// Hears what players type into the field of a menu of the mod (`name` in `[machines.menu]` and
+/// `[items.inventory.menu]`), on the server: `run!(MyMod, menu_text)`. The mod's world is
+/// `menu-text-mod` (API 0.4.158). So an anvil names things, and a cutting knife of AE2 its presses.
+pub trait MenuText: Mod {
+    /// What is in the field now, at most 32 characters: the slots of the machine or the item to change
+    /// at once, `shown` ones too. The field is empty when a menu opens, and nothing comes then.
+    fn typed(&mut self, viewing: Viewing, text: String) -> Vec<Slot>;
+}
+
 /// Hears that the data packs were loaded again (`/reload`), on the server:
 /// `run!(MyMod, data_reload)`. The mod's world is `data-reload-mod` (API 0.4.110).
 pub trait DataReload: Mod {
@@ -653,7 +662,7 @@ impl<M: Mod> State<M> {
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
-/// `data_reload`, `menus`, `menu_slots`, `background`.
+/// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1031,6 +1040,23 @@ macro_rules! __part {
 
         $crate::exports::menu_slots::export_menu_slots!(
             $component with_types_in $crate::exports::menu_slots
+        );
+    };
+    (menu_text, $component:ident, $state:ident) => {
+        impl $crate::exports::menu_text::exports::mcr::api::menu_text_handler::Guest
+            for $component
+        {
+            fn typed(
+                viewing: $crate::api::machines::Viewing,
+                text: ::std::string::String,
+            ) -> ::std::vec::Vec<$crate::api::inventory::Slot> {
+                let answer = |m: &mut _| $crate::MenuText::typed(m, viewing, text);
+                $state.with(|m| m.call(answer, ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::menu_text::export_menu_text!(
+            $component with_types_in $crate::exports::menu_text
         );
     };
     (data_reload, $component:ident, $state:ident) => {

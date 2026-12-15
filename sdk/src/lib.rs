@@ -56,8 +56,9 @@ pub use handlers::State;
 pub use handlers::{
     Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, Cuts, DataReload, Dig,
     DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings, Input, Inventories,
-    Items, Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlots, Menus, Mobs, Mod, Notes,
-    Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Terminals, Tooltips, UseOn,
+    Items, Logins, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs,
+    Mod, Notes, Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Terminals,
+    Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -535,6 +536,21 @@ pub mod exports {
             export_macro_name: "export_menu_slots",
         });
     }
+    pub mod menu_text {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-menu-text; world menu-text { export mcr:api/menu-text-handler@0.4.0; }",
+            world: "mcr:sdk-menu-text/menu-text",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+                "mcr:api/machines@0.4.0": crate::api::machines,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_menu_text",
+        });
+    }
     pub mod data_reload {
         wit_bindgen::generate!({
             path: "../wit",
@@ -665,9 +681,9 @@ pub mod prelude {
         Background, BeamLook, Biomes, BlockHits, Blocks, Carvers, Column, Command, Config,
         Crafting, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects, EntityMenus,
         Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins, MachineLife,
-        MachineSettle, Machines, Maps, MenuSlot, MenuSlots, Menus, Mobs, Mod, Notes, Picks,
-        Pickups, Schematics, Settings, Slots, Stacking, Structures, Styled, Terminals, Tooltips,
-        UseOn, argument, flags, literal,
+        MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Notes,
+        Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures, Styled, Terminals,
+        Tooltips, UseOn, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

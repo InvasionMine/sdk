@@ -208,6 +208,23 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     c.same("the ray stops at flowing water", wet.pos.y, at.y + 3)?;
     let sources = world::raycast(dim, middle(up(at, 4)), middle(at), true);
     c.same("sources only", sources.map(|hit| hit.pos.y), Some(at.y + 2))?;
+    // Against what things bump into (API 0.4.158): a shot goes through the water.
+    let shot = world::raycast_solid(dim, middle(up(at, 4)), middle(at));
+    let shot = shot.map(|hit| (hit.pos.y, hit.face));
+    let top = Some((at.y + 2, Direction::Up));
+    c.same("a shot stops at the top", shot, top)?;
+    let sturdy = |by: i32| world::is_sturdy(dim, up(at, by), Direction::Up);
+    c.same("stone holds a torch", sturdy(2), Some(true))?;
+    c.same("air holds none", sturdy(4), Some(false))?;
+    c.is(
+        "nobody knows far away",
+        world::is_sturdy(dim, FAR, Direction::Up).is_none(),
+    )?;
+    c.is("nobody looks", entities::sight_of(NOBODY).is_none())?;
+    c.is(
+        "nobody throws",
+        game::throw_item(NOBODY, &stack(STICK, 1)).is_err(),
+    )?;
     c.is(
         "a game event goes out",
         world::game_event(dim, "minecraft:step", middle(up(at, 3)), None),
@@ -622,6 +639,14 @@ fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         "a component nobody knows",
         items::canonical(&other).is_none(),
     )?;
+    // Things wear (API 0.4.158).
+    inventory::set(&chest, 9, &stack("minecraft:iron_pickaxe", 1))?;
+    c.same("a pickaxe wears", items::wear(&chest, 9, 5), Some(false))?;
+    let worn = inventory::get(&chest, 9).ok_or("failed: slot 9 is there")?;
+    c.is("it is worn", worn.components.contains("minecraft:damage"))?;
+    c.same("it breaks", items::wear(&chest, 9, 10_000), Some(true))?;
+    c.same("there is none to wear", items::wear(&chest, 9, 1), None)?;
+    c.same("a stick never wears", items::wear(&chest, 8, 1), None)?;
     // Through a face, as hoppers reach containers (API 0.4.111).
     let top = BlockFace {
         block: place.clone(),

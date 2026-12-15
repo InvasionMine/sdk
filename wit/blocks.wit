@@ -112,7 +112,8 @@ interface dig-speed-handler {
 
 /// Optional, on the server (API 0.4.124): which item the pick-block key gives for the blocks of this
 /// mod, as a mod for NeoForge or Fabric overrides `getCloneItemStack`. The world `pick-mod`. The
-/// cables and parts of the engine pick as before.
+/// cables and parts of the engine pick as before; of a bus of the mod it is asked first, too, and
+/// `none` gives the part or the middle the player looks at (API 0.4.161).
 interface pick-handler {
     use types.{identifier, block-pos, item-stack};
 

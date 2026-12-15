@@ -101,8 +101,9 @@ interface items {
     /// for an item or a component nobody knows. On the server only.
     canonical: func(item: item-stack) -> option<item-stack>;
     /// What a stack is called, as its tooltip begins (API 0.4.160): the name somebody gave it, or that of
-    /// the item, as a text component every player reads in their own language. None for an empty
-    /// stack and for an item nobody knows. On the server only.
+    /// the item. On the server it is a text component, which every player reads in their own
+    /// language; on the client (API 0.4.161) plain text in the language of its player. None for an
+    /// empty stack and for an item nobody knows.
     name-of: func(item: item-stack) -> option<text>;
 }
 

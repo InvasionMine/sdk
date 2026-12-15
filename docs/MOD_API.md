@@ -1677,7 +1677,7 @@ The factor of the speed: 1 leaves it, 2 digs twice as fast, 0.5 half as fast, 0 
 
 ## Интерфейс `pick-handler`
 
-Optional, on the server (API 0.4.124): which item the pick-block key gives for the blocks of this mod, as a mod for NeoForge or Fabric overrides `getCloneItemStack`. The world `pick-mod`. The cables and parts of the engine pick as before.
+Optional, on the server (API 0.4.124): which item the pick-block key gives for the blocks of this mod, as a mod for NeoForge or Fabric overrides `getCloneItemStack`. The world `pick-mod`. The cables and parts of the engine pick as before; of a bus of the mod it is asked first, too, and `none` gives the part or the middle the player looks at (API 0.4.161).
 
 ### record `block-pick`
 
@@ -1846,7 +1846,7 @@ A stack as the engine itself writes it (API 0.4.149): its components in the text
 
 ### `name-of: func(item: item-stack) -> option<text>`
 
-What a stack is called, as its tooltip begins (API 0.4.160): the name somebody gave it, or that of the item, as a text component every player reads in their own language. None for an empty stack and for an item nobody knows. On the server only.
+What a stack is called, as its tooltip begins (API 0.4.160): the name somebody gave it, or that of the item. On the server it is a text component, which every player reads in their own language; on the client (API 0.4.161) plain text in the language of its player. None for an empty stack and for an item nobody knows.
 
 ## Интерфейс `item-handler`
 

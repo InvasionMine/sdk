@@ -178,7 +178,7 @@
         },
         "tooltip": {
           "default": null,
-          "description": "Shown under the mouse; `{energy}` stands for a value.",
+          "description": "Shown under the mouse; `{energy}` stands for a value, `{energy%max}` for how many percent it\nis of another one or of a number (API 0.4.167).",
           "type": [
             "string",
             "null"
@@ -200,6 +200,14 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "with": {
+          "default": [],
+          "description": "What stands for `%s` in the tooltip (API 0.4.167), as in the texts of the menu.",
+          "items": {
+            "$ref": "#/definitions/WordDef"
+          },
+          "type": "array"
         },
         "x": {
           "format": "int32",
@@ -748,6 +756,18 @@
     "ButtonDef": {
       "additionalProperties": false,
       "properties": {
+        "does": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DoesDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the client does by itself when it is pressed (API 0.4.167): `style` is the button of a\nlist (`[machines.menu.terminal]`, `window = \"providers\"`) for how much of the window its\nrows fill, for one that stands in the `toolbar`; `unit` turns the unit energy is told in\n(`[[terminals.units]]`). They look and are named as `[terminals]` says, and neither the\nserver nor the mod hears of them."
+        },
         "height": {
           "default": 20,
           "format": "uint32",
@@ -795,6 +815,11 @@
             "integer",
             "null"
           ]
+        },
+        "sets": {
+          "default": false,
+          "description": "It sends the numbers typed on its page (API 0.4.167): they wait for it and for Enter, where\nthose of a page without such a button are sent as they are typed. It does nothing while one\nof them is wrong.",
+          "type": "boolean"
         },
         "steps": {
           "default": 0,
@@ -1001,6 +1026,14 @@
           "type": "string"
         }
       ]
+    },
+    "DoesDef": {
+      "description": "What buttons are for that only the client knows (API 0.4.167).",
+      "enum": [
+        "style",
+        "unit"
+      ],
+      "type": "string"
     },
     "DrawerDef": {
       "additionalProperties": false,
@@ -2227,6 +2260,21 @@
             "null"
           ]
         },
+        "over": {
+          "default": null,
+          "description": "The icon itself under the mouse, in place of `at` (API 0.4.167).",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "tab": {
           "default": null,
           "description": "The upper left corner of a tab as large as the button, in place of a frame (API 0.4.16).\nThe icon on it is 16 by 16.",
@@ -3092,6 +3140,14 @@
           "minimum": 0,
           "type": "integer"
         },
+        "help": {
+          "default": null,
+          "description": "The page of the mod's guide that the button for help opens (API 0.4.167):\n`machines/press.md`, or `machines/press.md#speed` for a place on it. Without it the page\nabout the item of the machine. There is such a button when the mod names the picture `help`\nin `[terminals.pictures]` and has that page.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "inventory": {
           "default": null,
           "description": "The first slot of the player's inventory; by default at the bottom, as in the game.",
@@ -3261,6 +3317,16 @@
       "additionalProperties": false,
       "description": "When a part of a menu is there: while a number is in a range, or while there is enough of an\nitem in a row of slots.",
       "properties": {
+        "bit": {
+          "default": null,
+          "description": "A bit of the number in place of a range (API 0.4.167), 0 to 31: one number says of as many\nslots which of them are there.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "from": {
           "default": -2147483648,
           "description": "Both ends of the range are in it.",
@@ -3387,6 +3453,11 @@
       "additionalProperties": false,
       "description": "A field players type a number into, with rows of buttons that add to it and take from it.",
       "properties": {
+        "closes": {
+          "default": false,
+          "description": "Enter closes the menu (API 0.4.167).",
+          "type": "boolean"
+        },
         "color": {
           "default": null,
           "type": [
@@ -3402,21 +3473,41 @@
             "null"
           ]
         },
+        "first": {
+          "default": false,
+          "description": "It has the keys as soon as the menu opens (API 0.4.167). On another page the first field always\nhas them.",
+          "type": "boolean"
+        },
         "height": {
           "default": 12,
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
         },
+        "high": {
+          "default": null,
+          "description": "The value that has the upper 32 bits of the number (API 0.4.167), for numbers past\n2 147 483 647; the one in `value` has the lower ones.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "max": {
-          "default": 2147483647,
-          "format": "int32",
-          "type": "integer"
+          "default": null,
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "min": {
-          "default": -2147483648,
-          "format": "int32",
-          "type": "integer"
+          "default": null,
+          "description": "Without one the least there is, and without `max` the most.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "minus": {
           "default": null,
@@ -3487,6 +3578,24 @@
           },
           "type": "array"
         },
+        "unit": {
+          "default": null,
+          "description": "What stands beside the field (API 0.4.167), as `AE`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit_of": {
+          "default": null,
+          "description": "The number of the slot whose picture says what is counted (API 0.4.167): an amount of a fluid is\ntyped in buckets. A field for the amount of a picture does that by itself.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "value": {
           "default": null,
           "description": "The number it sets. Without one it sets how much the picked slot asks for.",
@@ -3494,6 +3603,18 @@
             "string",
             "null"
           ]
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When it can be changed (API 0.4.167). Otherwise its field and its buttons are dark."
         },
         "width": {
           "format": "uint32",
@@ -3666,6 +3787,14 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "help": {
+          "default": null,
+          "description": "The page of the guide the button for help opens here, as `help` of the menu (API 0.4.167), or\na place on the menu's page: `#priority`.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "id": {
           "description": "What parts of the menu name it by.",
@@ -4052,6 +4181,14 @@
           "default": 0,
           "format": "int32",
           "type": "integer"
+        },
+        "item": {
+          "default": null,
+          "description": "An item in place of a picture (API 0.4.167), 16 by 16 as in a slot: `factory:gear`.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "page": {
           "default": null,
@@ -5727,6 +5864,18 @@
           "description": "With `false` only players put in and take out, in the menu (API 0.4.147): hoppers, pipes and\nother mods pass the slot by, as that of an upgrade.",
           "type": "boolean"
         },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FrameDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What it shows while it is empty (API 0.4.167): a picture of 16 by 16."
+        },
         "kind": {
           "allOf": [
             {
@@ -5808,6 +5957,27 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "tells": {
+          "default": false,
+          "description": "While it is empty, its tooltip lists what it takes (API 0.4.167): the things of `accepts`, with\ntheir `most`, under the text `takes` of `[terminals.texts]`, or what `tooltips` say. It is\nshown over the picture the slot stands on as well, as the panel around upgrades.",
+          "type": "boolean"
+        },
+        "tooltip_by": {
+          "default": null,
+          "description": "The value that says which of them (API 0.4.167).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tooltips": {
+          "default": [],
+          "description": "What the tooltip of an empty slot says (API 0.4.167): one text, or one for each number of\n`tooltip_by`, from 0 on. A text may have others in it, as those of a menu.",
+          "items": {
+            "$ref": "#/definitions/WordDef"
+          },
+          "type": "array"
         },
         "when": {
           "anyOf": [
@@ -6460,13 +6630,20 @@
           "default": {},
           "description": "Translation keys by what they are for: `stored = \"gui.factory.stored\"`. Without one a text has\nthe key `gui.<mod>.terminal.<name>`, and English when no language file has that either.",
           "type": "object"
+        },
+        "units": {
+          "description": "The units energy can be told in (API 0.4.167), up to 8, the one the mod counts in first. Each\nplayer chooses one with a button `does = \"unit\"`, for all menus of the mod: for `{energy~@}`\nin their texts and for the window of a network.",
+          "items": {
+            "$ref": "#/definitions/UnitDef"
+          },
+          "type": "array"
         }
       },
       "type": "object"
     },
     "TextDef": {
       "additionalProperties": false,
-      "description": "A line of text; `{energy}` stands for a value.",
+      "description": "A line of text; `{energy}` stands for a value, `{energy~}` for the `f32` whose bits it has, in\nshort (API 0.4.16), `{energy~@}` for that in the unit of energy the player chose, with its\nsymbol (`[[terminals.units]]`), and `{energy%max}` for how many percent it is of another value or\nof a number (API 0.4.167).",
       "properties": {
         "centered": {
           "default": false,
@@ -6488,6 +6665,12 @@
             "null"
           ]
         },
+        "scale": {
+          "default": 1.0,
+          "description": "How large it is, 0.25 to 4 (API 0.4.167).",
+          "format": "float",
+          "type": "number"
+        },
         "text": {
           "type": "string"
         },
@@ -6502,6 +6685,14 @@
           ],
           "default": null,
           "description": "There only then (API 0.4.16)."
+        },
+        "with": {
+          "default": [],
+          "description": "What stands for `%s` in a translated text (API 0.4.167), one after the other: texts or\ntranslation keys, which may have texts in them as well.",
+          "items": {
+            "$ref": "#/definitions/WordDef"
+          },
+          "type": "array"
         },
         "x": {
           "format": "int32",
@@ -6761,6 +6952,42 @@
         }
       ]
     },
+    "UnitDef": {
+      "additionalProperties": false,
+      "description": "A unit of energy.",
+      "properties": {
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PartDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The icon of the button, 16 by 16."
+        },
+        "name": {
+          "description": "What the button says: a text or a translation key.",
+          "type": "string"
+        },
+        "rate": {
+          "default": 1.0,
+          "description": "How many of it one of the first is.",
+          "format": "double",
+          "type": "number"
+        },
+        "symbol": {
+          "description": "What stands behind numbers: `FE`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "symbol"
+      ],
+      "type": "object"
+    },
     "UpgradeDef": {
       "additionalProperties": false,
       "description": "How the upgrades in a machine make one of its numbers.",
@@ -6950,6 +7177,32 @@
           "type": "string"
         }
       ]
+    },
+    "WordDef": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "with": {
+              "items": {
+                "$ref": "#/definitions/WordDef"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "text",
+            "with"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A text in another one (API 0.4.167): a text or a translation key, or that with `with` of its own."
     },
     "WorkingDef": {
       "additionalProperties": false,

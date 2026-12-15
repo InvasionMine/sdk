@@ -2328,6 +2328,17 @@
           "description": "The name players see.",
           "type": "string"
         },
+        "of_block": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OfBlockDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One of it for every block (API 0.4.163): `[items.of_block]`."
+        },
         "use": {
           "anyOf": [
             {
@@ -3433,6 +3444,28 @@
         "x",
         "y",
         "width"
+      ],
+      "type": "object"
+    },
+    "OfBlockDef": {
+      "additionalProperties": false,
+      "description": "One of the item for every block (API 0.4.163): covers, plates, painted things. A stack shows the block\nwhose item its `custom_data` names; the name, the creative tab and recipes of the type\n`mcr:crafting_of_block` follow from that.",
+      "properties": {
+        "also": {
+          "default": null,
+          "description": "A block tag: what is in it is shown beside all whole cubes that keep no data.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "description": "The key in `custom_data` with the item of the block: `covers:block`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
       ],
       "type": "object"
     },

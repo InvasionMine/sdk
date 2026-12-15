@@ -272,6 +272,8 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `Item.useOn`, `Block.useItemOn`, `interactLivingEntity` с `InteractionResult.SUCCESS` (рука машет, вторая рука не идёт) | событие `block-interact`, `entity-interact` или `item-use` с отменой и `game::use_up_click` (API 0.4.123) | MODS, функции `game` |
 | меню, которое меняет вид, пока открыто (`AbstractContainerScreen` с `imageHeight` по размеру окна, `Slot` с изменяемыми `x`/`y`, `SlotDisabled`; ряды терминала растут с окном) | `menus::reshape` (API 0.4.121): сдвиг ниже строки, фон полосами, места слотов, другая картинка | MODS «`menus` — слоты» |
 | свой список вещей с компонентами в своём окне (`GuiGraphics.renderItem`, `renderItemDecorations` с количеством `1.2k`, `renderTooltip` со стаком; терминал сети, сумка) | `gui::set_stacks` и операция 20 у `gui::draw` (API 0.4.121) | MODS «Интерфейс над меню» |
+| предмет в виде блока, по одному на каждый: фасады AE2 и BuildCraft, накладки (`FacadeItem`, `CreativeModeTab.Output.accept` в цикле по `BuiltInRegistries.BLOCK`, `CustomRecipe` под них) | `[items.of_block]`, рецепт `mcr:crafting_of_block`, узел модели `mcr:facade` (API 0.4.163) | MODS «Предметы, которые что-то делают» |
+| `BlockColors.register`, `BlockTintSource` с постоянным цветом или цветом биома | `mcr:tints` в модели блока (API 0.4.163) | MODS «Блоки и предметы в `mod.toml`» |
 | подсказки предметов | `tooltip-handler` | MODS «`tooltip-handler` — подсказки предметов» |
 | приближение, карты, схемы построек | `lenses`, `maps`, `schematics` | разделы с этими именами в MODS |
 | картина на карте игры: `MapItemSavedData.setColor`, `colors` с `setDirty`, новая карта через `MapItem.create` | `world::create_map`, `world::paint_map`, `world::map_colors` (0.4.90) | MODS «Картины на картах» |

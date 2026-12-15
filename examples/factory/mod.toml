@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.137"
+api = "^0.4.140"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -375,6 +375,7 @@ name = "Sensor"
 [[machines]]
 id = "sensor"
 part = "sensor"
+values = ["seen"]
 [machines.on_bus]
 boxes = [[4, 4, 14, 12, 12, 16], [7, 7, 10, 9, 9, 14]]
 block = "frame"
@@ -393,6 +394,12 @@ models = ["factory:part/sensor_off", "factory:part/sensor_on"]
 look = 0
 # API 0.4.136: the lit front, whose face has `tintindex` 0, in the colour the second number picks.
 tints = [{ look = 1, colors = ["#ff6060", "#60ff60", "#6080ff"] }]
+# API 0.4.140: out of its side the signal of its number, while its code gives none of its own, and a
+# line for whoever looks at it.
+[machines.signal]
+value = "seen"
+[[machines.probe]]
+text = "Seen: {seen}"
 
 # API 0.4.134: containers the code keeps (`inventory = true`, `inventory-handler`): a void that takes
 # everything a hopper, a pipe, a dropper or a face of a machine brings and keeps none of it,

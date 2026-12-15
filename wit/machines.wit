@@ -293,6 +293,12 @@ interface machines {
     /// What `set-bus-drops` said the middle of the bus of a mod at `bus` leaves (API 0.4.145); none
     /// when it leaves the item of its block.
     bus-drops: func(bus: block-ref) -> option<list<item-stack>>;
+    /// Which sides of the bus of a mod at `bus` take parts from the hands of players (API 0.4.146): all
+    /// of them at first. A part that a player puts on another side goes to the block before it, as
+    /// where a part stands already; code puts parts on any side (`put-part`), and those that stand
+    /// there stay. So a dense cable of AE2 takes no parts. Saved with the bus. False without a bus
+    /// of a mod there.
+    set-bus-sides: func(bus: block-ref, open: list<direction>) -> bool;
 
     /// The item a machine works with as a player would (API 0.4.32): that in one of its slots,
     /// on a block near it in its dimension.

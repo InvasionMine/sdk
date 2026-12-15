@@ -35,7 +35,9 @@ use mcr::api::happenings::{Happening, HappeningKind, Verdict, watch, watch_filte
 use mcr::api::inventory::{BlockFace, BlockRef, Owner};
 use mcr::api::machines::{Ticking, Update};
 use mcr::api::mobs::{self, Mob};
-use mcr::api::types::{BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Text, Vec3};
+use mcr::api::types::{
+    BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Player, Text, Vec3,
+};
 use mcr::api::world::{BlockChange, Heightmap};
 use mcr::api::{
     entities, game, inventory, items, machines, mods, networks, recipes, registries, storage, world,
@@ -448,6 +450,15 @@ fn facts(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         "an unknown block",
         world::block_info("mods:nothing").is_none(),
     )?;
+    // API 0.4.146.
+    let torch = world::block_properties("minecraft:wall_torch");
+    c.same("a wall torch has a facing", torch.len(), 1)?;
+    c.same("of four", torch[0].1.len(), 4)?;
+    c.is("stone has none", world::block_properties(STONE).is_empty())?;
+    let sounds = world::sounds_of(STONE).ok_or("failed: stone has sounds")?;
+    let placed = "minecraft:block.stone.place";
+    c.same("stone sounds like stone", sounds.placed.as_str(), placed)?;
+    c.is("nothing has none", world::sounds_of("mods:nothing").is_none())?;
     let bounds = world::bounds(dim).ok_or("failed: the dimension has bounds")?;
     let top = bounds.min_y + i32::try_from(bounds.height).unwrap_or(0);
     c.is("the place is inside", bounds.min_y <= at.y && at.y < top)?;
@@ -1007,6 +1018,32 @@ fn maps(c: &mut Checks, dim: &str) -> Result<(), String> {
     )
 }
 
+/// Blocks placed for the player, and who stands in their way (API 0.4.146).
+fn placing(c: &mut Checks, dim: &str, uuid: &str, me: &Player) -> Result<(), String> {
+    let floor = |v: f64| v.floor() as i32;
+    let feet = BlockPos {
+        x: floor(me.position.x),
+        y: floor(me.position.y),
+        z: floor(me.position.z),
+    };
+    let corner = |v: f64| Vec3 { x: v, y: v, z: v };
+    let whole = [(corner(0.0), corner(16.0))];
+    c.is("the player is in the way", !world::is_free(dim, feet, &whole))?;
+    let over = up(feet, 5);
+    c.is("not up there", world::is_free(dim, over, &whole))?;
+    c.is("nor where nothing is loaded", !world::is_free(dim, FAR, &whole))?;
+    c.is("air", world::get_block(dim, over).as_deref() == Some("minecraft:air"))?;
+    c.same("placed", world::place_as(uuid, over, "minecraft:stone")?, true)?;
+    let there = world::get_block(dim, over);
+    c.same("it is there", there.as_deref(), Some("minecraft:stone"))?;
+    c.same("no room", world::place_as(uuid, over, "minecraft:stone")?, false)?;
+    c.same("not into the player", world::place_as(uuid, feet, "minecraft:stone")?, false)?;
+    c.is("no such block", world::place_as(uuid, over, "no:block").is_err())?;
+    c.same("nobody places", world::place_as(NOBODY, over, "minecraft:stone")?, false)?;
+    world::set_block(dim, over, "minecraft:air")?;
+    Ok(())
+}
+
 fn players(c: &mut Checks, dim: &str, uuid: &str) -> Result<(), String> {
     let me = game::get_player(uuid).ok_or("failed: the player is online")?;
     c.same("the player's dimension", me.dimension.as_str(), dim)?;
@@ -1036,6 +1073,7 @@ fn players(c: &mut Checks, dim: &str, uuid: &str) -> Result<(), String> {
         "the player may build, loaded or not",
         world::may_build(uuid, dim, FAR),
     )?;
+    placing(c, dim, uuid, &me)?;
     let pockets = Owner::Entity(uuid.into());
     game::give_item(uuid, &stack(STICK, 3))?;
     c.is(

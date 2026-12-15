@@ -187,6 +187,9 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `KeyMapping` | `keys::register`, для комбинаций — `input-handler` | MODS «`input-handler` — клавиши и мышь в мире» |
 | HUD | `hud::draw`, а значки шкал и строки F3 — `overlays` | MODS «`overlays` — шкалы, подсказки еды и F3» |
 | ломание блока игроком из кода (`ServerPlayerGameMode.destroyBlock`, молоты 3×3) | `world::break_as` (0.4.79): выпавшее возвращается моду | MODS «`world` — блоки и места» |
+| установка блока игроком из кода (`BlockItem.place`, `Level.setBlock` с `mayBuild` и `BlockEvent.EntityPlaceEvent`) | `world::place_as` (API 0.4.146); мешает ли кто-нибудь (`Level.isUnobstructed`) — `world::is_free` | MODS «`world` — блоки и места» |
+| `BlockState.getSoundType`, `SoundType.getPlaceSound` | `world::sounds_of` (API 0.4.146) | MODS «`world` — блоки и места» |
+| `StateDefinition.getProperties`, `BlockState.cycle` | `world::block_properties` (API 0.4.146), текущие значения — `world::block_info` | MODS «`world` — блоки и места» |
 | `BlockEvent.BreakEvent` с дропом, `HarvestDropsEvent`, `LootModifier` для блоков | `dig-handler` `drops` (0.4.79) | MODS «Как игроки копают» |
 | `PlayerEvent.BreakSpeed`, `Block.getDestroyProgress` своего блока, миксин в `Player.getDestroySpeed` | `dig-speed-handler` (0.4.96); постоянная скорость — атрибут `minecraft:block_break_speed` и компонент `tool` | MODS «Скорость копания из кода» |
 | `ItemStack.hurtAndBreak` из своего кода, `Item.damageItem` (Forge) | `dig-handler` `wear` (0.4.79), для вещей игрока | MODS «Как игроки копают» |

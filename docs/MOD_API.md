@@ -603,6 +603,14 @@ Removes a block as breaking it does, with its sound, particles and game event, a
 
 Breaks a block as the player would by digging it out with what they hold in the main hand, in the player's dimension and at any distance (a hammer that digs three by three). Other mods hear `block-break` and may keep the block, and their `dig-handler` hears the drops and the wear; the mod that asks hears none of its own. A block that needs the right tool leaves nothing without it, enchantments count, the tool wears, experience falls and the statistic counts as from digging. What the block leaves comes back here and does not fall: drop it with `drop-item` or give it. What a container in it held falls. In creative mode nothing is left and nothing wears. None when nothing broke: air, water, lava, bedrock and the like, a chunk not loaded, a player who is not on the server, is dead or may not build (adventure, spectator), or a mod kept the block. On the server only. Since 0.4.79.
 
+### `place-as: func(player: string, pos: block-pos, block: string) -> result<bool, string>`
+
+Places a block, a state as in `set-block`, as the player would with an item of it (API 0.4.146), in the player's dimension and at any distance: where a block can be put (air, grass, water), the player may build there (`may-build`) and nobody stands in its way. Other mods hear `block-place` and may keep it from happening or have another block put there; the mod that asks hears none of its own. The sound and the game event of placing come with it. No item is used up: what it costs the mod takes itself. Whether a block was placed; refused for a block nobody knows. On the server only.
+
+### `is-free: func(dimension: identifier, pos: block-pos, boxes: list<tuple<vec3, vec3>>) -> bool`
+
+Whether nobody who keeps blocks from being built, a player, a mob, a boat, stands in these boxes of the block at `pos` (API 0.4.146): each the corners of the least and the most pixels, 0 to 16, as in `machines.set-part-boxes`. For blocks whose shape the mod makes: ask before you place or change one. False where nothing is loaded. On the server only.
+
 ### `block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>`
 
 Data of the block entity as SNBT: all of it with an empty path, or what an NBT path (`Items[0].id`) finds first.
@@ -651,6 +659,26 @@ Where a dimension's blocks can be. Since API 0.4.109.
 ### `block-info: func(state: string) -> option<block-facts>`
 
 What a block state is: written as in `get-block`, properties left out with their defaults, or the id of a block a mod declared. None for a block nobody knows. On the server only. Since API 0.4.109.
+
+### record `block-sounds`
+
+The sounds of a block, its `SoundType` (API 0.4.146).
+
+- `volume: f32`
+- `pitch: f32`
+- `broken: identifier` — When it breaks. The game plays this and `placed` a little different: at half the volume and a half, and at four fifths of the pitch.
+- `step: identifier`
+- `placed: identifier`
+- `hit: identifier` — Each hit while it is dug, at an eighth of the volume and a bit, at half the pitch.
+- `fall: identifier`
+
+### `sounds-of: func(state: string) -> option<block-sounds>`
+
+The sounds of a block state, written as for `block-info` (API 0.4.146). None for a block nobody knows. On the server only.
+
+### `block-properties: func(block: identifier) -> list<tuple<string, list<string>>>`
+
+The properties of a block and all values of each, in the game's order (API 0.4.146): `axis` with `x`, `y`, `z` for a log. Empty for a block without any and for one nobody knows. On the server only.
 
 ### `bounds: func(dimension: identifier) -> option<dimension-bounds>`
 
@@ -2002,6 +2030,10 @@ What the middle of the bus of a mod at `bus` leaves when the bus breaks, in plac
 ### `bus-drops: func(bus: block-ref) -> option<list<item-stack>>`
 
 What `set-bus-drops` said the middle of the bus of a mod at `bus` leaves (API 0.4.145); none when it leaves the item of its block.
+
+### `set-bus-sides: func(bus: block-ref, open: list<direction>) -> bool`
+
+Which sides of the bus of a mod at `bus` take parts from the hands of players (API 0.4.146): all of them at first. A part that a player puts on another side goes to the block before it, as where a part stands already; code puts parts on any side (`put-part`), and those that stand there stay. So a dense cable of AE2 takes no parts. Saved with the bus. False without a bus of a mod there.
 
 ### record `hand`
 

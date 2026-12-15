@@ -24,7 +24,9 @@
 //! as a knife of AE2 does. Its silo counts what goes into it in the memory of this code, without a
 //! word to the engine for each thing, and writes the number down when somebody looks at the silo
 //! (`machine-settle-handler`, API 0.4.147), as a network of AE2 does with its storage cells. Hoppers
-//! reach it only from above (`machines::set_gates`, API 0.4.147).
+//! reach it only from above (`machines::set_gates`, API 0.4.147). Its first version saved the energy
+//! of a generator as `charge`: such a generator goes through this code once, with its chunk
+//! (`old-data-handler` and `save_version` in mod.toml, API 0.4.162).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -36,6 +38,7 @@ use mcr_mod::api::overlays::{self, Toast, ToastIcon};
 use mcr_mod::api::types::Side;
 use mcr_mod::events::{GuiEvent, Settled, ShownTake, ShownTaken};
 use mcr_mod::prelude::*;
+use mcr_mod::snbt::Compound;
 use mcr_mod::{
     BlockHits, Dispensers, Gui, Inventories, MachineLife, MachineSettle, MenuSlots, Menus, Picks,
 };
@@ -777,6 +780,28 @@ impl MachineSettle for Factory {
     }
 }
 
+/// A generator of before `save_version` 1 as it is saved now; `None` for the other machines, which
+/// are saved as ever.
+fn renewed(old: &OldMachine) -> Option<String> {
+    if old.kind != "factory:generator" {
+        return None;
+    }
+    let mut saved = Compound::read(&old.data)?;
+    let mut values = Compound::read(saved.get("Values")?)?;
+    let energy = values.get("charge")?.to_owned();
+    values.remove("charge");
+    values.set("energy", energy);
+    let values = values.to_string();
+    saved.set("Values", values);
+    Some(saved.to_string())
+}
+
+impl OldData for Factory {
+    fn renew(&mut self, machines: Vec<OldMachine>) -> Vec<Option<String>> {
+        machines.iter().map(renewed).collect()
+    }
+}
+
 impl Machines for Factory {
     fn tick_machines(&mut self, machines: Vec<Ticking>) -> Vec<Update> {
         let turns = (0..).zip(&machines);
@@ -968,6 +993,7 @@ mcr_mod::run!(
     gui,
     machine_life,
     machine_settle,
+    old_data,
     menus,
     menu_slots,
     picks,

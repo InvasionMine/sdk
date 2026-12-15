@@ -169,6 +169,10 @@ Values attached to one block position of a dimension. They stay when the block c
 
 ### `block-remove: func(dimension: identifier, pos: block-pos, key: string)`
 
+### `saved-data: func(dimension: option<identifier>, id: identifier) -> option<string>`
+
+What somebody else left with the world, as the text of NBT (API 0.4.162): the file `data/<namespace>/<path>.dat` of a dimension, or of the whole world without one. A port reads here once what the mod it was ported from kept there (`SavedData`), and from then on keeps its own with `set`. None without such a file, for one that is no NBT or longer than 32 MiB as text, and for ids of `minecraft` and `mcr`: what those hold the engine has in memory. On the server only.
+
 ## Интерфейс `scheduler`
 
 Delayed work. Tasks live in the engine, not in the instance.
@@ -2431,6 +2435,23 @@ What a machine holds by the memory of the mod.
 ### `settle: func(machines: list<block-ref>) -> list<settled>`
 
 The machines somebody is about to look at, at most 64 of one dimension. Those left out of the answer are as the engine has them. Nobody is told of the change: hoppers, comparators and the machine itself see nothing new in it.
+
+## Интерфейс `old-data-handler`
+
+An optional export, on the server (API 0.4.162): what an older version of the mod saved of its machines, for the mod to bring up to date. Numbers in `values` are saved by name, so more of them, fewer, or another order need none of this; a number with another name or meaning, `data` written another way, and things that moved from one place to another do. The mod counts how it saves its machines with `save_version` in `[mod]` of `mod.toml`, and every machine is saved with that number. Those with a lower one come here once, with their chunk, an item, a command or a structure, before there is a machine: before `loaded`, its menu, hoppers and neighbors. A mod that exports it is built for the world `old-data-mod`.
+
+### record `old-machine`
+
+A machine as it was saved.
+
+- `block: block-ref` — Where it will stand, as `machines` has it. Nothing is there yet to ask about.
+- `kind: identifier` — The id the machine has now; for a part on a bus, that of the part.
+- `version: u32` — The `save_version` it was saved with: 0 from before the mod counted them, and also for data that somebody wrote by hand in a command or a structure.
+- `data: string` — All that is saved of it, as the text of NBT: among the rest `Values`, the numbers by name, `Data`, the bytes of `machines.set-data`, and `Items`, the slots that hold something. A bus has its parts in it by side, `north` and so on; after the bus they come here by themselves.
+
+### `renew: func(machines: list<old-machine>) -> list<option<string>>`
+
+What is saved of these machines shall be this, in their order: all of it, as the text of NBT, or none to leave it as it is. What the text leaves out is gone. At most 256 machines at a time, all of one dimension.
 
 ## Интерфейс `menu-handler`
 
@@ -5742,6 +5763,12 @@ A mod that keeps in memory what its machines hold (API 0.4.147).
 
 - include `game-mod`
 - export `machine-settle-handler`
+## Мир `old-data-mod`
+
+A mod whose machines were saved in another way by its older versions (API 0.4.162).
+
+- include `game-mod`
+- export `old-data-handler`
 ## Мир `data-reload-mod`
 
 A mod that hears that the data packs were loaded again (since API 0.4.110).

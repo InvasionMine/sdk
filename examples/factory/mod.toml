@@ -4,11 +4,14 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.145"
+api = "^0.4.162"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
 authors = ["mc-rust"]
+# API 0.4.162: how the machines are saved. 0 had the `energy` of the generator as `charge`; the code
+# reads it once (`old-data-handler`).
+save_version = 1
 
 # Recipes in data/*/recipe with "type": "factory:crushing".
 [[recipe_types]]

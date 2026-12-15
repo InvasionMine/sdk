@@ -3283,6 +3283,13 @@
           "description": "The name players see.",
           "type": "string"
         },
+        "save_version": {
+          "default": 0,
+          "description": "How the mod saves its machines, counted by its author (API 0.4.162): every machine is saved with\nthis number, and what was saved with a lower one goes through the mod's `old-data-handler`\nfirst. Raise it when the names or the meaning of `values`, or what is in `data`, change.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "version": {
           "description": "The mod's own version: `1.2.0`.",
           "type": "string"

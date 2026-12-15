@@ -14,9 +14,9 @@ use crate::events::{
     ChunkRequest, Click, CraftingGrid, Death, Deed, DigStart, Dispensed, Dispensing, EffectMoment,
     Ending, GridCraft, GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction,
     ItemUse, LitTnt, LoginAttempt, LoginVerdict, LyingThing, MachineEvent, MapEvent, MenuPress,
-    Pickup, PlayedNote, ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled, ShownTake,
-    ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild,
-    Tooltip, UseResult, Verdict, Wearing, WorldInput,
+    OldMachine, Pickup, PlayedNote, ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled,
+    ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock,
+    StructureBuild, Tooltip, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -392,6 +392,16 @@ pub trait MachineSettle: Mod {
     fn settle_machines(&mut self, machines: Vec<BlockRef>) -> Vec<Settled>;
 }
 
+/// Reads what an older version of the mod saved of its machines, on the server:
+/// `run!(MyMod, machines, old_data)`. The mod's world is `old-data-mod` (API 0.4.162). Machines saved
+/// with a lower `save_version` than `[mod]` in `mod.toml` has come here once, before they are there.
+/// [`snbt`](crate::snbt) reads and writes the text.
+pub trait OldData: Mod {
+    /// What is saved of these machines shall be this, in their order: all of it, or `None` to leave
+    /// it as it is.
+    fn renew(&mut self, machines: Vec<OldMachine>) -> Vec<Option<String>>;
+}
+
 /// Hears when players open and close the menus of the mod: of its machines and items and its
 /// `[[player_menus]]`, on the server: `run!(MyMod, machines, menus)`. The mod's world is `menu-mod`
 /// (API 0.4.114). For a mod that keeps something up to date for those who look, as a terminal shows
@@ -694,7 +704,8 @@ impl<M: Mod> State<M> {
 /// `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
-/// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`, `crafting_windows`, `lying`, `tnt`.
+/// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`, `crafting_windows`, `lying`, `tnt`,
+/// `old_data`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1032,6 +1043,20 @@ macro_rules! __part {
 
         $crate::exports::machine_settle::export_machine_settle!(
             $component with_types_in $crate::exports::machine_settle
+        );
+    };
+    (old_data, $component:ident, $state:ident) => {
+        impl $crate::exports::old_data::exports::mcr::api::old_data_handler::Guest for $component {
+            fn renew(
+                machines: ::std::vec::Vec<$crate::events::OldMachine>,
+            ) -> ::std::vec::Vec<::std::option::Option<::std::string::String>> {
+                let renewed = |m: &mut _| $crate::OldData::renew(m, machines);
+                $state.with(|m| m.call(renewed, ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::old_data::export_old_data!(
+            $component with_types_in $crate::exports::old_data
         );
     };
     (menus, $component:ident, $state:ident) => {

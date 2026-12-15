@@ -276,7 +276,8 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | приближение, карты, схемы построек | `lenses`, `maps`, `schematics` | разделы с этими именами в MODS |
 | картина на карте игры: `MapItemSavedData.setColor`, `colors` с `setDirty`, новая карта через `MapItem.create` | `world::create_map`, `world::paint_map`, `world::map_colors` (0.4.90) | MODS «Картины на картах» |
 | пакеты между сторонами | чаще не нужны; иначе `channel` | MOD_API `channel` |
-| `SavedData`, вложения, capabilities | `storage` | MODS «`storage` — данные мода» |
+| `SavedData`, вложения, capabilities | `storage`; то, что записал сам портированный мод, — `storage::saved_data` (API 0.4.162) | MODS «`storage` — данные мода» |
+| `DataFixer`, `BlockEntityDataFixer`, чтение старых ключей в `BlockEntity.loadAdditional` | `save_version` в `[mod]` и `old-data-handler` (API 0.4.162), трейт `OldData` | MODS «Старые сохранения» |
 | генерация, руды, спавн, структуры | `worldgen/`, `structure/` и `neoforge/biome_modifier/` в `data/` | MODS «Моды-данные» |
 | книга GuideME, Patchouli | `[[guides]]`, страницы Markdown | MODS «Блоки и предметы в `mod.toml`» |
 | `advancement` у записи Patchouli (запись закрыта до достижения) | `advancement: <id>` в шапке страницы (0.4.87) | MODS «Закрытые страницы» |

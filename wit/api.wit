@@ -187,6 +187,13 @@ interface storage {
     block-get: func(dimension: identifier, pos: block-pos, key: string) -> option<list<u8>>;
     block-set: func(dimension: identifier, pos: block-pos, key: string, value: list<u8>);
     block-remove: func(dimension: identifier, pos: block-pos, key: string);
+    /// What somebody else left with the world, as the text of NBT (API 0.4.162): the file
+    /// `data/<namespace>/<path>.dat` of a dimension, or of the whole world without one. A port reads
+    /// here once what the mod it was ported from kept there (`SavedData`), and from then on keeps its
+    /// own with `set`. None without such a file, for one that is no NBT or longer than 32 MiB as
+    /// text, and for ids of `minecraft` and `mcr`: what those hold the engine has in memory. On the
+    /// server only.
+    saved-data: func(dimension: option<identifier>, id: identifier) -> option<string>;
 }
 
 /// Delayed work. Tasks live in the engine, not in the instance.

@@ -46,6 +46,7 @@ mod draw;
 mod handlers;
 mod place;
 mod slots;
+pub mod snbt;
 mod text;
 
 pub use command::{Command, Node, argument, literal};
@@ -57,8 +58,8 @@ pub use handlers::{
     Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, CraftingWindows, Cuts,
     DataReload, Dig, DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings,
     Input, Inventories, Items, Logins, Lying, MachineLife, MachineSettle, Machines, Maps,
-    MenuSlots, MenuText, Menus, Mobs, Mod, Notes, Picks, Pickups, Schematics, Settings, Slots,
-    Stacking, Structures, Terminals, Tnt, Tooltips, UseOn,
+    MenuSlots, MenuText, Menus, Mobs, Mod, Notes, OldData, Picks, Pickups, Schematics, Settings,
+    Slots, Stacking, Structures, Terminals, Tnt, Tooltips, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -550,6 +551,20 @@ pub mod exports {
             export_macro_name: "export_machine_settle",
         });
     }
+    pub mod old_data {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-old-data; world old-data { export mcr:api/old-data-handler@0.4.0; }",
+            world: "mcr:sdk-old-data/old-data",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_old_data",
+        });
+    }
     pub mod menus {
         wit_bindgen::generate!({
             path: "../wit",
@@ -690,6 +705,7 @@ pub mod events {
         Arrival, Click, Death, Hit, Reaction,
     };
     pub use crate::exports::notes::exports::mcr::api::note_handler::PlayedNote;
+    pub use crate::exports::old_data::exports::mcr::api::old_data_handler::OldMachine;
     pub use crate::exports::picks::exports::mcr::api::pick_handler::BlockPick;
     pub use crate::exports::pickup::exports::mcr::api::pickup_handler::Pickup;
     pub use crate::exports::schematics::exports::mcr::api::schematic_handler::{
@@ -732,8 +748,8 @@ pub mod prelude {
         Crafting, CraftingWindows, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects,
         EntityMenus, Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins,
         Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus,
-        Mobs, Mod, Notes, Picks, Pickups, Schematics, Settings, Slots, Stacking, Structures,
-        Styled, Terminals, Tnt, Tooltips, UseOn, argument, flags, literal,
+        Mobs, Mod, Notes, OldData, Picks, Pickups, Schematics, Settings, Slots, Stacking,
+        Structures, Styled, Terminals, Tnt, Tooltips, UseOn, argument, flags, literal,
     };
     pub use crate::{debug, error, info, warn};
 }

@@ -579,6 +579,40 @@ interface machine-settle-handler {
     settle: func(machines: list<block-ref>) -> list<settled>;
 }
 
+/// An optional export, on the server (API 0.4.162): what an older version of the mod saved of its
+/// machines, for the mod to bring up to date. Numbers in `values` are saved by name, so more of them,
+/// fewer, or another order need none of this; a number with another name or meaning, `data` written
+/// another way, and things that moved from one place to another do. The mod counts how it saves its
+/// machines with `save_version` in `[mod]` of `mod.toml`, and every machine is saved with that
+/// number. Those with a lower one come here once, with their chunk, an item, a command or a
+/// structure, before there is a machine: before `loaded`, its menu, hoppers and neighbors. A mod
+/// that exports it is built for the world `old-data-mod`.
+interface old-data-handler {
+    use types.{identifier};
+    use inventory.{block-ref};
+
+    /// A machine as it was saved.
+    record old-machine {
+        /// Where it will stand, as `machines` has it. Nothing is there yet to ask about.
+        block: block-ref,
+        /// The id the machine has now; for a part on a bus, that of the part.
+        kind: identifier,
+        /// The `save_version` it was saved with: 0 from before the mod counted them, and also for
+        /// data that somebody wrote by hand in a command or a structure.
+        version: u32,
+        /// All that is saved of it, as the text of NBT: among the rest `Values`, the numbers by
+        /// name, `Data`, the bytes of `machines.set-data`, and `Items`, the slots that hold something. A
+        /// bus has its parts in it by side, `north` and so on; after the bus they come here
+        /// by themselves.
+        data: string,
+    }
+
+    /// What is saved of these machines shall be this, in their order: all of it, as the text of NBT,
+    /// or none to leave it as it is. What the text leaves out is gone. At most 256 machines at a
+    /// time, all of one dimension.
+    renew: func(machines: list<old-machine>) -> list<option<string>>;
+}
+
 /// An optional export: hears when players open and close the menus of the mod (API 0.4.114): those
 /// of its machines and items and its `[[player_menus]]`. A mod that keeps something up to date for
 /// those who look, as a terminal shows what a network holds, starts and stops with them. A mod

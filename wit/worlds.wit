@@ -271,6 +271,12 @@ world machine-settle-mod {
     export machine-settle-handler;
 }
 
+/// A mod whose machines were saved in another way by its older versions (API 0.4.162).
+world old-data-mod {
+    include game-mod;
+    export old-data-handler;
+}
+
 /// A mod that hears that the data packs were loaded again (since API 0.4.110).
 world data-reload-mod {
     include game-mod;

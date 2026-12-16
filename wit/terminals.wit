@@ -96,8 +96,10 @@ interface terminals {
 /// the pattern providers with their patterns, and the stonecutting recipes of a terminal that writes
 /// patterns. The client of the engine draws them over the list of a menu, or in place of the menu that
 /// says so (`window` in `[machines.menu]`); the mod counts, decides, says what is new and hears what
-/// the player asks for in its `crafting-window-handler`. On the server only; a mod with this is built
-/// for the world `crafting-window-mod`.
+/// the player asks for in its `crafting-window-handler`. An order without a list is a menu with
+/// `window = "order"` (API 0.4.174): one of `[[player_menus]]`, say, which the mod opens with
+/// `machines.open-player-menu`. On the server only; a mod with this is built for the world
+/// `crafting-window-mod`.
 interface crafting-windows {
     use types.{identifier, item-stack};
     use terminals.{thing};
@@ -110,7 +112,8 @@ interface crafting-windows {
 
     /// The window that asks how many of a thing are wanted.
     record amount-window {
-        /// The row of the list it is about: the player's answer names it.
+        /// The row of the list it is about: the player's answer names it. In a menu without a list any
+        /// number of the mod's own.
         serial: u32,
         thing: thing,
     }
@@ -272,14 +275,16 @@ interface crafting-windows {
     }
 
     variant news {
-        /// Opens the window that asks how many. The answer is `plan` of the handler.
+        /// Opens the window that asks how many, over a list or in a menu with `window = "order"`. The
+        /// answer is `plan` of the handler.
         ask-amount(amount-window),
         /// Opens the window with all CPUs, which asks to `watch` them.
         show-cpus,
         /// A plan is being worked out.
         planning(amount-of),
         planned(plan),
-        /// The job began, or there was nothing to do: the player goes back to the list.
+        /// The job began, or there was nothing to do: the player goes back to the list; a menu without
+        /// one closes.
         started,
         refused(refusal),
         /// All CPUs, in the order of the list.

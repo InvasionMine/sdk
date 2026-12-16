@@ -157,6 +157,12 @@ interface machines {
     /// before, and an empty list lets all go. False when no menu of a mod is open. On the server
     /// only.
     hold-slots: func(player: string, slots: list<s32>) -> bool;
+    /// Takes back the click that `changed` of `menu-slot-handler` is told of (API 0.4.174): the slots of
+    /// the machine or the item, the player's inventory and what the mouse carries are as they were
+    /// before it, and the answer of `changed` counts for nothing. For slots whose rules only the code
+    /// knows, what `accepts`, `most` and `when` cannot say. False outside of `changed`, and for a click
+    /// that threw something out of the menu: that stays done. On the server only.
+    refuse-click: func(player: string) -> bool;
 
     /// Machines of one kind in a network, for its status window (API 0.4.117).
     record status-group {
@@ -252,6 +258,14 @@ interface machines {
     /// its `textures`, more than 32 of them, no machine in a loaded chunk. On the server only.
     set-stickers: func(block: block-ref, stickers: list<sticker>) -> result<_, string>;
 
+    /// Gives the faces of a machine's block other colours, `0xrrggbb`, as paint does (API 0.4.174): the
+    /// first those with `tintindex` 0, the second those with 1, and so on, up to 16. Only faces that
+    /// have a colour `#rrggbb` in `mcr:tints` of their model take another one, and those this list
+    /// has none for keep it; an empty list takes all colours back. Players near see it at once, and it
+    /// is saved with the machine, but not in the item of the block. Refused: more than 16, a part on
+    /// a bus, no machine in a loaded chunk. On the server only.
+    set-tints: func(block: block-ref, colors: list<option<u32>>) -> result<_, string>;
+
     /// What hoppers, pipes and other mods may do with a slot of a machine now (API 0.4.147).
     record gate {
         /// The sides of the block they reach it through; none for a closed one.
@@ -311,6 +325,11 @@ interface machines {
     /// its name, its enchantments and whatever else it had when it was put there, as it comes off
     /// again. None for other places. On the server only.
     part-item: func(place: block-ref) -> option<item-stack>;
+    /// The player who put down a machine with `keeps_owner = true` in `mod.toml` (API 0.4.174), as a
+    /// UUID, the part of a mod on a bus too, by the place of the part. The engine saves it with the
+    /// machine. None for a machine that a command, another machine or a structure put there, for one
+    /// that is older than `keeps_owner` in its mod, and without `keeps_owner`. On the server only.
+    owner-of: func(block: block-ref) -> option<string>;
     /// The name a machine got with a named item or an anvil, as plain text (API 0.4.152), at its
     /// place (`part-place`) that of a part on a bus; menus show it in place of their title. None
     /// without a name, where no machine stands and where the chunk is not loaded. On the server
@@ -403,6 +422,17 @@ interface machines {
     /// there stay. So a dense cable of AE2 takes no parts. Saved with the bus. False without a bus
     /// of a mod there.
     set-bus-sides: func(bus: block-ref, open: list<direction>) -> bool;
+    /// Whether the parts a player uses on blocks go to the other side of the block than the one that was
+    /// clicked (API 0.4.174), as in AE2 while Ctrl is held. It counts until the next call or until the
+    /// player leaves. A key is for the client half of a mod to hear (`input-handler`), and both halves
+    /// say it: the server puts the part there, the client shows it (`preview-parts`) and has only its
+    /// own player. False without such a player.
+    set-parts-opposite: func(player: string, opposite: bool) -> bool;
+    /// Whether the client shows where the part of this mod that its player holds in the main hand would
+    /// go: its boxes in white lines, fainter behind something (API 0.4.174). So it does with a facade, an
+    /// item with `facade_of` in `[items.of_block]`, on a bus with a middle. Off at first. Nobody hears
+    /// it while the mod starts: say it at the first tick. Ignored on the server.
+    preview-parts: func(shown: bool);
 
     /// The item a machine works with as a player would (API 0.4.32): that in one of its slots,
     /// on a block near it in its dimension.
@@ -425,7 +455,8 @@ interface machines {
     place: func(hand: hand) -> bool;
     /// Uses the item in the slot on the block at `at`: a hoe, an axe or a shovel changes it and
     /// wears, a bucket pours or fills, flint and steel lights, bone meal grows, shears and a
-    /// brush work as in a dispenser, honeycomb waxes copper. What the item becomes stays in the
+    /// brush work as in a dispenser, honeycomb waxes copper. A spawn egg lets out its mob, an armor
+    /// stand stands up and a firework rocket goes up (API 0.4.174). What the item becomes stays in the
     /// slot. Whether something happened.
     use-on: func(hand: hand) -> bool;
     /// Breaks the block at `at` with the item in the slot as a tool, or with an empty hand: the
@@ -479,7 +510,8 @@ interface machines {
 
     /// Opens a menu of `[[player_menus]]`, of any mod, for a player: the player's own slots of
     /// it, wherever the player is. False when there is no such menu or player, or the player
-    /// cannot open a menu now (dead, a spectator). Since 0.4.92.
+    /// cannot open a menu now (dead, a spectator), and for the window of an order (`window = "order"`,
+    /// API 0.4.174) with the client of the game, which has none. Since 0.4.92.
     open-player-menu: func(player: string, menu: identifier) -> bool;
     /// The slots of a player's menu of `[[player_menus]]` that hold something; none for no such
     /// player or menu. Since 0.4.92.
@@ -682,7 +714,8 @@ interface menu-slot-handler {
 
     /// A click, a drag or a recipe viewer's `arrange` changed slots of the menu of a machine of
     /// the mod: slots of the machine to change at once, as `update.slots` does, `shown` ones
-    /// too. The player sees them with the result of the click.
+    /// too. The player sees them with the result of the click. `machines.refuse-click` takes the
+    /// click back instead (API 0.4.174).
     changed: func(viewing: viewing) -> list<slot>;
     /// A click on a `shown` slot: what it gives, or none for nothing.
     take-shown: func(take: shown-take) -> option<shown-taken>;

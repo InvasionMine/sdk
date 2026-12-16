@@ -16,6 +16,8 @@ pub mod flags {
     pub const TURNING: u32 = 8;
     /// Its color is added to what is behind it (API 0.4.150).
     pub const GLOWS: u32 = 16;
+    /// Shows only where something is in front of it (API 0.4.174).
+    pub const HIDDEN: u32 = 32;
 }
 
 /// Where an end of a beam is, or what a drawing follows (API 0.4.150): a place, or an entity by its UUID
@@ -85,26 +87,26 @@ impl Drawing {
         self.text.push_str(text);
     }
 
-    /// `width` is in pixels. Flags: `THROUGH`.
+    /// `width` is in pixels. Flags: `THROUGH`, `GLOWS`, `HIDDEN`.
     pub fn line(&mut self, from: [f32; 3], to: [f32; 3], color: u32, width: f32, flags: u32) {
         self.op(1, &[from, to].concat());
         self.ops.extend([color, width.to_bits(), flags]);
     }
 
-    /// The edges of a box. Flags: `THROUGH`.
+    /// The edges of a box. Flags: `THROUGH`, `GLOWS`, `HIDDEN`.
     pub fn edges(&mut self, min: [f32; 3], max: [f32; 3], color: u32, width: f32, flags: u32) {
         self.op(2, &[min, max].concat());
         self.ops.extend([color, width.to_bits(), flags]);
     }
 
-    /// A box. Flags: `THROUGH`, `LIT`.
+    /// A box. Flags: `THROUGH`, `LIT`, `GLOWS`, `HIDDEN`.
     pub fn cuboid(&mut self, min: [f32; 3], max: [f32; 3], color: u32, flags: u32) {
         self.op(3, &[min, max].concat());
         self.ops.extend([color, flags]);
     }
 
     /// `corners` counter-clockwise from the upper left one; `texture` may be empty. Flags:
-    /// `THROUGH`, `LIT`.
+    /// `THROUGH`, `LIT`, `GLOWS`, `HIDDEN`.
     pub fn quad(&mut self, corners: [[f32; 3]; 4], color: u32, flags: u32, texture: &str) {
         self.quad_part(corners, [0.0, 0.0, 1.0, 1.0], color, flags, texture);
     }
@@ -125,7 +127,7 @@ impl Drawing {
         self.string(texture);
     }
 
-    /// A picture that faces the camera. Flags: `THROUGH`, `LIT`, `CONSTANT`.
+    /// A picture that faces the camera. Flags: `THROUGH`, `LIT`, `CONSTANT`, `GLOWS`, `HIDDEN`.
     pub fn picture(
         &mut self,
         middle: [f32; 3],

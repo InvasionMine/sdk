@@ -319,12 +319,15 @@
           ]
         },
         "collision": {
-          "default": null,
-          "description": "False lets entities through.",
-          "type": [
-            "boolean",
-            "null"
-          ]
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CollisionDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "False lets entities through; boxes like those of `shape` are what they collide with instead\nof it (API 0.4.174)."
         },
         "drops": {
           "default": null,
@@ -563,6 +566,13 @@
           ],
           "description": "Sounds of its own in place of those of `sound` (API 0.4.166): `[blocks.sounds]`."
         },
+        "sparks": {
+          "description": "Particles clients make where the block is near the player (API 0.4.174): `[[blocks.sparks]]`.",
+          "items": {
+            "$ref": "#/definitions/SparkDef"
+          },
+          "type": "array"
+        },
         "speed_factor": {
           "default": null,
           "description": "Speed of those who walk on it: soul sand 0.4.",
@@ -722,6 +732,41 @@
         }
       ],
       "description": "One block or several, by id or `#tag`."
+    },
+    "BoltDef": {
+      "additionalProperties": false,
+      "description": "How a bolt goes.",
+      "properties": {
+        "every": {
+          "default": 3,
+          "description": "Ticks after which it jumps to another way; 0 never does.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "halo": {
+          "default": null,
+          "description": "The colour of the light around it, `#664073`: the bolt is half as wide. Without it that is the\ncolour of the bolt, darker.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pieces": {
+          "default": 4,
+          "description": "Its straight pieces, 1 to 16.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stray": {
+          "default": 1.0,
+          "description": "How crooked it is, 0 to 16: the most a piece strays, in blocks, or in lengths of a piece of a\nbolt that has an end.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
     },
     "BrewDef": {
       "additionalProperties": false,
@@ -1019,6 +1064,28 @@
         "max"
       ],
       "type": "object"
+    },
+    "CollisionDef": {
+      "anyOf": [
+        {
+          "description": "The shape of the block, or nothing.",
+          "type": "boolean"
+        },
+        {
+          "description": "Boxes `[x0, y0, z0, x1, y1, z1]` in model pixels (API 0.4.174).",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "What entities collide with."
     },
     "ComparatorDef": {
       "additionalProperties": false,
@@ -2460,6 +2527,8 @@
           "description": "By default a plain panel that the slots fit in, as for chests."
         },
         "slots": {
+          "default": [],
+          "description": "Needed, but for a menu that is the window of an order (`window = \"order\"`).",
           "items": {
             "$ref": "#/definitions/SlotDef"
           },
@@ -2479,9 +2548,6 @@
           "type": "array"
         }
       },
-      "required": [
-        "slots"
-      ],
       "type": "object"
     },
     "ItemDef": {
@@ -2606,6 +2672,11 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "through_facades": {
+          "default": false,
+          "description": "Who holds it in either hand looks through the facades on buses (API 0.4.174): they are drawn as\n`frame` of `[machines.on_bus]`, and the crosshair finds what is behind them. For tools that\nshow and set up what is in a bus.",
+          "type": "boolean"
         },
         "use": {
           "anyOf": [
@@ -3063,6 +3134,11 @@
         "keep": {
           "default": false,
           "description": "Slots, numbers and the mod's data stay in the block's item when the block is broken, as\nin a shulker box, and come back when it is placed (API 0.4.24).",
+          "type": "boolean"
+        },
+        "keeps_owner": {
+          "default": false,
+          "description": "The engine remembers the player who put the machine down and tells the mod\n(`machines.owner-of`, API 0.4.174).",
           "type": "boolean"
         },
         "lid": {
@@ -3868,6 +3944,14 @@
             "null"
           ]
         },
+        "facade_of": {
+          "default": null,
+          "description": "It is a facade for the sides of this bus, a block with `bus` of the mod or a full id (API 0.4.174):\nwith the item in the hand a client whose mods show that (`machines.preview-parts`) outlines\nwhere it would go. The code puts it there (`machines.set-facade`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "key": {
           "description": "The key in `custom_data` with the item of the block: `covers:block`.",
           "type": "string"
@@ -3908,6 +3992,22 @@
           "description": "A part on a side of its bus that is no floor or ceiling makes the bus a ladder (API 0.4.143).",
           "type": "boolean"
         },
+        "facade_hits": {
+          "default": null,
+          "description": "Of the middle of a bus: an item or a `#tag` whose left click on a facade is for the code\n(`block-hit-handler`) and digs nothing (API 0.4.174), as a wrench that turns what the facade shows.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frame": {
+          "default": null,
+          "description": "Of the middle of a bus: the model in the place of a facade for a player who looks through\nfacades, with an item with `through_facades` in a hand (`<mod>:part/<name>`, API 0.4.174); it faces\nnorth. Without it nothing is drawn there meanwhile.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "hits": {
           "default": false,
           "description": "So with the left button, which digs any other part (API 0.4.155): clients do not begin to dig\nthis one, and its code takes the hit (`block-hit-handler`).",
@@ -3924,6 +4024,13 @@
           "default": false,
           "description": "Hoppers, pipes and other mods get into the slots and the `ports` of the part through its\nside, from the block it looks at (API 0.4.151), as into those of a block: an interface of a\nnetwork, a hatch. Without it nobody but players and the code reaches them.",
           "type": "boolean"
+        },
+        "sparks": {
+          "description": "Particles clients make where the part is near the player (API 0.4.174):\n`[[machines.on_bus.sparks]]`.",
+          "items": {
+            "$ref": "#/definitions/SparkDef"
+          },
+          "type": "array"
         },
         "spins": {
           "default": false,
@@ -4179,6 +4286,17 @@
           },
           "type": "array"
         },
+        "bolt": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BoltDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It is a bolt of lightning in place of a picture (API 0.4.174): a jagged line of light as wide as\n`size` at its beginning, which ends in a point. It goes any way, or where the option `to` of a\nspawn says, in blocks from its beginning: `magic:arc{to:[0.0,2.0,0.0]}`."
+        },
         "collides": {
           "default": null,
           "description": "Blocks stop it.",
@@ -4247,6 +4365,12 @@
             "number",
             "null"
           ]
+        },
+        "gather": {
+          "default": 0.0,
+          "description": "It begins so many blocks away from the place it is made at, in any direction, and comes there\nas its life ends (API 0.4.174), as what a spell or a machine gathers.",
+          "format": "float",
+          "type": "number"
         },
         "glows": {
           "default": null,
@@ -4805,6 +4929,7 @@
           "type": "string"
         },
         "slots": {
+          "default": [],
           "description": "As in `[items.inventory]`.",
           "items": {
             "$ref": "#/definitions/SlotDef"
@@ -4814,8 +4939,7 @@
       },
       "required": [
         "id",
-        "name",
-        "slots"
+        "name"
       ],
       "type": "object"
     },
@@ -6347,6 +6471,152 @@
       ],
       "description": "A number, or the least and the most it can be."
     },
+    "SparkDef": {
+      "additionalProperties": false,
+      "description": "Particles a block or a part gives off around players.\n\nPlaces are in blocks from the middle of the block: to the right of somebody who stands in front of\nit, up, and toward that one, as in `[machines.working]`. They turn with the `facing` and the `spin`\nof the block, and with the side a part is on: what is in front of a part is outside.",
+      "properties": {
+        "at": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "The middle of where they are made, and how far from it at most each way.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "chance": {
+          "default": 1.0,
+          "description": "How often a block that was picked gives them off, 0 to 1.",
+          "format": "float",
+          "type": "number"
+        },
+        "count": {
+          "default": 1,
+          "description": "How many at once, each at a point of its own.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "is": {
+          "default": [],
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "look": {
+          "default": null,
+          "description": "Of a part: only while the number of its look at this place, from 0, is one of `is`.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "open": {
+          "default": null,
+          "description": "Only while there is air at this side: `front`, `back`, `right`, `left`, `up` or `down`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "particle": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/SparkParticles"
+            }
+          ],
+          "description": "As in `/particle`, ids with their namespace: `\"magic:spark\"`. Of several each is made, all at\nthe same point."
+        },
+        "pull": {
+          "default": 0.0,
+          "description": "They fly towards `at`, this part of the way there a tick; below 0 away from it.",
+          "format": "float",
+          "type": "number"
+        },
+        "reach": {
+          "default": null,
+          "description": "Where a particle with a `bolt` ends, from its beginning.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "speed": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Their speed in blocks a tick.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "state": {
+          "default": null,
+          "description": "Of a block: only in states with these values, `lit=true`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "particle"
+      ],
+      "type": "object"
+    },
+    "SparkParticles": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "One particle or several."
+    },
     "SpawnDef": {
       "additionalProperties": false,
       "description": "A line in the spawn lists of some biomes.",
@@ -6907,7 +7177,7 @@
     },
     "TextDef": {
       "additionalProperties": false,
-      "description": "A line of text; `{energy}` stands for a value, `{energy~}` for the `f32` whose bits it has, in\nshort (API 0.4.16), `{energy~@}` for that in the unit of energy the player chose, with its\nsymbol (`[[terminals.units]]`), and `{energy%max}` for how many percent it is of another value or\nof a number (API 0.4.167).",
+      "description": "A line of text; `{energy}` stands for a value, `{energy~}` for the `f32` whose bits it has, in\nshort (API 0.4.16), `{energy~@}` for that in the unit of energy the player chose, with its\nsymbol (`[[terminals.units]]`), and `{energy%max}` for how many percent it is of another value or\nof a number (API 0.4.167). `{energy~.}` is the `f32` as it is, with at least one digit after its\npoint: `87.5`, `100.0` (API 0.4.174).",
       "properties": {
         "centered": {
           "default": false,
@@ -7365,10 +7635,13 @@
       "description": "What differs in the states of a block with some property values.",
       "properties": {
         "collision": {
-          "default": null,
-          "type": [
-            "boolean",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CollisionDef"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "hardness": {
@@ -7439,6 +7712,11 @@
           "const": "patterns",
           "description": "A menu with a list (`[machines.menu.terminal]`) and the panel that writes patterns under it.\nIts slots begin with 108 of `config` (81 inputs, 27 outputs), one for blank patterns, one\nfor the written one and a `shown` one with what it makes, its values have `mode`,\n`substitute` and `no_fluids`, and the panel is 165 pixels above the lower edge.",
           "type": "string"
+        },
+        {
+          "const": "order",
+          "description": "The window of an order without a list around it (API 0.4.174): how many of a thing, the plan of\nthat, why it was refused. `ask-amount` of `crafting-windows` says of what, as soon as the\nmenu is open. It closes when the job begins and when the player goes back. The menu has no\nslots; it mostly is one of `[[player_menus]]`, which the mod's code opens.",
+          "type": "string"
         }
       ]
     },
@@ -7464,9 +7742,22 @@
             "with"
           ],
           "type": "object"
+        },
+        {
+          "properties": {
+            "slot": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "slot"
+          ],
+          "type": "object"
         }
       ],
-      "description": "A text in another one (API 0.4.167): a text or a translation key, or that with `with` of its own."
+      "description": "A text in another one (API 0.4.167): a text or a translation key, that with `with` of its own, or\nthe name of what is in a slot of the machine (API 0.4.174), nothing for an empty one."
     },
     "WorkingDef": {
       "additionalProperties": false,

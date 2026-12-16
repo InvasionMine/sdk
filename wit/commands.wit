@@ -39,7 +39,8 @@ interface commands {
         /// Index of the parent node in `command-spec.nodes`; only the first node, the command's
         /// name, has none. Parents come before their children.
         parent: option<u32>,
-        /// The literal word, or the argument's name.
+        /// The literal word, up to 64 of `a-z 0-9 _ - .`, or the argument's name, up to 32 of
+        /// `A-Z a-z 0-9 _` (capitals since API 0.4.174).
         name: string,
         /// `none` makes the node a literal.
         argument: option<argument-kind>,

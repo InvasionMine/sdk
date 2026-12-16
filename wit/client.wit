@@ -197,7 +197,9 @@ interface scene {
     /// Flags: 1 also shows through everything in front of it; 2 has the light of its place
     /// instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera;
     /// 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the
-    /// operations 1 to 5, 11 and 13. With 1 it is drawn as without 16.
+    /// operations 1 to 5, 11 and 13. With 1 it is drawn as without 16. 32 shows only where something is
+    /// in front of it (API 0.4.174), fully bright and without fog, for the same operations: the edges of an
+    /// area behind walls, fainter than those in sight. With a shader pack it does not show.
     ///
     /// - 1 line: from, to, color, width in pixels, flags (1)
     /// - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1)
@@ -496,6 +498,10 @@ interface overlays {
     /// alone. The needle stays where it points until the mod points it elsewhere or the player leaves:
     /// point it again when the player joins, and only when its place changed.
     point-needle: func(player: string, name: string, mark: option<needle-mark>) -> result<_, string>;
+    /// The same with several places (API 0.4.174), 64 at most: the needle points to the closest of those
+    /// in its dimension. A compass in other hands, in a frame or on the ground points to the one closest
+    /// to it. Without any the needle goes round slowly.
+    point-needle-among: func(player: string, name: string, marks: list<needle-mark>) -> result<_, string>;
 }
 
 /// Lenses bring the world closer, as a spyglass does, while the player plays. A mod describes them

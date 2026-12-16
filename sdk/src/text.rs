@@ -71,6 +71,27 @@ impl Styled {
         }
     }
 
+    /// Like [`Styled::translated`] with texts of any kind for the `%s` (API 0.4.174).
+    pub fn translated_with(key: &str, with: &[Styled]) -> Self {
+        let with: Vec<String> = with.iter().map(Styled::json).collect();
+        let key = quoted(key);
+        Self {
+            fields: format!("\"translate\":{key},\"with\":[{}]", with.join(",")),
+            parts: Vec::new(),
+        }
+    }
+
+    /// The head of a player by its UUID, as high as the letters around it (API 0.4.174).
+    pub fn head(uuid: &str) -> Self {
+        let digits: String = uuid.chars().filter(|c| *c != '-').collect();
+        let id = u128::from_str_radix(&digits, 16).unwrap_or(0);
+        let [a, b, c, d] = [96, 64, 32, 0].map(|shift| (id >> shift) as i32);
+        Self {
+            fields: format!("\"object\":\"player\",\"player\":{{\"id\":[{a},{b},{c},{d}]}}"),
+            parts: Vec::new(),
+        }
+    }
+
     fn field(mut self, name: &str, value: &str) -> Self {
         let _ = write!(self.fields, ",\"{name}\":{value}");
         self
@@ -138,6 +159,16 @@ impl Styled {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn texts_go_into_texts() {
+        let head = Styled::head("00000001-0000-0002-ffff-ffff00000004");
+        let text = Styled::translated_with("key.x", &[head, Styled::new("a").bold()]);
+        assert_eq!(
+            text.json(),
+            r#"{"translate":"key.x","with":[{"object":"player","player":{"id":[1,2,-1,4]}},{"text":"a","bold":true}]}"#
+        );
+    }
 
     #[test]
     fn styles_become_json() {

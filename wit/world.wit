@@ -113,7 +113,8 @@ interface %world {
     /// holds and for anything else without slots: what `machines.use-on` does with the item of a
     /// slot. A hoe, an axe or a shovel changes the block and wears, a bucket pours or fills, flint
     /// and steel lights, bone meal grows, shears and a brush work as in a dispenser, honeycomb waxes
-    /// copper; a bucket only alone. `face` is the face of the block it is used on. What the stack
+    /// copper; a bucket only alone. A spawn egg lets out its mob, an armor stand stands up and a
+    /// firework rocket goes up (API 0.4.174). `face` is the face of the block it is used on. What the stack
     /// became, to put back where it came from (air when it is used up or broke); none when nothing
     /// happened. Refused for an item nobody knows. On the server only.
     use-item: func(dimension: identifier, pos: block-pos, face: direction, item: item-stack) -> result<option<item-stack>, string>;
@@ -258,6 +259,12 @@ interface %world {
     /// server. Tools of mods that change blocks for a player ask this first. On the server
     /// only. Since API 0.4.109.
     may-build: func(player: string, dimension: identifier, pos: block-pos) -> bool;
+    /// Whether the world lets what belongs to a player change the block at `pos` (API 0.4.174), whatever
+    /// the player does meanwhile: not near the world's spawn while that is protected
+    /// (`spawn-protection`, not for operators) and inside the world border. `player` is a UUID, as
+    /// `machines.owner-of` gives it; the player may be gone from the server. None is nobody, who is
+    /// no operator. Machines that break or place blocks ask this first. On the server only.
+    may-change: func(player: option<string>, dimension: identifier, pos: block-pos) -> bool;
 
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
@@ -383,7 +390,9 @@ interface %world {
     /// `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a
     /// mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`,
     /// `alpha`, `spin` (degrees a tick) and `to_color` in place of what its declaration says:
-    /// `magic:spark{lifetime:40,gravity:-0.1,to_color:[0.2,0.4,1.0]}`.
+    /// `magic:spark{lifetime:40,gravity:-0.1,to_color:[0.2,0.4,1.0]}`. With `item` (API 0.4.174) it shows
+    /// a bit of the picture of that thing in place of its own, as crumbs of food do:
+    /// `magic:crumb{item:"minecraft:bread"}`.
     spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>;
     /// Drops a stack as an item entity.
     drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>;
@@ -396,6 +405,13 @@ interface %world {
     force-chunk: func(dimension: identifier, x: s32, z: s32, keep: bool) -> result<bool, string>;
     /// The chunks of a dimension the mod keeps loaded. Since 0.4.19.
     forced-chunks: func(dimension: identifier) -> list<tuple<s32, s32>>;
+    /// Has mobs spawn by themselves in a chunk this mod keeps loaded also while no player is near
+    /// enough for that (API 0.4.174), as they do around players, or ends that (`on` false); whether that
+    /// changed anything. The rest stays as in the game: someone has to be in the dimension, the caps
+    /// count, and monsters farther than 128 blocks from all players vanish at once, so it is animals
+    /// that come. It is kept across restarts and goes when the mod lets the chunk go. An error for a
+    /// chunk the mod does not hold. Ignored on the client.
+    spawn-in-chunk: func(dimension: identifier, x: s32, z: s32, on: bool) -> result<bool, string>;
 
     /// Gives a block a random tick out of turn, as the game's random ticks do: crops and
     /// saplings grow, ice melts, grass spreads, and a block of a mod with `random_ticks` is told

@@ -10,8 +10,9 @@
 //! about some of them: projectiles bounce off glass, pass through a mob called `Ghost` and stop at
 //! one called `Wall`; a mob called `Pinata` drops a golden apple; what is called `Anchor` never
 //! teleports and what is called `Homing` lands three blocks east of where it was. With API 0.4.182 it
-//! hears trips through portals too (`portal-handler`): `Anchor` goes through none, and `Homing`
-//! comes out three blocks east of where it went in.
+//! hears trips through portals too (`portal-handler`) and says in chat who goes by which portal and
+//! where to: `Anchor` goes through none, `Homing` comes out three blocks east of where it went in,
+//! and the rest go where the portal leads.
 
 wit_bindgen::generate!({
     path: "../../wit",
@@ -1925,17 +1926,20 @@ fn portal_name(kind: PortalKind) -> &'static str {
 
 impl portal_handler::Guest for Selftest {
     /// What is called `Anchor` stays; what is called `Homing` comes out three blocks east of where
-    /// it went in, in its own dimension.
+    /// it went in, in its own dimension; the rest go. Every trip is told in chat with where it
+    /// would end.
     fn portal(trip: PortalTrip) -> PortalAnswer {
         let e = &trip.entity;
         let kind = portal_name(trip.kind);
+        let Vec3 { x, y, z } = trip.to;
+        let to = format!("to {} {x:.1} {y:.1} {z:.1}", trip.dimension);
         match e.name.as_str() {
             "Anchor" => {
-                saw(format!("{} stay put by {kind}", e.kind));
+                saw(format!("{} stay put by {kind} {to}", e.kind));
                 PortalAnswer::Cancel
             }
             "Homing" => {
-                saw(format!("{} go east by {kind}", e.kind));
+                saw(format!("{} go east by {kind} {to}", e.kind));
                 PortalAnswer::Target(PortalExit {
                     dimension: e.dimension.clone(),
                     to: Vec3 {
@@ -1944,7 +1948,10 @@ impl portal_handler::Guest for Selftest {
                     },
                 })
             }
-            _ => PortalAnswer::Pass,
+            _ => {
+                saw(format!("{} pass by {kind} {to}", e.kind));
+                PortalAnswer::Pass
+            }
         }
     }
 }

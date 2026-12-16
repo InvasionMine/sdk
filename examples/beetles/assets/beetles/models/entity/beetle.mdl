@@ -1,0 +1,21 @@
+# The model of geo/entity/beetle.geo.json with a script of its own: a controller as GeckoLib's,
+# whose animations change over a fifth of a second (its `transitionLength` of 4 ticks). Walking
+# and standing start from their beginning and go round; the pinch plays when code starts it with
+# mobs::play(&uuid, "attack_pinch"). Then the head turns towards where the beetle looks, as a mod
+# for GeckoLib does in Java (`turnsHead` of DefaultedEntityGeoModel).
+model beetle = beetle
+anim
+  controller main fade 0.2
+    when attack_pinch > 0 && attack_pinch < 0.6
+      play beetle.attack.pinch at attack_pinch
+    else
+      when query_is_moving
+        play beetle.move.walk loop
+      else
+        play beetle.misc.idle loop
+      end
+    end
+  end
+  head.ry += yaw
+  head.rx += pitch
+end

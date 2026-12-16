@@ -264,12 +264,20 @@ impl Machines for Works {
 }
 
 impl FluidOffers for Works {
-    /// The basin takes lava, as much as comes, and nothing else (API 0.4.179).
+    /// The basin takes lava, as much as comes, and nothing else (API 0.4.179). Lava with data of its
+    /// own stays out too: `offered_numbers` tells the number of each offer with its data, and the
+    /// number of a fluid with data is above 65535 (API 0.4.183).
     fn fluid_offered(&mut self, offers: Vec<FluidOffer>) -> Vec<u32> {
+        let numbers = networks::offered_numbers();
+        let plain = |at: usize| numbers.get(at).is_none_or(|number| *number <= 0xFFFF);
         let lava = |offer: &FluidOffer| offer.fluid == "minecraft:lava";
         let taken = offers
             .iter()
-            .map(|offer| if lava(offer) { offer.amount } else { 0 });
+            .enumerate()
+            .map(|(at, offer)| match lava(offer) && plain(at) {
+                true => offer.amount,
+                false => 0,
+            });
         taken.collect()
     }
 }

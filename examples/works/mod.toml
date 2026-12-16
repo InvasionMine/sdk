@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.179"
+api = "^0.4.183"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
@@ -411,7 +411,8 @@ tooltips = ["gui.works.down\ngui.works.open", "gui.works.down\ngui.works.push"]
 
 # A basin takes lava only (API 0.4.179): its port `asks`, and before pipes, buckets, dispensers or
 # `pour_at` put anything in, the code says how much it takes (`fluid_offered` in src/lib.rs), as a
-# casting table takes only a metal it has a recipe for.
+# casting table takes only a metal it has a recipe for. Lava with data stays out: the code knows the
+# data of what comes by `networks::offered_numbers` (API 0.4.183).
 [[machines]]
 id = "basin"
 tick = 0

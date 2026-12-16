@@ -3294,6 +3294,10 @@ As `pour-at`, with the fluid by its number, its data with it (API 0.4.180). Refu
 
 As `draw-at`, with the fluid by its number (API 0.4.180): only that fluid with that data comes out.
 
+### `offered-numbers: func() -> list<s32>`
+
+While `fluid-offer-handler.offered` runs (API 0.4.183): the numbers of the fluids of its offers, in their order, with their data, as `number-of` gives them, so the mod knows which potion comes; `fluid` of an offer names the fluid without its data. Empty outside that call. On the server only.
+
 ## Интерфейс `fluid-offer-handler`
 
 An optional export, on the server (API 0.4.179): fluid offered to ports with `asks = true` in `mod.toml`. Before pipes, buckets, dispensers, slots with `bucket` and `networks::pour-at` put a fluid into such a port, the engine asks the mod how much of it the port takes, as the casting table of Tinkers' Construct takes only a fluid that has a recipe with the cast on it, and only as much as the recipe needs. A pipe asks once a tick while fluid waits for the port. A mod with such ports but without this export takes nothing in through them. A mod that exports it is built for the world `fluid-offer-mod`.
@@ -3304,7 +3308,7 @@ Fluid that would go into a port.
 
 - `machine: block-ref`
 - `port: u32` — The port's place among the machine's `[[machines.ports]]`, counting from 0.
-- `fluid: identifier`
+- `fluid: identifier` — Without its data; `networks.offered-numbers` tells the number with the data (API 0.4.183).
 - `amount: u32` — The most that would go in now, by the port's room and `rate`, in thousandths of a bucket.
 
 ### `offered: func(offers: list<fluid-offer>) -> list<u32>`

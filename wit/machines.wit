@@ -938,6 +938,11 @@ interface networks {
     /// As `draw-at`, with the fluid by its number (API 0.4.180): only that fluid with that data comes
     /// out.
     draw-number-at: func(at: block-face, fluid: s32, amount: u32, simulate: bool) -> result<u32, string>;
+    /// While `fluid-offer-handler.offered` runs (API 0.4.183): the numbers of the fluids of its offers,
+    /// in their order, with their data, as `number-of` gives them, so the mod knows which potion
+    /// comes; `fluid` of an offer names the fluid without its data. Empty outside that call. On the
+    /// server only.
+    offered-numbers: func() -> list<s32>;
 }
 
 /// An optional export, on the server (API 0.4.179): fluid offered to ports with `asks = true` in
@@ -956,6 +961,7 @@ interface fluid-offer-handler {
         machine: block-ref,
         /// The port's place among the machine's `[[machines.ports]]`, counting from 0.
         port: u32,
+        /// Without its data; `networks.offered-numbers` tells the number with the data (API 0.4.183).
         fluid: identifier,
         /// The most that would go in now, by the port's room and `rate`, in thousandths of a
         /// bucket.

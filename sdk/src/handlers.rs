@@ -380,7 +380,9 @@ pub trait Notes: Mod {
 /// and `networks::pour_at` of other mods ask when they pour. The mod's own `pour_at` asks nothing.
 pub trait FluidOffers: Mod {
     /// How much of each offer goes in, in the same order, each at most its `amount`; what is missing
-    /// takes nothing.
+    /// takes nothing. `fluid` of an offer is the fluid without its data; meanwhile
+    /// `networks::offered_numbers()` gives the numbers of the offers with their data, in the same
+    /// order (API 0.4.183).
     fn fluid_offered(&mut self, offers: Vec<FluidOffer>) -> Vec<u32>;
 }
 

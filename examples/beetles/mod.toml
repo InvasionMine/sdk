@@ -1,0 +1,38 @@
+# Beetles: a mob whose model and animations are files of GeckoLib, as a mod for Minecraft has
+# them (API 0.4.183), without code. assets/beetles/geo/entity/beetle.geo.json is the model `beetle`
+# of the mob `beetle`; its animations are in assets/beetles/animations/entity/beetle.animation.json:
+# `move.walk` plays while it walks and `misc.idle` while it stands, by themselves; `attack.pinch`
+# plays when code starts it with mobs::play(&uuid, "attack_pinch"). The legs are named
+# `frontLeftLeg` and so on in the files; here they are `front_left_leg`. The picture is
+# textures/entity/beetle.png; its eyes glow in the dark, as GeckoLib's AutoGlowingGeoLayer has it,
+# for textures/entity/beetle_glowmask.png marks them. models/entity/beetle.mdl builds on the model with a script of its
+# own: a controller whose animations change smoothly, and a head that follows the player, which a
+# mod for GeckoLib writes in Java.
+[mod]
+id = "beetles"
+name = "Beetles"
+version = "0.1.0"
+api = "^0.4.183"
+environment = "server"
+description = "Жук: моб, модель и анимации которого — файлы GeckoLib, как в моде для Minecraft, без кода"
+authors = ["mc-rust"]
+
+# What is not said here is as with a pig.
+[[entities]]
+id = "beetle"
+like = "minecraft:pig"
+name = "Beetle"
+size = [0.5, 0.35]
+eye_height = 0.25
+attributes = { max_health = 6, movement_speed = 0.2 }
+sounds = { ambient = "none", hurt = "entity.silverfish.hurt", death = "entity.silverfish.death", step = "entity.silverfish.step" }
+goals = [
+    { do = "float" },
+    { do = "wander" },
+    { do = "look_at_player", distance = 6 },
+    { do = "look_around" },
+]
+[[entities.spawns]]
+biomes = ["#minecraft:is_forest"]
+weight = 6
+count = [1, 2]

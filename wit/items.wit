@@ -26,7 +26,9 @@ interface items {
 
     /// Wears the item in a slot as its use does (API 0.4.158): Unbreaking may spare it, nothing of a player
     /// in creative mode wears, and one that bears no more goes with the sound of a breaking item.
-    /// Whether it broke; none when nothing that wears is there. On the server only.
+    /// Whether it broke; none when nothing that wears is there. On the server only. An item with
+    /// `breaks = false` (API 0.4.179) stays where it is, broken, at its `max_damage`: true when it
+    /// broke just now, and it wears no further.
     wear: func(owner: owner, index: s32, amount: u32) -> option<bool>;
 
     /// The fluid inside an item (`[items.fluid]` in `mod.toml`). Since 0.4.50.
@@ -105,6 +107,14 @@ interface items {
     /// language; on the client (API 0.4.161) plain text in the language of its player. None for an
     /// empty stack and for an item nobody knows.
     name-of: func(item: item-stack) -> option<text>;
+    /// What a tab of the mod in the creative inventory (`[[tabs]]`) lists from now on, in place of
+    /// its `items` (API 0.4.179): stacks with their components, so that one item stands there in
+    /// every material it is made of, at most 8192. The search of the inventory finds them as
+    /// well. An empty list goes back to `items`. `tab` is the id of the tab, of this mod; the
+    /// list lasts while the server runs, and players of mc-rust's client see it at once, players
+    /// of the game's client the tabs of the game. Refused for a tab the mod does not have and for
+    /// stacks of items nobody knows. On the server only.
+    set-tab: func(tab: string, items: list<item-stack>) -> result<_, string>;
 }
 
 /// What the items a mod declared tell it. Optional: a mod that exports it is built for the world

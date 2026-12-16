@@ -6,7 +6,7 @@
 id = "works"
 name = "Works"
 version = "0.1.0"
-api = "^0.4.168"
+api = "^0.4.179"
 environment = "server"
 entry = "works.wasm"
 description = "Генератор, кабель, насос, бак и трубы: сети энергии, жидкостей и предметов"
@@ -129,6 +129,12 @@ sound = "metal"
 id = "vat"
 like = "minecraft:stone"
 name = "Vat"
+sound = "metal"
+
+[[blocks]]
+id = "basin"
+like = "minecraft:stone"
+name = "Lava Basin"
 sound = "metal"
 
 # A pipe gets the six properties `down` to `east` and its shape by itself. Its look is made from
@@ -402,6 +408,21 @@ y = 94
 width = 16
 height = 16
 tooltips = ["gui.works.down\ngui.works.open", "gui.works.down\ngui.works.push"]
+
+# A basin takes lava only (API 0.4.179): its port `asks`, and before pipes, buckets, dispensers or
+# `pour_at` put anything in, the code says how much it takes (`fluid_offered` in src/lib.rs), as a
+# casting table takes only a metal it has a recipe for.
+[[machines]]
+id = "basin"
+tick = 0
+values = ["amount", "fluid"]
+[[machines.ports]]
+value = "amount"
+kind = "fluid"
+carries = "fluid"
+flow = "both"
+max = 1000
+asks = true
 
 # A vat is a tank of several blocks (API 0.4.29): a hollow box of casing from 3 to 7 blocks a side,
 # with the vat in one of its walls. Valves and glass may stand in the walls too; a valve is the vat

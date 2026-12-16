@@ -345,3 +345,40 @@ interface handler {
     /// `err` is shown to whoever ran it as a failure.
     command: func(invocation: invocation) -> result<s32, string>;
 }
+
+/// The JSON files of the data packs, for data of the mod's own that the game does not read
+/// itself: the materials and modifiers of a tool mod, say (API 0.4.179). A folder is a path below
+/// `data/<namespace>/`, such as `tinkering/materials/definition`, and the id of a file is its
+/// namespace and its path below the folder without `.json`:
+/// `data/tconstruct/tinkering/materials/definition/wood.json` is `tconstruct:wood`. The packs are
+/// the server's: the game's data lowest, then those of mods and of the world in their order, as
+/// `/datapack list` shows them. A file whose load conditions do not hold (`neoforge:conditions`
+/// and the like) is not there. `/reload` reads them again, and `data-reload-handler` tells.
+///
+/// On the client the same folders hold what the server's packs have of the folders the mod sends
+/// to clients (`client_data` in `mod.toml`): they come when the player joins and again after
+/// `/reload`, and `data-reload-handler` tells there too. Empty on a server without the mod.
+interface pack-files {
+    use types.{identifier};
+
+    record pack-file {
+        id: identifier,
+        /// The text of the file.
+        text: string,
+    }
+
+    /// The ids of the files of a folder, of every namespace, sorted. A folder is up to 256
+    /// characters of `a-z 0-9 _ - . /`; a broken one has no files.
+    %list: func(folder: string) -> list<identifier>;
+    /// A file, from the highest pack that has it.
+    read: func(folder: string, id: identifier) -> option<string>;
+    /// Every copy of a file, from the lowest pack to the highest: for data whose copies add up, as
+    /// those of tags do.
+    copies: func(folder: string, id: identifier) -> list<string>;
+    /// Every file of a folder, each from the highest pack that has it, by id. At most 64 MiB of
+    /// text in one answer; files past that are left out, and the log says so.
+    files: func(folder: string) -> list<pack-file>;
+    /// Every copy of every file of a folder: by id, the copies of one id from the lowest pack to
+    /// the highest. The same limit as for `files`.
+    stacked: func(folder: string) -> list<pack-file>;
+}

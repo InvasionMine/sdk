@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): blocks of mods: random ticks, digging, picking up.
+// Part of the package mcr:api (its description is in api.wit): blocks of mods: random ticks, trees, digging, picking up.
 
 /// Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`. Optional:
 /// a mod that exports it is built for the world `block-mod`. The game picks blocks for random
@@ -20,6 +20,37 @@ interface block-handler {
     /// The mod's blocks that got a random tick in this game tick, at most 1024 at a time; one
     /// may be there twice. The mod changes the world with `world`.
     random-ticks: func(ticks: list<random-tick>);
+}
+
+/// Makes the trees of the mod's saplings: of those with `mcr:code` among the `trees` or `big` of
+/// `[blocks.grows]` (API 0.4.178), where a feature in a file cannot say the shape. Optional: a mod that
+/// exports it is built for the world `tree-mod`. On the server: a sapling that is to become a tree, by a
+/// random tick or by bone meal, is told to its mod at the start of the next tick if it still stands. A mod
+/// that is over its time for the tick misses it. The sapling then stays, as it does when the tree does not
+/// fit, and asks again when the next random tick or bone meal would make a tree of it.
+interface tree-handler {
+    use types.{identifier, block-pos};
+    use %world.{block-change};
+
+    /// A sapling that is to become a tree.
+    record tree-growth {
+        dimension: identifier,
+        /// Where it stands; of four in a square the one with the least `x` and `z`.
+        pos: block-pos,
+        /// Its state: `garden:topiary_sapling[stage=1]`.
+        block: string,
+        /// Four in a square grow together (`big`), and all four go when the tree comes.
+        big: bool,
+        /// Another number each time, for the random of the tree.
+        seed: s64,
+    }
+
+    /// The blocks of the tree at their places in the world, each written as for `world.set-block`, data
+    /// of a block entity too, at most 32768; none when the tree does not fit. What is at these places
+    /// goes, whatever it is, so look first (`world.get-blocks`) that only air, leaves and what gives way
+    /// is. The sapling goes by itself, and leaves learn how far the nearest log is, so they stay. A tree
+    /// with a block outside the world or the loaded chunks, or one nobody knows, does not come.
+    grow: func(growth: tree-growth) -> option<list<block-change>>;
 }
 
 /// Hears how players dig: what a block they broke leaves and how much what they hold or wear
@@ -230,4 +261,24 @@ interface note-handler {
     }
 
     played: func(notes: list<played-note>);
+}
+
+/// Hears of minecarts on the mod's rails (API 0.4.179): blocks of the mod `like` one of the game's
+/// rails. Optional: a mod that exports it is built for the world `rail-mod`. On the server: every
+/// minecart that is on such a rail in a game tick, as `onMinecartPass` of Forge has it, those of
+/// one tick in one call for each dimension, at most 1024 at once. A mod that is over its time for
+/// the tick misses them. For rails that do something to the carts going over them.
+interface rail-handler {
+    use types.{block-pos, entity};
+
+    record rail-pass {
+        /// The minecart.
+        cart: entity,
+        /// The rail it is on.
+        pos: block-pos,
+        /// Its state, `gadgets:dropper_rail[shape=north_south]`.
+        block: string,
+    }
+
+    passed: func(passes: list<rail-pass>);
 }

@@ -10,6 +10,9 @@
 //!
 //! Nettles sting who walks through them (`touch-handler`, API 0.4.168), not who sneaks; `/garden nettles`
 //! tells how often they did.
+//!
+//! The topiary sapling grows into what the code makes of it (`tree-handler`, API 0.4.178): a ball of leaves on a
+//! trunk, of another size each time, and a big one of four saplings in a square.
 
 use mcr_mod::prelude::*;
 
@@ -125,6 +128,60 @@ impl Touches for Garden {
     }
 }
 
+impl Trees for Garden {
+    /// The tree comes only where air, leaves and what gives way are in its place.
+    fn grow_tree(&mut self, growth: TreeGrowth) -> Option<Vec<world::BlockChange>> {
+        let tree = topiary(&growth);
+        let gives_way = |change: &world::BlockChange| {
+            if change.pos.y == growth.pos.y {
+                // The saplings: the trunk stands in their places.
+                return true;
+            }
+            let there = world::get_block(&growth.dimension, change.pos);
+            there.is_some_and(|state| {
+                let facts = world::block_info(&state);
+                state.contains("_leaves") || facts.is_some_and(|facts| facts.replaceable)
+            })
+        };
+        tree.iter().all(gives_way).then_some(tree)
+    }
+}
+
+/// A ball of leaves on a trunk, as gardeners cut box: a thin one, or a thick one of four saplings.
+fn topiary(growth: &TreeGrowth) -> Vec<world::BlockChange> {
+    let thick = i32::from(growth.big);
+    let radius = 2 + thick;
+    // The least of the ball stands 2 to 4 blocks above the ground.
+    let middle = radius + 2 + (growth.seed & 0xFF) as i32 % 3;
+    let mut tree = Vec::new();
+    let reach = -radius..=radius + thick;
+    for y in 0..=middle + radius {
+        for z in reach.clone() {
+            for x in reach.clone() {
+                // Twice the way from the middle, which is between the logs of a thick trunk.
+                let away = [2 * x - thick, 2 * (y - middle), 2 * z - thick];
+                let round: i32 = away.iter().map(|v| v * v).sum();
+                let trunk = (0..=thick).contains(&x) && (0..=thick).contains(&z) && y <= middle;
+                let block = match (trunk, round <= (2 * radius + 1).pow(2)) {
+                    (true, _) => "minecraft:oak_log",
+                    (false, true) => "minecraft:azalea_leaves",
+                    (false, false) => continue,
+                };
+                let pos = BlockPos {
+                    x: growth.pos.x + x,
+                    y: growth.pos.y + y,
+                    z: growth.pos.z + z,
+                };
+                tree.push(world::BlockChange {
+                    pos,
+                    block: block.to_owned(),
+                });
+            }
+        }
+    }
+    tree
+}
+
 impl Blocks for Garden {
     fn random_ticks(&mut self, ticks: Vec<RandomTick>) {
         for tick in ticks {
@@ -139,4 +196,4 @@ impl Blocks for Garden {
     }
 }
 
-mcr_mod::run!(Garden, blocks, notes, touches);
+mcr_mod::run!(Garden, blocks, notes, touches, trees);

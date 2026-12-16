@@ -129,6 +129,39 @@ interface game {
     /// changes it or the player leaves; it is not saved, so give it again when the player joins. On the
     /// server only.
     set-air-speed: func(player: string, times: f32) -> result<_, string>;
+    /// Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the
+    /// double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with
+    /// the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies,
+    /// glides or rides. 0 takes it away; at most 16. mc-rust's client jumps at once when the key goes
+    /// down; the game's own is told the motion by the server and jumps a moment later.
+    /// `motion-handler.jumped` tells of each jump, for its sound and particles. One for all mods: the
+    /// last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give
+    /// it again when the player joins. On the server only.
+    set-air-jumps: func(player: string, jumps: u32) -> result<_, string>;
+    /// How many times as fast as the item says a player walks while it uses one, eats, draws a bow or
+    /// holds up a shield (API 0.4.179): 1 as in the game, 0 to 5, never faster than without the item. With
+    /// 5 an item that slows to a fifth does not slow at all, as the attribute `use_item_speed` of
+    /// Tinkers' Construct does. Not while it rides. Only mc-rust's client walks so: the game's own walks
+    /// as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player
+    /// leaves; it is not saved, so give it again when the player joins. On the server only.
+    set-use-speed: func(player: string, times: f32) -> result<_, string>;
+    /// How a player bounces off the ground (API 0.4.179), as on the slime boots of Tinkers' Construct.
+    record bounce {
+        /// The part of the speed of the fall it goes back up with, 0 to 1: 0.9 in Tinkers'.
+        up: f32,
+        /// The part of its speed sideways it keeps each tick in the air after a bounce, 0.5 to 1, where
+        /// the air itself would leave it 0.91: 0.975 in Tinkers'. A bounce starts with the speed
+        /// sideways it landed with grown by `1 / keep`, and keeps it so until the player stands still
+        /// in the air or has stood on the ground for 7 ticks.
+        keep: f32,
+    }
+    /// Lets a player bounce off the ground, or with none lands it as in the game (API 0.4.179): a
+    /// landing at 0.3 blocks a tick or faster, or after a fall of 3 blocks or more, sends it back up
+    /// on the next tick, unless it sneaks. The fall still hurts as it would: `motion-handler.landed`
+    /// spares it. Only mc-rust's client bounces so: the game's own lands as ever. One for all mods: the
+    /// last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give
+    /// it again when the player joins. On the server only.
+    set-bounce: func(player: string, bounce: option<bounce>) -> result<_, string>;
     /// Shakes the player's view, as a blast nearby or the steps of something huge do (API 0.4.173): it
     /// turns by up to `strength` degrees (0 to 20) to all sides and comes to rest over `ticks` (1 to
     /// 1200). Shakes add up. Only the picture moves: where the player looks and aims stays. The
@@ -224,6 +257,13 @@ interface game {
     /// their real name. It stays while the player is online, also for players who join later.
     /// Since 0.4.91.
     set-list-name: func(player: string, name: option<text>);
+    /// Adds to a statistic of a player (API 0.4.179), as the game does when it counts: `kind` is the
+    /// type of statistic (`minecraft:custom`, `minecraft:used`, `minecraft:mined`, `minecraft:killed`),
+    /// `stat` what of it (`minecraft:jump`, `minecraft:diamond_pickaxe`); objectives that count it
+    /// follow. A negative amount takes away, never below 0. An error for a player who is not online,
+    /// an unknown type and, but for `minecraft:custom`, what is no item, block or entity of the
+    /// type's registry. On the server only.
+    award-stat: func(player: string, kind: identifier, stat: identifier, amount: s32) -> result<_, string>;
 }
 
 /// The game's registries and tags, data packs included; items and blocks that mods declared are

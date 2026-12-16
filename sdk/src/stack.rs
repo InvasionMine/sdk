@@ -1,0 +1,72 @@
+//! What the engine reads in the `minecraft:custom_data` of a stack (API 0.4.179): keys of its own
+//! there, which set for one stack what `mod.toml` sets for every stack of an item. They go with
+//! the stack from hand to hand and into the world's files, and mc-rust's clients see them, as
+//! they see the rest of the stack.
+//!
+//! ```
+//! use mcr_mod::stack::{self, BAR_WIDTH, USE_HOLD};
+//!
+//! let held = stack::set_own("", USE_HOLD, Some("20".into())).unwrap();
+//! assert_eq!(held, r#"{"minecraft:custom_data":{mcr_use_hold:20}}"#);
+//! let barred = stack::set_own(&held, BAR_WIDTH, Some("7".into())).unwrap();
+//! assert_eq!(stack::own(&barred, BAR_WIDTH).as_deref(), Some("7"));
+//! let back = stack::set_own(&barred, USE_HOLD, None).unwrap();
+//! assert_eq!(back, r#"{"minecraft:custom_data":{mcr_bar_width:7}}"#);
+//! ```
+
+use crate::snbt::Compound;
+
+/// The component the keys are in.
+pub const CUSTOM_DATA: &str = "minecraft:custom_data";
+
+/// The charge of a stack of an item with `[items.charge]`; without it the stack has `start`.
+pub const CHARGE: &str = "mcr_charge";
+/// The most charge this stack has, in place of `max` of `[items.charge]` (0.4.16).
+pub const CHARGE_MAX: &str = "mcr_charge_max";
+/// The id of the fluid in a stack of an item with `[items.fluid]`, as a string (0.4.50).
+pub const FLUID: &str = "mcr_fluid";
+/// How much of it, in millibuckets.
+pub const FLUID_AMOUNT: &str = "mcr_fluid_amount";
+/// The most fluid this stack holds, in place of `capacity` of `[items.fluid]`; 0 holds none
+/// (API 0.4.179).
+pub const FLUID_CAPACITY: &str = "mcr_fluid_capacity";
+/// How many of the slots of `[items.inventory]` this stack has, the first ones (API 0.4.179): the
+/// others are not shown, and nothing goes into them. Without it, all.
+pub const SLOTS: &str = "mcr_slots";
+/// Ticks this stack is held in use, in place of `hold` of `[items.use]`; 0 holds it not at all
+/// (API 0.4.179). An item without `[items.use]` is held too when its stack has it.
+pub const USE_HOLD: &str = "mcr_use_hold";
+/// How the arm holds this stack in use, as `animation` of `[items.use]`, a string (API 0.4.179).
+pub const USE_ANIMATION: &str = "mcr_use_animation";
+/// Ticks between two calls of `held` for this stack, as `tick` of `[items.use]` (API 0.4.179).
+pub const USE_TICK: &str = "mcr_use_tick";
+/// The length of the durability bar of this stack, 0 to 13 pixels, drawn in place of the one of
+/// its damage, and also when it has none (API 0.4.179). The game's clients draw the one of the
+/// damage.
+pub const BAR_WIDTH: &str = "mcr_bar_width";
+/// The colour of that bar, `0xrrggbb`; green without it.
+pub const BAR_COLOR: &str = "mcr_bar_color";
+
+/// The text of the value under a key of the `custom_data` in the components of a stack, as
+/// `item-stack.components` has them.
+pub fn own(components: &str, key: &str) -> Option<String> {
+    let all = Compound::read(components)?;
+    let data = Compound::read(all.get(CUSTOM_DATA)?)?;
+    data.get(key).map(str::to_owned)
+}
+
+/// The components of a stack with a key of their `custom_data` set to the text of a value, or
+/// taken away with `None`; `None` for components that are no SNBT compound.
+pub fn set_own(components: &str, key: &str, value: Option<String>) -> Option<String> {
+    let text = match components.trim().is_empty() {
+        true => "{}",
+        false => components,
+    };
+    let mut all = Compound::read(text)?;
+    let inner = all.get(CUSTOM_DATA).unwrap_or("{}").to_owned();
+    let mut data = Compound::read(&inner)?;
+    data.put(key, value);
+    let data = (!data.is_empty()).then(|| data.to_string());
+    all.put(CUSTOM_DATA, data);
+    Some(all.components())
+}

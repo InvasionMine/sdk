@@ -28,6 +28,7 @@ world game-mod {
     import overlays;
     import lenses;
     import networks;
+    import pack-files;
     export handler;
 }
 
@@ -51,6 +52,7 @@ world client-mod {
     import gui;
     import menus;
     import files;
+    import resource-files;
     export gui-handler;
 }
 
@@ -172,6 +174,12 @@ world structure-mod {
 world block-mod {
     include game-mod;
     export block-handler;
+}
+
+/// A mod whose code makes the trees of its saplings (API 0.4.178).
+world tree-mod {
+    include game-mod;
+    export tree-handler;
 }
 
 /// A mod that hears how players dig (since 0.4.79).
@@ -317,4 +325,54 @@ world menu-text-mod {
 world menu-slot-mod {
     include game-mod;
     export menu-slot-handler;
+}
+
+/// A client mod that hears that the resource packs changed (API 0.4.179).
+world resource-reload-mod {
+    include game-mod;
+    export resource-reload-handler;
+}
+
+/// A mod that hears how players jump and land (API 0.4.179).
+world motion-mod {
+    include game-mod;
+    export motion-handler;
+}
+
+/// A mod that hears of minecarts on its rails (API 0.4.179).
+world rail-mod {
+    include game-mod;
+    export rail-handler;
+}
+
+/// A mod with loot by code: functions, conditions, entries and modifiers of loot tables, and what
+/// mobs drop (API 0.4.179).
+world loot-mod {
+    include game-mod;
+    export loot-handler;
+}
+
+/// A mod that hears every hit before it is dealt, with what struck, a critical blow and the push
+/// (API 0.4.179).
+world damage-mod {
+    include game-mod;
+    export damage-handler;
+}
+
+/// A mod that hears projectiles before they hit (API 0.4.179).
+world impact-mod {
+    include game-mod;
+    export impact-handler;
+}
+
+/// A mod that hears players start and stop digging (API 0.4.179).
+world dig-progress-mod {
+    include game-mod;
+    export dig-progress-handler;
+}
+
+/// A mod whose code says how much fluid its ports with `asks` take (API 0.4.179).
+world fluid-offer-mod {
+    include game-mod;
+    export fluid-offer-handler;
 }

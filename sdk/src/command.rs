@@ -1,7 +1,8 @@
 //! Commands as a tree, and their arguments by name.
 
 use crate::api::commands::{
-    ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, register,
+    ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, MoreKind, MoreKindOf,
+    register, register_typed,
 };
 use crate::api::types::{BlockPos, Entity, ItemStack, Player, Vec3};
 
@@ -10,6 +11,8 @@ use crate::api::types::{BlockPos, Entity, ItemStack, Player, Vec3};
 pub struct Node {
     name: String,
     argument: Option<ArgumentKind>,
+    /// One of the kinds of `register-typed` (API 0.4.179).
+    more: Option<MoreKind>,
     runs: bool,
     permission: u8,
     suggestions: Vec<String>,
@@ -21,6 +24,7 @@ pub fn literal(word: &str) -> Node {
     Node {
         name: word.to_owned(),
         argument: None,
+        more: None,
         runs: false,
         permission: 0,
         suggestions: Vec::new(),
@@ -33,6 +37,24 @@ pub fn argument(name: &str, kind: ArgumentKind) -> Node {
     Node {
         argument: Some(kind),
         ..literal(name)
+    }
+}
+
+/// An argument that is an id or a `#tag` (`minecraft:stone`, `#minecraft:logs`); its value is a
+/// text with the namespace written out (API 0.4.179).
+pub fn identifier(name: &str) -> Node {
+    Node {
+        more: Some(MoreKind::Identifier),
+        ..argument(name, ArgumentKind::Word)
+    }
+}
+
+/// An argument that is any SNBT value (`{Count:3b}`, `[1,2]`, `5.0f`); its value is a text, the
+/// SNBT as the game writes it (API 0.4.179).
+pub fn snbt_argument(name: &str) -> Node {
+    Node {
+        more: Some(MoreKind::Snbt),
+        ..argument(name, ArgumentKind::Word)
     }
 }
 
@@ -61,8 +83,11 @@ impl Node {
         self
     }
 
-    fn flatten(self, parent: Option<u32>, out: &mut Vec<CommandNode>) {
+    fn flatten(self, parent: Option<u32>, out: &mut Vec<CommandNode>, kinds: &mut Vec<MoreKindOf>) {
         let index = out.len() as u32;
+        if let Some(kind) = self.more {
+            kinds.push(MoreKindOf { node: index, kind });
+        }
         out.push(CommandNode {
             parent,
             name: self.name,
@@ -72,7 +97,7 @@ impl Node {
             suggestions: self.suggestions,
         });
         for child in self.children {
-            child.flatten(Some(index), out);
+            child.flatten(Some(index), out, kinds);
         }
     }
 }
@@ -119,16 +144,27 @@ impl Command {
 
     /// The command as the API takes it.
     pub fn spec(self) -> CommandSpec {
-        let mut nodes = Vec::new();
-        self.root.flatten(None, &mut nodes);
-        CommandSpec {
-            nodes,
-            description: self.description,
-        }
+        self.typed_spec().0
     }
 
+    /// The command and its arguments of more kinds (API 0.4.179), as `register-typed` takes them.
+    pub fn typed_spec(self) -> (CommandSpec, Vec<MoreKindOf>) {
+        let (mut nodes, mut kinds) = (Vec::new(), Vec::new());
+        self.root.flatten(None, &mut nodes, &mut kinds);
+        let spec = CommandSpec {
+            nodes,
+            description: self.description,
+        };
+        (spec, kinds)
+    }
+
+    /// Registers it; with [`identifier`] or [`snbt_argument`] in it through `register-typed`
+    /// (API 0.4.179).
     pub fn register(self) -> Result<(), String> {
-        register(&self.spec())
+        match self.typed_spec() {
+            (spec, kinds) if kinds.is_empty() => register(&spec),
+            (spec, kinds) => register_typed(&spec, &kinds),
+        }
     }
 }
 
@@ -243,5 +279,15 @@ mod tests {
             ]
         );
         assert_eq!(spec.nodes[3].suggestions, ["home"]);
+    }
+
+    #[test]
+    fn arguments_of_more_kinds_are_listed() {
+        let command = Command::new("stats", "Stats")
+            .then(identifier("material").then(snbt_argument("value").runs()));
+        let (spec, kinds) = command.typed_spec();
+        assert_eq!(spec.nodes[1].argument, Some(ArgumentKind::Word));
+        let kinds: Vec<_> = kinds.iter().map(|k| (k.node, k.kind)).collect();
+        assert_eq!(kinds, [(1, MoreKind::Identifier), (2, MoreKind::Snbt)]);
     }
 }

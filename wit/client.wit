@@ -650,9 +650,10 @@ interface tooltip-handler {
         advanced: bool,
     }
 
-    /// The lines below those of the game, 32 at most. The client keeps them while it shows the
-    /// tooltip and asks again when the stack, Shift, Control or Alt changes (Control and Alt since
-    /// API 0.4.177, `keys.held` says which are down), and otherwise once a second.
+    /// The lines below those of the game, 256 at most (32 before API 0.4.179). The client keeps them
+    /// while it shows the tooltip and asks again when the stack, Shift, Control or Alt changes
+    /// (Control and Alt since API 0.4.177, `keys.held` says which are down), and otherwise once a
+    /// second.
     tooltip-lines: func(of: tooltip) -> list<text>;
 }
 

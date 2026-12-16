@@ -9,14 +9,17 @@ use crate::api::inventory::{BlockRef, Slot};
 use crate::api::machines::{Machine, Ticking, Update, Viewing};
 use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
+use crate::api::world::BlockChange;
 use crate::events::{
-    Arrival, Ask, BiomeRequest, BlockHit, BlockPick, BrokenBlock, Carried, CarveRequest,
-    ChunkRequest, Click, CraftingGrid, Death, Deed, DigStart, Dispensed, Dispensing, EffectMoment,
-    Ending, GridCraft, GuiEvent, Happening, Hit, Holder, ItemOnBlock, ItemPress, ItemReaction,
-    ItemUse, LitTnt, LoginAttempt, LoginVerdict, LyingThing, MachineEvent, MapEvent, MenuPress,
-    OldMachine, Pickup, PlayedNote, ProcessorRun, RandomTick, Reaction, SchematicEvent, Settled,
-    ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock,
-    StructureBuild, ThingsRow, Tooltip, Touch, UseResult, Verdict, Wearing, WorldInput,
+    Arrival, Ask, BiomeRequest, BlockHit, BlockPick, BlowAnswer, BrokenBlock, Carried,
+    CarveRequest, ChunkRequest, Click, CraftingGrid, DamageBlow, Death, Deed, DigChange, DigStart,
+    Dispensed, Dispensing, EffectMoment, Ending, FluidOffer, GridCraft, GuiEvent, Happening, Hit,
+    Holder, ImpactAnswer, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Landing, LitTnt,
+    LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MapEvent, MenuPress, MobLoot,
+    OldMachine, Pickup, PlayedNote, ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent,
+    Settled, ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike,
+    StructureBlock, StructureBuild, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult, Verdict,
+    Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -146,7 +149,7 @@ pub trait Settings: Mod {
 
 /// Adds lines to the tooltips of items, on the client: `run!(MyMod, tooltips)`.
 pub trait Tooltips: Mod {
-    /// The lines below those of the game, 32 at most.
+    /// The lines below those of the game, 256 at most (32 before API 0.4.179).
     fn tooltip(&mut self, of: Tooltip) -> Vec<Text>;
 }
 
@@ -211,12 +214,92 @@ pub trait Dig: Mod {
     }
 }
 
+/// Loot by code, on the server: `run!(MyMod, loot)`. The mod's world is `loot-mod` (API 0.4.179). A
+/// table of any pack names code by `<mod>:<name>` (`{"type": "mcr:code", "code": ...}`, or a type
+/// of the mod's namespace the game does not know, as `tconstruct:add_tool_data`); this mod answers
+/// those of its own namespace. `function`, `condition`, `entry` and `modify` run in the middle of a
+/// roll: calls of the API find nothing there. `mob_drops` hears every mob that dies, after the mods
+/// before it.
+pub trait Loot: Mod {
+    /// What a function makes of `stack`; air takes it away.
+    fn function(&mut self, call: LootCall, stack: ItemStack) -> ItemStack {
+        let _ = call;
+        stack
+    }
+
+    /// Whether a condition holds.
+    fn condition(&mut self, call: LootCall) -> bool {
+        let _ = call;
+        false
+    }
+
+    /// The stacks an entry gives, at most 64.
+    fn entry(&mut self, call: LootCall) -> Vec<ItemStack> {
+        let _ = call;
+        Vec::new()
+    }
+
+    /// What a modifier of `loot_modifiers/` makes of the stacks of a table; `None` leaves them.
+    fn modify(&mut self, call: LootCall, stacks: Vec<ItemStack>) -> Option<Vec<ItemStack>> {
+        let _ = (call, stacks);
+        None
+    }
+
+    /// What a mob that died drops instead of `death.drops`; `None` leaves it.
+    fn mob_drops(&mut self, death: MobLoot) -> Option<Vec<ItemStack>> {
+        let _ = death;
+        None
+    }
+}
+
+/// Hears every hit before it is dealt, on the server: `run!(MyMod, blows)`. The mod's world is
+/// `damage-mod` (API 0.4.179). Beside what `Event::EntityDamage` says it hears what struck (`direct`),
+/// whether it is a critical blow and how hard it pushes, and may change all three, as
+/// `LivingHurtEvent`, `LivingKnockBackEvent` and `CriticalHitEvent` of Forge. Mods hear it after
+/// `EntityDamage`, one after another in load order.
+pub trait Blows: Mod {
+    /// `BlowAnswer::Pass` leaves the hit, `Cancel` stops it, `Change` gives it another damage,
+    /// push or critical look.
+    fn damage(&mut self, blow: DamageBlow) -> BlowAnswer;
+}
+
+/// Hears an arrow, a trident or a projectile of a mod about to hit somebody, before any damage,
+/// on the server: `run!(MyMod, impacts)`. The mod's world is `impact-mod` (API 0.4.179), as
+/// `ProjectileImpactEvent` of Forge.
+pub trait Impacts: Mod {
+    /// `Hit`, `Through` (it flies on through them), `Damage(amount)` or `Reflect(velocity)`.
+    fn impact(&mut self, impact: ShotImpact) -> ImpactAnswer;
+}
+
+/// Hears players start and stop digging a block, on the server: `run!(MyMod, dig_progress)`. The
+/// mod's world is `dig-progress-mod` (API 0.4.179); how far a block is dug says `entities::digging`.
+pub trait DigProgress: Mod {
+    fn dig_changed(&mut self, change: DigChange);
+}
+
 /// Says how fast players dig, on the server: `run!(MyMod, dig_speed)`. The mod's world is
 /// `dig-speed-mod` (API 0.4.96). Asked when a player starts to dig a block; the factors of all mods
 /// multiply, and the engine digs at that speed by the attribute `minecraft:block_break_speed`.
 pub trait DigSpeed: Mod {
     /// The factor of the speed: 1 leaves it, 2 digs twice as fast, 0 never breaks the block.
     fn factor(&mut self, dig: DigStart) -> f32;
+}
+
+/// Hears how players jump and land, on the server: `run!(MyMod, motion)`. The mod's world is
+/// `motion-mod` (API 0.4.179), as `LivingJumpEvent` and `LivingFallEvent` of a Forge or NeoForge mod.
+pub trait Motion: Mod {
+    /// The jump key of a player went down, on the ground or in the air; `air_jump` says which
+    /// jump in the air of `game::set_air_jumps` it made.
+    fn jumped(&mut self, jump: Jump) {
+        let _ = jump;
+    }
+
+    /// A player lands after a fall, before it hurts: the factor of the damage, 1 leaves it, 0
+    /// spares the player.
+    fn landed(&mut self, landing: Landing) -> f32 {
+        let _ = landing;
+        1.0
+    }
 }
 
 /// Says which item the pick-block key gives for the mod's blocks, on the server:
@@ -262,12 +345,40 @@ pub trait Notes: Mod {
     fn notes_played(&mut self, notes: Vec<PlayedNote>);
 }
 
+/// Says how much of a fluid the mod's ports with `asks = true` take, on the server:
+/// `run!(MyMod, machines, fluid_offers)`. The mod's world is `fluid-offer-mod` (API 0.4.179), as `fill` of
+/// the `IFluidHandler` of a Forge mod that takes only what its recipes need, the casting table of
+/// Tinkers' Construct. Pipes ask once a tick while fluid waits; buckets, dispensers, slots with `bucket`
+/// and `networks::pour_at` of other mods ask when they pour. The mod's own `pour_at` asks nothing.
+pub trait FluidOffers: Mod {
+    /// How much of each offer goes in, in the same order, each at most its `amount`; what is missing
+    /// takes nothing.
+    fn fluid_offered(&mut self, offers: Vec<FluidOffer>) -> Vec<u32>;
+}
+
 /// Hears who is in the mod's blocks and fluids with `touch = true` or stands on them, on the server:
 /// `run!(MyMod, touches)`. The mod's world is `touch-mod` (API 0.4.168), as `entityInside` and `stepOn`
 /// of a block of a NeoForge or Fabric mod.
 pub trait Touches: Mod {
     /// Those who came in this tick, and every 10 ticks those who stay, of one dimension.
     fn blocks_touched(&mut self, touches: Vec<Touch>);
+}
+
+/// Hears of minecarts on the mod's rails (its blocks `like` a rail of the game), on the server:
+/// `run!(MyMod, rails)`. The mod's world is `rail-mod` (API 0.4.179), as `onMinecartPass` of a rail of
+/// a Forge mod: every cart that is on such a rail in a tick.
+pub trait Rails: Mod {
+    /// The carts on the mod's rails in this tick, of one dimension.
+    fn minecarts_passed(&mut self, passes: Vec<RailPass>);
+}
+
+/// Makes the trees of the mod's saplings, those with `mcr:code` in `[blocks.grows]`, on the server:
+/// `run!(MyMod, trees)`. The mod's world is `tree-mod` (API 0.4.178): what a NeoForge or Fabric mod does in a
+/// `Feature` of its own and a mod for 1.7.10 in a `WorldGenAbstractTree`.
+pub trait Trees: Mod {
+    /// The blocks of the tree at their places in the world, or `None` when it does not fit: the
+    /// sapling stays and asks again. What is at these places goes, so look first whether there is room.
+    fn grow_tree(&mut self, growth: TreeGrowth) -> Option<Vec<BlockChange>>;
 }
 
 /// Hears what players ask for in the windows of crafting orders, on the server:
@@ -410,7 +521,8 @@ pub trait MachineSettle: Mod {
 /// Reads what an older version of the mod saved of its machines, on the server:
 /// `run!(MyMod, machines, old_data)`. The mod's world is `old-data-mod` (API 0.4.162). Machines saved
 /// with a lower `save_version` than `[mod]` in `mod.toml` has come here once, before they are there.
-/// [`snbt`](crate::snbt) reads and writes the text.
+/// So do those that stand for a block of a mod of Forge (`[forge]`, API 0.4.178), with what Forge saved
+/// of it under `Forge`. [`snbt`](crate::snbt) reads and writes the text.
 pub trait OldData: Mod {
     /// What is saved of these machines shall be this, in their order: all of it, or `None` to leave
     /// it as it is.
@@ -462,12 +574,20 @@ pub trait MenuText: Mod {
     fn typed(&mut self, viewing: Viewing, text: String) -> Vec<Slot>;
 }
 
-/// Hears that the data packs were loaded again (`/reload`), on the server:
-/// `run!(MyMod, data_reload)`. The mod's world is `data-reload-mod` (API 0.4.110).
+/// Hears that the data packs were loaded again (`/reload`), on the server, and since API 0.4.179 on
+/// the client when the server's `pack-files` and recipes came: `run!(MyMod, data_reload)`. The
+/// mod's world is `data-reload-mod` (API 0.4.110).
 pub trait DataReload: Mod {
-    /// Recipes, tags, loot tables and functions may be others now: read again what the mod keeps
-    /// of them.
+    /// Recipes, tags, loot tables, functions and the files of `pack-files` may be others now: read
+    /// again what the mod keeps of them.
     fn data_reloaded(&mut self);
+}
+
+/// Hears that the resource packs were loaded again, on the client: `run!(MyMod,
+/// resource_reload)`. The mod's world is `resource-reload-mod` (API 0.4.179).
+pub trait ResourceReload: Mod {
+    /// What the mod read with `resource-files` may be old: read it again.
+    fn resources_reloaded(&mut self);
 }
 
 /// Makes the chunks of dimensions whose generator is `{"type": "mcr:code", "generator":
@@ -717,10 +837,11 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `tooltip_things`, `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
+/// `carvers`, `blocks`, `dig`, `loot`, `blows`, `impacts`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
-/// `data_reload`, `menus`, `menu_slots`, `menu_text`, `background`, `crafting_windows`, `lying`, `tnt`,
-/// `touches`, `old_data`.
+/// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
+/// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `old_data`,
+/// `motion`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1033,6 +1154,82 @@ macro_rules! __part {
             $component with_types_in $crate::exports::dig
         );
     };
+    (blows, $component:ident, $state:ident) => {
+        impl $crate::exports::damage::exports::mcr::api::damage_handler::Guest for $component {
+            fn damage(blow: $crate::events::DamageBlow) -> $crate::events::BlowAnswer {
+                let pass = || $crate::events::BlowAnswer::Pass;
+                $state.with(|m| m.call(|m| $crate::Blows::damage(m, blow), pass))
+            }
+        }
+
+        $crate::exports::damage::export_damage!(
+            $component with_types_in $crate::exports::damage
+        );
+    };
+    (impacts, $component:ident, $state:ident) => {
+        impl $crate::exports::impact::exports::mcr::api::impact_handler::Guest for $component {
+            fn impact(impact: $crate::events::ShotImpact) -> $crate::events::ImpactAnswer {
+                let hit = || $crate::events::ImpactAnswer::Hit;
+                $state.with(|m| m.call(|m| $crate::Impacts::impact(m, impact), hit))
+            }
+        }
+
+        $crate::exports::impact::export_impact!(
+            $component with_types_in $crate::exports::impact
+        );
+    };
+    (dig_progress, $component:ident, $state:ident) => {
+        impl $crate::exports::dig_progress::exports::mcr::api::dig_progress_handler::Guest
+            for $component
+        {
+            fn dig_changed(change: $crate::events::DigChange) {
+                $state.with(|m| m.call(|m| $crate::DigProgress::dig_changed(m, change), || ()))
+            }
+        }
+
+        $crate::exports::dig_progress::export_dig_progress!(
+            $component with_types_in $crate::exports::dig_progress
+        );
+    };
+    (loot, $component:ident, $state:ident) => {
+        impl $crate::exports::loot::exports::mcr::api::loot_handler::Guest for $component {
+            fn function(
+                call: $crate::events::LootCall,
+                stack: $crate::api::types::ItemStack,
+            ) -> $crate::api::types::ItemStack {
+                let kept = stack.clone();
+                $state.with(|m| m.call(|m| $crate::Loot::function(m, call, stack), || kept))
+            }
+
+            fn condition(call: $crate::events::LootCall) -> bool {
+                $state.with(|m| m.call(|m| $crate::Loot::condition(m, call), || false))
+            }
+
+            fn entry(
+                call: $crate::events::LootCall,
+            ) -> ::std::vec::Vec<$crate::api::types::ItemStack> {
+                let none = ::std::vec::Vec::new;
+                $state.with(|m| m.call(|m| $crate::Loot::entry(m, call), none))
+            }
+
+            fn modify(
+                call: $crate::events::LootCall,
+                stacks: ::std::vec::Vec<$crate::api::types::ItemStack>,
+            ) -> ::std::option::Option<::std::vec::Vec<$crate::api::types::ItemStack>> {
+                $state.with(|m| m.call(|m| $crate::Loot::modify(m, call, stacks), || None))
+            }
+
+            fn mob_drops(
+                death: $crate::events::MobLoot,
+            ) -> ::std::option::Option<::std::vec::Vec<$crate::api::types::ItemStack>> {
+                $state.with(|m| m.call(|m| $crate::Loot::mob_drops(m, death), || None))
+            }
+        }
+
+        $crate::exports::loot::export_loot!(
+            $component with_types_in $crate::exports::loot
+        );
+    };
     (pickups, $component:ident, $state:ident) => {
         impl $crate::exports::pickup::exports::mcr::api::pickup_handler::Guest for $component {
             fn take(pickup: $crate::events::Pickup) -> u32 {
@@ -1161,6 +1358,19 @@ macro_rules! __part {
 
         $crate::exports::data_reload::export_data_reload!(
             $component with_types_in $crate::exports::data_reload
+        );
+    };
+    (resource_reload, $component:ident, $state:ident) => {
+        impl $crate::exports::resource_reload::exports::mcr::api::resource_reload_handler::Guest
+            for $component
+        {
+            fn resources_reloaded() {
+                $state.with(|m| m.call($crate::ResourceReload::resources_reloaded, || ()))
+            }
+        }
+
+        $crate::exports::resource_reload::export_resource_reload!(
+            $component with_types_in $crate::exports::resource_reload
         );
     };
     (inventories, $component:ident, $state:ident) => {
@@ -1347,6 +1557,22 @@ macro_rules! __part {
             $component with_types_in $crate::exports::lying
         );
     };
+    (fluid_offers, $component:ident, $state:ident) => {
+        impl $crate::exports::fluid_offers::exports::mcr::api::fluid_offer_handler::Guest
+            for $component
+        {
+            fn offered(
+                offers: ::std::vec::Vec<$crate::events::FluidOffer>,
+            ) -> ::std::vec::Vec<u32> {
+                let taken = |m: &mut _| $crate::FluidOffers::fluid_offered(m, offers);
+                $state.with(|m| m.call(taken, ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::fluid_offers::export_fluid_offers!(
+            $component with_types_in $crate::exports::fluid_offers
+        );
+    };
     (touches, $component:ident, $state:ident) => {
         impl $crate::exports::touches::exports::mcr::api::touch_handler::Guest for $component {
             fn touched(touches: ::std::vec::Vec<$crate::events::Touch>) {
@@ -1356,6 +1582,30 @@ macro_rules! __part {
 
         $crate::exports::touches::export_touches!(
             $component with_types_in $crate::exports::touches
+        );
+    };
+    (rails, $component:ident, $state:ident) => {
+        impl $crate::exports::rails::exports::mcr::api::rail_handler::Guest for $component {
+            fn passed(passes: ::std::vec::Vec<$crate::events::RailPass>) {
+                $state.with(|m| m.call(|m| $crate::Rails::minecarts_passed(m, passes), || ()))
+            }
+        }
+
+        $crate::exports::rails::export_rails!(
+            $component with_types_in $crate::exports::rails
+        );
+    };
+    (trees, $component:ident, $state:ident) => {
+        impl $crate::exports::trees::exports::mcr::api::tree_handler::Guest for $component {
+            fn grow(
+                growth: $crate::events::TreeGrowth,
+            ) -> ::std::option::Option<::std::vec::Vec<$crate::api::world::BlockChange>> {
+                $state.with(|m| m.call(|m| $crate::Trees::grow_tree(m, growth), || None))
+            }
+        }
+
+        $crate::exports::trees::export_trees!(
+            $component with_types_in $crate::exports::trees
         );
     };
     (tnt, $component:ident, $state:ident) => {
@@ -1425,6 +1675,21 @@ macro_rules! __part {
 
         $crate::exports::picks::export_picks!(
             $component with_types_in $crate::exports::picks
+        );
+    };
+    (motion, $component:ident, $state:ident) => {
+        impl $crate::exports::motion::exports::mcr::api::motion_handler::Guest for $component {
+            fn jumped(jump: $crate::events::Jump) {
+                $state.with(|m| m.call(|m| $crate::Motion::jumped(m, jump), || ()))
+            }
+
+            fn landed(landing: $crate::events::Landing) -> f32 {
+                $state.with(|m| m.call(|m| $crate::Motion::landed(m, landing), || 1.0))
+            }
+        }
+
+        $crate::exports::motion::export_motion!(
+            $component with_types_in $crate::exports::motion
         );
     };
     (dig_speed, $component:ident, $state:ident) => {

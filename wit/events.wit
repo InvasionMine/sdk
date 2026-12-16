@@ -392,10 +392,262 @@ interface happening-handler {
     happened: func(happening: happening) -> verdict;
 }
 
+/// An optional export, on the server: hears how players jump and land (API 0.4.179), where a mod for
+/// Forge or NeoForge hears `LivingJumpEvent` and `LivingFallEvent`. A mod that exports it is built
+/// for the world `motion-mod`. Every mod that exports it hears it, in load order.
+interface motion-handler {
+    use types.{player};
+
+    /// A press of the jump key.
+    record jump {
+        player: player,
+        /// It stands on the ground, as its client last said.
+        on-ground: bool,
+        /// A jump in the air of `game.set-air-jumps` came of the press: which one since the player
+        /// last stood, from 1. None for any other press.
+        air-jump: option<u32>,
+    }
+
+    /// A fall that ends.
+    record landing {
+        player: player,
+        /// Blocks it fell, as the block it lands on counts them: a bed or hay counts less.
+        distance: f32,
+        /// It sneaks.
+        sneaking: bool,
+    }
+
+    /// The jump key of a player went down: the bit of the game's own `player_input`, so the game's
+    /// clients tell it too. On the ground the client jumps by itself; in the air nothing more comes
+    /// of it unless a mod gives jumps there (`game.set-air-jumps`) or pushes the player itself
+    /// (`entities.set-velocity`, which the client feels a moment later).
+    jumped: func(jump: jump);
+
+    /// A player lands after a fall, before the fall hurts it, small falls too; not in water and not
+    /// on what catches a fall. The answer multiplies the damage of the fall: 1 leaves it, 0 spares
+    /// the player, 0.5 halves it. The answers of all mods multiply; one that is no number counts as 1.
+    landed: func(landing: landing) -> f32;
+}
+
 /// An optional export: hears that the data packs were loaded again (`/reload`), so that recipes,
 /// tags, loot tables and functions may be others now. A mod that exports it is built for the
-/// world `data-reload-mod`. On the server only. Since API 0.4.110.
+/// world `data-reload-mod`. Since API 0.4.110 on the server; since API 0.4.179 also on the client,
+/// when the server's files of `pack-files` and the recipes of the mod's kinds (`recipes`) came:
+/// after joining and after every `/reload`.
 interface data-reload-handler {
     /// The data packs are loaded again: what the mod read of recipes and tags may be old.
     data-reloaded: func();
+}
+
+/// An optional export, on the client: hears that the resource packs were loaded again (the
+/// player chose others, or pressed F3+T), or that the server's mods sent theirs, so that what
+/// the mod read with `resource-files` may be old (API 0.4.179). A mod that exports it is built for
+/// the world `resource-reload-mod`.
+interface resource-reload-handler {
+    resources-reloaded: func();
+}
+
+/// Optional, on the server (API 0.4.179): loot by code, as the global loot modifiers, loot functions,
+/// conditions and entries of a Forge or NeoForge mod and its `LivingDropsEvent` do. The world
+/// `loot-mod`. A table of any pack names code by `<mod>:<name>`: the mod with that id answers, the
+/// one of its namespace: an object `{"type": "mcr:code", "code": "<mod>:<name>", ...}` where a
+/// table has a function (`modifier`), a condition (`condition`), an entry (with `weight`,
+/// `quality`, `condition` and `modifier` as any entry), and as a modifier of `loot_modifiers/`
+/// (with its `conditions`). A type of a function, condition, entry or modifier that the game does
+/// not know, in the namespace of a mod that runs on the server (`tconstruct:add_tool_data` with a mod
+/// `tconstruct`), is the same as `mcr:code` with that type as `code`: the tables of a ported mod run
+/// as they are written. Any other unknown type is an error, and the table is not loaded, as in the
+/// game. Where the mod has no loot code, a function leaves the stack, a condition fails, an entry
+/// and a modifier give nothing more.
+/// `function`, `condition`, `entry` and `modify` run in the middle of the roll: calls of the API find
+/// nothing and change nothing there, all they need comes with the call. `mob-drops` hears the mods
+/// one after another in load order, each with what the one before left, and may call the API.
+interface loot-handler {
+    use types.{identifier, vec3, entity, item-stack};
+
+    /// An entity a roll knows.
+    record loot-entity {
+        /// None for what was never in the world, as the mob of `/loot ... kill` is not.
+        uuid: option<string>,
+        kind: identifier,
+        position: vec3,
+    }
+
+    /// What a roll of a loot table knows (its loot context).
+    record loot-context {
+        /// The table rolled at the top, `minecraft:entities/zombie`; none for a table written inline.
+        table: option<identifier>,
+        dimension: identifier,
+        /// Where: the middle of the broken block, the place of the death, the chest.
+        origin: option<vec3>,
+        /// What the loot is of (`this_entity`): the mob that died, the player who broke the block or
+        /// opened the chest.
+        this-entity: option<loot-entity>,
+        /// Who is to blame for the death (`attacking_entity`), and what struck (`direct_attacking_entity`):
+        /// the arrow, the thrown tool.
+        attacker: option<loot-entity>,
+        direct: option<loot-entity>,
+        /// The player who killed (`last_damage_player`).
+        killer-player: option<loot-entity>,
+        /// The damage type of the death.
+        damage-type: option<identifier>,
+        /// The tool: what broke the block (`tool`), or what killed: the stack a projectile carried
+        /// (`projectiles.carried-by`), else the main hand of the attacker.
+        tool: option<item-stack>,
+        /// The state of the broken block, `minecraft:oak_log[axis=y]`.
+        block: option<string>,
+        luck: f32,
+        /// A number from the random of the roll, other for each call, for what the code draws.
+        seed: u64,
+    }
+
+    /// One piece of code in a table or a modifier.
+    record loot-call {
+        /// `<name>` of `<mod>:<name>`.
+        code: string,
+        /// The whole object of the function, condition, entry or modifier as JSON, for its fields.
+        settings: string,
+        context: loot-context,
+    }
+
+    /// What a function makes of a stack. The count may change; air takes the stack away.
+    function: func(call: loot-call, stack: item-stack) -> item-stack;
+    /// Whether a condition holds.
+    condition: func(call: loot-call) -> bool;
+    /// The stacks an entry gives, at most 64, before its `modifier`.
+    entry: func(call: loot-call) -> list<item-stack>;
+    /// What a modifier of `loot_modifiers/` makes of the stacks of a table, after those before it in
+    /// the list, its conditions met: at most 256; none leaves them.
+    modify: func(call: loot-call, stacks: list<item-stack>) -> option<list<item-stack>>;
+
+    /// A mob died and is about to drop `drops` (`LivingDropsEvent`).
+    record mob-loot {
+        victim: entity,
+        /// The damage type of the death.
+        cause: string,
+        attacker: option<entity>,
+        /// What struck last: the arrow, the thrown tool.
+        direct: option<entity>,
+        /// What killed: the stack the projectile carried, else the main hand of the attacker.
+        weapon: option<item-stack>,
+        /// A player killed it, or hurt it in the last 5 seconds.
+        by-player: bool,
+        /// Its loot, what it held and wore and what it ate up, as the game would drop them.
+        drops: list<item-stack>,
+    }
+
+    /// What a mob that died drops instead of `death.drops`, at most 256 stacks; none leaves it.
+    mob-drops: func(death: mob-loot) -> option<list<item-stack>>;
+}
+
+/// Optional, on the server (API 0.4.179): every hit before it is dealt, with more than `entity-damage`
+/// says of it and a say about more of it, as `LivingHurtEvent`, `LivingKnockBackEvent` and
+/// `CriticalHitEvent` of Forge do. The world `damage-mod`. Asked where `entity-damage` is (of players
+/// too), after the mods that subscribed to that event, one mod after another in load order; each
+/// sees what the one before left. While a mod has it, mobs wait for the answer as they do for
+/// `entity-damage`. Hits that would do nothing are not asked about.
+interface damage-handler {
+    use types.{entity};
+
+    /// A hit about to be dealt.
+    record damage-blow {
+        victim: entity,
+        /// Half hearts, before armour, shields and the difficulty.
+        amount: f32,
+        /// Damage type, `minecraft:player_attack`, `minecraft:arrow`...
+        cause: string,
+        /// Who is to blame.
+        attacker: option<entity>,
+        /// What struck: the projectile, the thrown tool, the falling block; the attacker itself for a
+        /// blow by hand; none without one.
+        direct: option<entity>,
+        /// A critical blow of a player: one in a fall, which the game made stronger by half.
+        critical: bool,
+        /// How hard the hit pushes, times what the game gives it: 1 unless a mod before changed it.
+        knockback: f32,
+    }
+
+    /// What a hit becomes.
+    record blow-change {
+        /// The damage instead.
+        amount: f32,
+        /// The push of the hit times the game's, 0 to 16: 0 none, 2 twice as far. Both the push every
+        /// hit gives and that of a blow by hand (its knockback and sprinting); of a hit that waited
+        /// for the mods (of a mob, a projectile) the push of the hit itself.
+        knockback: f32,
+        /// A player's blow by hand shows as critical, with its particles and sound, and does not
+        /// sweep; the damage is `amount` all the same. Other hits keep what they were.
+        critical: bool,
+    }
+
+    variant blow-answer {
+        /// As it is.
+        pass,
+        /// No hit: as `cancel` of `entity-damage`. Later mods do not hear of it.
+        cancel,
+        change(blow-change),
+    }
+
+    damage: func(blow: damage-blow) -> blow-answer;
+}
+
+/// Optional, on the server (API 0.4.179): an arrow, a trident or a projectile of `[[projectiles]]` is
+/// about to hit somebody, before any damage, as `ProjectileImpactEvent` of Forge and the hit hooks
+/// of the modifiers of Tinkers' Construct. The world `impact-mod`. While a mod has it, such a
+/// projectile stops at whom it struck, the mods are asked one after another in load order, and the
+/// hit, if any, comes in the same tick, before the next entity moves, with the speed it came with;
+/// `happenings` `projectile-hit` follows it as ever. Other shots (snowballs, potions, fireballs) and
+/// hits on blocks are not asked about.
+interface impact-handler {
+    use types.{vec3, entity, item-stack};
+
+    record shot-impact {
+        projectile: entity,
+        /// Who shot or threw it.
+        owner: option<entity>,
+        point: vec3,
+        /// Whom it is about to hit.
+        target: entity,
+        /// The stack it carries, as `projectiles.carried-by` says.
+        carried: option<item-stack>,
+        /// The damage a mod before gave the hit; none: its own.
+        damage: option<f32>,
+    }
+
+    variant impact-answer {
+        /// It hits.
+        hit,
+        /// It flies on through them as if nobody were there and does not hit them again. Later mods
+        /// do not hear of it.
+        through,
+        /// It hits with this damage instead of its own (of an arrow its speed and enchantments are
+        /// counted in). Later mods see it in `damage`.
+        damage(f32),
+        /// It does not hit and flies off with this velocity in blocks a tick, or back the way it
+        /// came with none; whom it struck is its shooter from now on, as a shield of Tinkers'
+        /// Construct with Reflecting does. Later mods do not hear of it.
+        reflect(option<vec3>),
+    }
+
+    impact: func(impact: shot-impact) -> impact-answer;
+}
+
+/// Optional, on the server (API 0.4.179): players start and stop digging blocks, for the cracks of a
+/// tool that digs an area around the block (`entities.digging` says how far it is, `world.set-cracks`
+/// shows cracks). The world `dig-progress-mod`. Mods hear of it in load order.
+interface dig-progress-handler {
+    use types.{identifier, block-pos, player, direction};
+
+    record dig-change {
+        player: player,
+        dimension: identifier,
+        pos: block-pos,
+        /// The side the player hits.
+        face: direction,
+        /// It starts; false: it stops, because the block broke, the player let go or turned to
+        /// another block (which starts anew).
+        started: bool,
+    }
+
+    dig-changed: func(change: dig-change);
 }

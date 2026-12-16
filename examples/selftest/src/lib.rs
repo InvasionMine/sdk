@@ -250,6 +250,14 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         "none where nothing is loaded",
         world::block_loot(dim, FAR, &pick, None).is_none(),
     )?;
+    // The experience beside the loot (API 0.4.178): none in stone, another amount each time in ore.
+    let experience = |pos| world::block_experience(dim, pos, &pick);
+    c.same("stone gives no experience", experience(at), Some(0))?;
+    c.is("nobody knows of any far away", experience(FAR).is_none())?;
+    world::set_block(dim, up(at, 3), "minecraft:redstone_ore")?;
+    let ore: Vec<_> = (0..20).filter_map(|_| experience(up(at, 3))).collect();
+    let right = ore.len() == 20 && ore.iter().all(|amount| (1..=5).contains(amount));
+    c.is("ore gives some, and stands after that", right)?;
     world::set_block(dim, up(at, 3), STONE)?;
     c.is("a block is removed", world::remove_block(dim, up(at, 3)))?;
     c.same(
@@ -1304,6 +1312,22 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
         game::set_air_speed(uuid, 11.0).is_err() && game::set_air_speed(uuid, f32::NAN).is_err(),
     )?;
     game::set_air_speed(uuid, 1.0)?;
+    // Jumps in the air, the walk with an item, bounces (API 0.4.179).
+    game::set_air_jumps(uuid, 3)?;
+    game::set_use_speed(uuid, 2.5)?;
+    let bounce = |up: f32, keep: f32| Some(game::Bounce { up, keep });
+    game::set_bounce(uuid, bounce(0.9, 0.975))?;
+    c.is(
+        "not any jumps, pace or bounce",
+        game::set_air_jumps(uuid, 17).is_err()
+            && game::set_use_speed(uuid, 6.0).is_err()
+            && game::set_use_speed(uuid, f32::NAN).is_err()
+            && game::set_bounce(uuid, bounce(1.5, 0.975)).is_err()
+            && game::set_bounce(uuid, bounce(0.9, 0.4)).is_err(),
+    )?;
+    game::set_air_jumps(uuid, 0)?;
+    game::set_use_speed(uuid, 1.0)?;
+    game::set_bounce(uuid, None)?;
     c.same("it lands", game::set_flying(uuid, false), Ok(false))?;
     game::set_flight(uuid, false, 0.05)?;
     c.same("and stays down", game::set_flying(uuid, true), Ok(false))?;
@@ -1314,7 +1338,10 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
             && game::set_flight(NOBODY, true, 0.05).is_err()
             && game::set_flying(NOBODY, true).is_err()
             && game::set_flight_ways(NOBODY, None).is_err()
-            && game::set_air_speed(NOBODY, 2.0).is_err(),
+            && game::set_air_speed(NOBODY, 2.0).is_err()
+            && game::set_air_jumps(NOBODY, 1).is_err()
+            && game::set_use_speed(NOBODY, 2.0).is_err()
+            && game::set_bounce(NOBODY, None).is_err(),
     )
 }
 

@@ -11,7 +11,11 @@
 //! is about to die lives on with half the health (`Event::EntityDeath` cancelled, API 0.4.172).
 //! `/shield` stops every hit on the player before it lands, with its push, its fire and its effects
 //! (`Event::EntityDamage` cancelled, API 0.4.176), and `/swift` makes the player three times as fast in
-//! the air (`game::set_air_speed`, API 0.4.176).
+//! the air (`game::set_air_speed`, API 0.4.176). `/jumps` gives two jumps in the air
+//! (`game::set_air_jumps`, API 0.4.179), which `Motion::jumped` hears for their sound and slime, as the
+//! double jump of Tinkers' Construct; `/bouncy` makes the player bounce off the ground as on slime
+//! boots (`game::set_bounce`), with `Motion::landed` sparing the fall unless it sneaks; `/steady`
+//! keeps the player's pace while it eats or draws a bow (`game::set_use_speed`).
 
 use mcr_mod::prelude::*;
 
@@ -82,6 +86,18 @@ impl Mod for Wings {
         Command::new("swift", "Makes you fast in the air, or as you were")
             .runs()
             .register()?;
+        Command::new("jumps", "Lets you jump twice in the air, or no more")
+            .runs()
+            .register()?;
+        Command::new("bouncy", "Makes you bounce off the ground, or no more")
+            .runs()
+            .register()?;
+        Command::new(
+            "steady",
+            "Keeps your pace while you use an item, or no more",
+        )
+        .runs()
+        .register()?;
         Ok(Self)
     }
 
@@ -102,6 +118,16 @@ impl Mod for Wings {
             if storage::get(&climb_key(&player.uuid)).is_some() {
                 let _ = game::set_climb(&player.uuid, CLIMB_SPEED);
             }
+            // Jumps, bounces and the pace are not saved either.
+            if has("jumps", &player.uuid) {
+                let _ = game::set_air_jumps(&player.uuid, AIR_JUMPS);
+            }
+            if has("bouncy", &player.uuid) {
+                let _ = game::set_bounce(&player.uuid, Some(BOUNCE));
+            }
+            if has("steady", &player.uuid) {
+                let _ = game::set_use_speed(&player.uuid, STEADY);
+            }
         }
         Outcome::Pass
     }
@@ -118,6 +144,9 @@ impl Mod for Wings {
             "undying" => return undying(&player.uuid),
             "shield" => return shield(&player.uuid),
             "swift" => return swift(&player.uuid),
+            "jumps" => return jumps(&player.uuid),
+            "bouncy" => return bouncy(&player.uuid),
+            "steady" => return steady(&player.uuid),
             _ => {}
         }
         let has = storage::get(&key(&player.uuid)).is_some();
@@ -214,6 +243,113 @@ fn swift(player: &str) -> Result<i32, String> {
     Ok(i32::from(!has))
 }
 
+/// Switches a setting of a player kept under `name`: whether it is on now.
+fn switch(name: &str, player: &str) -> bool {
+    let key = format!("{name}:{player}");
+    let had = storage::get(&key).is_some();
+    if had {
+        storage::remove(&key);
+    } else {
+        storage::set(&key, &[1]);
+    }
+    !had
+}
+
+fn has(name: &str, player: &str) -> bool {
+    storage::get(&format!("{name}:{player}")).is_some()
+}
+
+/// Jumps in the air of `/jumps`.
+const AIR_JUMPS: u32 = 2;
+
+/// The bounce of `/bouncy`: that of the slime boots of Tinkers' Construct.
+const BOUNCE: game::Bounce = game::Bounce {
+    up: 0.9,
+    keep: 0.975,
+};
+
+/// With `/steady` an item that slows to a fifth does not slow at all.
+const STEADY: f32 = 5.0;
+
+/// Gives two jumps in the air, or takes them away.
+fn jumps(player: &str) -> Result<i32, String> {
+    let on = switch("jumps", player);
+    game::set_air_jumps(player, if on { AIR_JUMPS } else { 0 })?;
+    let said = if on {
+        "You jump twice in the air"
+    } else {
+        "Your jumps in the air are gone"
+    };
+    reply(&Styled::new(said).into());
+    Ok(i32::from(on))
+}
+
+/// Makes the player bounce as on slime boots, or land as before.
+fn bouncy(player: &str) -> Result<i32, String> {
+    let on = switch("bouncy", player);
+    game::set_bounce(player, on.then_some(BOUNCE))?;
+    let said = if on {
+        "You bounce"
+    } else {
+        "You land as before"
+    };
+    reply(&Styled::new(said).into());
+    Ok(i32::from(on))
+}
+
+/// Keeps the pace while the player uses an item, or slows it as before.
+fn steady(player: &str) -> Result<i32, String> {
+    let on = switch("steady", player);
+    game::set_use_speed(player, if on { STEADY } else { 1.0 })?;
+    let said = if on {
+        "You keep your pace"
+    } else {
+        "Items slow you as before"
+    };
+    reply(&Styled::new(said).into());
+    Ok(i32::from(on))
+}
+
+impl Motion for Wings {
+    /// A jump in the air sounds and leaves slime behind, as in Tinkers' Construct.
+    fn jumped(&mut self, jump: Jump) {
+        let Some(number) = jump.air_jump else {
+            return;
+        };
+        let (dimension, at) = (&jump.player.dimension, jump.player.position);
+        let sound = "minecraft:entity.slime.jump";
+        world::play_sound(dimension, at, sound, "player", 0.5, 0.5);
+        let spread = Vec3 {
+            x: 0.25,
+            y: 0.0,
+            z: 0.25,
+        };
+        let _ = world::spawn_particles(dimension, at, "minecraft:item_slime", spread, 0.0, 4);
+        let said = format!("Jump {number} in the air");
+        game::send_message(&jump.player.uuid, &said.as_str().into());
+    }
+
+    /// A bouncing player is not hurt by the fall, and one who sneaks half as much.
+    fn landed(&mut self, landing: Landing) -> f32 {
+        if !has("bouncy", &landing.player.uuid) {
+            return 1.0;
+        }
+        if landing.sneaking {
+            return 0.5;
+        }
+        let (dimension, at) = (&landing.player.dimension, landing.player.position);
+        world::play_sound(
+            dimension,
+            at,
+            "minecraft:block.slime_block.fall",
+            "player",
+            1.0,
+            1.0,
+        );
+        0.0
+    }
+}
+
 /// Keeps a player with `/undying` from a death that is about to come.
 fn spare(entity: &Entity) -> Outcome {
     let key = undying_key(&entity.uuid);
@@ -271,4 +407,4 @@ fn climbing(player: &str) -> Result<i32, String> {
     Ok(i32::from(climb.climbing))
 }
 
-mcr_mod::run!(Wings);
+mcr_mod::run!(Wings, motion);

@@ -6,6 +6,8 @@
 //! - deaths and the server's start are logged;
 //! - `/tour remind <ticks>` broadcasts a reminder later (scheduler);
 //! - `/tour whois <name>` tells where a player is;
+//! - `/tour file <id>` shows a file of the data packs' folder `tour` (`pack-files`, an `identifier`
+//!   argument; API 0.4.179), and its ids become the words the argument suggests;
 //! - on the client, a HUD line counts ticks.
 
 wit_bindgen::generate!({
@@ -15,13 +17,15 @@ wit_bindgen::generate!({
 
 use exports::mcr::api::handler::Guest;
 use mcr::api::commands::{
-    ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, register, reply,
+    ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, MoreKind, MoreKindOf,
+    register_typed, reply, set_suggestions,
 };
 use mcr::api::events::{Event, EventKind, Outcome, subscribe};
 use mcr::api::game::{broadcast, player_by_name};
 use mcr::api::host::{Side, current_side};
 use mcr::api::hud::set_text;
 use mcr::api::log::{Level, write};
+use mcr::api::pack_files;
 use mcr::api::scheduler::schedule;
 use mcr::api::types::{ConfigEntry, Text};
 
@@ -54,16 +58,23 @@ impl Guest for Tour {
             EventKind::ItemUse,
         ]);
         if current_side() == Side::Server {
-            register(&CommandSpec {
+            let spec = CommandSpec {
                 nodes: vec![
                     node(None, "tour", None, false),
                     node(Some(0), "remind", None, false),
                     node(Some(1), "ticks", Some(ArgumentKind::Integer), true),
                     node(Some(0), "whois", None, false),
                     node(Some(3), "name", Some(ArgumentKind::Word), true),
+                    node(Some(0), "file", None, false),
+                    node(Some(5), "id", Some(ArgumentKind::Word), true),
                 ],
                 description: "A tour of the mod API".into(),
-            })?;
+            };
+            let id = MoreKindOf {
+                node: 6,
+                kind: MoreKind::Identifier,
+            };
+            register_typed(&spec, &[id])?;
         }
         Ok(())
     }
@@ -128,7 +139,18 @@ impl Guest for Tour {
                 )));
                 Ok(1)
             }
-            _ => Err("try /tour remind <ticks> or /tour whois <name>".into()),
+            Some("file") => {
+                let Some(ArgumentValue::Text(id)) = argument("id") else {
+                    return Err("which file?".into());
+                };
+                let ids = pack_files::list("tour");
+                let path = ["tour", "file", "id"].map(String::from);
+                set_suggestions(&path, &ids)?;
+                let text = pack_files::read("tour", &id).ok_or(format!("no file {id}"))?;
+                reply(&Text::Plain(format!("{id}: {text}")));
+                Ok(ids.len() as i32)
+            }
+            _ => Err("try /tour remind <ticks>, /tour whois <name> or /tour file <id>".into()),
         }
     }
 }

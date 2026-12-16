@@ -26,7 +26,8 @@
 //! (`machine-settle-handler`, API 0.4.147), as a network of AE2 does with its storage cells. Hoppers
 //! reach it only from above (`machines::set_gates`, API 0.4.147). Its first version saved the energy
 //! of a generator as `charge`: such a generator goes through this code once, with its chunk
-//! (`old-data-handler` and `save_version` in mod.toml, API 0.4.162).
+//! (`old-data-handler` and `save_version` in mod.toml, API 0.4.162). So does one that stands for a
+//! generator of a mod of Forge in a world of Minecraft 1.7.10 (`[forge]` in mod.toml, API 0.4.178).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -787,6 +788,13 @@ fn renewed(old: &OldMachine) -> Option<String> {
         return None;
     }
     let mut saved = Compound::read(&old.data)?;
+    if let Some(forge) = saved.get("Forge") {
+        // The mod of Forge had its energy beside the rest, as a number of its own.
+        let energy = Compound::read(forge)?.number("Energy")?;
+        let values = format!("{{energy:{}}}", energy.clamp(0, CAPACITY.into()));
+        saved.set("Values", values);
+        return Some(saved.to_string());
+    }
     let mut values = Compound::read(saved.get("Values")?)?;
     let energy = values.get("charge")?.to_owned();
     values.remove("charge");

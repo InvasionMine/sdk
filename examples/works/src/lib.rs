@@ -263,4 +263,15 @@ impl Machines for Works {
     }
 }
 
-mcr_mod::run!(Works, machines);
+impl FluidOffers for Works {
+    /// The basin takes lava, as much as comes, and nothing else (API 0.4.179).
+    fn fluid_offered(&mut self, offers: Vec<FluidOffer>) -> Vec<u32> {
+        let lava = |offer: &FluidOffer| offer.fluid == "minecraft:lava";
+        let taken = offers
+            .iter()
+            .map(|offer| if lava(offer) { offer.amount } else { 0 });
+        taken.collect()
+    }
+}
+
+mcr_mod::run!(Works, machines, fluid_offers);

@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): the client: catalogue, drawing over menus, menus, files.
+// Part of the package mcr:api (its description is in api.wit): the client: catalogue, drawing over menus, menus, files, resource files.
 
 /// Everything the game and its mods have items and recipes for, on the client. Kinds of stacks
 /// are numbered from 0: first the ones the creative inventory lists, in its order, then those
@@ -265,6 +265,66 @@ interface catalog {
     /// Draws more over a recipe. At most 4096 recipes a mod. Since 0.4.66.
     set-recipe-look: func(look: recipe-look) -> result<_, string>;
     remove-recipe-look: func(recipe: string);
+
+    /// So many items of a tag (API 0.4.179).
+    record tag-part {
+        /// An item tag, without `#`.
+        tag: identifier,
+        count: u32,
+    }
+
+    /// So much of a fluid (API 0.4.179).
+    record fluid-part {
+        fluid: identifier,
+        /// Thousandths of a bucket.
+        amount: u32,
+    }
+
+    /// An input or an output of a recipe a mod gives the catalogue (API 0.4.179).
+    variant recipe-part {
+        /// Nothing: an empty cell of a pattern.
+        empty,
+        /// Stacks that stand for one another, each with its components and its count.
+        stacks(list<item-stack>),
+        /// The items of a tag.
+        tag(tag-part),
+        /// A fluid, shown as its bucket as the fluids of recipe files are: it is in
+        /// `recipe-fluids`.
+        fluid(fluid-part),
+        /// An entity, shown as its spawn egg; one without an egg leaves its place empty, and its
+        /// name goes to the note.
+        entity(identifier),
+    }
+
+    /// A recipe a mod gives the catalogue from its code, for what no recipe file says in a way the
+    /// catalogue reads: casting, alloys, melting a mob, building a tool of parts (API 0.4.179).
+    record code-recipe {
+        /// Unique among this mod's: `tconstruct:casting/gold_ingot`. Its line in
+        /// `recipe-table.ids`.
+        id: string,
+        /// Its kind, a line of `recipe-table.kinds`: one of the mod's (`tconstruct:casting`) or of
+        /// the game. A file `assets/<mod>/catalog/*.json` names it and its blocks (`kinds`).
+        kind: identifier,
+        inputs: list<recipe-part>,
+        outputs: list<recipe-part>,
+        /// How likely each output is, from 0 to 1, in their order; outputs past the end are sure.
+        chances: list<f32>,
+        /// Columns of a pattern of the inputs, row by row; 0 without one. At most 9.
+        width: u32,
+        /// Ticks it takes; 0 at once.
+        ticks: u32,
+        /// The `f32` of `recipe-table`: the experience of cooking, a chance; 0 without.
+        amount: f32,
+        /// What `recipe-details.notes` says of it: a translation key or the text itself; empty
+        /// without.
+        note: string,
+    }
+
+    /// Replaces the recipes this mod gives the catalogue, at most 16384, with at most 64 inputs and
+    /// 64 outputs each. The catalogue is built again in the background, and `catalog-ready` tells
+    /// when it is there; until then the numbers are those of the last one. The recipes stay while
+    /// the mod runs, also over worlds. Refused as a whole when one breaks the rules. (API 0.4.179)
+    set-recipes: func(recipes: list<code-recipe>) -> result<_, string>;
     /// The looks of all mods, one per kind and recipe, for recipe viewers. Since 0.4.66.
     kind-looks: func() -> list<kind-look>;
     recipe-looks: func() -> list<recipe-look>;
@@ -359,7 +419,14 @@ interface gui {
     ///   `set-stacks`, counted from 0, with all its components; the text is written where 6 writes
     ///   the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text
     ///   small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with
-    ///   the lines of mods, and those of an 11 after it. Not in looks of `catalog`.
+    ///   the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer
+    ///   `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it:
+    ///   the text is the count, and the bar of the damage is there.
+    /// - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the
+    ///   `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the
+    ///   markers of players, banners and structures turned as on it, without the names of
+    ///   banners; flag 1 leaves the markers out. A map the client has not been sent draws
+    ///   nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
@@ -577,6 +644,26 @@ interface files {
     /// A name for the world or server the player is on that can be a part of a file name, the
     /// same every time. Empty in the main menu.
     current-world: func() -> string;
+}
+
+/// The JSON files of the resource packs on the client (API 0.4.179): `assets/<namespace>/<folder>/`,
+/// with the folders and ids of `pack-files`. The game's own assets are lowest, then those of the
+/// client's mods and of the server's mods, then the resource packs of the server and those the
+/// player chose; a pack that hides a file hides it here too. `resource-reload-handler` tells when they change. Empty on the
+/// server.
+interface resource-files {
+    use types.{identifier};
+    use pack-files.{pack-file};
+
+    /// The ids of the files of a folder, of every namespace, sorted.
+    %list: func(folder: string) -> list<identifier>;
+    /// A file, from the highest pack that has it.
+    read: func(folder: string, id: identifier) -> option<string>;
+    /// Every copy of a file, from the lowest pack to the highest.
+    copies: func(folder: string, id: identifier) -> list<string>;
+    /// Every file of a folder, each from the highest pack that has it, by id; at most 64 MiB of
+    /// text in one answer.
+    files: func(folder: string) -> list<pack-file>;
 }
 
 /// What happens around the menus (interface `gui`). Optional: a mod that exports it is built for

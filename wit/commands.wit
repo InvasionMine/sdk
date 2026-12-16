@@ -97,6 +97,35 @@ interface commands {
 
     /// Registers a command. Valid only during `init`.
     register: func(spec: command-spec) -> result<_, string>;
+
+    /// More kinds of arguments (API 0.4.179). Their values are a `text`.
+    enum more-kind {
+        /// An id, `minecraft:stone` or `stone`, or a tag of ids, `#minecraft:logs`: letters, digits
+        /// and `_ - . /` with at most one `:`. The value has the namespace written out
+        /// (`minecraft:stone`, `#minecraft:logs`).
+        identifier,
+        /// Any SNBT value: `{Count:3b}`, `[1,2]`, `5.0f`, `"text"`. The value is the SNBT as the
+        /// game writes it.
+        snbt,
+    }
+
+    /// An argument of a `command-spec` and the kind it has in place of its own.
+    record more-kind-of {
+        /// The place of the node in `command-spec.nodes`; it is an argument there.
+        node: u32,
+        kind: more-kind,
+    }
+
+    /// Registers a command with arguments of more kinds, as `register` does. Valid only during
+    /// `init`. (API 0.4.179)
+    register-typed: func(spec: command-spec, kinds: list<more-kind-of>) -> result<_, string>;
+    /// Replaces the words an argument of one of this mod's commands suggests, at any time: the
+    /// materials a pack has after `/reload`, say. `path` names the nodes from the command's name
+    /// to the argument, as `invocation.path` does. An empty list leaves the words `register` gave.
+    /// Refused for an argument of a kind that suggests by itself (players, entities, positions,
+    /// items, blocks) and was registered without words of its own, and for at most 4096 words or
+    /// words longer than 256. (API 0.4.179)
+    set-suggestions: func(path: list<string>, words: list<string>) -> result<_, string>;
     /// Feedback for whoever runs the current command, a player or the console.
     reply: func(text: text);
 }

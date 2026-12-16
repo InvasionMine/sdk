@@ -95,6 +95,17 @@
           "description": "The path of the id, as for items.",
           "type": "string"
         },
+        "lengthens": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LengthensDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The durations of the effects its holder gets are multiplied by its value (API 0.4.179): of the\n`beneficial` ones, or of the `others` (harmful and neutral). Effects with `milk = false`,\ninstant ones and those without an end keep theirs."
+        },
         "max": {
           "format": "double",
           "type": "number"
@@ -329,6 +340,11 @@
           ],
           "description": "False lets entities through; boxes like those of `shape` are what they collide with instead\nof it (API 0.4.174)."
         },
+        "dangerous": {
+          "default": false,
+          "description": "Mobs find their way round it as round a cactus and do not spawn on it (API 0.4.179).",
+          "type": "boolean"
+        },
         "drops": {
           "default": null,
           "description": "What breaking it drops: an item id; by default the block's own item. `none` drops nothing.\nA loot table in the mod's `data/` goes before this.",
@@ -375,7 +391,7 @@
               "type": "null"
             }
           ],
-          "description": "The tree it grows into (API 0.4.169): `[blocks.grows]`, for blocks like a sapling."
+          "description": "The tree it grows into (API 0.4.169): `[blocks.grows]`, for blocks like a sapling; API 0.4.179\nalso like a propagule, a fungus, a mushroom or mangrove leaves."
         },
         "hardness": {
           "default": null,
@@ -608,6 +624,17 @@
             "null"
           ]
         },
+        "spreads": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SpreadsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it spreads, dies and grows plants, for blocks like grass, mycelium or nylium\n(API 0.4.179): `[blocks.spreads]`."
+        },
         "stands": {
           "anyOf": [
             {
@@ -683,6 +710,17 @@
             "string",
             "null"
           ]
+        },
+        "weathers": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WeathersDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it ages as copper does (API 0.4.179): `[blocks.weathers]`."
         },
         "when": {
           "description": "What differs in some states: `[[blocks.when]]`.",
@@ -1420,6 +1458,11 @@
           "description": "Of its particles and of potions: `\"#80c0ff\"`.",
           "type": "string"
         },
+        "icon": {
+          "default": true,
+          "description": "Its icon shows in the HUD and its line beside the inventory (API 0.4.179); `false` hides both,\nfor timers and cooldowns of the mod's code.",
+          "type": "boolean"
+        },
         "id": {
           "description": "The path of the id, as for items. The icon is `textures/mob_effect/<id>.png`.",
           "type": "string"
@@ -1435,6 +1478,11 @@
         "instant": {
           "default": false,
           "description": "It acts once, at once, as instant health does.",
+          "type": "boolean"
+        },
+        "milk": {
+          "default": true,
+          "description": "Milk takes it away, with everything else that takes away all effects as milk does\n(API 0.4.179); `false` keeps it. `/effect clear`, death and the totem take it all the same.",
           "type": "boolean"
         },
         "modifiers": {
@@ -1474,6 +1522,11 @@
             "string",
             "null"
           ]
+        },
+        "stops_teleports": {
+          "default": false,
+          "description": "Whoever has it teleports nowhere by itself (API 0.4.179): endermen, shulkers, chorus fruit and\nender pearls fail, and so do `/tp`, `/teleport` and `/spreadplayers` on it.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -1633,6 +1686,17 @@
             "null"
           ]
         },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FrameDef2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.179: a frame `like` an item frame or a glowing one: how it differs from the game's\n(`[entities.frame]`). It keeps all else of the frame: the map in it, the comparator, the\nturns of what it holds, what it drops."
+        },
         "goals": {
           "description": "What it does by itself, the most important first, in place of the goals of `like`. An\nempty list leaves everything to the mod's code.",
           "items": {
@@ -1703,6 +1767,19 @@
             "string",
             "null"
           ]
+        },
+        "spawn_on": {
+          "default": [],
+          "description": "API 0.4.179: blocks it also appears on by itself, whatever the rules of `spawn_like` say of\nthe floor and the light: ids (the mod's own without a namespace) or `#tags`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "spawn_on_only": {
+          "default": false,
+          "description": "API 0.4.179: it appears only on the blocks of `spawn_on`, and the rules of `spawn_like` are\nnot asked.",
+          "type": "boolean"
         },
         "spawns": {
           "description": "Where it appears by itself: `[[entities.spawns]]`.",
@@ -2039,6 +2116,23 @@
             "null"
           ]
         },
+        "camera": {
+          "default": null,
+          "description": "A picture over the screen while the eyes are in it, a path of `textures/` without `.png`:\n`fluid/steam_camera` (API 0.4.179). Needs `flows`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "camera_opacity": {
+          "default": null,
+          "description": "How much of `camera` shows, 0 to 1; 0.1 by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "color": {
           "default": null,
           "description": "`#rrggbb` over the picture.",
@@ -2047,10 +2141,27 @@
             "null"
           ]
         },
+        "density": {
+          "default": null,
+          "description": "Water 1000, lava 3000, below 0 for a gas (API 0.4.179). Only for the code of mods: what rises\nis `rises`.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "finite": {
           "default": false,
           "description": "In the world there is only as much of it as was poured (API 0.4.153): it spreads out evenly and\nmakes no sources. Needs `flows`.",
           "type": "boolean"
+        },
+        "flowing": {
+          "default": null,
+          "description": "The picture of `textures/block` where it flows in the world, as `texture` (API 0.4.179); by\ndefault `<texture>_flow` when there is one, else `texture`.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "flows": {
           "default": null,
@@ -2060,9 +2171,31 @@
             "null"
           ]
         },
+        "fog": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FogDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The fog while the camera is in it (API 0.4.179). Needs `flows`."
+        },
         "id": {
           "description": "The path of the id, as for blocks.",
           "type": "string"
+        },
+        "light": {
+          "default": null,
+          "description": "The light its block gives in the world, 0 to 15, and the blocks of machines that show it\nwith `light_of` (API 0.4.179); by default that of the fluid it flows as, 0 without `flows`.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "name": {
           "type": "string"
@@ -2071,6 +2204,15 @@
           "default": false,
           "description": "In the world it falls up and spreads under ceilings, as a gas does (API 0.4.153). Needs `flows`.",
           "type": "boolean"
+        },
+        "temperature": {
+          "default": null,
+          "description": "In kelvin, as `FluidType` of Forge has it (API 0.4.179): water 300, lava 1300. Only for the\ncode of mods (`networks::fluids`).",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "texture": {
           "default": null,
@@ -2084,11 +2226,168 @@
           "default": false,
           "description": "The mod hears of living things in it in `touch-handler` (API 0.4.168). Needs `flows`.",
           "type": "boolean"
+        },
+        "units": {
+          "description": "How tooltips say amounts of it, the biggest first (API 0.4.179): `[{ text = \"%s ingots\", amount =\n90 }]`.",
+          "items": {
+            "$ref": "#/definitions/UnitDef"
+          },
+          "type": "array"
+        },
+        "viscosity": {
+          "default": null,
+          "description": "Water 1000, lava 6000 (API 0.4.179): in the world it spreads every `viscosity / 200` ticks in\nplace of the pace of the fluid it flows as. 200 to 200000.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
         "id",
         "name"
+      ],
+      "type": "object"
+    },
+    "FogDef": {
+      "additionalProperties": false,
+      "description": "The fog in a fluid (API 0.4.179).",
+      "properties": {
+        "color": {
+          "default": null,
+          "description": "`#rrggbb`; by default the colour of the fluid's picture under its `color`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "far": {
+          "format": "float",
+          "type": "number"
+        },
+        "near": {
+          "description": "Blocks from the eye where it begins, below 0 for behind it, and where nothing shows any\nmore.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "near",
+        "far"
+      ],
+      "type": "object"
+    },
+    "ForgeBlocks": {
+      "anyOf": [
+        {
+          "description": "The same one for every data value.",
+          "type": "string"
+        },
+        {
+          "description": "By data value from 0.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/definitions/ForgeLike"
+            }
+          ],
+          "description": "The data values mean what they mean for a block of the game."
+        },
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "By data value: `{ 0 = \"crucible\", 4 = \"lamp[lit=true]\" }`.",
+          "type": "object"
+        }
+      ],
+      "description": "The blocks one old block becomes. Each is the id of a block, of the mod without a namespace, with\nproperties where they matter: `greatwood_log[axis=x]`. `minecraft:air` leaves nothing of it."
+    },
+    "ForgeDef": {
+      "additionalProperties": false,
+      "description": "What stands for the blocks and items of a mod of Forge for Minecraft 1.7.10 in worlds that come\nfrom it. Old names are those of `FML.ItemData` in `level.dat`: `Thaumcraft:blockCustomOre`.",
+      "properties": {
+        "blocks": {
+          "additionalProperties": {
+            "$ref": "#/definitions/ForgeBlocks"
+          },
+          "description": "Blocks by the old name.",
+          "type": "object"
+        },
+        "items": {
+          "additionalProperties": {
+            "$ref": "#/definitions/ForgeItems"
+          },
+          "description": "Items by the old name. The items of blocks need no word here: they follow `blocks`.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "ForgeItems": {
+      "anyOf": [
+        {
+          "description": "The same one for every damage. When it wears out, the old damage is its wear.",
+          "type": "string"
+        },
+        {
+          "description": "By damage from 0.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "By damage: `{ 0 = \"minecraft:iron_nugget\", 16 = \"native_iron_cluster\" }`.",
+          "type": "object"
+        }
+      ],
+      "description": "The items one old item becomes, by ids: the mod's without a namespace."
+    },
+    "ForgeKinds": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "One block or a list of them."
+    },
+    "ForgeLike": {
+      "additionalProperties": false,
+      "description": "An old block whose data values mean what they mean for a block of the game of 1.7.10.",
+      "properties": {
+        "blocks": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/ForgeKinds"
+            }
+          ],
+          "description": "The block for each kind the data values tell apart, in their order (for `minecraft:log` oak,\nspruce, birch, jungle), or the only one. They get the properties of the game's block that\nthey have too: `axis`, `facing`, `half`."
+        },
+        "like": {
+          "description": "That block by its name in 1.7.10: `minecraft:log`, `minecraft:oak_stairs`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "like",
+        "blocks"
       ],
       "type": "object"
     },
@@ -2115,6 +2414,36 @@
         "texture",
         "at"
       ],
+      "type": "object"
+    },
+    "FrameDef2": {
+      "additionalProperties": false,
+      "description": "`[entities.frame]` (API 0.4.179): a frame of a mod, as Tinkers' Construct's gold, diamond and clear\nframes. Its look is the model `models/block/<id>.json` of the mod (and `<id>_map.json` with a\nmap in it), else the game's frame's.",
+      "properties": {
+        "blast_proof": {
+          "default": false,
+          "description": "Explosions neither break it nor push it.",
+          "type": "boolean"
+        },
+        "click_through": {
+          "default": false,
+          "description": "A right click on it goes to the block behind it; hits still go to the frame.",
+          "type": "boolean"
+        },
+        "invisible": {
+          "default": false,
+          "description": "The frame itself is never drawn, only what it holds.",
+          "type": "boolean"
+        },
+        "rotations": {
+          "default": 8,
+          "description": "How many turns what it holds goes round in: 8 as the game's, or 16.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
       "type": "object"
     },
     "FramesDef": {
@@ -2169,6 +2498,19 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "spawn_on": {
+          "default": [],
+          "description": "API 0.4.179: blocks the mobs also appear on by themselves, beside what their rules allow\n(Forge's `SpawnPlacementRegisterEvent` with `Operation.OR`): ids or `#tags`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "spawn_on_only": {
+          "default": false,
+          "description": "API 0.4.179: only on the blocks of `spawn_on`, in place of their rules (`Operation.REPLACE`).",
+          "type": "boolean"
         }
       },
       "required": [
@@ -2326,7 +2668,7 @@
     },
     "GrowsDef": {
       "additionalProperties": false,
-      "description": "`[blocks.grows]` (API 0.4.169): what a block like a sapling grows into, in place of the tree of that\nsapling.",
+      "description": "`[blocks.grows]` (API 0.4.169): what a block like a sapling grows into, in place of the tree of that\nsapling. API 0.4.179: also a propagule, a fungus and a mushroom, and leaves like mangrove leaves.",
       "properties": {
         "big": {
           "default": [],
@@ -2336,9 +2678,25 @@
           },
           "type": "array"
         },
+        "on": {
+          "default": [],
+          "description": "API 0.4.179: a fungus or a mushroom grows from bone meal only on these blocks, ids or `#tags`;\nwithout them on what the block it is like needs (its nylium; anything for a mushroom).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "propagule": {
+          "default": null,
+          "description": "API 0.4.179: leaves like mangrove leaves: the block of the mod bone meal hangs under them, in\nplace of the game's mangrove propagule.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "trees": {
           "default": [],
-          "description": "Features, `data/<mod>/worldgen/feature/<id>.json` or the game's, each as likely as the\nothers. Without them the sapling grows only in a square of four.",
+          "description": "Features, `data/<mod>/worldgen/feature/<id>.json` or the game's, each as likely as the\nothers; `mcr:code` among them is a tree the code of the mod makes in `tree-handler`\n(API 0.4.178). Without them the sapling grows only in a square of four.",
           "items": {
             "type": "string"
           },
@@ -2386,6 +2744,78 @@
         "full"
       ],
       "type": "string"
+    },
+    "HatchDef": {
+      "additionalProperties": false,
+      "description": "A kind of hatch (API 0.4.179): the drain of a smeltery opens its fluids, its chute only the slots, and a\nduct only the one fluid its filter says.",
+      "properties": {
+        "blocks": {
+          "$ref": "#/definitions/Blocks"
+        },
+        "filter": {
+          "default": null,
+          "description": "The slot of the hatch's own machine whose item says the one fluid that goes through it: a\nbucket, a bottle or an item that holds a fluid. Nothing goes through while it is empty.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "menu": {
+          "default": true,
+          "description": "Whether a click on it opens the machine's menu; `false` leaves the click to the hatch.",
+          "type": "boolean"
+        },
+        "ports": {
+          "default": null,
+          "description": "The values of the machine's ports that pipes, buckets and `tanks-at` reach through it; all by\ndefault, none with `[]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "slots": {
+          "default": null,
+          "description": "The machine's slots hoppers and pipes of things reach through it; all by default, none with\n`[]`.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "blocks"
+      ],
+      "type": "object"
+    },
+    "Hatches": {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Blocks"
+            }
+          ],
+          "description": "Through them everything of the machine is open."
+        },
+        {
+          "description": "Kinds of them (API 0.4.179).",
+          "items": {
+            "$ref": "#/definitions/HatchDef"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "The hatches of a structure."
     },
     "HomingDef": {
       "additionalProperties": false,
@@ -2547,6 +2977,50 @@
       ],
       "type": "object"
     },
+    "InsideDef": {
+      "additionalProperties": false,
+      "description": "The inside of a whole box as clients see it (API 0.4.179): the fluids of a pool in layers over its\nwhole floor, and the things of slots one in each of its blocks, as in the smeltery of Tinkers'\nConstruct.",
+      "properties": {
+        "display": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/DisplayDef"
+            }
+          ],
+          "description": "How their models are drawn."
+        },
+        "pool": {
+          "default": null,
+          "description": "The `pool` of ports with fluids whose fluids lie in layers from the floor up, in the order of the\nports, each as high as its part of the pool's `max` makes of the inside's height.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scale": {
+          "default": 0.9375,
+          "description": "How big the things are; 0.9375 by default.",
+          "format": "float",
+          "type": "number"
+        },
+        "slots": {
+          "default": null,
+          "description": "The first and the last slot whose things lie one in each block of the inside: along x, then z,\nfrom the lowest layer up.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "InventoryDef": {
       "additionalProperties": false,
       "description": "Slots inside the item. A click opens them unless the mod uses it up.",
@@ -2598,6 +3072,11 @@
             "string",
             "null"
           ]
+        },
+        "breaks": {
+          "default": true,
+          "description": "False keeps the item when it is worn out (API 0.4.179): its damage stops at `max_damage`, and\nthe broken item digs as the hand does and its `attribute_modifiers` count for nothing, until\nit is mended. Only for an item with `like`.",
+          "type": "boolean"
         },
         "carried": {
           "anyOf": [
@@ -2929,6 +3408,14 @@
       },
       "type": "object"
     },
+    "LengthensDef": {
+      "description": "Which effects an attribute lengthens or shortens (`lengthens`, API 0.4.179).",
+      "enum": [
+        "beneficial",
+        "others"
+      ],
+      "type": "string"
+    },
     "LevelsDef": {
       "description": "What the levels of an effect above the first do.",
       "oneOf": [
@@ -3019,6 +3506,17 @@
             "$ref": "#/definitions/TankDef"
           },
           "type": "array"
+        },
+        "inside": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/InsideDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What shows in the inside of the box of a whole structure (API 0.4.179), with its walls in sight:\n`[machines.look.inside]`."
         },
         "items": {
           "items": {
@@ -3189,6 +3687,14 @@
           ],
           "description": "What says that somebody looks into it (API 0.4.16): `[machines.lid]`."
         },
+        "light_of": {
+          "default": null,
+          "description": "The value of a port with a fluid whose fluid lights the machine's blocks as its `light` says\nwhile there is some of it (API 0.4.179), as a tank of molten metal glows.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "loads_chunks": {
           "default": null,
           "description": "While the block stands it keeps chunks loaded and ticking, as a chunk loader (API\n0.4.48): 0 its own chunk, 1 the 3×3 chunks around it, 2 the 5×5.",
@@ -3306,6 +3812,11 @@
             "string",
             "null"
           ]
+        },
+        "retextured": {
+          "default": false,
+          "description": "The machine keeps the id of a block whose picture its models with the loader\n`mantle:retextured` take (API 0.4.179): it comes from `custom_data.texture` of the item that\nplaces it, goes back into its drops, and the code reads and sets it (`machines::texture-of`).",
+          "type": "boolean"
         },
         "runs": {
           "default": null,
@@ -5023,6 +5534,11 @@
       "additionalProperties": false,
       "description": "A way for energy, fluids or something of the mods' own in and out of a machine. The amount\nis one of the machine's `values`.",
       "properties": {
+        "asks": {
+          "default": false,
+          "description": "Fluid goes in only as far as the code of the mod lets it (API 0.4.179): before pipes, buckets,\ndispensers, slots with `bucket` and `pour-at` put any in, the engine asks the mod's\n`fluid-offer-handler` how much of it the port takes, as a casting table takes only a fluid with a\nrecipe and only as much as the recipe needs.",
+          "type": "boolean"
+        },
         "bucket": {
           "default": true,
           "description": "Whether players fill and empty it with a bucket in the hand.",
@@ -5050,6 +5566,11 @@
             "string",
             "null"
           ]
+        },
+        "layers": {
+          "default": false,
+          "description": "The ports of its `pool` lie in layers, as the fluids in the tank of a smeltery (API 0.4.179): one\nthat runs dry leaves no gap, for those after it move down a place; a new fluid goes on top, after\nthe last that holds some; and only the lowest that holds some gives anything out, to pipes,\nbuckets and `draw-at` alike. The same for every port of the pool.",
+          "type": "boolean"
         },
         "max": {
           "allOf": [
@@ -5683,6 +6204,14 @@
             "null"
           ]
         },
+        "shows": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/ShowsDef"
+            }
+          ],
+          "description": "How its item turns (API 0.4.179): `camera`, the default, faces whoever looks as a thrown\nsnowball does; `flight` points its tip where it flies and keeps that pose where it sticks, as\na thrown tool of Tinkers' Construct; `flat` lies flat and spins, as a shuriken."
+        },
         "size": {
           "default": null,
           "description": "Width and height in blocks.",
@@ -5708,6 +6237,15 @@
         "speed": {
           "default": null,
           "description": "Blocks a tick it leaves with: 1.5, arrows 3.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "spin": {
+          "default": null,
+          "description": "Degrees a tick its item spins about its middle (API 0.4.179), `flat` 30 by default: around\nthe way with `flight`, around the up with `flat`. Not with `camera`.",
           "format": "float",
           "type": [
             "number",
@@ -6152,6 +6690,26 @@
         "slot"
       ],
       "type": "object"
+    },
+    "ShowsDef": {
+      "description": "How the item of a projectile turns (API 0.4.179).",
+      "oneOf": [
+        {
+          "const": "camera",
+          "description": "Toward whoever looks.",
+          "type": "string"
+        },
+        {
+          "const": "flight",
+          "description": "Its tip where it flies.",
+          "type": "string"
+        },
+        {
+          "const": "flat",
+          "description": "Lying flat, spinning.",
+          "type": "string"
+        }
+      ]
     },
     "SignalDef": {
       "additionalProperties": false,
@@ -6693,6 +7251,37 @@
       ],
       "type": "object"
     },
+    "SpreadsDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.spreads]` (API 0.4.179): how a block like grass, mycelium or nylium spreads, dies and\nwhat bone meal grows on it, in place of the game's.",
+      "properties": {
+        "dies": {
+          "default": null,
+          "description": "What it turns into when a block over it shuts out the light; without it dirt (netherrack\nfor nylium).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "onto": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "The blocks it spreads onto, ids or `#tags`, each with the block it turns into there:\n`{ \"minecraft:dirt\" = \"sky_grass\", earth_dirt = \"earth_sky_grass\" }`. Without it as the\ngame's: onto dirt as itself (nylium spreads only by bone meal on netherrack).",
+          "type": "object"
+        },
+        "plants": {
+          "default": [],
+          "description": "What bone meal grows on it and on the blocks of `onto` around it, each as likely as the\nothers: `[\"sky_tall_grass\", \"sky_tall_grass\", \"sky_fern\"]`. Without it as the game's.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "StandsDef": {
       "additionalProperties": false,
       "description": "`[blocks.stands]` (API 0.4.82): where the block can stand, in place of what the block it is\nlike needs. It is placed only there and breaks when that goes.",
@@ -6833,6 +7422,17 @@
           "minimum": 0,
           "type": "integer"
         },
+        "floor": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Blocks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Blocks of the bottom face of a box, its floor (API 0.4.179); by default those of `walls`."
+        },
         "formed": {
           "default": null,
           "description": "The number that is 1 while the structure is whole.",
@@ -6850,18 +7450,18 @@
               "type": "null"
             }
           ],
-          "description": "Blocks on the edges and corners of a box; by default those of `walls`."
+          "description": "Blocks on the edges and corners of a box; by default those of `walls`. `\".\"` lets anything\nstand there (API 0.4.179), as at the corners of a smeltery: the size is then the inside's."
         },
         "hatches": {
           "anyOf": [
             {
-              "$ref": "#/definitions/Blocks"
+              "$ref": "#/definitions/Hatches"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Blocks of the structure that are the machine for hoppers, pipes and players."
+          "description": "Blocks of the structure that are the machine for hoppers, pipes and players: blocks, then\nevery slot and port of the machine is open through them, or kinds of hatches (API 0.4.179), each\nwith what it opens."
         },
         "inside": {
           "anyOf": [
@@ -6932,6 +7532,13 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "track": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Blocks"
+          },
+          "description": "Blocks of the structure whose places the engine keeps by these names for the code\n(`machines::structure-of`, API 0.4.179): the fuel tanks in the walls of a smeltery.",
+          "type": "object"
         },
         "volume": {
           "additionalProperties": {
@@ -7013,7 +7620,7 @@
           "type": "string"
         },
         "items": {
-          "description": "What the tab lists, in this order. An item with a charge comes as it is and full.",
+          "description": "What the tab lists, in this order. An item with a charge comes as it is and full. An entry\nmay give the stack components as `/give` does (API 0.4.179):\n`pick[custom_data={head:\"iron\"},damage=3]`. The code of the mod may list other stacks\nwhile the server runs (`items::set-tab`).",
           "items": {
             "type": "string"
           },
@@ -7054,8 +7661,28 @@
           "minItems": 6,
           "type": "array"
         },
+        "kind": {
+          "default": null,
+          "description": "The value that is the number of the fluid (`networks::fluids`), for a box without a port\n(API 0.4.179).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What is full, for a box without a port (API 0.4.179): a number or a value."
+        },
         "value": {
-          "description": "The value of a port with `carries = \"fluid\"`.",
+          "description": "The value of a port with `carries = \"fluid\"`, or with `kind` and `max` any value of the machine\n(API 0.4.179): the code then sets which fluid shows and how much, as the window of a drain shows\nthe lowest fluid of its smeltery.",
           "type": "string"
         }
       },
@@ -7205,7 +7832,7 @@
         "units": {
           "description": "The units energy can be told in (API 0.4.167), up to 8, the one the mod counts in first. Each\nplayer chooses one with a button `does = \"unit\"`, for all menus of the mod: for `{energy~@}`\nin their texts and for the window of a network.",
           "items": {
-            "$ref": "#/definitions/UnitDef"
+            "$ref": "#/definitions/UnitDef2"
           },
           "type": "array"
         }
@@ -7525,6 +8152,27 @@
     },
     "UnitDef": {
       "additionalProperties": false,
+      "description": "A unit amounts of a fluid are told in (API 0.4.179).",
+      "properties": {
+        "amount": {
+          "description": "Thousandths of a bucket in one.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "description": "A translation key of the mod's `lang` with `%s` for how many, or the text itself.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "UnitDef2": {
+      "additionalProperties": false,
       "description": "A unit of energy.",
       "properties": {
         "icon": {
@@ -7677,6 +8325,29 @@
         }
       ],
       "description": "`uses` of a block."
+    },
+    "WeathersDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.weathers]` (API 0.4.179): the block ages as copper: its stages and its waxed form are\nblocks of the mod. Honeycomb waxes it, an axe scrapes it a stage back or takes the wax off,\nand lightning makes it new.",
+      "properties": {
+        "next": {
+          "default": null,
+          "description": "The next stage, a block of the mod with the same properties; none for the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "waxed": {
+          "default": null,
+          "description": "Its waxed form, a block of the mod with the same properties, which does not age.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     },
     "WhenDef": {
       "additionalProperties": false,
@@ -7925,6 +8596,21 @@
           "minItems": 3,
           "type": "array"
         },
+        "by": {
+          "additionalProperties": {
+            "$ref": "#/definitions/WornLookDef"
+          },
+          "description": "Looks by the value under `key`, each as this table without `key` and `by`:\n`[items.worn.by.zombie]`.",
+          "type": "object"
+        },
+        "key": {
+          "default": null,
+          "description": "A key in the `custom_data` of the stack whose value picks one of `by` (API 0.4.179): a\nstring, or a number as it is written. Without such a value, or without its look in `by`,\nthe stack looks as the rest of this table says.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "model": {
           "default": null,
           "description": "A model of the mod's `assets/<mod>/models/entity/*.mdl`: `backpack`. Its parts named like\nthe player's (`body`, `right_arm`...) move with them.",
@@ -7989,6 +8675,14 @@
       },
       "type": "array"
     },
+    "client_data": {
+      "default": [],
+      "description": "Folders of the data packs whose JSON files clients of mc-rust get, for `pack-files` of the\nmod's client half (API 0.4.179): paths below `data/<namespace>/`, such as\n`tinkering/materials`. The server sends every copy of every file in them, of every\nnamespace, when a player joins and after `/reload`.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
     "dependencies": {
       "additionalProperties": {
         "type": "string"
@@ -8031,6 +8725,17 @@
         "$ref": "#/definitions/FluidDef"
       },
       "type": "array"
+    },
+    "forge": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ForgeDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What stands for the blocks and items of a mod of Forge in worlds of Minecraft 1.7.10 (API 0.4.178):\n`[forge]`."
     },
     "game_mobs": {
       "description": "Goals and behaviours the mod adds to mobs of the game (API 0.4.70): `[[game_mobs]]`.",

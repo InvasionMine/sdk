@@ -330,6 +330,42 @@ interface machines {
     /// machine. None for a machine that a command, another machine or a structure put there, for one
     /// that is older than `keeps_owner` in its mod, and without `keeps_owner`. On the server only.
     owner-of: func(block: block-ref) -> option<string>;
+
+    /// How the structure of a machine with `[machines.structure]` stood when the engine last looked
+    /// at it (API 0.4.179).
+    record structure-view {
+        /// Whether it is whole.
+        whole: bool,
+        /// The lowest and the highest corner of the blocks it is made of, the machine's own too; the
+        /// machine's block while it is not whole.
+        min: block-pos,
+        max: block-pos,
+        /// The lowest and the highest corner of the inside of a whole box, which goes up to the top
+        /// of its walls without a roof. None for a pattern and while it is not whole.
+        inside: option<tuple<block-pos, block-pos>>,
+        /// Its hatches, each with the place of its kind among `[[machines.structure.hatches]]`,
+        /// counting from 0; 0 for hatches without kinds.
+        hatches: list<tuple<block-pos, u32>>,
+        /// The places of the blocks of `track`, by its names, in the order of the names: the fuel
+        /// tanks in the walls of a smeltery. Empty lists while it is not whole.
+        found: list<tuple<string, list<block-pos>>>,
+    }
+
+    /// The structure of the machine at a block (API 0.4.179): where it stands, its inside, its hatches
+    /// and the blocks `track` names, as the engine found them when it last looked: every `every`
+    /// ticks and at once when a block of a whole one changes. None where no machine with a structure
+    /// stands or its chunk is not loaded. On the server only.
+    structure-of: func(block: block-ref) -> option<structure-view>;
+
+    /// The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks`
+    /// (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"`
+    /// take it for the textures their `retextured` names. It comes from `custom_data.texture` of the item
+    /// that placed the machine and goes back into the items it drops. None for a machine without one,
+    /// without `retextured`, or where none stands. On the server only.
+    texture-of: func(block: block-ref) -> option<identifier>;
+    /// Lets a machine with `retextured` look like a block, or with none like its own model (API 0.4.179).
+    /// False where no such machine stands. On the server only.
+    set-texture: func(block: block-ref, texture: option<identifier>) -> bool;
     /// The name a machine got with a named item or an anvil, as plain text (API 0.4.152), at its
     /// place (`part-place`) that of a part on a bus; menus show it in place of their title. None
     /// without a name, where no machine stands and where the chunk is not loaded. On the server
@@ -624,6 +660,12 @@ interface machine-settle-handler {
 /// number. Those with a lower one come here once, with their chunk, an item, a command or a
 /// structure, before there is a machine: before `loaded`, its menu, hoppers and neighbors. A mod
 /// that exports it is built for the world `old-data-mod`.
+///
+/// A machine that stands for a block of a mod of Forge in a world of Minecraft 1.7.10 (`[forge]` of
+/// `mod.toml`, API 0.4.178) comes here too, whatever the mod counts, with `version` 0: under the key `Forge`
+/// is all that Forge saved of the block, with the old `id`, and the things in it are those of now. What
+/// was in `Items` there is already in `Items` of the machine, by the same slots. The engine forgets
+/// `Forge` after that, also when the mod leaves the machine as it is or has no such export.
 interface old-data-handler {
     use types.{identifier};
     use inventory.{block-ref};
@@ -635,7 +677,7 @@ interface old-data-handler {
         /// The id the machine has now; for a part on a bus, that of the part.
         kind: identifier,
         /// The `save_version` it was saved with: 0 from before the mod counted them, and also for
-        /// data that somebody wrote by hand in a command or a structure.
+        /// data that somebody wrote by hand in a command or a structure, and for what Forge saved.
         version: u32,
         /// All that is saved of it, as the text of NBT: among the rest `Values`, the numbers by
         /// name, `Data`, the bytes of `machines.set-data`, and `Items`, the slots that hold something. A
@@ -767,6 +809,23 @@ interface networks {
 
     /// Every fluid for tanks and pipes: water, lava and those of the mods.
     fluids: func() -> list<fluid>;
+
+    /// What a fluid is like beside its name, as `FluidType` of Forge has it (API 0.4.179): the keys of
+    /// `[[fluids]]` in `mod.toml`, or those of the fluid it flows as.
+    record fluid-traits {
+        id: identifier,
+        /// The light of its block in the world, and of machines that show it (`light_of`), 0 to 15.
+        light: u8,
+        /// In kelvin: water 300, lava 1300.
+        temperature: s32,
+        /// Water 1000, lava 6000: the more, the slower it spreads in the world.
+        viscosity: s32,
+        /// Water 1000, lava 3000; below 0 for what is lighter than air.
+        density: s32,
+    }
+
+    /// What every fluid is like, in the order of `fluids` (API 0.4.179).
+    traits: func() -> list<fluid-traits>;
     /// The network of a pipe, or all that a machine or a container is at; loaded chunks only.
     at: func(block: block-ref) -> list<network>;
 
@@ -838,6 +897,34 @@ interface networks {
     /// came out; with `simulate` nothing changes. Refused as `feed-at` is. On the server only. Since
     /// API 0.4.176.
     drain-at: func(at: block-face, carries: string, amount: u32, simulate: bool) -> result<u32, string>;
+}
+
+/// An optional export, on the server (API 0.4.179): fluid offered to ports with `asks = true` in
+/// `mod.toml`. Before pipes, buckets, dispensers, slots with `bucket` and `networks::pour-at` put a
+/// fluid into such a port, the engine asks the mod how much of it the port takes, as the casting table
+/// of Tinkers' Construct takes only a fluid that has a recipe with the cast on it, and only as much as
+/// the recipe needs. A pipe asks once a tick while fluid waits for the port. A mod with such ports
+/// but without this export takes nothing in through them. A mod that exports it is built for the world
+/// `fluid-offer-mod`.
+interface fluid-offer-handler {
+    use types.{identifier};
+    use inventory.{block-ref};
+
+    /// Fluid that would go into a port.
+    record fluid-offer {
+        machine: block-ref,
+        /// The port's place among the machine's `[[machines.ports]]`, counting from 0.
+        port: u32,
+        fluid: identifier,
+        /// The most that would go in now, by the port's room and `rate`, in thousandths of a
+        /// bucket.
+        amount: u32,
+    }
+
+    /// How much of each offer goes in, in the same order, each no more than its `amount`; what is
+    /// missing takes nothing. The answer is for now: nothing is held back for later. What the mod
+    /// asks the game for meanwhile is read, and what it changes is done.
+    offered: func(offers: list<fluid-offer>) -> list<u32>;
 }
 
 /// Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come

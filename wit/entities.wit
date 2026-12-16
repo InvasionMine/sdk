@@ -3,6 +3,8 @@
 /// Entities by UUID; players are entities too.
 interface entities {
     use types.{identifier, vec3, rotation, entity, item-stack};
+    // For the blows, digging and the off hand (API 0.4.179).
+    use types.{hand, block-pos, direction};
 
     record attribute-value {
         /// With every modifier.
@@ -61,7 +63,9 @@ interface entities {
     /// entities (since 0.4.88) at once, with what rides them, at rest, as `/tp` moves them.
     /// Without a rotation it keeps looking where it looked.
     teleport: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool;
-    /// Sets the velocity in blocks per tick.
+    /// Sets the velocity in blocks per tick. A player's own client moves it, and takes the velocity
+    /// when the server's message comes, a moment after the call: a jump in the air feels smooth
+    /// with `game.set-air-jumps`, which mc-rust's client does at once by itself.
     set-velocity: func(uuid: string, velocity: vec3) -> bool;
     /// Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
     damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>;
@@ -110,6 +114,76 @@ interface entities {
     /// not there (API 0.4.102). A tame horse without an owner says none as well. Nothing on a
     /// client.
     owner-of: func(uuid: string) -> option<string>;
+
+    /// One blow of `strike` (API 0.4.179).
+    record blow {
+        /// Half hearts, before armour, shields and the difficulty.
+        amount: f32,
+        /// The damage type: `minecraft:player_attack`, `minecraft:magic`.
+        cause: identifier,
+        /// The UUID of who is to blame: the player whose weapon it is, the shooter of a thrown tool.
+        attacker: option<string>,
+        /// The UUID of what struck when it is not the attacker itself: a projectile, a thrown tool.
+        direct: option<string>,
+        /// It lands although the victim is still spared after an earlier hit (`hurt-cooldown`), as
+        /// the extra targets of a scythe or a sweep of Tinkers' Construct do: the time is over for
+        /// it, and it is not taken for a part of the last hit.
+        through-cooldown: bool,
+        /// The ticks the victim is spared after it, instead of the 20 of the game (of which the first
+        /// 10 count); none keeps the game's. Daggers of Tinkers' Construct spare for less.
+        cooldown: option<u32>,
+        /// How hard it pushes the victim away from `direct` or the attacker, on top of the push of
+        /// every hit: as `minecraft:attack_knockback` of a blow by hand, half of it in blocks; 0 none.
+        knockback: f32,
+    }
+
+    /// Hurts an entity or a player with one blow (API 0.4.179): as `damage`, with who struck it with
+    /// what, past the time it is spared after another hit, for how long it is spared after this one,
+    /// and how hard it is pushed. Mods hear of it as of any hit (`event.entity-damage` with
+    /// `direct`). Whether it landed. On the server only.
+    strike: func(uuid: string, blow: blow) -> result<bool, string>;
+    /// The ticks an entity or a player is still spared after its last hit (`invulnerableTime`,
+    /// API 0.4.179): 20 just after one; while more than 10 are left another hit lands only for what it
+    /// has above the last one. None for what is not there or does not live, and on the client.
+    hurt-cooldown: func(uuid: string) -> option<u32>;
+    /// Sets that time (API 0.4.179), 200 at most: 0 lets the next hit land in full at once. False for
+    /// what is not there or does not live, and on the client.
+    set-hurt-cooldown: func(uuid: string, ticks: u32) -> bool;
+    /// A player attacks `target` as with the attack key, with what `hand` holds (API 0.4.179), for the
+    /// off-hand blows of Tinkers' Construct: the attribute modifiers of that item for the main hand
+    /// take the place of those of the main hand's, its enchantments act, it sweeps and hits
+    /// critically as the game decides, wears, and the hand swings for everyone. The strength of the
+    /// blow comes from that hand's own time since its last blow: the main hand's is the game's, the
+    /// off hand's the engine keeps (both are full again after `1 / attack_speed` seconds). How far
+    /// the player reaches the mod decides: the target may be up to 64 blocks away. Whether it hurt;
+    /// an error for one who is not online, dead or a spectator, a target that is gone, in another
+    /// dimension, farther away, the player itself or an item, an arrow or a trident. On the server
+    /// only.
+    attack: func(player: string, target: string, hand: hand) -> result<bool, string>;
+
+    /// The block a player digs (API 0.4.179).
+    record dig-state {
+        dimension: identifier,
+        pos: block-pos,
+        /// The side the player hits.
+        face: direction,
+        /// How far it is broken, from 0 to 1, as the game counts it each tick: its cracks show the
+        /// tenths of it.
+        progress: f32,
+        /// Ticks since the player started on it.
+        ticks: u32,
+    }
+
+    /// What a player digs now, on the server (API 0.4.179): none while it digs nothing, and in
+    /// creative mode, which breaks at once. With `world.set-cracks` a mod shows the cracks of an
+    /// area tool on the blocks around; `happenings.digging` says when digging starts and stops.
+    digging: func(player: string) -> option<dig-state>;
+    /// How long an entity or a player has been freezing, in ticks (`TicksFrozen`, API 0.4.179): 140
+    /// is frozen through, which slows and hurts. None for what is not there, and on the client.
+    frozen: func(uuid: string) -> option<u32>;
+    /// Sets it (API 0.4.179), as powder snow does, of players too: what is out of powder snow thaws by
+    /// 2 a tick. Values above 140 hold longer. On the server only.
+    set-frozen: func(uuid: string, ticks: u32) -> result<_, string>;
 }
 
 /// Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a
@@ -280,6 +354,12 @@ interface effects {
     /// False when there is no such entity or effect, or for 0 when there was no ward. Wards are
     /// kept while the server runs and are not saved with the world. Since 0.4.56.
     ward: func(uuid: string, effect: identifier, ticks: s32) -> bool;
+    /// Makes an effect an entity has last `ticks` from now, -1 with no end, shorter or longer than
+    /// before, where `entities.add-effect` takes only a longer one (API 0.4.179): a weaker one that
+    /// waits behind it stays as it was. The player who has it sees the new time at once. False when
+    /// it has no such effect, and for 0 and less than -1: `entities.remove-effect` takes one away.
+    /// Nothing on a client.
+    set-duration: func(uuid: string, effect: identifier, ticks: s32) -> bool;
 }
 
 /// An optional export: hears what happens to effects. Since 0.4.17.
@@ -338,6 +418,8 @@ interface lying-handler {
 /// Who wants to hear of hits watches `projectile-hit` of `happenings`. Since 0.4.18.
 interface projectiles {
     use types.{identifier, entity, vec3};
+    // For the stacks projectiles carry (API 0.4.179).
+    use types.{item-stack};
 
     record shot {
         /// The full id of an entry of this or another mod: `arms:bolt`.
@@ -390,6 +472,38 @@ interface projectiles {
     /// Not saved: after a restart it flies as its entry says. False when there is no such
     /// projectile or a value is out of range. Since 0.4.89.
     tune: func(projectile: string, tuning: tuning) -> bool;
+
+    /// A stack a projectile carries (API 0.4.179): a thrown tool, a shuriken, an arrow with components
+    /// of its own. It flies as that stack: clients show it with all its components, its
+    /// enchantments act on what it hits as those of a weapon, and `happenings` name it in
+    /// `carried`.
+    record carried {
+        /// One item, whatever the count says.
+        item: item-stack,
+        /// The stack comes back: one like a snowball leaves it where it hits, a block or somebody;
+        /// one like an arrow is picked up where it sticks (in creative mode it gives nothing back,
+        /// as arrows do). Without it the stack is gone with the projectile.
+        pickup: bool,
+        /// Of one like an arrow: after it hurt what it hit it bounces off and falls, as a trident
+        /// does, instead of being gone.
+        bounces-off: bool,
+        /// Of one like an arrow: the level of Loyalty it comes back to its shooter with, as a
+        /// trident does, once it hit somebody or stuck in a block for 4 ticks; 0 never. On its way
+        /// back it flies through everything, and a player who shot it takes it as it arrives,
+        /// whatever `pickup` says; a mob's is gone at the mob. Where the shooter is gone or dead it
+        /// falls as an item with `pickup`. Not saved: after a restart it lies or sticks where it is.
+        returns: u8,
+    }
+
+    /// `shoot` with a stack (API 0.4.179).
+    shoot-carrying: func(shot: shot, carried: carried) -> result<entity, string>;
+    /// `shoot-from` with a stack (API 0.4.179): a player throws its tool, as a trident is thrown. It
+    /// costs them nothing: the mod takes the stack out of their hand.
+    shoot-carrying-from: func(shooter: string, projectile: identifier, carried: carried, speed: option<f32>, spread: option<f32>) -> result<entity, string>;
+    /// The stack a flying projectile carries (API 0.4.179): what `shoot-carrying` gave it, else the item
+    /// a projectile of `[[projectiles]]` was thrown or shot as, the stack of an arrow or a trident.
+    /// None for others, for one that is gone, and on the client.
+    carried-by: func(projectile: string) -> option<item-stack>;
 }
 
 /// Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its

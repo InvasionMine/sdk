@@ -47,19 +47,21 @@ mod handlers;
 mod place;
 mod slots;
 pub mod snbt;
+pub mod stack;
 mod text;
 
-pub use command::{Command, Node, argument, literal};
+pub use command::{Command, Node, argument, identifier, literal, snbt_argument};
 pub use config::Config;
 pub use draw::{BeamLook, Drawing, Frames, Hook, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Background, Biomes, BlockHits, Blocks, Carvers, Column, Crafting, CraftingWindows, Cuts,
-    DataReload, Dig, DigSpeed, Dispensers, Effects, EntityMenus, Generators, Gui, Happenings,
-    Input, Inventories, Items, Logins, Lying, MachineLife, MachineSettle, Machines, Maps,
-    MenuSlots, MenuText, Menus, Mobs, Mod, Notes, OldData, Picks, Pickups, Schematics, Settings,
-    Slots, Stacking, Structures, Terminals, Tnt, TooltipThings, Tooltips, Touches, UseOn,
+    Background, Biomes, BlockHits, Blocks, Blows, Carvers, Column, Crafting, CraftingWindows, Cuts,
+    DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects, EntityMenus, FluidOffers,
+    Generators, Gui, Happenings, Impacts, Input, Inventories, Items, Logins, Loot, Lying,
+    MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
+    Notes, OldData, Picks, Pickups, Rails, ResourceReload, Schematics, Settings, Slots, Stacking,
+    Structures, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -114,6 +116,8 @@ pub mod api {
                 import mcr:api/gui@0.4.0;
                 import mcr:api/menus@0.4.0;
                 import mcr:api/files@0.4.0;
+                import mcr:api/pack-files@0.4.0;
+                import mcr:api/resource-files@0.4.0;
                 import mcr:api/schematics@0.4.0;
                 import mcr:api/maps@0.4.0;
                 import mcr:api/logins@0.4.0;
@@ -360,6 +364,17 @@ pub mod exports {
             export_macro_name: "export_dig_speed",
         });
     }
+    pub mod motion {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-motion; world motion { export mcr:api/motion-handler@0.4.0; }",
+            world: "mcr:sdk-motion/motion",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_motion",
+        });
+    }
     pub mod inventories {
         wit_bindgen::generate!({
             path: "../wit",
@@ -467,6 +482,31 @@ pub mod exports {
             export_macro_name: "export_lying",
         });
     }
+    pub mod rails {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-rail; world rails { export mcr:api/rail-handler@0.4.0; }",
+            world: "mcr:sdk-rail/rails",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_rails",
+        });
+    }
+    pub mod fluid_offers {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-fluid-offer; world fluid-offers { export mcr:api/fluid-offer-handler@0.4.0; }",
+            world: "mcr:sdk-fluid-offer/fluid-offers",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/inventory@0.4.0": crate::api::inventory,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_fluid_offers",
+        });
+    }
     pub mod touches {
         wit_bindgen::generate!({
             path: "../wit",
@@ -476,6 +516,20 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_touches",
+        });
+    }
+    pub mod trees {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-trees; world trees { export mcr:api/tree-handler@0.4.0; }",
+            world: "mcr:sdk-trees/trees",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/world@0.4.0": crate::api::world,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_trees",
         });
     }
     pub mod tnt {
@@ -535,6 +589,50 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_picks",
+        });
+    }
+    pub mod damage {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-damage; world damage { export mcr:api/damage-handler@0.4.0; }",
+            world: "mcr:sdk-damage/damage",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_damage",
+        });
+    }
+    pub mod impact {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-impact; world impact { export mcr:api/impact-handler@0.4.0; }",
+            world: "mcr:sdk-impact/impact",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_impact",
+        });
+    }
+    pub mod dig_progress {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-dig-progress; world dig-progress { export mcr:api/dig-progress-handler@0.4.0; }",
+            world: "mcr:sdk-dig-progress/dig-progress",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_dig_progress",
+        });
+    }
+    pub mod loot {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-loot; world loot { export mcr:api/loot-handler@0.4.0; }",
+            world: "mcr:sdk-loot/loot",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_loot",
         });
     }
     pub mod pickup {
@@ -646,6 +744,16 @@ pub mod exports {
             export_macro_name: "export_data_reload",
         });
     }
+    pub mod resource_reload {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-resource-reload; world resource-reload { export mcr:api/resource-reload-handler@0.4.0; }",
+            world: "mcr:sdk-resource-reload/resource-reload",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_resource_reload",
+        });
+    }
     pub mod generators {
         wit_bindgen::generate!({
             path: "../wit",
@@ -700,16 +808,22 @@ pub mod events {
     pub use crate::exports::crafting_windows::exports::mcr::api::crafting_window_handler::{
         Ask, PatternClick, PatternDeed, PatternGift, PlanWish,
     };
+    pub use crate::exports::damage::exports::mcr::api::damage_handler::{
+        BlowAnswer, BlowChange, DamageBlow,
+    };
     pub use crate::exports::dig::exports::mcr::api::dig_handler::{BrokenBlock, Wearing};
+    pub use crate::exports::dig_progress::exports::mcr::api::dig_progress_handler::DigChange;
     pub use crate::exports::dig_speed::exports::mcr::api::dig_speed_handler::DigStart;
     pub use crate::exports::dispensers::exports::mcr::api::dispense_handler::{
         Dispensed, Dispensing,
     };
     pub use crate::exports::entity_menus::exports::mcr::api::entity_menu_handler::MenuPress;
+    pub use crate::exports::fluid_offers::exports::mcr::api::fluid_offer_handler::FluidOffer;
     pub use crate::exports::generators::exports::mcr::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
     };
+    pub use crate::exports::impact::exports::mcr::api::impact_handler::{ImpactAnswer, ShotImpact};
     pub use crate::exports::input::exports::mcr::api::input_handler::WorldInput;
     pub use crate::exports::inventories::exports::mcr::api::inventory_handler::Holder;
     pub use crate::exports::items::exports::mcr::api::item_handler::{
@@ -718,6 +832,9 @@ pub mod events {
     };
     pub use crate::exports::logins::exports::mcr::api::login_handler::{
         Attempt as LoginAttempt, Verdict as LoginVerdict,
+    };
+    pub use crate::exports::loot::exports::mcr::api::loot_handler::{
+        LootCall, LootContext, LootEntity, MobLoot,
     };
     pub use crate::exports::machine_settle::exports::mcr::api::machine_settle_handler::Settled;
     pub use crate::exports::machines::exports::mcr::api::machine_handler::{
@@ -730,10 +847,12 @@ pub mod events {
     pub use crate::exports::mobs::exports::mcr::api::mob_handler::{
         Arrival, Click, Death, Hit, Reaction,
     };
+    pub use crate::exports::motion::exports::mcr::api::motion_handler::{Jump, Landing};
     pub use crate::exports::notes::exports::mcr::api::note_handler::PlayedNote;
     pub use crate::exports::old_data::exports::mcr::api::old_data_handler::OldMachine;
     pub use crate::exports::picks::exports::mcr::api::pick_handler::BlockPick;
     pub use crate::exports::pickup::exports::mcr::api::pickup_handler::Pickup;
+    pub use crate::exports::rails::exports::mcr::api::rail_handler::RailPass;
     pub use crate::exports::schematics::exports::mcr::api::schematic_handler::{
         Failure, Finish, Progress, SchematicEvent,
     };
@@ -751,6 +870,7 @@ pub mod events {
     };
     pub use crate::exports::tooltips::exports::mcr::api::tooltip_handler::Tooltip;
     pub use crate::exports::touches::exports::mcr::api::touch_handler::Touch;
+    pub use crate::exports::trees::exports::mcr::api::tree_handler::TreeGrowth;
     pub use crate::exports::use_on::exports::mcr::api::use_on_handler::{ItemOnBlock, UseResult};
 }
 
@@ -768,19 +888,20 @@ pub mod prelude {
     pub use crate::api::{
         background, catalog, channel, crafting_windows, database, effects, entities, entity_menus,
         files, food, game, gui, happenings, hud, inventory, items, keys, lenses, logins, lying,
-        machines, maps, menus, mobs, mods, networks, overlays, permissions, projectiles, recipes,
-        registries, riding, scene, scheduler, schematics, screens, settings, storage, terminals,
-        textures, view, world,
+        machines, maps, menus, mobs, mods, networks, overlays, pack_files, permissions,
+        projectiles, recipes, registries, resource_files, riding, scene, scheduler, schematics,
+        screens, settings, storage, terminals, textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
-        Background, BeamLook, Biomes, BlockHits, Blocks, Carvers, Column, Command, Config,
-        Crafting, CraftingWindows, Cuts, DataReload, Dig, DigSpeed, Dispensers, Drawing, Effects,
-        EntityMenus, Frames, Generators, Gui, Happenings, Hook, Input, Inventories, Items, Logins,
-        Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus,
-        Mobs, Mod, Notes, OldData, Picks, Pickups, Schematics, Settings, Slots, Stacking,
-        Structures, Styled, Terminals, Tnt, TooltipThings, Tooltips, Touches, UseOn, argument,
-        flags, literal,
+        Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Carvers, Column, Command, Config,
+        Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers,
+        Drawing, Effects, EntityMenus, FluidOffers, Frames, Generators, Gui, Happenings, Hook,
+        Impacts, Input, Inventories, Items, Logins, Loot, Lying, MachineLife, MachineSettle,
+        Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
+        Picks, Pickups, Rails, ResourceReload, Schematics, Settings, Slots, Stacking, Structures,
+        Styled, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn, argument, flags,
+        identifier, literal, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

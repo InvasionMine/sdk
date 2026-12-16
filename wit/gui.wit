@@ -163,12 +163,27 @@ interface catalog {
         /// Among its inputs and then its outputs, counted from 0.
         place: u32,
         fluid: identifier,
-        /// In the player's language.
+        /// In the player's language. A fluid with data has the name its data gives it (API 0.4.182),
+        /// that of the potion in it.
         name: string,
     }
 
     /// The fluids of the recipes, in their order. Since 0.4.30.
     recipe-fluids: func() -> list<recipe-fluid>;
+
+    /// How a fluid of `recipe-fluids` looks (API 0.4.182).
+    record recipe-fluid-look {
+        /// Its data, an SNBT compound of components, as a recipe file or a code recipe gives it;
+        /// empty for a fluid without. A fluid with data has a bucket with the components of its data
+        /// the fluid names in `components` of `[[fluids]]`, a group of its own.
+        data: string,
+        /// `0xRRGGBB`: the colour of the fluid, or the one its data gives it, that of the potion in
+        /// it.
+        color: u32,
+    }
+
+    /// How the fluids of `recipe-fluids` look, in the same order (API 0.4.182).
+    recipe-fluid-looks: func() -> list<recipe-fluid-look>;
 
     /// The main colours of each stack's picture in menus, two numbers per stack: the colour most
     /// of it has and the next one, `0xRRGGBB` with `0x1000000` added. A colour that is not there
@@ -275,6 +290,8 @@ interface catalog {
 
     /// So much of a fluid (API 0.4.179).
     record fluid-part {
+        /// A fluid with data is its id and its data right after it (API 0.4.182), as in
+        /// `terminals.thing`.
         fluid: identifier,
         /// Thousandths of a bucket.
         amount: u32,

@@ -394,3 +394,10 @@ world suggestion-mod {
     include game-mod;
     export suggestion-handler;
 }
+
+/// A mod that hears entities about to go through portals, and stops them or sends them elsewhere
+/// (API 0.4.182).
+world portal-mod {
+    include game-mod;
+    export portal-handler;
+}

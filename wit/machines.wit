@@ -99,7 +99,8 @@ interface machines {
     record picture {
         /// The item with its components; none for a fluid.
         item: option<item-stack>,
-        /// The fluid; none for an item.
+        /// The fluid; none for an item. A fluid with data is its id and its data right after it
+        /// (API 0.4.182), as in `terminals.thing`: so `picture-at` gives it, and so `set-pictures` takes it.
         fluid: option<identifier>,
         /// How much: items, or thousandths of a bucket of the fluid; 1 without `amounts`.
         amount: s64,

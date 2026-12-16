@@ -16,11 +16,11 @@ use crate::events::{
     Dispensed, Dispensing, EffectMoment, Ending, FluidOffer, GridCraft, GuiEvent, Happening, Hit,
     Holder, ImpactAnswer, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Landing, LitTnt,
     LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MapEvent, MenuPress, MobLoot,
-    OldMachine, Pickup, PlayedNote, ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent,
-    Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent,
-    StackClick, Stacked, Strike, StructureBlock, StructureBuild, Suggestion, SuggestionAsk,
-    TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult, Verdict,
-    Wearing, WorldInput,
+    OldMachine, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick,
+    Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken,
+    SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild, Suggestion,
+    SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult,
+    Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -289,6 +289,14 @@ pub trait Shots: Mod {
 pub trait Teleports: Mod {
     /// `Pass`, `Cancel` (it stays) or `Target(place)` in the same dimension.
     fn teleport(&mut self, teleporting: Teleporting) -> TeleportAnswer;
+}
+
+/// Hears entities about to go through a portal, on the server: `run!(MyMod, portals)`. The mod's
+/// world is `portal-mod` (API 0.4.182), as `EntityTravelToDimensionEvent` of Forge and NeoForge:
+/// nether portals, end portals both ways, end gateways and the portals of mods.
+pub trait Portals: Mod {
+    /// `Pass`, `Cancel` (it stays) or `Target(exit)`, a place in this or another dimension.
+    fn portal(&mut self, trip: PortalTrip) -> PortalAnswer;
 }
 
 /// Hears players start and stop digging a block, on the server: `run!(MyMod, dig_progress)`. The
@@ -868,7 +876,7 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `tooltip_things`, `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `loot`, `blows`, `impacts`, `shots`, `teleports`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
+/// `carvers`, `blocks`, `dig`, `loot`, `blows`, `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
@@ -1233,6 +1241,18 @@ macro_rules! __part {
 
         $crate::exports::teleport::export_teleport!(
             $component with_types_in $crate::exports::teleport
+        );
+    };
+    (portals, $component:ident, $state:ident) => {
+        impl $crate::exports::portal::exports::mcr::api::portal_handler::Guest for $component {
+            fn portal(trip: $crate::events::PortalTrip) -> $crate::events::PortalAnswer {
+                let pass = || $crate::events::PortalAnswer::Pass;
+                $state.with(|m| m.call(|m| $crate::Portals::portal(m, trip), pass))
+            }
+        }
+
+        $crate::exports::portal::export_portal!(
+            $component with_types_in $crate::exports::portal
         );
     };
     (dig_progress, $component:ident, $state:ident) => {

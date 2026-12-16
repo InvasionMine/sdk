@@ -728,10 +728,13 @@ interface shot-handler {
 /// `TeleportCommand`, `SpreadPlayersCommand`) and the Enderference of Tinkers' Construct need it.
 /// The world `teleport-mod`. Mods are asked one after another in load order; each sees the place
 /// the one before left. An enderman, a shulker and a mob that ate chorus fruit find their place in
-/// their own tick and go there when the mods have answered, before the next entity moves; one whose
-/// teleport a mod cancels tries no other place in that tick. An effect with `stops_teleports` keeps
-/// the entity where it is before any mod is asked. Portals and end gateways are not asked about:
-/// the game moves through them otherwise, and `player-change-dimension` follows a player's trip.
+/// their own tick and go there when the mods have answered, before the next entity moves. A place
+/// one does not go to is a failed try, as in the game with Forge (API 0.4.182): an enderman a
+/// projectile or a thrown potion struck has 64 tries, a shulker 5, chorus fruit 16, and the mods
+/// hear of the place each next try finds, in the order and with the random numbers of the game,
+/// until one goes or the tries are over; chorus fruit a mod cancelled tries no other place. An
+/// effect with `stops_teleports` keeps the entity where it is before any mod is asked. Portals and
+/// end gateways are asked about by `portal-handler` (API 0.4.182), not here.
 interface teleport-handler {
     use types.{identifier, vec3, entity};
 
@@ -770,9 +773,72 @@ interface teleport-handler {
         cancel,
         /// It goes to this place in `dimension` instead. An enderman, a shulker and the eater of
         /// chorus fruit take it as they take their own: they need ground under them and room for
-        /// the body, or they stay. Later mods see it in `to`.
+        /// the body, or the try fails and the next one is asked about. Later mods see it in `to`.
         target(vec3),
     }
 
     teleport: func(teleporting: teleporting) -> teleport-answer;
+}
+
+/// Optional, on the server (API 0.4.182): an entity is about to go through a portal, as
+/// `EntityTravelToDimensionEvent` of Forge and NeoForge needs it, and more: a mod may send it
+/// elsewhere. A nether portal, an end portal into the End and out of it, an end gateway (to the
+/// outer islands and back, or where its exit is) and a portal of a mod (`[[portals]]` of
+/// `mod.toml`). The world `portal-mod`. Mods are asked one after another in load order; each sees
+/// the place the one before left. They hear of a trip when its end is known: the portal on the
+/// other side is found or built, the platform of the End is made, the gateway knows its exit and
+/// has built it. A player in a nether portal is asked about at the end of the tick its wait is over,
+/// a player in a gateway or an end portal and every other entity when it goes. What rides goes
+/// along with what it rides, and only that is asked about. The first time a player leaves the End,
+/// `to` is where they would come back now (their respawn point, or the world spawn), and the
+/// credits come before the trip.
+interface portal-handler {
+    use types.{identifier, vec3, block-pos, entity};
+
+    enum portal-kind {
+        /// A nether portal.
+        nether-portal,
+        /// An end portal: into the End, or out of it home.
+        end-portal,
+        /// An end gateway.
+        end-gateway,
+        /// A portal of a mod (`[[portals]]`).
+        mod-portal,
+    }
+
+    record portal-trip {
+        /// As it is now: its dimension and position are where it leaves.
+        entity: entity,
+        kind: portal-kind,
+        /// The portal block it went in by.
+        portal: block-pos,
+        /// That block: `minecraft:nether_portal`, `minecraft:end_portal`, `minecraft:end_gateway`
+        /// or the block of the mod's portal.
+        block: identifier,
+        /// Where it is to go.
+        dimension: identifier,
+        to: vec3,
+    }
+
+    /// A place in a dimension.
+    record portal-exit {
+        dimension: identifier,
+        to: vec3,
+    }
+
+    variant portal-answer {
+        /// It goes.
+        pass,
+        /// It stays where it is, as when a portal leads nowhere in the game: the portal's cooldown
+        /// runs as after a trip, and what the way built stays. A player who leaves the End the
+        /// first time sees no credits. Later mods do not hear of it.
+        cancel,
+        /// It goes to this place instead, as it is: nothing is looked for or built there. In its
+        /// own dimension it is moved there, into another it travels as through a portal. A
+        /// dimension the server does not have, or a place out of the reach of `/teleport`, leaves
+        /// the one before. Later mods see it in `dimension` and `to`.
+        target(portal-exit),
+    }
+
+    portal: func(trip: portal-trip) -> portal-answer;
 }

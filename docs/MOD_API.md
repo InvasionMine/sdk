@@ -772,6 +772,18 @@ What became of a source a mod puts into the world (API 0.4.149).
 
 Puts a source of a fluid into the world as a dispenser empties a bucket (API 0.4.149): into air, into what gives way to fluids, and water into a block that can stand in it. Fluids of mods as well, if they flow in the world. The game event comes with it, sounds do not. With `simulate` nothing changes, and `stands` says that it would go there. An error for a fluid nobody knows and for one that is in tanks only. On the server only.
 
+### `fluid-number-at: func(dimension: identifier, pos: block-pos) -> s32`
+
+The fluid in a block by its number (API 0.4.182), as `networks.fluids` numbers fluids, with its data: a fluid of a mod that lies there with data, as a potion poured out of its bucket, has the number of that fluid with data (`networks.data-of` tells what it is), others their own; sources and the fluid that flows from them alike. 0 where no fluid is, where nothing is loaded and on the client. For `touch-handler`: which potion somebody stands in.
+
+### `take-source-number: func(dimension: identifier, pos: block-pos, simulate: bool) -> option<s32>`
+
+As `take-source`, but the fluid by its number, with its data (API 0.4.182).
+
+### `put-source-number: func(dimension: identifier, pos: block-pos, fluid: s32, simulate: bool) -> result<poured, string>`
+
+As `put-source`, but the fluid by its number (API 0.4.182): a fluid with data lies there with it and flows on with it.
+
 ### `is-free: func(dimension: identifier, pos: block-pos, boxes: list<tuple<vec3, vec3>>) -> bool`
 
 Whether nobody who keeps blocks from being built, a player, a mob, a boat, stands in these boxes of the block at `pos` (API 0.4.146): each the corners of the least and the most pixels, 0 to 16, as in `machines.set-part-boxes`. For blocks whose shape the mod makes: ask before you place or change one. False where nothing is loaded. On the server only.
@@ -2083,7 +2095,7 @@ What it is about to hit.
 
 ## Интерфейс `teleport-handler`
 
-Optional, on the server (API 0.4.180): an entity is about to be moved elsewhere at once, as `EntityTeleportEvent` of Forge and its kinds (`EnderEntity`, `EnderPearl`, `ChorusFruit`, `TeleportCommand`, `SpreadPlayersCommand`) and the Enderference of Tinkers' Construct need it. The world `teleport-mod`. Mods are asked one after another in load order; each sees the place the one before left. An enderman, a shulker and a mob that ate chorus fruit find their place in their own tick and go there when the mods have answered, before the next entity moves; one whose teleport a mod cancels tries no other place in that tick. An effect with `stops_teleports` keeps the entity where it is before any mod is asked. Portals and end gateways are not asked about: the game moves through them otherwise, and `player-change-dimension` follows a player's trip.
+Optional, on the server (API 0.4.180): an entity is about to be moved elsewhere at once, as `EntityTeleportEvent` of Forge and its kinds (`EnderEntity`, `EnderPearl`, `ChorusFruit`, `TeleportCommand`, `SpreadPlayersCommand`) and the Enderference of Tinkers' Construct need it. The world `teleport-mod`. Mods are asked one after another in load order; each sees the place the one before left. An enderman, a shulker and a mob that ate chorus fruit find their place in their own tick and go there when the mods have answered, before the next entity moves. A place one does not go to is a failed try, as in the game with Forge (API 0.4.182): an enderman a projectile or a thrown potion struck has 64 tries, a shulker 5, chorus fruit 16, and the mods hear of the place each next try finds, in the order and with the random numbers of the game, until one goes or the tries are over; chorus fruit a mod cancelled tries no other place. An effect with `stops_teleports` keeps the entity where it is before any mod is asked. Portals and end gateways are asked about by `portal-handler` (API 0.4.182), not here.
 
 ### enum `teleport-cause`
 
@@ -2106,9 +2118,44 @@ Optional, on the server (API 0.4.180): an entity is about to be moved elsewhere 
 
 - `pass` — It goes.
 - `cancel` — It stays where it is. A command counts it as moved, `entities.teleport` returns false, a player whose pearl landed is neither hurt nor followed by an endermite, and chorus fruit tries no other place. Later mods do not hear of it.
-- `target(vec3)` — It goes to this place in `dimension` instead. An enderman, a shulker and the eater of chorus fruit take it as they take their own: they need ground under them and room for the body, or they stay. Later mods see it in `to`.
+- `target(vec3)` — It goes to this place in `dimension` instead. An enderman, a shulker and the eater of chorus fruit take it as they take their own: they need ground under them and room for the body, or the try fails and the next one is asked about. Later mods see it in `to`.
 
 ### `teleport: func(teleporting: teleporting) -> teleport-answer`
+
+## Интерфейс `portal-handler`
+
+Optional, on the server (API 0.4.182): an entity is about to go through a portal, as `EntityTravelToDimensionEvent` of Forge and NeoForge needs it, and more: a mod may send it elsewhere. A nether portal, an end portal into the End and out of it, an end gateway (to the outer islands and back, or where its exit is) and a portal of a mod (`[[portals]]` of `mod.toml`). The world `portal-mod`. Mods are asked one after another in load order; each sees the place the one before left. They hear of a trip when its end is known: the portal on the other side is found or built, the platform of the End is made, the gateway knows its exit and has built it. A player in a nether portal is asked about at the end of the tick its wait is over, a player in a gateway or an end portal and every other entity when it goes. What rides goes along with what it rides, and only that is asked about. The first time a player leaves the End, `to` is where they would come back now (their respawn point, or the world spawn), and the credits come before the trip.
+
+### enum `portal-kind`
+
+- `nether-portal` — A nether portal.
+- `end-portal` — An end portal: into the End, or out of it home.
+- `end-gateway` — An end gateway.
+- `mod-portal` — A portal of a mod (`[[portals]]`).
+
+### record `portal-trip`
+
+- `entity: entity` — As it is now: its dimension and position are where it leaves.
+- `kind: portal-kind`
+- `portal: block-pos` — The portal block it went in by.
+- `block: identifier` — That block: `minecraft:nether_portal`, `minecraft:end_portal`, `minecraft:end_gateway` or the block of the mod's portal.
+- `dimension: identifier` — Where it is to go.
+- `to: vec3`
+
+### record `portal-exit`
+
+A place in a dimension.
+
+- `dimension: identifier`
+- `to: vec3`
+
+### variant `portal-answer`
+
+- `pass` — It goes.
+- `cancel` — It stays where it is, as when a portal leads nowhere in the game: the portal's cooldown runs as after a trip, and what the way built stays. A player who leaves the End the first time sees no credits. Later mods do not hear of it.
+- `target(portal-exit)` — It goes to this place instead, as it is: nothing is looked for or built there. In its own dimension it is moved there, into another it travels as through a portal. A dimension the server does not have, or a place out of the reach of `/teleport`, leaves the one before. Later mods see it in `dimension` and `to`.
+
+### `portal: func(trip: portal-trip) -> portal-answer`
 
 ## Интерфейс `block-handler`
 
@@ -2350,6 +2397,14 @@ The fluid in the item in a slot by its number, with its data (API 0.4.180): see 
 ### `set-fluid-number: func(owner: owner, index: s32, fluid: s32, amount: u32) -> result<u32, string>`
 
 As `set-fluid`, with the fluid by its number, its data with it (API 0.4.180). 0 empties it.
+
+### `vessel-fluid: func(stack: item-stack) -> option<s32>`
+
+The fluid a full bucket or bottle holds by its number, with the data its components give it as a tank takes it (API 0.4.182): a bucket of `tconstruct:potion` with `minecraft:potion_contents` is that potion. None for any other stack, and on the client.
+
+### `filled-vessel: func(empty: identifier, fluid: s32) -> option<item-stack>`
+
+The full bucket (`empty` is `minecraft:bucket`) or bottle (`minecraft:glass_bottle`) of a fluid by its number, with the components of its data, as a tank fills it (API 0.4.182). None for a fluid without one, and on the client.
 
 ### `contents: func(owner: owner, index: s32) -> option<list<slot>>`
 
@@ -2663,7 +2718,7 @@ Changes properties of the blocks of machines outside their turns, as `state` of 
 What a `config` slot asks for (API 0.4.116): a thing and how much of it.
 
 - `item: option<item-stack>` — The item with its components; none for a fluid.
-- `fluid: option<identifier>` — The fluid; none for an item.
+- `fluid: option<identifier>` — The fluid; none for an item. A fluid with data is its id and its data right after it (API 0.4.182), as in `terminals.thing`: so `picture-at` gives it, and so `set-pictures` takes it.
 - `amount: s64` — How much: items, or thousandths of a bucket of the fluid; 1 without `amounts`.
 
 ### `picture-at: func(block: block-ref, slot: u32) -> option<picture>`
@@ -3387,7 +3442,7 @@ The list in a menu with `[machines.menu.terminal]` (API 0.4.155): all that a sto
 What a row is about: an item with its components, or a fluid.
 
 - `item(item-stack)` — Its count does not matter.
-- `fluid(identifier)`
+- `fluid(identifier)` — A fluid with data is its id and its data right after it (API 0.4.182), as `networks.data-of` gives them: `tconstruct:potion{"minecraft:potion_contents":{potion:"minecraft:healing"}}`. Players see it with the colour and the name of its data, a row of its own.
 
 ### record `row`
 
@@ -4831,11 +4886,22 @@ An input or an output of a recipe that is a fluid. Its group is the fluid's buck
 - `recipe: u32` — The recipe, counted from 0 in `recipe-table.recipes`.
 - `place: u32` — Among its inputs and then its outputs, counted from 0.
 - `fluid: identifier`
-- `name: string` — In the player's language.
+- `name: string` — In the player's language. A fluid with data has the name its data gives it (API 0.4.182), that of the potion in it.
 
 ### `recipe-fluids: func() -> list<recipe-fluid>`
 
 The fluids of the recipes, in their order. Since 0.4.30.
+
+### record `recipe-fluid-look`
+
+How a fluid of `recipe-fluids` looks (API 0.4.182).
+
+- `data: string` — Its data, an SNBT compound of components, as a recipe file or a code recipe gives it; empty for a fluid without. A fluid with data has a bucket with the components of its data the fluid names in `components` of `[[fluids]]`, a group of its own.
+- `color: u32` — `0xRRGGBB`: the colour of the fluid, or the one its data gives it, that of the potion in it.
+
+### `recipe-fluid-looks: func() -> list<recipe-fluid-look>`
+
+How the fluids of `recipe-fluids` look, in the same order (API 0.4.182).
 
 ### `colors: func() -> list<u32>`
 
@@ -4930,7 +4996,7 @@ So many items of a tag (API 0.4.179).
 
 So much of a fluid (API 0.4.179).
 
-- `fluid: identifier`
+- `fluid: identifier` — A fluid with data is its id and its data right after it (API 0.4.182), as in `terminals.thing`.
 - `amount: u32` — Thousandths of a bucket.
 
 ### variant `recipe-part`
@@ -6728,3 +6794,9 @@ A mod whose code works out what arguments of its commands suggest from what is t
 
 - include `game-mod`
 - export `suggestion-handler`
+## Мир `portal-mod`
+
+A mod that hears entities about to go through portals, and stops them or sends them elsewhere (API 0.4.182).
+
+- include `game-mod`
+- export `portal-handler`

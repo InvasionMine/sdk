@@ -60,9 +60,9 @@ pub use handlers::{
     DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects, EntityMenus, FluidOffers,
     Generators, Gui, Happenings, Impacts, Input, Inventories, Items, Logins, Loot, Lying,
     MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
-    Notes, OldData, Picks, Pickups, Rails, ResourceReload, Schematics, Settings, Shots, Slots,
-    Stacking, Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches,
-    Trees, UseOn,
+    Notes, OldData, Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, Shots,
+    Slots, Stacking, Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips,
+    Touches, Trees, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -647,6 +647,17 @@ pub mod exports {
             export_macro_name: "export_teleport",
         });
     }
+    pub mod portal {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-portal; world portal { export mcr:api/portal-handler@0.4.0; }",
+            world: "mcr:sdk-portal/portal",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_portal",
+        });
+    }
     pub mod dig_progress {
         wit_bindgen::generate!({
             path: "../wit",
@@ -886,6 +897,9 @@ pub mod events {
     pub use crate::exports::old_data::exports::mcr::api::old_data_handler::OldMachine;
     pub use crate::exports::picks::exports::mcr::api::pick_handler::BlockPick;
     pub use crate::exports::pickup::exports::mcr::api::pickup_handler::Pickup;
+    pub use crate::exports::portal::exports::mcr::api::portal_handler::{
+        PortalAnswer, PortalExit, PortalKind, PortalTrip,
+    };
     pub use crate::exports::rails::exports::mcr::api::rail_handler::RailPass;
     pub use crate::exports::schematics::exports::mcr::api::schematic_handler::{
         Failure, Finish, Progress, SchematicEvent,
@@ -942,9 +956,9 @@ pub mod prelude {
         Drawing, Effects, EntityMenus, FluidOffers, Frames, Generators, Gui, Happenings, Hook,
         Impacts, Input, Inventories, Items, Logins, Loot, Lying, MachineLife, MachineSettle,
         Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
-        Picks, Pickups, Rails, ResourceReload, Schematics, Settings, Shots, Slots, Stacking,
-        Structures, Styled, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips,
-        Touches, Trees, UseOn, argument, flags, identifier, literal, snbt_argument,
+        Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, Shots, Slots,
+        Stacking, Structures, Styled, Suggestions, Teleports, Terminals, Tnt, TooltipThings,
+        Tooltips, Touches, Trees, UseOn, argument, flags, identifier, literal, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

@@ -164,6 +164,17 @@ interface %world {
     /// `simulate` nothing changes, and `stands` says that it would go there. An error for a fluid
     /// nobody knows and for one that is in tanks only. On the server only.
     put-source: func(dimension: identifier, pos: block-pos, fluid: identifier, simulate: bool) -> result<poured, string>;
+    /// The fluid in a block by its number (API 0.4.182), as `networks.fluids` numbers fluids, with its
+    /// data: a fluid of a mod that lies there with data, as a potion poured out of its bucket,
+    /// has the number of that fluid with data (`networks.data-of` tells what it is), others their
+    /// own; sources and the fluid that flows from them alike. 0 where no fluid is, where nothing is
+    /// loaded and on the client. For `touch-handler`: which potion somebody stands in.
+    fluid-number-at: func(dimension: identifier, pos: block-pos) -> s32;
+    /// As `take-source`, but the fluid by its number, with its data (API 0.4.182).
+    take-source-number: func(dimension: identifier, pos: block-pos, simulate: bool) -> option<s32>;
+    /// As `put-source`, but the fluid by its number (API 0.4.182): a fluid with data lies there with it
+    /// and flows on with it.
+    put-source-number: func(dimension: identifier, pos: block-pos, fluid: s32, simulate: bool) -> result<poured, string>;
     /// Whether nobody who keeps blocks from being built, a player, a mob, a boat, stands in these
     /// boxes of the block at `pos` (API 0.4.146): each the corners of the least and the most pixels,
     /// 0 to 16, as in `machines.set-part-boxes`. For blocks whose shape the mod makes: ask before

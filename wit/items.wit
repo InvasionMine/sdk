@@ -54,6 +54,14 @@ interface items {
     fluid-number: func(owner: owner, index: s32) -> option<s32>;
     /// As `set-fluid`, with the fluid by its number, its data with it (API 0.4.180). 0 empties it.
     set-fluid-number: func(owner: owner, index: s32, fluid: s32, amount: u32) -> result<u32, string>;
+    /// The fluid a full bucket or bottle holds by its number, with the data its components give it
+    /// as a tank takes it (API 0.4.182): a bucket of `tconstruct:potion` with `minecraft:potion_contents`
+    /// is that potion. None for any other stack, and on the client.
+    vessel-fluid: func(stack: item-stack) -> option<s32>;
+    /// The full bucket (`empty` is `minecraft:bucket`) or bottle (`minecraft:glass_bottle`) of a fluid
+    /// by its number, with the components of its data, as a tank fills it (API 0.4.182). None for a
+    /// fluid without one, and on the client.
+    filled-vessel: func(empty: identifier, fluid: s32) -> option<item-stack>;
     /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
     /// something; none when the slot holds no such item.
     contents: func(owner: owner, index: s32) -> option<list<slot>>;

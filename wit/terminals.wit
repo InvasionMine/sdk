@@ -10,6 +10,9 @@ interface terminals {
     variant thing {
         /// Its count does not matter.
         item(item-stack),
+        /// A fluid with data is its id and its data right after it (API 0.4.182), as `networks.data-of`
+        /// gives them: `tconstruct:potion{"minecraft:potion_contents":{potion:"minecraft:healing"}}`.
+        /// Players see it with the colour and the name of its data, a row of its own.
         fluid(identifier),
     }
 

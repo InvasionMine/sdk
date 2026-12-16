@@ -9,7 +9,9 @@
 //! projectile before it hits (`shot-handler`) and teleports (`teleport-handler`), and has a say
 //! about some of them: projectiles bounce off glass, pass through a mob called `Ghost` and stop at
 //! one called `Wall`; a mob called `Pinata` drops a golden apple; what is called `Anchor` never
-//! teleports and what is called `Homing` lands three blocks east of where it was.
+//! teleports and what is called `Homing` lands three blocks east of where it was. With API 0.4.182 it
+//! hears trips through portals too (`portal-handler`): `Anchor` goes through none, and `Homing`
+//! comes out three blocks east of where it went in.
 
 wit_bindgen::generate!({
     path: "../../wit",
@@ -23,6 +25,7 @@ wit_bindgen::generate!({
             include mcr:api/loot-mod@0.4.0;
             include mcr:api/shot-mod@0.4.0;
             include mcr:api/teleport-mod@0.4.0;
+            include mcr:api/portal-mod@0.4.0;
             import mcr:api/items@0.4.0;
         }
     ",
@@ -36,6 +39,7 @@ use exports::mcr::api::happening_handler;
 use exports::mcr::api::loot_handler::{self, LootCall, MobLoot};
 use exports::mcr::api::machine_handler::{self, MachineEvent};
 use exports::mcr::api::mob_handler::{self, Arrival, Click, Death, Hit, Reaction};
+use exports::mcr::api::portal_handler::{self, PortalAnswer, PortalExit, PortalKind, PortalTrip};
 use exports::mcr::api::shot_handler::{self, ShotAnswer, ShotHit, ShotTarget};
 use exports::mcr::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
 use mcr::api::commands::{
@@ -1906,6 +1910,41 @@ impl teleport_handler::Guest for Selftest {
                 })
             }
             _ => TeleportAnswer::Pass,
+        }
+    }
+}
+
+fn portal_name(kind: PortalKind) -> &'static str {
+    match kind {
+        PortalKind::NetherPortal => "nether portal",
+        PortalKind::EndPortal => "end portal",
+        PortalKind::EndGateway => "end gateway",
+        PortalKind::ModPortal => "mod portal",
+    }
+}
+
+impl portal_handler::Guest for Selftest {
+    /// What is called `Anchor` stays; what is called `Homing` comes out three blocks east of where
+    /// it went in, in its own dimension.
+    fn portal(trip: PortalTrip) -> PortalAnswer {
+        let e = &trip.entity;
+        let kind = portal_name(trip.kind);
+        match e.name.as_str() {
+            "Anchor" => {
+                saw(format!("{} stay put by {kind}", e.kind));
+                PortalAnswer::Cancel
+            }
+            "Homing" => {
+                saw(format!("{} go east by {kind}", e.kind));
+                PortalAnswer::Target(PortalExit {
+                    dimension: e.dimension.clone(),
+                    to: Vec3 {
+                        x: e.position.x + 3.0,
+                        ..e.position
+                    },
+                })
+            }
+            _ => PortalAnswer::Pass,
         }
     }
 }

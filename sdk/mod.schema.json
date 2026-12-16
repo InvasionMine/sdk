@@ -639,6 +639,17 @@
           ],
           "description": "How it turns when placed (API 0.4.16)."
         },
+        "uses": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/UsesDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only the server knows what a right click of a player on it does (API 0.4.175), because the code\nof the mod says it or its menu does not always open: clients place no block against it ahead\nof the server, and the server swings the arm once the click was taken. `true`, or the states\nit is so in, as in `when`: `\"formed=true\"`. A machine whose menu always opens and the front of\na drawer need no word."
+        },
         "wall": {
           "default": null,
           "description": "The block its item places on walls, for blocks like torches.",
@@ -7629,6 +7640,17 @@
         "hold"
       ],
       "type": "object"
+    },
+    "UsesDef": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "description": "`uses` of a block."
     },
     "WhenDef": {
       "additionalProperties": false,

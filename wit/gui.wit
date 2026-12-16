@@ -629,6 +629,32 @@ interface menus {
     /// closes. A menu with a list (`[machines.menu.terminal]`) is stretched by its list, so a shape
     /// only moves its slots or covers it (API 0.4.155): `by` and `strips` are refused there.
     reshape: func(shape: option<menu-shape>) -> result<_, string>;
+
+    /// Where the inputs of recipes go in the open menu (API 0.4.180): for a station whose slots change
+    /// with what the player chose, as the Tinker Station of Tinkers' Construct shows other slots for
+    /// each tool.
+    record recipe-place {
+        /// A kind of recipes, as `catalog.recipe-table.kinds` names it: `tconstruct:tool_building`.
+        kind: string,
+        /// One recipe of it, its line of `catalog.recipe-table.ids`; empty for every recipe of the
+        /// kind.
+        recipe: string,
+        /// The slots its inputs go to, in their order, as `slots` counts them; an input past their
+        /// end has no place. At most 64.
+        inputs: list<u32>,
+    }
+
+    /// Says where the inputs of recipes go in the open menu of a machine of this mod (API 0.4.180), in
+    /// place of its `input` slots: what a recipe viewer puts there with `arrange`. Each call takes
+    /// the place of the last; an empty list goes back to the slots shown. Gone when the menu closes.
+    /// At most 256. Refused for another menu, as `reshape` is.
+    set-recipe-slots: func(places: list<recipe-place>) -> result<_, string>;
+    /// The slots of the open menu the inputs of a recipe go to now, in their order (API 0.4.180): those
+    /// `set-recipe-slots` gave for the recipe, else for its kind; else, in the menu of a machine
+    /// that makes the kind (`recipes` in `mod.toml`), its `input` slots that show now (`when`).
+    /// None when the open menu has no place for the kind: the menus of the game, for one, where a
+    /// recipe viewer knows the slots itself.
+    recipe-slots: func(kind: string, recipe: string) -> option<list<u32>>;
 }
 
 /// Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the

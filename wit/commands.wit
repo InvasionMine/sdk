@@ -128,4 +128,44 @@ interface commands {
     set-suggestions: func(path: list<string>, words: list<string>) -> result<_, string>;
     /// Feedback for whoever runs the current command, a player or the console.
     reply: func(text: text);
+    /// Lets the code of the mod work out what an argument of one of its commands suggests from what
+    /// is typed, as a `SuggestionProvider` of Brigadier does (API 0.4.180): with `asks` the server asks
+    /// the mod's `suggestion-handler` every time a player or the console wants suggestions for it,
+    /// in place of the words `register` and `set-suggestions` gave; without it those words come
+    /// back. `path` names the nodes as for `set-suggestions`, at any time. Refused for an argument
+    /// `set-suggestions` refuses and for a mod without `suggestion-handler`.
+    ask-suggestions: func(path: list<string>, asks: bool) -> result<_, string>;
+}
+
+/// An optional export, on the server (API 0.4.180): suggestions an argument of the mod's commands works
+/// out from what is typed, as a `SuggestionProvider` of Brigadier: the modifiers a tool has, the
+/// materials of a part. Only arguments named in `commands.ask-suggestions` ask. A mod that exports it
+/// is built for the world `suggestion-mod`.
+interface suggestion-handler {
+    use types.{player};
+
+    /// What is typed so far, up to the cursor.
+    record suggestion-ask {
+        /// The nodes from the command's name to the argument, as `invocation.path` has them.
+        path: list<string>,
+        /// The whole line without the slash.
+        input: string,
+        /// What is typed of the argument: the line from where it starts, empty at its start.
+        typed: string,
+        /// Who types; none for the console.
+        player: option<player>,
+    }
+
+    /// A text that may stand where the argument starts.
+    record suggestion {
+        /// At most 256 bytes.
+        text: string,
+        /// Shown beside it while it is chosen; empty without. At most 1024 bytes.
+        tooltip: string,
+    }
+
+    /// The suggestions, at most 256; the server sorts them as Brigadier does and sends them as they
+    /// are, so give those that fit `typed`. A mod that is over its fuel for the tick or fails
+    /// suggests nothing this time.
+    suggest: func(ask: suggestion-ask) -> list<suggestion>;
 }

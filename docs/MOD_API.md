@@ -1415,7 +1415,7 @@ A stack a projectile carries (API 0.4.179): a thrown tool, a shuriken, an arrow 
 - `item: item-stack` — One item, whatever the count says.
 - `pickup: bool` — The stack comes back: one like a snowball leaves it where it hits, a block or somebody; one like an arrow is picked up where it sticks (in creative mode it gives nothing back, as arrows do). Without it the stack is gone with the projectile.
 - `bounces-off: bool` — Of one like an arrow: after it hurt what it hit it bounces off and falls, as a trident does, instead of being gone.
-- `returns: u8` — Of one like an arrow: the level of Loyalty it comes back to its shooter with, as a trident does, once it hit somebody or stuck in a block for 4 ticks; 0 never. On its way back it flies through everything, and a player who shot it takes it as it arrives, whatever `pickup` says; a mob's is gone at the mob. Where the shooter is gone or dead it falls as an item with `pickup`. Not saved: after a restart it lies or sticks where it is.
+- `returns: u8` — Of one like an arrow: the level of Loyalty it comes back to its shooter with, as a trident does, once it hit somebody or stuck in a block for 4 ticks; 0 never. On its way back it flies through everything, and a player who shot it takes it as it arrives, whatever `pickup` says; a mob's is gone at the mob. Where the shooter is gone or dead it falls as an item with `pickup`. Since API 0.4.180 the stack, `pickup`, `bounces-off` and `returns` are saved with the projectile, as a trident keeps its item and Loyalty: after a restart or a chunk loaded again it is the same, and one that had hit flies back anew.
 
 ### `shoot-carrying: func(shot: shot, carried: carried) -> result<entity, string>`
 
@@ -1547,6 +1547,34 @@ Replaces the words an argument of one of this mod's commands suggests, at any ti
 ### `reply: func(text: text)`
 
 Feedback for whoever runs the current command, a player or the console.
+
+### `ask-suggestions: func(path: list<string>, asks: bool) -> result<_, string>`
+
+Lets the code of the mod work out what an argument of one of its commands suggests from what is typed, as a `SuggestionProvider` of Brigadier does (API 0.4.180): with `asks` the server asks the mod's `suggestion-handler` every time a player or the console wants suggestions for it, in place of the words `register` and `set-suggestions` gave; without it those words come back. `path` names the nodes as for `set-suggestions`, at any time. Refused for an argument `set-suggestions` refuses and for a mod without `suggestion-handler`.
+
+## Интерфейс `suggestion-handler`
+
+An optional export, on the server (API 0.4.180): suggestions an argument of the mod's commands works out from what is typed, as a `SuggestionProvider` of Brigadier: the modifiers a tool has, the materials of a part. Only arguments named in `commands.ask-suggestions` ask. A mod that exports it is built for the world `suggestion-mod`.
+
+### record `suggestion-ask`
+
+What is typed so far, up to the cursor.
+
+- `path: list<string>` — The nodes from the command's name to the argument, as `invocation.path` has them.
+- `input: string` — The whole line without the slash.
+- `typed: string` — What is typed of the argument: the line from where it starts, empty at its start.
+- `player: option<player>` — Who types; none for the console.
+
+### record `suggestion`
+
+A text that may stand where the argument starts.
+
+- `text: string` — At most 256 bytes.
+- `tooltip: string` — Shown beside it while it is chosen; empty without. At most 1024 bytes.
+
+### `suggest: func(ask: suggestion-ask) -> list<suggestion>`
+
+The suggestions, at most 256; the server sorts them as Brigadier does and sends them as they are, so give those that fit `typed`. A mod that is over its fuel for the tick or fails suggests nothing this time.
 
 ## Интерфейс `events`
 
@@ -1980,7 +2008,7 @@ What a hit becomes.
 
 ## Интерфейс `impact-handler`
 
-Optional, on the server (API 0.4.179): an arrow, a trident or a projectile of `[[projectiles]]` is about to hit somebody, before any damage, as `ProjectileImpactEvent` of Forge and the hit hooks of the modifiers of Tinkers' Construct. The world `impact-mod`. While a mod has it, such a projectile stops at whom it struck, the mods are asked one after another in load order, and the hit, if any, comes in the same tick, before the next entity moves, with the speed it came with; `happenings` `projectile-hit` follows it as ever. Other shots (snowballs, potions, fireballs) and hits on blocks are not asked about.
+Optional, on the server (API 0.4.179): an arrow, a trident or a projectile of `[[projectiles]]` is about to hit somebody, before any damage, as `ProjectileImpactEvent` of Forge and the hit hooks of the modifiers of Tinkers' Construct. The world `impact-mod`. While a mod has it, such a projectile stops at whom it struck, the mods are asked one after another in load order, and the hit, if any, comes in the same tick, before the next entity moves, with the speed it came with; `happenings` `projectile-hit` follows it as ever. Other shots (snowballs, potions, fireballs) and hits on blocks are not asked about here: `shot-handler` (API 0.4.180) hears them all, and a mod with both is asked through that one only.
 
 ### record `shot-impact`
 
@@ -2013,6 +2041,74 @@ Optional, on the server (API 0.4.179): players start and stop digging blocks, fo
 - `started: bool` — It starts; false: it stops, because the block broke, the player let go or turned to another block (which starts anew).
 
 ### `dig-changed: func(change: dig-change)`
+
+## Интерфейс `shot-handler`
+
+Optional, on the server (API 0.4.180): any projectile about to hit somebody or a block, before it does anything there, as `ProjectileImpactEvent` of Forge, which every projectile raises: arrows, tridents and projectiles of `[[projectiles]]`, snowballs, eggs, ender pearls, bottles o' enchanting, thrown potions, fireballs large and small, wither skulls, dragon fireballs, wind charges, shulker bullets, llama spit, fishing bobbers and firework rockets. The world `shot-mod`. While a mod has it, a projectile stops at what it struck, the mods are asked one after another in load order, and what they say is done in the same tick, before the next entity moves, with the speed it came with; shulker bullets, llama spit, bobbers and rockets, which fly their whole tick on, stay where it left them. `happenings` `projectile-hit` follows a hit as ever. A mod that has `impact-handler` too is asked through this one only. The world border is no block: a projectile it stops is not asked about.
+
+### record `struck-block`
+
+The block a projectile is about to hit.
+
+- `pos: block-pos`
+- `face: direction` — The side it hits.
+- `block: string` — Its state, `minecraft:oak_log[axis=y]`.
+
+### variant `shot-target`
+
+What it is about to hit.
+
+- `entity(entity)`
+- `block(struck-block)`
+
+### record `shot-hit`
+
+- `projectile: entity`
+- `owner: option<entity>` — Who shot or threw it.
+- `point: vec3` — Where it meets what it struck.
+- `velocity: vec3` — Blocks a tick it comes with.
+- `target: shot-target`
+- `carried: option<item-stack>` — The stack it carries, as `projectiles.carried-by` says.
+- `damage: option<f32>` — The damage a mod before gave a hit on somebody; none: its own.
+
+### variant `shot-answer`
+
+- `hit` — It hits.
+- `through` — It flies on as if what it struck were not there and does not hit it again: through somebody, through a block. Later mods do not hear of it.
+- `damage(f32)` — Of a hit on somebody: it hits with this damage instead of its own (of an arrow its speed and enchantments are counted in). Thrown potions, dragon fireballs, fishing bobbers and rockets hurt nobody by their hit itself: for them, and for a block, it is `hit`. Later mods see it in `damage`.
+- `reflect(option<vec3>)` — It does not hit and flies off with this velocity in blocks a tick. With none it flies back the way it came off somebody, and off a block as a ball bounces, the side it struck turned back. Whom it struck is its shooter from now on, as a shield of Tinkers' Construct with Reflecting does; off a block its shooter stays. Later mods do not hear of it.
+- `stop` — It is gone where it is without hitting, and nothing of its hit happens, as Forge's `STOP_AT_CURRENT_NO_DAMAGE`. A stack of `projectiles.shoot-carrying` with `pickup` falls there as an item. Later mods do not hear of it.
+
+### `hit: func(hit: shot-hit) -> shot-answer`
+
+## Интерфейс `teleport-handler`
+
+Optional, on the server (API 0.4.180): an entity is about to be moved elsewhere at once, as `EntityTeleportEvent` of Forge and its kinds (`EnderEntity`, `EnderPearl`, `ChorusFruit`, `TeleportCommand`, `SpreadPlayersCommand`) and the Enderference of Tinkers' Construct need it. The world `teleport-mod`. Mods are asked one after another in load order; each sees the place the one before left. An enderman, a shulker and a mob that ate chorus fruit find their place in their own tick and go there when the mods have answered, before the next entity moves; one whose teleport a mod cancels tries no other place in that tick. An effect with `stops_teleports` keeps the entity where it is before any mod is asked. Portals and end gateways are not asked about: the game moves through them otherwise, and `player-change-dimension` follows a player's trip.
+
+### enum `teleport-cause`
+
+- `enderman` — An enderman goes away: by itself, out of water, from a projectile.
+- `shulker` — A shulker moves to another block.
+- `chorus-fruit` — It ate chorus fruit, or another item with `teleport_randomly`.
+- `ender-pearl` — Its ender pearl landed.
+- `command` — `/teleport`, `/tp`.
+- `spread-players` — `/spreadplayers`.
+- `by-mod` — `entities.teleport` of a mod; the mod that moves it is not asked.
+
+### record `teleporting`
+
+- `entity: entity` — As it is now: its dimension and position are where it leaves.
+- `cause: teleport-cause`
+- `dimension: identifier` — Where it is to go.
+- `to: vec3`
+
+### variant `teleport-answer`
+
+- `pass` — It goes.
+- `cancel` — It stays where it is. A command counts it as moved, `entities.teleport` returns false, a player whose pearl landed is neither hurt nor followed by an endermite, and chorus fruit tries no other place. Later mods do not hear of it.
+- `target(vec3)` — It goes to this place in `dimension` instead. An enderman, a shulker and the eater of chorus fruit take it as they take their own: they need ground under them and room for the body, or they stay. Later mods see it in `to`.
+
+### `teleport: func(teleporting: teleporting) -> teleport-answer`
 
 ## Интерфейс `block-handler`
 
@@ -2246,6 +2342,14 @@ The fluid in the item in a slot; none when the slot holds no item with `[items.f
 ### `set-fluid: func(owner: owner, index: s32, fluid: identifier, amount: u32) -> result<u32, string>`
 
 Puts `amount` of a fluid in it, at most its `capacity`; 0 or an empty id empties it. How much it holds now. Refused for a fluid the item does not take, for one nobody declared and for a stack of more than one. Since 0.4.50.
+
+### `fluid-number: func(owner: owner, index: s32) -> option<s32>`
+
+The fluid in the item in a slot by its number, with its data (API 0.4.180): see `networks.number-of`; 0 when it is empty, none as for `fluid`. `fluid` names it without its data.
+
+### `set-fluid-number: func(owner: owner, index: s32, fluid: s32, amount: u32) -> result<u32, string>`
+
+As `set-fluid`, with the fluid by its number, its data with it (API 0.4.180). 0 empties it.
 
 ### `contents: func(owner: owner, index: s32) -> option<list<slot>>`
 
@@ -2738,7 +2842,7 @@ The structure of the machine at a block (API 0.4.179): where it stands, its insi
 
 ### `texture-of: func(block: block-ref) -> option<identifier>`
 
-The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks` (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"` take it for the textures their `retextured` names. It comes from `custom_data.texture` of the item that placed the machine and goes back into the items it drops. None for a machine without one, without `retextured`, or where none stands. On the server only.
+The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks` (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"` take it for the textures their `retextured` names, and since API 0.4.180 the model of its block in the world too. It comes from `custom_data.texture` of the item that placed the machine and goes back into the items it drops. None for a machine without one, without `retextured`, or where none stands. On the server only.
 
 ### `set-texture: func(block: block-ref, texture: option<identifier>) -> bool`
 
@@ -3107,6 +3211,33 @@ Puts up to `amount` of `carries` in through a side, as a cable does, however far
 ### `drain-at: func(at: block-face, carries: string, amount: u32, simulate: bool) -> result<u32, string>`
 
 Takes up to `amount` of `carries` out through a side, from the stores that give it there, those of machines that make it first, as much as they hold and their `rate` lets out in this tick. How much came out; with `simulate` nothing changes. Refused as `feed-at` is. On the server only. Since API 0.4.176.
+
+### record `fluid-data`
+
+A fluid with data of its own (API 0.4.180), as a `FluidStack` of Forge with a tag: a potion in the fluid `tconstruct:potion`. The data goes with the fluid through ports, pools, pipes, buckets, bottles, items with `[items.fluid]` and recipes, and is saved with the machine. Calls that take a fluid by its id (`pour-at`, `draw-at`, `items.set-fluid`) mean it without data; those that tell an id (`tanks-at`, `items.fluid`, `fluid-offer-handler`) tell that of the fluid, without its data.
+
+- `fluid: identifier`
+- `data: string` — Components as an SNBT compound, as `item-stack.components` has them: `{"minecraft:potion_contents":{potion:"minecraft:healing"}}`; empty for none.
+
+### `number-of: func(fluid: identifier, data: string) -> result<s32, string>`
+
+The number of a fluid with data (API 0.4.180): what the value `kind` of a port holds when it is in it, what `recipes.fluid-amount` and the calls below take. Two fluids with the same data have one number, and do not mix with the same fluid with other data. An empty `data` is the number of `fluids`. The numbers hold while the server runs; keep the id and the data where you keep them yourself. Refused for a fluid nobody declared, data that is no compound or longer than 8 KiB, and when 32767 fluids with data are there already.
+
+### `data-of: func(number: s32) -> option<fluid-data>`
+
+What a number of a fluid stands for: the fluid and its data, an empty one for those of `fluids` (API 0.4.180). None for 0 and for a number nobody gave.
+
+### `tank-numbers-at: func(at: block-face) -> option<list<s32>>`
+
+The numbers of the fluids in the tanks of `tanks-at`, in their order, 0 for an empty one: so the data of what they hold is known (API 0.4.180). None as for `tanks-at`.
+
+### `pour-number-at: func(at: block-face, fluid: s32, amount: u32, simulate: bool) -> result<u32, string>`
+
+As `pour-at`, with the fluid by its number, its data with it (API 0.4.180). Refused for 0 and a number nobody gave.
+
+### `draw-number-at: func(at: block-face, fluid: s32, amount: u32, simulate: bool) -> result<u32, string>`
+
+As `draw-at`, with the fluid by its number (API 0.4.180): only that fluid with that data comes out.
 
 ## Интерфейс `fluid-offer-handler`
 
@@ -5050,6 +5181,22 @@ How the open menu of a machine of this mod looks otherwise than declared (API 0.
 
 Changes how the open menu looks while it stays open (API 0.4.121): only the menu of a machine of this mod (`<mod>:<id>`). `none` brings back the declared menu. Each shape is worked out from the declared menu, not from the one before; the new size of the window comes in `gui-event.layout`. Slots that do not show stay slots on the server. Gone when the menu closes. A menu with a list (`[machines.menu.terminal]`) is stretched by its list, so a shape only moves its slots or covers it (API 0.4.155): `by` and `strips` are refused there.
 
+### record `recipe-place`
+
+Where the inputs of recipes go in the open menu (API 0.4.180): for a station whose slots change with what the player chose, as the Tinker Station of Tinkers' Construct shows other slots for each tool.
+
+- `kind: string` — A kind of recipes, as `catalog.recipe-table.kinds` names it: `tconstruct:tool_building`.
+- `recipe: string` — One recipe of it, its line of `catalog.recipe-table.ids`; empty for every recipe of the kind.
+- `inputs: list<u32>` — The slots its inputs go to, in their order, as `slots` counts them; an input past their end has no place. At most 64.
+
+### `set-recipe-slots: func(places: list<recipe-place>) -> result<_, string>`
+
+Says where the inputs of recipes go in the open menu of a machine of this mod (API 0.4.180), in place of its `input` slots: what a recipe viewer puts there with `arrange`. Each call takes the place of the last; an empty list goes back to the slots shown. Gone when the menu closes. At most 256. Refused for another menu, as `reshape` is.
+
+### `recipe-slots: func(kind: string, recipe: string) -> option<list<u32>>`
+
+The slots of the open menu the inputs of a recipe go to now, in their order (API 0.4.180): those `set-recipe-slots` gave for the recipe, else for its kind; else, in the menu of a machine that makes the kind (`recipes` in `mod.toml`), its `input` slots that show now (`when`). None when the open menu has no place for the kind: the menus of the game, for one, where a recipe viewer knows the slots itself.
+
 ## Интерфейс `files`
 
 Files of a mod on the client, in `config/<mod id>/` of the game folder. Ignored on the server, which has `storage`. Since 0.4.6.
@@ -6563,3 +6710,21 @@ A mod whose code says how much fluid its ports with `asks` take (API 0.4.179).
 
 - include `game-mod`
 - export `fluid-offer-handler`
+## Мир `shot-mod`
+
+A mod that hears every projectile before it hits somebody or a block (API 0.4.180).
+
+- include `game-mod`
+- export `shot-handler`
+## Мир `teleport-mod`
+
+A mod that hears entities about to teleport, and stops them or sends them elsewhere (API 0.4.180).
+
+- include `game-mod`
+- export `teleport-handler`
+## Мир `suggestion-mod`
+
+A mod whose code works out what arguments of its commands suggest from what is typed (API 0.4.180).
+
+- include `game-mod`
+- export `suggestion-handler`

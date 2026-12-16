@@ -4,7 +4,12 @@
 //! shows what the game tells of a mod that panics. The mod also says in
 //! chat which of the newer events and happenings it sees, and stops some of them. The server's
 //! tests run it; for authors it is a short sample of nearly every call. It is built for a world
-//! of its own with several optional handlers, though it declares neither machines nor mobs.
+//! of its own with several optional handlers, though it declares neither machines nor mobs. Since
+//! API 0.4.180 it hears players dig (`dig-progress-handler`), what mobs drop (`loot-handler`), every
+//! projectile before it hits (`shot-handler`) and teleports (`teleport-handler`), and has a say
+//! about some of them: projectiles bounce off glass, pass through a mob called `Ghost` and stop at
+//! one called `Wall`; a mob called `Pinata` drops a golden apple; what is called `Anchor` never
+//! teleports and what is called `Homing` lands three blocks east of where it was.
 
 wit_bindgen::generate!({
     path: "../../wit",
@@ -14,6 +19,10 @@ wit_bindgen::generate!({
             include mcr:api/machine-mod@0.4.0;
             include mcr:api/mob-mod@0.4.0;
             include mcr:api/happening-mod@0.4.0;
+            include mcr:api/dig-progress-mod@0.4.0;
+            include mcr:api/loot-mod@0.4.0;
+            include mcr:api/shot-mod@0.4.0;
+            include mcr:api/teleport-mod@0.4.0;
             import mcr:api/items@0.4.0;
         }
     ",
@@ -21,10 +30,14 @@ wit_bindgen::generate!({
     generate_all,
 });
 
+use exports::mcr::api::dig_progress_handler::{self, DigChange};
 use exports::mcr::api::handler::Guest;
 use exports::mcr::api::happening_handler;
+use exports::mcr::api::loot_handler::{self, LootCall, MobLoot};
 use exports::mcr::api::machine_handler::{self, MachineEvent};
 use exports::mcr::api::mob_handler::{self, Arrival, Click, Death, Hit, Reaction};
+use exports::mcr::api::shot_handler::{self, ShotAnswer, ShotHit, ShotTarget};
+use exports::mcr::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
 use mcr::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, register, reply,
 };
@@ -1786,6 +1799,114 @@ impl happening_handler::Guest for Selftest {
         };
         saw(text);
         verdict
+    }
+}
+
+impl dig_progress_handler::Guest for Selftest {
+    fn dig_changed(change: DigChange) {
+        let what = if change.started { "start" } else { "stop" };
+        let at = change.pos;
+        saw(format!(
+            "{} {what} digging at {} {} {}",
+            change.player.name, at.x, at.y, at.z
+        ));
+    }
+}
+
+impl loot_handler::Guest for Selftest {
+    fn function(_call: LootCall, stack: ItemStack) -> ItemStack {
+        stack
+    }
+
+    fn condition(_call: LootCall) -> bool {
+        false
+    }
+
+    fn entry(_call: LootCall) -> Vec<ItemStack> {
+        Vec::new()
+    }
+
+    fn modify(_call: LootCall, _stacks: Vec<ItemStack>) -> Option<Vec<ItemStack>> {
+        None
+    }
+
+    /// A mob called `Pinata` drops a golden apple instead of its loot.
+    fn mob_drops(death: MobLoot) -> Option<Vec<ItemStack>> {
+        if death.victim.name != "Pinata" {
+            return None;
+        }
+        let kind = &death.victim.kind;
+        saw(format!("{kind} drop a golden apple for {}", death.cause));
+        Some(vec![stack("minecraft:golden_apple", 1)])
+    }
+}
+
+fn side_name(face: Direction) -> &'static str {
+    match face {
+        Direction::Down => "down",
+        Direction::Up => "up",
+        Direction::North => "north",
+        Direction::South => "south",
+        Direction::West => "west",
+        Direction::East => "east",
+    }
+}
+
+impl shot_handler::Guest for Selftest {
+    /// Projectiles bounce off glass, pass through a mob called `Ghost` and stop at `Wall`.
+    fn hit(hit: ShotHit) -> ShotAnswer {
+        let kind = &hit.projectile.kind;
+        match &hit.target {
+            ShotTarget::Block(b) if b.block.starts_with("minecraft:glass") => {
+                let side = side_name(b.face);
+                saw(format!("{kind} bounce off {} on {side}", b.block));
+                ShotAnswer::Reflect(None)
+            }
+            ShotTarget::Entity(e) if e.name == "Ghost" => {
+                saw(format!("{kind} pass through Ghost"));
+                ShotAnswer::Through
+            }
+            ShotTarget::Entity(e) if e.name == "Wall" => {
+                saw(format!("{kind} stop at Wall"));
+                ShotAnswer::Stop
+            }
+            _ => ShotAnswer::Hit,
+        }
+    }
+}
+
+fn cause_name(cause: TeleportCause) -> &'static str {
+    match cause {
+        TeleportCause::Enderman => "enderman",
+        TeleportCause::Shulker => "shulker",
+        TeleportCause::ChorusFruit => "chorus fruit",
+        TeleportCause::EnderPearl => "ender pearl",
+        TeleportCause::Command => "command",
+        TeleportCause::SpreadPlayers => "spreadplayers",
+        TeleportCause::ByMod => "mod",
+    }
+}
+
+impl teleport_handler::Guest for Selftest {
+    /// What is called `Anchor` stays; what is called `Homing` lands three blocks east of where it
+    /// was instead.
+    fn teleport(teleporting: Teleporting) -> TeleportAnswer {
+        let e = &teleporting.entity;
+        let cause = cause_name(teleporting.cause);
+        match e.name.as_str() {
+            "Anchor" => {
+                saw(format!("{} stay put by {cause}", e.kind));
+                TeleportAnswer::Cancel
+            }
+            "Homing" => {
+                saw(format!("{} go east by {cause}", e.kind));
+                TeleportAnswer::Target(Vec3 {
+                    x: e.position.x + 3.0,
+                    ..e.position
+                })
+            }
+            _ => TeleportAnswer::Pass,
+        }
     }
 }
 

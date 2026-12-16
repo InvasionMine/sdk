@@ -5,23 +5,25 @@
 //! - falls hurt half as much; ender pearls cannot be thrown;
 //! - deaths and the server's start are logged;
 //! - `/tour remind <ticks>` broadcasts a reminder later (scheduler);
-//! - `/tour whois <name>` tells where a player is;
+//! - `/tour whois <name>` tells where a player is; the code suggests the names of those online that
+//!   start like what is typed (`suggestion-handler`, API 0.4.180);
 //! - `/tour file <id>` shows a file of the data packs' folder `tour` (`pack-files`, an `identifier`
 //!   argument; API 0.4.179), and its ids become the words the argument suggests;
 //! - on the client, a HUD line counts ticks.
 
 wit_bindgen::generate!({
     path: "../../wit",
-    world: "game-mod",
+    world: "suggestion-mod",
 });
 
 use exports::mcr::api::handler::Guest;
+use exports::mcr::api::suggestion_handler::{Guest as Suggestions, Suggestion, SuggestionAsk};
 use mcr::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, MoreKind, MoreKindOf,
-    register_typed, reply, set_suggestions,
+    ask_suggestions, register_typed, reply, set_suggestions,
 };
 use mcr::api::events::{Event, EventKind, Outcome, subscribe};
-use mcr::api::game::{broadcast, player_by_name};
+use mcr::api::game::{broadcast, player_by_name, players};
 use mcr::api::host::{Side, current_side};
 use mcr::api::hud::set_text;
 use mcr::api::log::{Level, write};
@@ -75,6 +77,7 @@ impl Guest for Tour {
                 kind: MoreKind::Identifier,
             };
             register_typed(&spec, &[id])?;
+            ask_suggestions(&["tour", "whois", "name"].map(String::from), true)?;
         }
         Ok(())
     }
@@ -152,6 +155,23 @@ impl Guest for Tour {
             }
             _ => Err("try /tour remind <ticks>, /tour whois <name> or /tour file <id>".into()),
         }
+    }
+}
+
+impl Suggestions for Tour {
+    /// The names of the players online that start like what is typed, with where they are.
+    fn suggest(ask: SuggestionAsk) -> Vec<Suggestion> {
+        if ask.path != ["tour", "whois", "name"] {
+            return Vec::new();
+        }
+        let typed = ask.typed.to_lowercase();
+        let online = players().into_iter();
+        let fits = online.filter(|p| p.name.to_lowercase().starts_with(&typed));
+        fits.map(|p| Suggestion {
+            tooltip: format!("in {}", p.dimension),
+            text: p.name,
+        })
+        .collect()
     }
 }
 

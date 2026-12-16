@@ -60,8 +60,9 @@ pub use handlers::{
     DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects, EntityMenus, FluidOffers,
     Generators, Gui, Happenings, Impacts, Input, Inventories, Items, Logins, Loot, Lying,
     MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
-    Notes, OldData, Picks, Pickups, Rails, ResourceReload, Schematics, Settings, Slots, Stacking,
-    Structures, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn,
+    Notes, OldData, Picks, Pickups, Rails, ResourceReload, Schematics, Settings, Shots, Slots,
+    Stacking, Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches,
+    Trees, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -507,6 +508,17 @@ pub mod exports {
             export_macro_name: "export_fluid_offers",
         });
     }
+    pub mod suggestions {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-suggestion; world suggestions { export mcr:api/suggestion-handler@0.4.0; }",
+            world: "mcr:sdk-suggestion/suggestions",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_suggestions",
+        });
+    }
     pub mod touches {
         wit_bindgen::generate!({
             path: "../wit",
@@ -611,6 +623,28 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_impact",
+        });
+    }
+    pub mod shot {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-shot; world shot { export mcr:api/shot-handler@0.4.0; }",
+            world: "mcr:sdk-shot/shot",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_shot",
+        });
+    }
+    pub mod teleport {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-teleport; world teleport { export mcr:api/teleport-handler@0.4.0; }",
+            world: "mcr:sdk-teleport/teleport",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_teleport",
         });
     }
     pub mod dig_progress {
@@ -856,12 +890,21 @@ pub mod events {
     pub use crate::exports::schematics::exports::mcr::api::schematic_handler::{
         Failure, Finish, Progress, SchematicEvent,
     };
+    pub use crate::exports::shot::exports::mcr::api::shot_handler::{
+        ShotAnswer, ShotHit, ShotTarget, StruckBlock,
+    };
     pub use crate::exports::slots::exports::mcr::api::slot_handler::{
         Gesture, SlotAnswer, SlotClick, SlotEvent,
     };
     pub use crate::exports::stacking::exports::mcr::api::stacking_handler::{StackClick, Stacked};
     pub use crate::exports::structures::exports::mcr::api::structure_handler::{
         ProcessedBlock, ProcessorRun, StructureBlock, StructureBuild,
+    };
+    pub use crate::exports::suggestions::exports::mcr::api::suggestion_handler::{
+        Suggestion, SuggestionAsk,
+    };
+    pub use crate::exports::teleport::exports::mcr::api::teleport_handler::{
+        TeleportAnswer, TeleportCause, Teleporting,
     };
     pub use crate::exports::terminals::exports::mcr::api::terminal_handler::Deed;
     pub use crate::exports::tnt::exports::mcr::api::tnt_handler::LitTnt;
@@ -899,9 +942,9 @@ pub mod prelude {
         Drawing, Effects, EntityMenus, FluidOffers, Frames, Generators, Gui, Happenings, Hook,
         Impacts, Input, Inventories, Items, Logins, Loot, Lying, MachineLife, MachineSettle,
         Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
-        Picks, Pickups, Rails, ResourceReload, Schematics, Settings, Slots, Stacking, Structures,
-        Styled, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn, argument, flags,
-        identifier, literal, snbt_argument,
+        Picks, Pickups, Rails, ResourceReload, Schematics, Settings, Shots, Slots, Stacking,
+        Structures, Styled, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips,
+        Touches, Trees, UseOn, argument, flags, identifier, literal, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

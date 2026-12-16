@@ -597,7 +597,8 @@ interface damage-handler {
 /// projectile stops at whom it struck, the mods are asked one after another in load order, and the
 /// hit, if any, comes in the same tick, before the next entity moves, with the speed it came with;
 /// `happenings` `projectile-hit` follows it as ever. Other shots (snowballs, potions, fireballs) and
-/// hits on blocks are not asked about.
+/// hits on blocks are not asked about here: `shot-handler` (API 0.4.180) hears them all, and a mod with
+/// both is asked through that one only.
 interface impact-handler {
     use types.{vec3, entity, item-stack};
 
@@ -650,4 +651,128 @@ interface dig-progress-handler {
     }
 
     dig-changed: func(change: dig-change);
+}
+
+/// Optional, on the server (API 0.4.180): any projectile about to hit somebody or a block, before it
+/// does anything there, as `ProjectileImpactEvent` of Forge, which every projectile raises: arrows,
+/// tridents and projectiles of `[[projectiles]]`, snowballs, eggs, ender pearls, bottles o'
+/// enchanting, thrown potions, fireballs large and small, wither skulls, dragon fireballs, wind
+/// charges, shulker bullets, llama spit, fishing bobbers and firework rockets. The world `shot-mod`.
+/// While a mod has it, a projectile stops at what it struck, the mods are asked one after another in
+/// load order, and what they say is done in the same tick, before the next entity moves, with the
+/// speed it came with; shulker bullets, llama spit, bobbers and rockets, which fly their whole tick
+/// on, stay where it left them. `happenings` `projectile-hit` follows a hit as ever. A mod that has
+/// `impact-handler` too is asked through this one only. The world border is no block: a projectile
+/// it stops is not asked about.
+interface shot-handler {
+    use types.{block-pos, direction, vec3, entity, item-stack};
+
+    /// The block a projectile is about to hit.
+    record struck-block {
+        pos: block-pos,
+        /// The side it hits.
+        face: direction,
+        /// Its state, `minecraft:oak_log[axis=y]`.
+        block: string,
+    }
+
+    /// What it is about to hit.
+    variant shot-target {
+        entity(entity),
+        block(struck-block),
+    }
+
+    record shot-hit {
+        projectile: entity,
+        /// Who shot or threw it.
+        owner: option<entity>,
+        /// Where it meets what it struck.
+        point: vec3,
+        /// Blocks a tick it comes with.
+        velocity: vec3,
+        target: shot-target,
+        /// The stack it carries, as `projectiles.carried-by` says.
+        carried: option<item-stack>,
+        /// The damage a mod before gave a hit on somebody; none: its own.
+        damage: option<f32>,
+    }
+
+    variant shot-answer {
+        /// It hits.
+        hit,
+        /// It flies on as if what it struck were not there and does not hit it again: through
+        /// somebody, through a block. Later mods do not hear of it.
+        through,
+        /// Of a hit on somebody: it hits with this damage instead of its own (of an arrow its speed
+        /// and enchantments are counted in). Thrown potions, dragon fireballs, fishing bobbers and
+        /// rockets hurt nobody by their hit itself: for them, and for a block, it is `hit`. Later
+        /// mods see it in `damage`.
+        damage(f32),
+        /// It does not hit and flies off with this velocity in blocks a tick. With none it flies
+        /// back the way it came off somebody, and off a block as a ball bounces, the side it struck
+        /// turned back. Whom it struck is its shooter from now on, as a shield of Tinkers'
+        /// Construct with Reflecting does; off a block its shooter stays. Later mods do not hear of
+        /// it.
+        reflect(option<vec3>),
+        /// It is gone where it is without hitting, and nothing of its hit happens, as Forge's
+        /// `STOP_AT_CURRENT_NO_DAMAGE`. A stack of `projectiles.shoot-carrying` with `pickup` falls
+        /// there as an item. Later mods do not hear of it.
+        stop,
+    }
+
+    hit: func(hit: shot-hit) -> shot-answer;
+}
+
+/// Optional, on the server (API 0.4.180): an entity is about to be moved elsewhere at once, as
+/// `EntityTeleportEvent` of Forge and its kinds (`EnderEntity`, `EnderPearl`, `ChorusFruit`,
+/// `TeleportCommand`, `SpreadPlayersCommand`) and the Enderference of Tinkers' Construct need it.
+/// The world `teleport-mod`. Mods are asked one after another in load order; each sees the place
+/// the one before left. An enderman, a shulker and a mob that ate chorus fruit find their place in
+/// their own tick and go there when the mods have answered, before the next entity moves; one whose
+/// teleport a mod cancels tries no other place in that tick. An effect with `stops_teleports` keeps
+/// the entity where it is before any mod is asked. Portals and end gateways are not asked about:
+/// the game moves through them otherwise, and `player-change-dimension` follows a player's trip.
+interface teleport-handler {
+    use types.{identifier, vec3, entity};
+
+    enum teleport-cause {
+        /// An enderman goes away: by itself, out of water, from a projectile.
+        enderman,
+        /// A shulker moves to another block.
+        shulker,
+        /// It ate chorus fruit, or another item with `teleport_randomly`.
+        chorus-fruit,
+        /// Its ender pearl landed.
+        ender-pearl,
+        /// `/teleport`, `/tp`.
+        command,
+        /// `/spreadplayers`.
+        spread-players,
+        /// `entities.teleport` of a mod; the mod that moves it is not asked.
+        by-mod,
+    }
+
+    record teleporting {
+        /// As it is now: its dimension and position are where it leaves.
+        entity: entity,
+        cause: teleport-cause,
+        /// Where it is to go.
+        dimension: identifier,
+        to: vec3,
+    }
+
+    variant teleport-answer {
+        /// It goes.
+        pass,
+        /// It stays where it is. A command counts it as moved, `entities.teleport` returns false,
+        /// a player whose pearl landed is neither hurt nor followed by an endermite, and chorus
+        /// fruit tries no other place. Later mods do not hear of it.
+        cancel,
+        /// It goes to this place in `dimension` instead. An enderman, a shulker and the eater of
+        /// chorus fruit take it as they take their own: they need ground under them and room for
+        /// the body, or they stay. Later mods see it in `to`.
+        target(vec3),
+    }
+
+    teleport: func(teleporting: teleporting) -> teleport-answer;
 }

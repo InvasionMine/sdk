@@ -17,8 +17,9 @@ use crate::events::{
     Holder, ImpactAnswer, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Landing, LitTnt,
     LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MapEvent, MenuPress, MobLoot,
     OldMachine, Pickup, PlayedNote, ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent,
-    Settled, ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike,
-    StructureBlock, StructureBuild, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult, Verdict,
+    Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent,
+    StackClick, Stacked, Strike, StructureBlock, StructureBuild, Suggestion, SuggestionAsk,
+    TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult, Verdict,
     Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
@@ -271,6 +272,25 @@ pub trait Impacts: Mod {
     fn impact(&mut self, impact: ShotImpact) -> ImpactAnswer;
 }
 
+/// Hears every projectile about to hit somebody or a block, before it does anything there, on the
+/// server: `run!(MyMod, shots)`. The mod's world is `shot-mod` (API 0.4.180), as `ProjectileImpactEvent`
+/// of Forge, which every projectile raises: arrows and tridents, snowballs, eggs, pearls, potions,
+/// fireballs, wind charges, shulker bullets, llama spit, bobbers and rockets. A mod with `Impacts`
+/// too hears of hits through this one only.
+pub trait Shots: Mod {
+    /// `Hit`, `Through` (it flies on through somebody or a block), `Damage(amount)` of a hit on
+    /// somebody, `Reflect(velocity)` or `Stop` (it is gone without hitting).
+    fn shot(&mut self, hit: ShotHit) -> ShotAnswer;
+}
+
+/// Hears entities about to teleport, on the server: `run!(MyMod, teleports)`. The mod's world is
+/// `teleport-mod` (API 0.4.180), as `EntityTeleportEvent` of Forge: endermen, shulkers, chorus fruit,
+/// ender pearls, `/teleport`, `/spreadplayers` and `entities::teleport` of other mods.
+pub trait Teleports: Mod {
+    /// `Pass`, `Cancel` (it stays) or `Target(place)` in the same dimension.
+    fn teleport(&mut self, teleporting: Teleporting) -> TeleportAnswer;
+}
+
 /// Hears players start and stop digging a block, on the server: `run!(MyMod, dig_progress)`. The
 /// mod's world is `dig-progress-mod` (API 0.4.179); how far a block is dug says `entities::digging`.
 pub trait DigProgress: Mod {
@@ -354,6 +374,16 @@ pub trait FluidOffers: Mod {
     /// How much of each offer goes in, in the same order, each at most its `amount`; what is missing
     /// takes nothing.
     fn fluid_offered(&mut self, offers: Vec<FluidOffer>) -> Vec<u32>;
+}
+
+/// Works out what arguments of the mod's commands suggest from what is typed, on the server:
+/// `run!(MyMod, suggestions)`. The mod's world is `suggestion-mod` (API 0.4.180), as a
+/// `SuggestionProvider` of Brigadier in a Forge or Fabric mod. Only arguments the mod named in
+/// `commands::ask_suggestions` ask.
+pub trait Suggestions: Mod {
+    /// At most 256, each at most 256 bytes with a tooltip of at most 1024; give those that fit
+    /// `ask.typed`.
+    fn suggest(&mut self, ask: SuggestionAsk) -> Vec<Suggestion>;
 }
 
 /// Hears who is in the mod's blocks and fluids with `touch = true` or stands on them, on the server:
@@ -837,11 +867,11 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `tooltip_things`, `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `loot`, `blows`, `impacts`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
+/// `carvers`, `blocks`, `dig`, `loot`, `blows`, `impacts`, `shots`, `teleports`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
-/// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `old_data`,
-/// `motion`.
+/// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
+/// `old_data`, `motion`.
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1176,6 +1206,32 @@ macro_rules! __part {
 
         $crate::exports::impact::export_impact!(
             $component with_types_in $crate::exports::impact
+        );
+    };
+    (shots, $component:ident, $state:ident) => {
+        impl $crate::exports::shot::exports::mcr::api::shot_handler::Guest for $component {
+            fn hit(hit: $crate::events::ShotHit) -> $crate::events::ShotAnswer {
+                let goes_on = || $crate::events::ShotAnswer::Hit;
+                $state.with(|m| m.call(|m| $crate::Shots::shot(m, hit), goes_on))
+            }
+        }
+
+        $crate::exports::shot::export_shot!(
+            $component with_types_in $crate::exports::shot
+        );
+    };
+    (teleports, $component:ident, $state:ident) => {
+        impl $crate::exports::teleport::exports::mcr::api::teleport_handler::Guest for $component {
+            fn teleport(
+                teleporting: $crate::events::Teleporting,
+            ) -> $crate::events::TeleportAnswer {
+                let pass = || $crate::events::TeleportAnswer::Pass;
+                $state.with(|m| m.call(|m| $crate::Teleports::teleport(m, teleporting), pass))
+            }
+        }
+
+        $crate::exports::teleport::export_teleport!(
+            $component with_types_in $crate::exports::teleport
         );
     };
     (dig_progress, $component:ident, $state:ident) => {
@@ -1571,6 +1627,22 @@ macro_rules! __part {
 
         $crate::exports::fluid_offers::export_fluid_offers!(
             $component with_types_in $crate::exports::fluid_offers
+        );
+    };
+    (suggestions, $component:ident, $state:ident) => {
+        impl $crate::exports::suggestions::exports::mcr::api::suggestion_handler::Guest
+            for $component
+        {
+            fn suggest(
+                ask: $crate::events::SuggestionAsk,
+            ) -> ::std::vec::Vec<$crate::events::Suggestion> {
+                let said = |m: &mut _| $crate::Suggestions::suggest(m, ask);
+                $state.with(|m| m.call(said, ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::suggestions::export_suggestions!(
+            $component with_types_in $crate::exports::suggestions
         );
     };
     (touches, $component:ident, $state:ident) => {

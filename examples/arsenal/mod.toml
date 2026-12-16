@@ -4,7 +4,7 @@
 id = "arsenal"
 name = "Arsenal"
 version = "0.1.0"
-api = "^0.4.89"
+api = "^0.4.179"
 environment = "server"
 entry = "arsenal.wasm"
 description = "Огненный посох, прыгающая граната и морозные стрелы: свои снаряды и частицы"

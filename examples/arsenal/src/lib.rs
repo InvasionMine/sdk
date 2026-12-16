@@ -1,7 +1,10 @@
 //! Arsenal: projectiles and particles of the mod's own (API 0.4.18). All that flies is described in
 //! mod.toml and needs no code. This code adds what the engine cannot know: a grenade throws
 //! splinters around it, and `/volley` shoots without an item, with embers heavier than the staff's
-//! (`projectiles::tune`, API 0.4.89).
+//! (`projectiles::tune`, API 0.4.89). It also hears every hit before it is dealt and every arrow
+//! about to hit (`Blows`, `Impacts`, API 0.4.179): a mob called `Dummy` is a training dummy that
+//! takes half of each hit, stands its ground and says what it took, and a mob called `Shield` sends
+//! arrows and projectiles back.
 
 use std::f64::consts::TAU;
 
@@ -12,6 +15,10 @@ use mcr_mod::prelude::*;
 const EMBER: &str = "arsenal:ember";
 const GRENADE: &str = "arsenal:grenade";
 const SPLINTER: &str = "arsenal:splinter";
+
+/// The names of the training dummy and of the mob that turns projectiles back.
+const DUMMY: &str = "Dummy";
+const SHIELD: &str = "Shield";
 
 const SPLINTERS: u32 = 8;
 const MOST_EMBERS: i32 = 32;
@@ -98,4 +105,33 @@ impl Happenings for Arsenal {
     }
 }
 
-mcr_mod::run!(Arsenal, happenings);
+/// The training dummy.
+impl Blows for Arsenal {
+    fn damage(&mut self, blow: DamageBlow) -> BlowAnswer {
+        if blow.victim.name != DUMMY {
+            return BlowAnswer::Pass;
+        }
+        let took = blow.amount / 2.0;
+        let said = format!("{DUMMY} took {took} of {} ({})", blow.amount, blow.cause);
+        game::broadcast(&Text::Plain(said));
+        BlowAnswer::Change(BlowChange {
+            amount: took,
+            knockback: 0.0,
+            critical: blow.critical,
+        })
+    }
+}
+
+/// What turns projectiles back.
+impl Impacts for Arsenal {
+    fn impact(&mut self, impact: ShotImpact) -> ImpactAnswer {
+        if impact.target.name != SHIELD {
+            return ImpactAnswer::Hit;
+        }
+        let said = format!("{SHIELD} turned {} back", impact.projectile.kind);
+        game::broadcast(&Text::Plain(said));
+        ImpactAnswer::Reflect(None)
+    }
+}
+
+mcr_mod::run!(Arsenal, happenings, blows, impacts);

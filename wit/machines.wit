@@ -359,9 +359,10 @@ interface machines {
 
     /// The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks`
     /// (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"`
-    /// take it for the textures their `retextured` names. It comes from `custom_data.texture` of the item
-    /// that placed the machine and goes back into the items it drops. None for a machine without one,
-    /// without `retextured`, or where none stands. On the server only.
+    /// take it for the textures their `retextured` names, and since API 0.4.180 the model of its block in the
+    /// world too. It comes from `custom_data.texture` of the item that placed the machine and goes back
+    /// into the items it drops. None for a machine without one, without `retextured`, or where none
+    /// stands. On the server only.
     texture-of: func(block: block-ref) -> option<identifier>;
     /// Lets a machine with `retextured` look like a block, or with none like its own model (API 0.4.179).
     /// False where no such machine stands. On the server only.
@@ -897,6 +898,39 @@ interface networks {
     /// came out; with `simulate` nothing changes. Refused as `feed-at` is. On the server only. Since
     /// API 0.4.176.
     drain-at: func(at: block-face, carries: string, amount: u32, simulate: bool) -> result<u32, string>;
+
+    /// A fluid with data of its own (API 0.4.180), as a `FluidStack` of Forge with a tag: a potion in
+    /// the fluid `tconstruct:potion`. The data goes with the fluid through ports, pools, pipes,
+    /// buckets, bottles, items with `[items.fluid]` and recipes, and is saved with the machine.
+    /// Calls that take a fluid by its id (`pour-at`, `draw-at`, `items.set-fluid`) mean it without
+    /// data; those that tell an id (`tanks-at`, `items.fluid`, `fluid-offer-handler`) tell that of
+    /// the fluid, without its data.
+    record fluid-data {
+        fluid: identifier,
+        /// Components as an SNBT compound, as `item-stack.components` has them:
+        /// `{"minecraft:potion_contents":{potion:"minecraft:healing"}}`; empty for none.
+        data: string,
+    }
+
+    /// The number of a fluid with data (API 0.4.180): what the value `kind` of a port holds when it is
+    /// in it, what `recipes.fluid-amount` and the calls below take. Two fluids with the same data
+    /// have one number, and do not mix with the same fluid with other data. An empty `data` is the
+    /// number of `fluids`. The numbers hold while the server runs; keep the id and the data where
+    /// you keep them yourself. Refused for a fluid nobody declared, data that is no compound or
+    /// longer than 8 KiB, and when 32767 fluids with data are there already.
+    number-of: func(fluid: identifier, data: string) -> result<s32, string>;
+    /// What a number of a fluid stands for: the fluid and its data, an empty one for those of
+    /// `fluids` (API 0.4.180). None for 0 and for a number nobody gave.
+    data-of: func(number: s32) -> option<fluid-data>;
+    /// The numbers of the fluids in the tanks of `tanks-at`, in their order, 0 for an empty one: so
+    /// the data of what they hold is known (API 0.4.180). None as for `tanks-at`.
+    tank-numbers-at: func(at: block-face) -> option<list<s32>>;
+    /// As `pour-at`, with the fluid by its number, its data with it (API 0.4.180). Refused for 0 and a
+    /// number nobody gave.
+    pour-number-at: func(at: block-face, fluid: s32, amount: u32, simulate: bool) -> result<u32, string>;
+    /// As `draw-at`, with the fluid by its number (API 0.4.180): only that fluid with that data comes
+    /// out.
+    draw-number-at: func(at: block-face, fluid: s32, amount: u32, simulate: bool) -> result<u32, string>;
 }
 
 /// An optional export, on the server (API 0.4.179): fluid offered to ports with `asks = true` in

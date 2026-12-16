@@ -491,7 +491,9 @@ interface projectiles {
         /// trident does, once it hit somebody or stuck in a block for 4 ticks; 0 never. On its way
         /// back it flies through everything, and a player who shot it takes it as it arrives,
         /// whatever `pickup` says; a mob's is gone at the mob. Where the shooter is gone or dead it
-        /// falls as an item with `pickup`. Not saved: after a restart it lies or sticks where it is.
+        /// falls as an item with `pickup`. Since API 0.4.180 the stack, `pickup`, `bounces-off` and
+        /// `returns` are saved with the projectile, as a trident keeps its item and Loyalty: after a
+        /// restart or a chunk loaded again it is the same, and one that had hit flies back anew.
         returns: u8,
     }
 

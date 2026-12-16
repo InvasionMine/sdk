@@ -477,6 +477,17 @@
             "null"
           ]
         },
+        "links": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LinksDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Links to blocks beside it and across its corners, counted from its `facing` (API 0.4.180):\n`[blocks.links]`."
+        },
         "map_color": {
           "default": null,
           "description": "The number of a colour of the game's maps.",
@@ -2141,6 +2152,14 @@
             "null"
           ]
         },
+        "components": {
+          "default": [],
+          "description": "The components of its `bucket` and `bottle` that are its data (API 0.4.180):\n`[\"minecraft:potion_contents\"]`. A vessel poured into a tank gives the fluid these\ncomponents of its own, and one filled from a tank gets those of the fluid in it, so a\npotion stays a potion in tanks and pipes. Without a namespace they are the game's.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "density": {
           "default": null,
           "description": "Water 1000, lava 3000, below 0 for a gas (API 0.4.179). Only for the code of mods: what rises\nis `rises`.",
@@ -3484,6 +3503,39 @@
           "type": "integer"
         }
       },
+      "type": "object"
+    },
+    "LinksDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.links]` (API 0.4.180): links to blocks beside it and across the corners around it, each a\nproperty the engine sets when the block is placed and when a block beside it changes, as the\nspikes of Tinkers' Construct join.",
+      "properties": {
+        "by": {
+          "default": null,
+          "description": "A property with a direction, mostly `facing`: the sides are counted from it, and the block\nlinks only with those whose value is the same. Without it the sides are those of the world.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sides": {
+          "description": "The properties it gets, `false` or `true`: `north`, `east`, `south`, `west`, `up`, `down`\nand the corners `northeast`, `northwest`, `southeast`, `southwest`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "with": {
+          "default": [],
+          "description": "The blocks it links with: ids, the mod's own without a namespace; none: only itself.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sides"
+      ],
       "type": "object"
     },
     "LookDef": {
@@ -8146,6 +8198,11 @@
         {
           "const": "held",
           "description": "`facing` (six sides) points away from the block it holds on to; it breaks without it.",
+          "type": "string"
+        },
+        {
+          "const": "onto",
+          "description": "`facing` (six sides) points at the block it is put against, which holds it by a full face\n(API 0.4.180); it breaks without it.",
           "type": "string"
         }
       ]

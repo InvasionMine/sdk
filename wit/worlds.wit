@@ -376,3 +376,21 @@ world fluid-offer-mod {
     include game-mod;
     export fluid-offer-handler;
 }
+
+/// A mod that hears every projectile before it hits somebody or a block (API 0.4.180).
+world shot-mod {
+    include game-mod;
+    export shot-handler;
+}
+
+/// A mod that hears entities about to teleport, and stops them or sends them elsewhere (API 0.4.180).
+world teleport-mod {
+    include game-mod;
+    export teleport-handler;
+}
+
+/// A mod whose code works out what arguments of its commands suggest from what is typed (API 0.4.180).
+world suggestion-mod {
+    include game-mod;
+    export suggestion-handler;
+}

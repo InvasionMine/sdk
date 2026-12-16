@@ -48,6 +48,12 @@ interface items {
     /// much it holds now. Refused for a fluid the item does not take, for one nobody declared and
     /// for a stack of more than one. Since 0.4.50.
     set-fluid: func(owner: owner, index: s32, fluid: identifier, amount: u32) -> result<u32, string>;
+    /// The fluid in the item in a slot by its number, with its data (API 0.4.180): see
+    /// `networks.number-of`; 0 when it is empty, none as for `fluid`. `fluid` names it without its
+    /// data.
+    fluid-number: func(owner: owner, index: s32) -> option<s32>;
+    /// As `set-fluid`, with the fluid by its number, its data with it (API 0.4.180). 0 empties it.
+    set-fluid-number: func(owner: owner, index: s32, fluid: s32, amount: u32) -> result<u32, string>;
     /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
     /// something; none when the slot holds no such item.
     contents: func(owner: owner, index: s32) -> option<list<slot>>;

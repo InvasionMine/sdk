@@ -1,0 +1,30 @@
+# The orb over the core ([machines.look] in mod.toml), in the engine's text format for models: 16 units
+# are a block, y points down, the block is from y = 8 to y = 24. The middle of the orb is 2.5 blocks
+# over the floor of the block.
+
+model orb 64 64
+part ring at 0 -16 0
+  box 0 48  -14 -1 -14  28 2 2
+  box 0 48  -14 -1 12  28 2 2
+  box 0 52  -14 -1 -12  2 2 10
+  box 0 52  12 -1 -12  2 2 10
+  box 0 52  -14 -1 2  2 2 10
+  box 0 52  12 -1 2  2 2 10
+part shell at 0 -16 0
+  box 0 0  -10 -10 -10  20 20 20
+anim
+  # `heat` is a number of the machine, 0 to 1000: blue and nearly clear when it is cold, red and thick
+  # when it is hot (API 0.4.173). What a part is coloured with colours the parts on it as well.
+  let hot = heat / 1000
+  shell.red = 0.25 + 0.75 * hot
+  shell.green = 0.7 - 0.5 * hot
+  shell.blue = 1 - 0.9 * hot
+  shell.alpha = 0.2 + 0.4 * hot
+  shell.ry = age * 0.02 + hot * sin(age * 0.6) * 0.1
+  shell.sx = 1 + 0.15 * hot + 0.03 * sin(age * 0.2)
+  shell.sy = shell.sx
+  shell.sz = shell.sx
+  ring.ry = -age * 0.05
+  ring.rx = sin(age * 0.03) * 0.4
+  ring.blue = 1 - hot
+end

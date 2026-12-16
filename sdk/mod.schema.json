@@ -2895,6 +2895,16 @@
       "additionalProperties": false,
       "description": "What a machine looks like in the world: a model that moves by its numbers, and things of its\nslots. Clients get only what is named here.",
       "properties": {
+        "distance": {
+          "default": null,
+          "description": "How far from the camera it is drawn, in blocks, 16 to 512 (API 0.4.173); 64 by default. Never\nfurther than the chunks the client has.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "fluids": {
           "description": "Boxes filled with the fluid of a port (API 0.4.16).",
           "items": {
@@ -5905,6 +5915,11 @@
             "type": "integer"
           },
           "type": "array"
+        },
+        "mob": {
+          "default": false,
+          "description": "Draws the mob the thing stands for, the one its component `minecraft:entity_data` names as\nthat of a spawn egg does, in place of the thing (API 0.4.173). `scale` is how big it is in\nblocks, along its height or its width, whichever is more; `at` is where its middle is.",
+          "type": "boolean"
         },
         "part": {
           "default": null,

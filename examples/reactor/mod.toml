@@ -1,0 +1,63 @@
+# Reactor: a core with an orb over it that warms up while a mob is caged in it, and bursts (API 0.4.173).
+# The orb shows what a look can do: its model colours its parts and makes them see-through
+# (`shell.red`, `shell.alpha`), the mob of the thing in the slot turns inside (`mob = true`), and all
+# of it is seen from 192 blocks away (`distance`). The code lets it hum higher and louder the hotter it
+# is (`world::set_sound_loop`) and shakes the view of who is near when it bursts
+# (`game::shake_camera`).
+[mod]
+id = "reactor"
+name = "Reactor"
+version = "0.1.0"
+api = "^0.4.173"
+environment = "server"
+entry = "reactor.wasm"
+description = "Реактор: шар над ядром греется от моба внутри, меняет цвет, гудит всё громче и лопается"
+authors = ["mc-rust"]
+
+[[blocks]]
+id = "core"
+like = "minecraft:stone"
+name = "Reactor Core"
+hardness = 5.0
+sound = "metal"
+
+# Shown as the mob it stands for: its item model is `mcr:mob` (assets/reactor/items/caged_blaze.json),
+# which draws the mob of the component `minecraft:entity_data`, as spawn eggs have it.
+[[items]]
+id = "caged_blaze"
+like = "minecraft:stick"
+name = "Caged Blaze"
+[items.components]
+"minecraft:entity_data" = { id = "minecraft:blaze" }
+
+[[machines]]
+id = "core"
+tick = 2
+values = ["heat"]
+# A caged mob or a spawn egg of the game.
+[[machines.slots]]
+kind = "input"
+x = 80
+y = 35
+limit = 1
+[machines.menu]
+[[machines.menu.bars]]
+value = "heat"
+max = 1000
+x = 110
+y = 26
+width = 6
+height = 34
+toward = "up"
+color = "#ff6020"
+
+[machines.look]
+model = "orb"
+values = ["heat"]
+distance = 192
+[[machines.look.items]]
+slot = 0
+mob = true
+at = [0.5, 2.5, 0.5]
+scale = 1.0
+spin = 3.0

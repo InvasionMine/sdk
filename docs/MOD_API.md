@@ -447,6 +447,10 @@ How a player flies otherwise than in creative mode (API 0.4.172).
 
 Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be as in the game (API 0.4.172). Spectators fly as always. Only mc-rust's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
 
+### `shake-camera: func(player: string, strength: f32, ticks: u32) -> result<_, string>`
+
+Shakes the player's view, as a blast nearby or the steps of something huge do (API 0.4.173): it turns by up to `strength` degrees (0 to 20) to all sides and comes to rest over `ticks` (1 to 1200). Shakes add up. Only the picture moves: where the player looks and aims stays. The player's option for distortion effects makes it less, down to nothing, and only mc-rust's client shows it. On the server only.
+
 ### `set-glide: func(player: string, allowed: bool) -> result<_, string>`
 
 Lets a player glide as with elytra without wearing any, as Elytrians of Origins do, or with `allowed` false takes it away (a glide that only it allowed ends with the next tick). A jump in the air starts the glide, as with elytra; nothing wears. One grant for all mods: the last call counts. It lasts through game modes and dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. On the server only. Since 0.4.97.
@@ -804,6 +808,31 @@ Whether a player may change the block at `pos` as when building: not in adventur
 ### `play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32)`
 
 Plays a sound for the players near enough to hear it. `category` is one of the game's sound sources: `master`, `block`, `hostile`, `player`, ...
+
+### variant `sound-place`
+
+Where a sound that goes on is heard from (API 0.4.173).
+
+- `at(vec3)`
+- `entity(string)` — The UUID of an entity or a player it goes with.
+
+### record `sound-loop`
+
+A sound that goes on (API 0.4.173).
+
+- `sound: identifier`
+- `category: string` — As for `play-sound`.
+- `volume: f32` — 0 to 16. It is fainter farther away, as any sound: at 1 it is heard 16 blocks far or as far as `attenuation_distance` in `sounds.json` says, and louder ones farther.
+- `pitch: f32` — 0.5 to 2: an octave down to an octave up.
+- `range: f32` — Players within so many blocks are told of it, 1 to 256: at least as far as it is heard.
+
+### `set-sound-loop: func(name: string, dimension: identifier, place: sound-place, sound: sound-loop, ticks: u32) -> result<_, string>`
+
+Starts a sound that goes on until it is stopped, such as the hum of a reactor, or changes the one of this name, each mod having names of its own (API 0.4.173). Place, volume and pitch may change at any time: volume and pitch get there in `ticks`, and a new sound grows from nothing in them. Another `sound` or `category` begins anew. Players who come near later hear it too. It ends with `stop-sound-loop`, with the mod, and when its entity is gone; it is not saved, so start it again when the server starts. At most 256 a mod. Only mc-rust's client plays it. On the server only.
+
+### `stop-sound-loop: func(name: string, ticks: u32) -> bool`
+
+Ends a sound of this mod that goes on, fading it out in `ticks`; whether there was one (API 0.4.173). On the server only.
 
 ### `game-event: func(dimension: identifier, event: identifier, position: vec3, source: option<string>) -> bool`
 

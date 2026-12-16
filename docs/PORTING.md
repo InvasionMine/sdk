@@ -225,6 +225,10 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `Entity.isPushable`, `canBePushed` (1.7.10), который возвращает `false` | `pushable = false` у `[[entities]]` (API 0.4.169) | MODS «Мобы в `mod.toml`» |
 | `Level.destroyBlockProgress`, `RenderGlobal.destroyBlockPartially` (1.7.10) | `world::set_cracks` (API 0.4.168) | MODS «`world` — блоки и места» |
 | `RenderType.entityTranslucent` у своего моба, `glColor4f` с прозрачностью вокруг `ModelBase.render` (1.7.10) | `opacity` в сценарии `.mdl` (API 0.4.168) | MODS «Формат `.mdl`» |
+| `glColor4f` и `glBlendFunc` вокруг одной части модели (`ModelRenderer.render` в 1.7.10), `ModelPart.render` с цветом | каналы `red`, `green`, `blue`, `alpha` части в сценарии `.mdl` (API 0.4.173) | MODS «Формат `.mdl`» |
+| моб в клетке блока: `TileEntityMobSpawnerRenderer`, `SpawnerRenderer`; предмет, который рисует моба (`IItemRenderer`, `BlockEntityWithoutLevelRenderer`) | `mob = true` у `[[machines.look.items]]`, модель предмета `mcr:mob` (API 0.4.173) | MODS «Моб в блоке», «Моб вместо предмета» |
+| `getMaxRenderDistanceSquared`, `BlockEntityRenderer.getViewDistance`, `shouldRenderOffScreen` | `distance` у `[machines.look]`, до 512 (API 0.4.173) | MODS, вид машин |
+| `MovingSound`, `ITickableSound`, `AbstractTickableSoundInstance` (гул, который меняет громкость и высоту) | `world::set_sound_loop`, `stop_sound_loop` (API 0.4.173) | MODS «Длящийся звук» |
 | `BlockState.getSoundType`, `SoundType.getPlaceSound` | `world::sounds_of` (API 0.4.146) | MODS «`world` — блоки и места» |
 | свой `SoundType` (`new SoundType(…)`, `DeferredSoundType`, `Block.SoundType` в 1.7.10) | `[blocks.sounds]` (API 0.4.166) | MODS «Блоки и предметы в `mod.toml`» |
 | смена биома на месте: `Chunk.setBiomeArray` (1.7.10), `LevelChunkSection.getBiomes().set`, `FillBiomeCommand.fill`, `ClientboundChunksBiomesPacket` | `world::set_biome` (API 0.4.166) | MODS «`world` — блоки и места» |
@@ -251,6 +255,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `getCollisionShape` с `EntityCollisionContext`, `addCollisionBoxesToList` старых версий: барьер для мобов или для игроков | `stops` у `[[blocks]]` (API 0.4.150) | MODS «Блоки и предметы в `mod.toml`» |
 | `NoteBlockEvent.Play`, миксин в `NoteBlock.triggerEvent` | `note-handler` (API 0.4.150), трейт `Notes` | MODS «Ноты» |
 | `ViewportEvent.RenderFog`, `ComputeFogColor` (NeoForge), `EntityViewRenderEvent.FogDensity` (Forge): туман у одного игрока | `game::set_fog` (API 0.4.150) | MODS, функции `game` |
+| `EntityViewRenderEvent.CameraSetup`, `ViewportEvent.ComputeCameraAngles`: тряска вида | `game::shake_camera` (API 0.4.173) | MODS, функции `game` |
 | `Block.isRandomlyTicking`, `randomTick` | `random_ticks = true` в `[[blocks]]` и `block-handler` (0.4.78): тики одного игрового тика приходят одним вызовом в следующем | MODS «Случайный тик из кода» |
 | `BlockState.randomTick` из кода (ускорить рост) | `world::random_tick` (0.4.78), на сервере, в загруженном чанке | MODS «`world` — блоки и места» |
 | `TamableAnimal.tame`, `setOwner`, `AbstractHorse.tameWithName`, `getOwner` | `entities::tame` (владелец по UUID, игрок не нужен) и `entities::owner_of` (API 0.4.102) | MODS, функции `entities` |

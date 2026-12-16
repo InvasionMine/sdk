@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "minecraft:block/block",
+    "model": { "type": "mcr:mob" }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": { "I": "minecraft:iron_ingot", "R": "minecraft:redstone_block" },
+  "pattern": ["III", "IRI", "III"],
+  "result": { "id": "reactor:core", "count": 1 }
+}

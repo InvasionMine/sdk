@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": { "B": "minecraft:iron_bars", "R": "minecraft:blaze_rod" },
+  "pattern": ["BBB", "BRB", "BBB"],
+  "result": { "id": "reactor:caged_blaze", "count": 1 }
+}

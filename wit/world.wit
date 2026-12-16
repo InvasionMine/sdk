@@ -262,6 +262,36 @@ interface %world {
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
     play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
+    /// Where a sound that goes on is heard from (API 0.4.173).
+    variant sound-place {
+        at(vec3),
+        /// The UUID of an entity or a player it goes with.
+        entity(string),
+    }
+    /// A sound that goes on (API 0.4.173).
+    record sound-loop {
+        sound: identifier,
+        /// As for `play-sound`.
+        category: string,
+        /// 0 to 16. It is fainter farther away, as any sound: at 1 it is heard 16 blocks far or as
+        /// far as `attenuation_distance` in `sounds.json` says, and louder ones farther.
+        volume: f32,
+        /// 0.5 to 2: an octave down to an octave up.
+        pitch: f32,
+        /// Players within so many blocks are told of it, 1 to 256: at least as far as it is heard.
+        range: f32,
+    }
+    /// Starts a sound that goes on until it is stopped, such as the hum of a reactor, or changes the
+    /// one of this name, each mod having names of its own (API 0.4.173). Place, volume and pitch may
+    /// change at any time: volume and pitch get there in `ticks`, and a new sound grows from nothing
+    /// in them. Another `sound` or `category` begins anew. Players who come near later hear it too. It
+    /// ends with `stop-sound-loop`, with the mod, and when its entity is gone; it is not saved, so
+    /// start it again when the server starts. At most 256 a mod. Only mc-rust's client plays it. On
+    /// the server only.
+    set-sound-loop: func(name: string, dimension: identifier, place: sound-place, sound: sound-loop, ticks: u32) -> result<_, string>;
+    /// Ends a sound of this mod that goes on, fading it out in `ticks`; whether there was one
+    /// (API 0.4.173). On the server only.
+    stop-sound-loop: func(name: string, ticks: u32) -> bool;
     /// Posts a game event (`minecraft:block_destroy`, `step`, `eat`...) at a place, as the game
     /// does when something happens there (API 0.4.122): sculk sensors, wardens and other listeners
     /// hear it. `source` is the UUID of the player that made it, if a player did; shriekers answer

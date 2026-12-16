@@ -1200,6 +1200,60 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
         game::set_flight(uuid, true, f32::NAN).is_err()
             && game::set_flight(uuid, true, 2.0).is_err(),
     )?;
+    game::shake_camera(uuid, 2.0, 20)?;
+    c.is(
+        "no camera shakes like that",
+        game::shake_camera(uuid, 21.0, 20).is_err()
+            && game::shake_camera(uuid, 1.0, 0).is_err()
+            && game::shake_camera(NOBODY, 1.0, 20).is_err(),
+    )?;
+    let hum = world::SoundLoop {
+        sound: "minecraft:block.beacon.ambient".into(),
+        category: "block".into(),
+        volume: 1.0,
+        pitch: 1.0,
+        range: 32.0,
+    };
+    let on = world::SoundPlace::Entity(uuid.into());
+    let dim = "minecraft:overworld";
+    world::set_sound_loop("hum", dim, &on, &hum, 10)?;
+    world::set_sound_loop(
+        "hum",
+        dim,
+        &on,
+        &world::SoundLoop {
+            pitch: 1.5,
+            ..hum.clone()
+        },
+        10,
+    )?;
+    c.is(
+        "not at that pitch",
+        world::set_sound_loop(
+            "hum",
+            dim,
+            &on,
+            &world::SoundLoop {
+                pitch: 3.0,
+                ..hum.clone()
+            },
+            0,
+        )
+        .is_err(),
+    )?;
+    c.is(
+        "nobody to hum",
+        world::set_sound_loop(
+            "other",
+            dim,
+            &world::SoundPlace::Entity("nobody".into()),
+            &hum,
+            0,
+        )
+        .is_err(),
+    )?;
+    c.is("it ends", world::stop_sound_loop("hum", 5))?;
+    c.is("once", !world::stop_sound_loop("hum", 5))?;
     let flies = || game::flight_of(uuid).map(|f| f.flying);
     c.same("it takes off", game::set_flying(uuid, true), Ok(true))?;
     c.same("and flies", flies(), Some(true))?;

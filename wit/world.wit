@@ -265,6 +265,13 @@ interface %world {
     /// `machines.owner-of` gives it; the player may be gone from the server. None is nobody, who is
     /// no operator. Machines that break or place blocks ask this first. On the server only.
     may-change: func(player: option<string>, dimension: identifier, pos: block-pos) -> bool;
+    /// Whether a mob of `kind` could come out of a spawner with its feet at `position` (API 0.4.177),
+    /// as the game's spawner asks before it lets one out: room for its box, no liquid where it
+    /// would stand unless it lives in one, no creature in its way, the rules of its kind (light for
+    /// monsters, grass for animals, water for fish) and peaceful difficulty for monsters. It takes
+    /// a number from the level's random, as the spawner does. Refused for a kind nobody knows and a
+    /// chunk not loaded. On the server only.
+    may-spawn: func(dimension: identifier, position: vec3, kind: identifier) -> result<bool, string>;
 
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...

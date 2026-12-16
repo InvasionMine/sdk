@@ -458,6 +458,12 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         };
         world::spawn_particles_far(dim, middle(at), "minecraft:flame", still, 0.0, 1, distance)
     };
+    // The rules of a spawner (API 0.4.177).
+    c.is(
+        "a spawner's rules are asked",
+        world::may_spawn(dim, middle(at), "minecraft:pig").is_ok()
+            && world::may_spawn(dim, middle(at), "selftest:nothing").is_err(),
+    )?;
     c.is(
         "particles are seen from 1 to 512 blocks",
         far(256.0).is_ok() && far(600.0).is_err() && far(f32::NAN).is_err(),

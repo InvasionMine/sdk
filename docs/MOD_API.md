@@ -813,6 +813,10 @@ Whether a player may change the block at `pos` as when building: not in adventur
 
 Whether the world lets what belongs to a player change the block at `pos` (API 0.4.174), whatever the player does meanwhile: not near the world's spawn while that is protected (`spawn-protection`, not for operators) and inside the world border. `player` is a UUID, as `machines.owner-of` gives it; the player may be gone from the server. None is nobody, who is no operator. Machines that break or place blocks ask this first. On the server only.
 
+### `may-spawn: func(dimension: identifier, position: vec3, kind: identifier) -> result<bool, string>`
+
+Whether a mob of `kind` could come out of a spawner with its feet at `position` (API 0.4.177), as the game's spawner asks before it lets one out: room for its box, no liquid where it would stand unless it lives in one, no creature in its way, the rules of its kind (light for monsters, grass for animals, water for fish) and peaceful difficulty for monsters. It takes a number from the level's random, as the spawner does. Refused for a kind nobody knows and a chunk not loaded. On the server only.
+
 ### `play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32)`
 
 Plays a sound for the players near enough to hear it. `category` is one of the game's sound sources: `master`, `block`, `hostile`, `player`, ...
@@ -3697,6 +3701,10 @@ Registers a key binding; the player can change the key. `default-key` uses the g
 
 The key that one of this mod's bindings is on now, named like `default-key`; `none` when the player took it off every key. Since 0.4.15.
 
+### `held: func() -> list<string>`
+
+The keys of the keyboard that are down now, named like `default-key`: `key.keyboard.left.control` (API 0.4.177). Also while a menu is open: so a tooltip shows more with Control or Alt, as with Shift; the client asks for the lines of a tooltip again when one of them changes.
+
 ## Интерфейс `screens`
 
 Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -4081,7 +4089,7 @@ An optional export, on the client: adds lines to the tooltips of items. Since 0.
 
 ### `tooltip-lines: func(of: tooltip) -> list<text>`
 
-The lines below those of the game, 32 at most. The client keeps them while it shows the tooltip and asks again when the stack or Shift changes, and otherwise once a second.
+The lines below those of the game, 32 at most. The client keeps them while it shows the tooltip and asks again when the stack, Shift, Control or Alt changes (Control and Alt since API 0.4.177, `keys.held` says which are down), and otherwise once a second.
 
 ## Интерфейс `tooltip-things-handler`
 

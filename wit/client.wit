@@ -56,6 +56,10 @@ interface keys {
     /// The key that one of this mod's bindings is on now, named like `default-key`; `none` when the
     /// player took it off every key. Since 0.4.15.
     bound: func(id: string) -> option<string>;
+    /// The keys of the keyboard that are down now, named like `default-key`: `key.keyboard.left.control`
+    /// (API 0.4.177). Also while a menu is open: so a tooltip shows more with Control or Alt, as with
+    /// Shift; the client asks for the lines of a tooltip again when one of them changes.
+    held: func() -> list<string>;
 }
 
 /// Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -647,7 +651,8 @@ interface tooltip-handler {
     }
 
     /// The lines below those of the game, 32 at most. The client keeps them while it shows the
-    /// tooltip and asks again when the stack or Shift changes, and otherwise once a second.
+    /// tooltip and asks again when the stack, Shift, Control or Alt changes (Control and Alt since
+    /// API 0.4.177, `keys.held` says which are down), and otherwise once a second.
     tooltip-lines: func(of: tooltip) -> list<text>;
 }
 

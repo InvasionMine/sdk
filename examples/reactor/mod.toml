@@ -22,7 +22,8 @@ hardness = 5.0
 sound = "metal"
 
 # Shown as the mob it stands for: its item model is `mcr:mob` (assets/reactor/items/caged_blaze.json),
-# which draws the mob of the component `minecraft:entity_data`, as spawn eggs have it.
+# which draws the mob of the component `minecraft:entity_data`, as spawn eggs have it, turning it four
+# degrees a tick (`spin`, API 0.4.177).
 [[items]]
 id = "caged_blaze"
 like = "minecraft:stick"

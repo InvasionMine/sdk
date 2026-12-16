@@ -476,6 +476,23 @@
           "description": "The name of the block and its item.",
           "type": "string"
         },
+        "outline": {
+          "default": null,
+          "description": "The outline drawn round the block a player looks at, boxes like those of `shape` in place of\nthem, or none (API 0.4.177). What a look hits stays `shape`.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "properties": {
           "additionalProperties": {
             "items": {
@@ -6195,7 +6212,7 @@
       "properties": {
         "accepts": {
           "default": [],
-          "description": "Item ids and `#tags` the slot takes, or `fuel` for what burns in a furnace (API 0.4.16);\neverything when empty.",
+          "description": "Item ids and `#tags` the slot takes, or `fuel` for what burns in a furnace (API 0.4.16), or\n`enchanted` for what has enchantments (API 0.4.177); everything when empty. One with `!`\nbefore it keeps out what it names (API 0.4.177): `[\"!#c:chests\"]` takes all but chests.",
           "items": {
             "type": "string"
           },

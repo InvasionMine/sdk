@@ -245,6 +245,12 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `Abilities.flying = true` из своего кода, запись в `motionY` и гашение `motionX`, `motionZ` в полёте (броня Draconic Evolution, ранцы Mekanism) | `game::set_flying`, `game::set_flight_ways` (API 0.4.172): подъём `climb`, остановка `halts`, полёт, который не кончает земля, `stays`; летает так только клиент mc-rust | MODS «`game` — игроки и сервер» |
 | `LivingAttackEvent`, `LivingHurtEvent` (Forge), `LivingIncomingDamageEvent` (NeoForge), `ServerLivingEntityEvents.ALLOW_DAMAGE` (Fabric): щит брони | `Event::EntityDamage`: урон до брони, `Cancel` и `SetDamage` (игрок до удара — с API 0.4.176) | MODS «События» |
 | `LivingEntity.jumpMovementFactor`, `flyingSpeed`, миксин в `Player.getFlyingSpeed`: скорость в прыжке | `game::set_air_speed` (API 0.4.176), только клиент mc-rust | MODS, функции `game` |
+| `Block.getSelectedBoundingBox`, `DrawSelectionEvent` (рамка выделения своя или никакой) | `outline` у `[[blocks]]` (API 0.4.177) | MODS «Блоки и предметы в `mod.toml`» |
+| `GuiScreen.isCtrlKeyDown`, `Screen.hasControlDown` в подсказке, `Keyboard.isKeyDown` | `keys::held` (API 0.4.177), подсказка спрашивается снова при Ctrl и Alt | MODS «`tooltip-handler` — подсказки предметов» |
+| `EntityLiving.getCanSpawnHere`, `Mob.checkSpawnRules` и `checkSpawnObstruction` у своего рассадника | `world::may_spawn` (API 0.4.177) | MODS «`world` — блоки и места» |
+| `Slot.isItemValid` с проверкой чар, энергии или «всё, кроме» | `accepts` слота: `enchanted`, `!запись`, тег `mcr:charged` (API 0.4.177) | MODS «Машины» |
+| `SharedMonsterAttributes.maxHealth` больше 1024 (боссы модов) | `max_health` у `[[entities]]` до 1 000 000 (API 0.4.177) | MODS «Сущности» |
+| `IItemRenderer`, который крутит моба в предмете | `"spin"` у модели `mcr:mob` (API 0.4.177) | MODS «Моб вместо предмета» |
 | `Block.getEnchantPowerBonus` | `enchanting_power` у `[[blocks]]` (API 0.4.176) | MODS «Блоки и предметы в `mod.toml`» |
 | `LivingDeathEvent.setCanceled` у игрока (Forge, NeoForge), `ServerLivingEntityEvents.ALLOW_DEATH` (Fabric) | `Outcome::Cancel` на `Event::EntityDeath` и `entities::set_health` в нём же (API 0.4.172); смерть моба отменяет `hurt` в `mob-handler` или `EntityDamage` | MODS «События» |
 | свой `EnderDragon`, `EntityDragon`, `IBossDisplayData` (страж хаоса Draconic Evolution) | `like = "minecraft:ender_dragon"` у `[[entities]]`, `mobs::head_for`, `mobs::set_dragon_ways` (API 0.4.172), шкала — `mobs::set_boss_bar` | MODS «Свой дракон» |

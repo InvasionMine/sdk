@@ -4,7 +4,7 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.178"
+api = "^0.4.181"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -14,8 +14,10 @@ authors = ["mc-rust"]
 save_version = 1
 
 # API 0.4.178: "Old Factory", a made-up mod of Forge, had its machines in one block by data value. In worlds of
-# Minecraft 1.7.10 ours stand in its place, with its dusts and batteries in the chests. Its energy the code reads
-# (`old-data-handler`).
+# Minecraft 1.7.10 ours stand in its place, with its dusts and batteries in the chests. The energy of both the code
+# reads (`old-data-handler`), as `reads_machines` says (API 0.4.181).
+[forge]
+reads_machines = true
 [forge.blocks]
 "OldFactory:machine" = { 0 = "crusher", 1 = "generator", 9 = "generator[lit=true]" }
 [forge.items]

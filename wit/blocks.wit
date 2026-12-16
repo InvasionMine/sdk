@@ -46,10 +46,14 @@ interface tree-handler {
     }
 
     /// The blocks of the tree at their places in the world, each written as for `world.set-block`, data
-    /// of a block entity too, at most 32768; none when the tree does not fit. What is at these places
-    /// goes, whatever it is, so look first (`world.get-blocks`) that only air, leaves and what gives way
-    /// is. The sapling goes by itself, and leaves learn how far the nearest log is, so they stay. A tree
-    /// with a block outside the world or the loaded chunks, or one nobody knows, does not come.
+    /// of a block entity too, at most 32768; none when the tree does not fit. They stand as they are
+    /// written, whatever their order (API 0.4.181): what holds on to another block of the tree may come before
+    /// it, but for fire and rails, which look at the block below them as they come. What is at these places goes, whatever it is, so look first (`world.get-blocks`) that only air,
+    /// leaves and what gives way is. The saplings still stand while the mod looks, all four with `big`, and
+    /// do not give way: leave their places out, they go by themselves when the tree comes. Leaves learn
+    /// how far the nearest log is: those within six steps of one, from leaf to leaf, stay, and those farther
+    /// away decay as any leaves do, unless they are `persistent=true`. A tree with a block outside the
+    /// world or the loaded chunks, or one nobody knows, does not come.
     grow: func(growth: tree-growth) -> option<list<block-change>>;
 }
 

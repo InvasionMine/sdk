@@ -77,9 +77,10 @@ interface %world {
     block-loot: func(dimension: identifier, pos: block-pos, tool: item-stack, player: option<string>) -> option<list<item-stack>>;
     /// The experience a block gives a player who digs it out with `tool`, without breaking it
     /// (API 0.4.178): for experience what `block-loot` is for things. Ores draw another amount each time,
-    /// so ask once for each block; Silk Touch leaves nothing. As in `block-loot` nobody asks whether
-    /// the tool is the right one. 0 for a block that gives none; `none` for a tool the game does not
-    /// know, where nothing is loaded and on the client.
+    /// so ask once for each block; Silk Touch leaves nothing but that of a spawner and of a natural
+    /// creaking heart. As in `block-loot` nobody asks whether the tool is the right one: in the game a
+    /// spawner gives none to who digs it without a pickaxe. 0 for a block that gives none; `none` for a
+    /// tool the game does not know, where nothing is loaded and on the client.
     block-experience: func(dimension: identifier, pos: block-pos, tool: item-stack) -> option<u32>;
     /// Removes a block as breaking it does, with its sound, particles and game event, and lets a
     /// container spill what it holds, but drops none of the block's own loot (API 0.4.122): what the

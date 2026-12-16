@@ -551,8 +551,9 @@ pub trait MachineSettle: Mod {
 /// Reads what an older version of the mod saved of its machines, on the server:
 /// `run!(MyMod, machines, old_data)`. The mod's world is `old-data-mod` (API 0.4.162). Machines saved
 /// with a lower `save_version` than `[mod]` in `mod.toml` has come here once, before they are there.
-/// So do those that stand for a block of a mod of Forge (`[forge]`, API 0.4.178), with what Forge saved
-/// of it under `Forge`. [`snbt`](crate::snbt) reads and writes the text.
+/// With `reads_machines` in `[forge]` (API 0.4.181) so do those that stand for a block of a mod of Forge, with
+/// what Forge saved of it under `Forge`, until the mod answers with their data. [`snbt`](crate::snbt) reads
+/// and writes the text.
 pub trait OldData: Mod {
     /// What is saved of these machines shall be this, in their order: all of it, or `None` to leave
     /// it as it is.

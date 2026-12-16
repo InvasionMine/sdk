@@ -719,7 +719,7 @@ What a block would drop if `tool` broke it, by its loot table, without breaking 
 
 ### `block-experience: func(dimension: identifier, pos: block-pos, tool: item-stack) -> option<u32>`
 
-The experience a block gives a player who digs it out with `tool`, without breaking it (API 0.4.178): for experience what `block-loot` is for things. Ores draw another amount each time, so ask once for each block; Silk Touch leaves nothing. As in `block-loot` nobody asks whether the tool is the right one. 0 for a block that gives none; `none` for a tool the game does not know, where nothing is loaded and on the client.
+The experience a block gives a player who digs it out with `tool`, without breaking it (API 0.4.178): for experience what `block-loot` is for things. Ores draw another amount each time, so ask once for each block; Silk Touch leaves nothing but that of a spawner and of a natural creaking heart. As in `block-loot` nobody asks whether the tool is the right one: in the game a spawner gives none to who digs it without a pickaxe. 0 for a block that gives none; `none` for a tool the game does not know, where nothing is loaded and on the client.
 
 ### `remove-block: func(dimension: identifier, pos: block-pos) -> bool`
 
@@ -2142,7 +2142,7 @@ A sapling that is to become a tree.
 
 ### `grow: func(growth: tree-growth) -> option<list<block-change>>`
 
-The blocks of the tree at their places in the world, each written as for `world.set-block`, data of a block entity too, at most 32768; none when the tree does not fit. What is at these places goes, whatever it is, so look first (`world.get-blocks`) that only air, leaves and what gives way is. The sapling goes by itself, and leaves learn how far the nearest log is, so they stay. A tree with a block outside the world or the loaded chunks, or one nobody knows, does not come.
+The blocks of the tree at their places in the world, each written as for `world.set-block`, data of a block entity too, at most 32768; none when the tree does not fit. They stand as they are written, whatever their order (API 0.4.181): what holds on to another block of the tree may come before it, but for fire and rails, which look at the block below them as they come. What is at these places goes, whatever it is, so look first (`world.get-blocks`) that only air, leaves and what gives way is. The saplings still stand while the mod looks, all four with `big`, and do not give way: leave their places out, they go by themselves when the tree comes. Leaves learn how far the nearest log is: those within six steps of one, from leaf to leaf, stay, and those farther away decay as any leaves do, unless they are `persistent=true`. A tree with a block outside the world or the loaded chunks, or one nobody knows, does not come.
 
 ## Интерфейс `dig-handler`
 
@@ -3053,7 +3053,7 @@ The machines somebody is about to look at, at most 64 of one dimension. Those le
 
 ## Интерфейс `old-data-handler`
 
-An optional export, on the server (API 0.4.162): what an older version of the mod saved of its machines, for the mod to bring up to date. Numbers in `values` are saved by name, so more of them, fewer, or another order need none of this; a number with another name or meaning, `data` written another way, and things that moved from one place to another do. The mod counts how it saves its machines with `save_version` in `[mod]` of `mod.toml`, and every machine is saved with that number. Those with a lower one come here once, with their chunk, an item, a command or a structure, before there is a machine: before `loaded`, its menu, hoppers and neighbors. A mod that exports it is built for the world `old-data-mod`.  A machine that stands for a block of a mod of Forge in a world of Minecraft 1.7.10 (`[forge]` of `mod.toml`, API 0.4.178) comes here too, whatever the mod counts, with `version` 0: under the key `Forge` is all that Forge saved of the block, with the old `id`, and the things in it are those of now. What was in `Items` there is already in `Items` of the machine, by the same slots. The engine forgets `Forge` after that, also when the mod leaves the machine as it is or has no such export.
+An optional export, on the server (API 0.4.162): what an older version of the mod saved of its machines, for the mod to bring up to date. Numbers in `values` are saved by name, so more of them, fewer, or another order need none of this; a number with another name or meaning, `data` written another way, and things that moved from one place to another do. The mod counts how it saves its machines with `save_version` in `[mod]` of `mod.toml`, and every machine is saved with that number. Those with a lower one come here once, with their chunk, an item, a command or a structure, before there is a machine: before `loaded`, its menu, hoppers and neighbors. A mod that exports it is built for the world `old-data-mod`.  A machine that stands for a block of a mod of Forge in a world of Minecraft 1.7.10 (`[forge]` of `mod.toml`, API 0.4.178) has all that Forge saved of the block under the key `Forge` of its data, with the old `id`, and the things in it are those of now. What was in `Items` there is in `Items` of the machine too, by the same slots. With `reads_machines` in `[forge]` (API 0.4.181) such a machine comes here whatever the mod counts, and the engine forgets `Forge` once the mod answers with data. While it answers with none, `Forge` stays in the save: the machine begins with its things, and comes here again when its chunk is loaded after the next start of the server, with its `Values` of now and without `Items` under `Forge`, which are in its slots. Go by the key then, not by `version`. Without `reads_machines` the mod never sees `Forge`, which waits in the machine for a version that reads it.
 
 ### record `old-machine`
 
@@ -3061,12 +3061,12 @@ A machine as it was saved.
 
 - `block: block-ref` — Where it will stand, as `machines` has it. Nothing is there yet to ask about.
 - `kind: identifier` — The id the machine has now; for a part on a bus, that of the part.
-- `version: u32` — The `save_version` it was saved with: 0 from before the mod counted them, and also for data that somebody wrote by hand in a command or a structure, and for what Forge saved.
+- `version: u32` — The `save_version` it was saved with: 0 from before the mod counted them, and also for data that somebody wrote by hand in a command or a structure, and for what Forge saved, as long as the mod has not saved the machine itself.
 - `data: string` — All that is saved of it, as the text of NBT: among the rest `Values`, the numbers by name, `Data`, the bytes of `machines.set-data`, and `Items`, the slots that hold something. A bus has its parts in it by side, `north` and so on; after the bus they come here by themselves.
 
 ### `renew: func(machines: list<old-machine>) -> list<option<string>>`
 
-What is saved of these machines shall be this, in their order: all of it, as the text of NBT, or none to leave it as it is. What the text leaves out is gone. At most 256 machines at a time, all of one dimension.
+What is saved of these machines shall be this, in their order: all of it, as the text of NBT, or none to leave it as it is. What the text leaves out is gone. Things in `Items` that the machine has no place for, as no slot is of their number, drop beside it (API 0.4.181; they were gone before). At most 256 machines at a time, all of one dimension.
 
 ## Интерфейс `menu-handler`
 

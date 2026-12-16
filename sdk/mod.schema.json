@@ -2331,7 +2331,7 @@
     },
     "ForgeDef": {
       "additionalProperties": false,
-      "description": "What stands for the blocks and items of a mod of Forge for Minecraft 1.7.10 in worlds that come\nfrom it. Old names are those of `FML.ItemData` in `level.dat`: `Thaumcraft:blockCustomOre`.",
+      "description": "What stands for the blocks and items of a mod of Forge for Minecraft 1.7.10 in worlds that come\nfrom it. Old names are those of `FML.ItemData` in `level.dat`: `Thaumcraft:blockCustomOre`. The log of\nthe server names those that nothing stands for, with an empty table too (API 0.4.181).",
       "properties": {
         "blocks": {
           "additionalProperties": {
@@ -2346,6 +2346,11 @@
           },
           "description": "Items by the old name. The items of blocks need no word here: they follow `blocks`.",
           "type": "object"
+        },
+        "reads_machines": {
+          "default": false,
+          "description": "The `old-data-handler` of the mod reads what Forge saved of the machines that stand for old blocks\n(API 0.4.181). It gets that under the key `Forge` of their data, and the engine forgets it once the\nmod answers with data. Without this the mod never sees it, and it waits in the machines.",
+          "type": "boolean"
         }
       },
       "type": "object"

@@ -102,6 +102,26 @@ interface game {
     set-flight: func(player: string, allowed: bool, speed: f32) -> result<_, string>;
     /// How a player flies; none when the player is not on the server. Since 0.4.80.
     flight-of: func(player: string) -> option<flight>;
+    /// Starts or ends a player's flight now, as the double jump does; whether the player flies after it
+    /// (API 0.4.172). Only who may fly starts (`flight-of`); one who stands on the ground is lifted off it. A
+    /// dead player does not fly, a spectator always does. On the server only.
+    set-flying: func(player: string, flying: bool) -> result<bool, string>;
+    /// How a player flies otherwise than in creative mode (API 0.4.172).
+    record flight-ways {
+        /// Blocks a tick it goes up and down while the key for it is held, 0 to 4: at once and
+        /// whatever the speed of `set-flight` is. 0 leaves that as in creative mode.
+        climb: f32,
+        /// Stops where it is when no key is held: the sideways speed halves every tick.
+        halts: bool,
+        /// Neither the ground nor a double jump ends the flight; `set-flying` does.
+        stays: bool,
+    }
+    /// Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be
+    /// as in the game (API 0.4.172). Spectators fly as always. Only mc-rust's client flies so: the game's own
+    /// flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the
+    /// player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the
+    /// player joins. On the server only.
+    set-flight-ways: func(player: string, ways: option<flight-ways>) -> result<_, string>;
     /// Lets a player glide as with elytra without wearing any, as Elytrians of Origins do, or
     /// with `allowed` false takes it away (a glide that only it allowed ends with the next tick).
     /// A jump in the air starts the glide, as with elytra; nothing wears. One grant for all mods:

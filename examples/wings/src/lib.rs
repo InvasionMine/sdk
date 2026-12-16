@@ -5,7 +5,10 @@
 //! given again in the same way. `/gliding` tells how the player glides (`game::glide_of`).
 //! `/climb` lets a player climb walls as spiders do with `game::set_climb` (API 0.4.98): pushing
 //! against a wall takes them up, sneaking holds them there; kept and given again in the same way.
-//! `/climbing` tells how the player climbs (`game::climb_of`).
+//! `/climbing` tells how the player climbs (`game::climb_of`). `/fly` starts and ends the flight
+//! without the double jump (`game::set_flying`, API 0.4.172), `/dart` makes it quick up and down and
+//! stops it without a drift (`game::set_flight_ways`, API 0.4.172), and with `/undying` a player who
+//! is about to die lives on with half the health (`Event::EntityDeath` cancelled, API 0.4.172).
 
 use mcr_mod::prelude::*;
 
@@ -27,11 +30,15 @@ fn climb_key(player: &str) -> String {
     format!("climb:{player}")
 }
 
+fn undying_key(player: &str) -> String {
+    format!("undying:{player}")
+}
+
 struct Wings;
 
 impl Mod for Wings {
     fn start(_: Config) -> Result<Self, String> {
-        subscribe(&[EventKind::PlayerJoin]);
+        subscribe(&[EventKind::PlayerJoin, EventKind::EntityDeath]);
         Command::new("wings", "Lets you fly, or lands you")
             .runs()
             .register()?;
@@ -47,10 +54,22 @@ impl Mod for Wings {
         Command::new("climbing", "Tells how you climb")
             .runs()
             .register()?;
+        Command::new("fly", "Starts your flight, or ends it")
+            .runs()
+            .register()?;
+        Command::new("dart", "Makes your flight quick and exact, or as it was")
+            .runs()
+            .register()?;
+        Command::new("undying", "Keeps you from death, or no more")
+            .runs()
+            .register()?;
         Ok(Self)
     }
 
     fn event(&mut self, event: Event) -> Outcome {
+        if let Event::EntityDeath(death) = &event {
+            return spare(&death.victim);
+        }
         if let Event::PlayerJoin(player) = event {
             if storage::get(&key(&player.uuid)).is_some() {
                 let _ = game::set_flight(&player.uuid, true, SPEED);
@@ -72,6 +91,9 @@ impl Mod for Wings {
             "gliding" => return gliding(&player.uuid),
             "climb" => return climb(&player.uuid),
             "climbing" => return climbing(&player.uuid),
+            "fly" => return fly(&player.uuid),
+            "dart" => return dart(&player.uuid),
+            "undying" => return undying(&player.uuid),
             _ => {}
         }
         let has = storage::get(&key(&player.uuid)).is_some();
@@ -85,6 +107,58 @@ impl Mod for Wings {
         }
         Ok(i32::from(!has))
     }
+}
+
+/// Starts the flight of a player who may fly, or ends it.
+fn fly(player: &str) -> Result<i32, String> {
+    let flies = game::flight_of(player).is_some_and(|f| f.flying);
+    let flies = game::set_flying(player, !flies)?;
+    reply(&Styled::new(if flies { "You fly" } else { "You do not fly" }).into());
+    Ok(i32::from(flies))
+}
+
+/// Makes the flight quick up and down, without a drift and lasting on the ground, or as it was.
+fn dart(player: &str) -> Result<i32, String> {
+    let key = format!("dart:{player}");
+    let has = storage::get(&key).is_some();
+    let ways = game::FlightWays {
+        climb: 1.0,
+        halts: true,
+        stays: true,
+    };
+    game::set_flight_ways(player, (!has).then_some(ways))?;
+    if has {
+        storage::remove(&key);
+        reply(&Styled::new("You fly as before").into());
+    } else {
+        storage::set(&key, &[1]);
+        reply(&Styled::new("You dart").into());
+    }
+    Ok(i32::from(!has))
+}
+
+/// Switches the protection from death.
+fn undying(player: &str) -> Result<i32, String> {
+    let key = undying_key(player);
+    let has = storage::get(&key).is_some();
+    if has {
+        storage::remove(&key);
+        reply(&Styled::new("You may die again").into());
+    } else {
+        storage::set(&key, &[1]);
+        reply(&Styled::new("You do not die").into());
+    }
+    Ok(i32::from(!has))
+}
+
+/// Keeps a player with `/undying` from a death that is about to come.
+fn spare(entity: &Entity) -> Outcome {
+    let key = undying_key(&entity.uuid);
+    if entity.kind != "minecraft:player" || storage::get(&key).is_none() {
+        return Outcome::Pass;
+    }
+    let _ = entities::set_health(&entity.uuid, 10.0);
+    Outcome::Cancel
 }
 
 /// Gives gliding without elytra, or takes it away.

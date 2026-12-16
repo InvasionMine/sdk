@@ -937,6 +937,13 @@ fn minds(c: &mut Checks, id: &str) -> Result<(), String> {
     c.is("nobody's bar", !mobs::set_boss_bar("nobody", None))?;
     c.is("it goes", mobs::set_boss_bar(id, None))?;
     c.is("and is gone", mobs::boss_bar_of(id).is_none())?;
+    let ways = mobs::DragonWays {
+        bite: 4.0,
+        wings: 0.0,
+        throws: true,
+        smashes: false,
+    };
+    c.is("a pig is no dragon", !mobs::set_dragon_ways(id, ways))?;
     let goals = mobs::goals(id);
     let panic = goals.iter().find(|g| g.name == "panic");
     c.is(
@@ -1193,11 +1200,33 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
         game::set_flight(uuid, true, f32::NAN).is_err()
             && game::set_flight(uuid, true, 2.0).is_err(),
     )?;
+    let flies = || game::flight_of(uuid).map(|f| f.flying);
+    c.same("it takes off", game::set_flying(uuid, true), Ok(true))?;
+    c.same("and flies", flies(), Some(true))?;
+    let ways = |climb| {
+        Some(game::FlightWays {
+            climb,
+            halts: true,
+            stays: true,
+        })
+    };
+    game::set_flight_ways(uuid, ways(0.5))?;
+    c.is(
+        "not up at any speed",
+        game::set_flight_ways(uuid, ways(f32::NAN)).is_err()
+            && game::set_flight_ways(uuid, ways(5.0)).is_err(),
+    )?;
+    game::set_flight_ways(uuid, None)?;
+    c.same("it lands", game::set_flying(uuid, false), Ok(false))?;
     game::set_flight(uuid, false, 0.05)?;
+    c.same("and stays down", game::set_flying(uuid, true), Ok(false))?;
     c.same("and takes it back", allowed(), Some((false, 0.05)))?;
     c.is(
         "nobody flies",
-        game::flight_of(NOBODY).is_none() && game::set_flight(NOBODY, true, 0.05).is_err(),
+        game::flight_of(NOBODY).is_none()
+            && game::set_flight(NOBODY, true, 0.05).is_err()
+            && game::set_flying(NOBODY, true).is_err()
+            && game::set_flight_ways(NOBODY, None).is_err(),
     )
 }
 

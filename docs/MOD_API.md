@@ -431,6 +431,22 @@ Lets a player in survival or adventure mode fly as in creative mode (a double ju
 
 How a player flies; none when the player is not on the server. Since 0.4.80.
 
+### `set-flying: func(player: string, flying: bool) -> result<bool, string>`
+
+Starts or ends a player's flight now, as the double jump does; whether the player flies after it (API 0.4.172). Only who may fly starts (`flight-of`); one who stands on the ground is lifted off it. A dead player does not fly, a spectator always does. On the server only.
+
+### record `flight-ways`
+
+How a player flies otherwise than in creative mode (API 0.4.172).
+
+- `climb: f32` — Blocks a tick it goes up and down while the key for it is held, 0 to 4: at once and whatever the speed of `set-flight` is. 0 leaves that as in creative mode.
+- `halts: bool` — Stops where it is when no key is held: the sideways speed halves every tick.
+- `stays: bool` — Neither the ground nor a double jump ends the flight; `set-flying` does.
+
+### `set-flight-ways: func(player: string, ways: option<flight-ways>) -> result<_, string>`
+
+Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be as in the game (API 0.4.172). Spectators fly as always. Only mc-rust's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
+
 ### `set-glide: func(player: string, allowed: bool) -> result<_, string>`
 
 Lets a player glide as with elytra without wearing any, as Elytrians of Origins do, or with `allowed` false takes it away (a glide that only it allowed ends with the next tick). A jump in the air starts the glide, as with elytra; nothing wears. One grant for all mods: the last call counts. It lasts through game modes and dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. On the server only. Since 0.4.97.
@@ -1437,7 +1453,7 @@ Bytes from this mod's other half over the network (`channel`).
 - `block-place(block-event)` — Cancellable: the block is not placed and the item is not used up. `replace-block` places another state instead.
 - `block-interact(interact-event)` — A right click on a block, before the block reacts or anything is placed. Cancellable.
 - `entity-damage(damage-event)` — Cancellable; `set-damage` changes the amount.
-- `entity-death(death-event)`
+- `entity-death(death-event)` — For a player it comes before the death, when no totem helped: cancellable since API 0.4.172. The player lives on with the last half heart, or with what the mod gives with `entities.set-health` while it hears of it. `/kill` and `entities.kill` cannot be stopped. A mob is dead already.
 - `item-use(item-use-event)` — A right click with an item in the air. Cancellable.
 - `scheduled(string)` — A task from `scheduler.schedule` or `scheduler.repeat` is due; carries its tag. Always delivered.
 - `player-command(command-event)` — A player runs a command, before the game parses it. Cancellable; `replace-command` runs another command instead. Since 0.3.
@@ -3103,11 +3119,11 @@ Finds a path and follows it; `speed` multiplies the mob's own speed. False when 
 
 ### `head-for: func(uuid: string, position: vec3, speed: f64) -> bool`
 
-Heads straight for a place without a path, for one tick: for mobs that fly or swim, or for the last step.
+Heads straight for a place without a path, for one tick: for mobs that fly or swim, or for the last step. A mod's dragon (`like = "minecraft:ender_dragon"`, API 0.4.172) flies there until it is sent elsewhere: it banks and turns as the game's dragon, so it does not stop at the place but goes through it and comes round again. `speed` is then 0 to 10 times the game's dragon's.
 
 ### `stop: func(uuid: string) -> bool`
 
-Forgets the path.
+Forgets the path. A mod's dragon (API 0.4.172) slows down and hovers where it is.
 
 ### `look-at: func(uuid: string, position: vec3) -> bool`
 
@@ -3195,6 +3211,19 @@ Gives a mob a boss bar with its name, which every player who sees the mob sees a
 ### `boss-bar-of: func(uuid: string) -> option<boss-bar>`
 
 The boss bar a mod gave the mob. Since 0.4.86.
+
+### record `dragon-ways`
+
+What the body of a mod's dragon does to what it touches. API 0.4.172.
+
+- `bite: f32` — Damage of the head and the neck, 0 for none; the game's dragon has 10.
+- `wings: f32` — Damage of the wings while it flies, 0 for none; the game's dragon has 5.
+- `throws: bool` — The wings throw away whoever they touch.
+- `smashes: bool` — Head, neck and body break the blocks they fly into, when the game rule `mob_griefing` allows, and blocks they cannot break slow it down. False: it flies through blocks.
+
+### `set-dragon-ways: func(uuid: string, ways: dragon-ways) -> bool`
+
+Changes what the body of a dragon of a mod (`like = "minecraft:ender_dragon"` in `[[entities]]`) does; until then it is as the game's dragon. Saved with the mob. False when there is no such mob, it is no dragon of a mod, or a damage is below 0. Only on the server. API 0.4.172.
 
 ## Интерфейс `mob-handler`
 

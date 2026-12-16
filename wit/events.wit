@@ -135,6 +135,10 @@ interface events {
         block-interact(interact-event),
         /// Cancellable; `set-damage` changes the amount.
         entity-damage(damage-event),
+        /// For a player it comes before the death, when no totem helped: cancellable since API 0.4.172.
+        /// The player lives on with the last half heart, or with what the mod gives with
+        /// `entities.set-health` while it hears of it. `/kill` and `entities.kill` cannot be stopped. A
+        /// mob is dead already.
         entity-death(death-event),
         /// A right click with an item in the air. Cancellable.
         item-use(item-use-event),

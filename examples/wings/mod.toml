@@ -2,15 +2,16 @@
 # gives is not saved, so the mod keeps who has wings in its storage and gives them again when
 # the player joins. /glide lets them glide without elytra, as Elytrians of Origins do, and a slot
 # beside the armour takes elytra, so that they glide with a chestplate on (API 0.4.97). /climb
-# lets them climb walls as spiders do (API 0.4.98).
+# lets them climb walls as spiders do (API 0.4.98). /fly starts and ends the flight, /dart makes it
+# quick and exact, /undying keeps them from death (API 0.4.172).
 [mod]
 id = "wings"
 name = "Wings"
 version = "0.1.0"
-api = "^0.4.98"
+api = "^0.4.172"
 environment = "server"
 entry = "wings.wasm"
-description = "Команда /wings даёт полёт в выживании, /glide — планирование без элитр, /climb — лазание по стенам, а слот рядом с бронёй держит элитры"
+description = "Команда /wings даёт полёт в выживании, /glide — планирование без элитр, /climb — лазание по стенам, /fly и /dart управляют полётом, /undying спасает от смерти, а слот рядом с бронёй держит элитры"
 authors = ["mc-rust"]
 
 # Elytra beside the armour: the slot acts as the chest's, so the elytra there glide (and wear) as

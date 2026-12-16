@@ -43,9 +43,12 @@ interface mobs {
     walk-to: func(uuid: string, position: vec3, speed: f64) -> bool;
     walk-to-entity: func(uuid: string, target: string, speed: f64) -> bool;
     /// Heads straight for a place without a path, for one tick: for mobs that fly or swim, or
-    /// for the last step.
+    /// for the last step. A mod's dragon (`like = "minecraft:ender_dragon"`, API 0.4.172) flies there
+    /// until it is sent elsewhere: it banks and turns as the game's dragon, so it does not stop at
+    /// the place but goes through it and comes round again. `speed` is then 0 to 10 times the
+    /// game's dragon's.
     head-for: func(uuid: string, position: vec3, speed: f64) -> bool;
-    /// Forgets the path.
+    /// Forgets the path. A mod's dragon (API 0.4.172) slows down and hovers where it is.
     stop: func(uuid: string) -> bool;
     /// Turns the head to a place, as fast as the mob turns.
     look-at: func(uuid: string, position: vec3) -> bool;
@@ -140,6 +143,25 @@ interface mobs {
     set-boss-bar: func(uuid: string, bar: option<boss-bar>) -> bool;
     /// The boss bar a mod gave the mob. Since 0.4.86.
     boss-bar-of: func(uuid: string) -> option<boss-bar>;
+
+    /// What the body of a mod's dragon does to what it touches. API 0.4.172.
+    record dragon-ways {
+        /// Damage of the head and the neck, 0 for none; the game's dragon has 10.
+        bite: f32,
+        /// Damage of the wings while it flies, 0 for none; the game's dragon has 5.
+        wings: f32,
+        /// The wings throw away whoever they touch.
+        throws: bool,
+        /// Head, neck and body break the blocks they fly into, when the game rule `mob_griefing`
+        /// allows, and blocks they cannot break slow it down. False: it flies through blocks.
+        smashes: bool,
+    }
+
+    /// Changes what the body of a dragon of a mod (`like = "minecraft:ender_dragon"` in
+    /// `[[entities]]`) does; until then it is as the game's dragon. Saved with the mob. False
+    /// when there is no such mob, it is no dragon of a mod, or a damage is below 0. Only on the
+    /// server. API 0.4.172.
+    set-dragon-ways: func(uuid: string, ways: dragon-ways) -> bool;
 }
 
 /// What the kinds of mobs a mod declared tell it. Optional: a mod that exports it is built for

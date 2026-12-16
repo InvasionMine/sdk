@@ -1552,7 +1552,7 @@
           ]
         },
         "like": {
-          "description": "The game's mob it takes after: `minecraft:pig`. Any mob but the ender dragon; since 0.4.23\nalso a boat, a raft or a minecart an item places (`minecraft:oak_boat`), which makes a vehicle.",
+          "description": "The game's mob it takes after: `minecraft:pig`. Any mob; since 0.4.23 also\na boat, a raft or a minecart an item places (`minecraft:oak_boat`), which makes a vehicle.\n`minecraft:ender_dragon` (API 0.4.172) gives the dragon's body without its mind or its fight: the\nmod's code flies it, and `size`, `eye_height`, `goals`, `behaviors` and `food` are not for it.",
           "type": "string"
         },
         "name": {

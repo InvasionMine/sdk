@@ -449,6 +449,19 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         1.0,
         1.0,
     );
+    // Particles seen from afar (API 0.4.176).
+    let far = |distance: f32| {
+        let still = Vec3 {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+        };
+        world::spawn_particles_far(dim, middle(at), "minecraft:flame", still, 0.0, 1, distance)
+    };
+    c.is(
+        "particles are seen from 1 to 512 blocks",
+        far(256.0).is_ok() && far(600.0).is_err() && far(f32::NAN).is_err(),
+    )?;
 
     storage::block_set(dim, at, "here", dim.as_bytes());
     let other = if dim == "minecraft:the_end" {
@@ -799,6 +812,14 @@ fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     c.is(
         "a fluid nobody declared is refused",
         networks::pour_at(&top, "selftest:nothing", 1, true).is_err(),
+    )?;
+    // Energy has calls of its own (API 0.4.176).
+    c.is(
+        "a cauldron has no energy, and fluids are no energy",
+        networks::stores_at(&top, "energy").is_none()
+            && networks::stores_at(&top, "fluid").is_none()
+            && networks::feed_at(&top, "energy", 5, true).is_err()
+            && networks::drain_at(&top, "fluid", 5, true).is_err(),
     )?;
     world::set_block(dim, oven.pos, AIR)?;
     c.is("air holds no tank", networks::tanks_at(&top).is_none())?;
@@ -1271,6 +1292,12 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
             && game::set_flight_ways(uuid, ways(5.0)).is_err(),
     )?;
     game::set_flight_ways(uuid, None)?;
+    game::set_air_speed(uuid, 2.0)?;
+    c.is(
+        "not at any speed in the air",
+        game::set_air_speed(uuid, 11.0).is_err() && game::set_air_speed(uuid, f32::NAN).is_err(),
+    )?;
+    game::set_air_speed(uuid, 1.0)?;
     c.same("it lands", game::set_flying(uuid, false), Ok(false))?;
     game::set_flight(uuid, false, 0.05)?;
     c.same("and stays down", game::set_flying(uuid, true), Ok(false))?;
@@ -1280,7 +1307,8 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
         game::flight_of(NOBODY).is_none()
             && game::set_flight(NOBODY, true, 0.05).is_err()
             && game::set_flying(NOBODY, true).is_err()
-            && game::set_flight_ways(NOBODY, None).is_err(),
+            && game::set_flight_ways(NOBODY, None).is_err()
+            && game::set_air_speed(NOBODY, 2.0).is_err(),
     )
 }
 

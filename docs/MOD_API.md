@@ -447,6 +447,10 @@ How a player flies otherwise than in creative mode (API 0.4.172).
 
 Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be as in the game (API 0.4.172). Spectators fly as always. Only mc-rust's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
 
+### `set-air-speed: func(player: string, times: f32) -> result<_, string>`
+
+How many times faster than in the game a player speeds up in the air while it jumps or falls (API 0.4.176): 1 as in the game, 0 to 10, so that a fast one is as fast in a jump as on the ground. Flight, gliding, swimming and the height of jumps stay as they are. Only mc-rust's client moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+
 ### `shake-camera: func(player: string, strength: f32, ticks: u32) -> result<_, string>`
 
 Shakes the player's view, as a blast nearby or the steps of something huge do (API 0.4.173): it turns by up to `strength` degrees (0 to 20) to all sides and comes to rest over `ticks` (1 to 1200). Shakes add up. Only the picture moves: where the player looks and aims stays. The player's option for distortion effects makes it less, down to nothing, and only mc-rust's client shows it. On the server only.
@@ -899,6 +903,10 @@ The same as `swap` with more rules (API 0.4.154). Also refused: a block nobody k
 ### `spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>`
 
 Shows particles to the players who are near. `particle` is written as in `/particle`: `minecraft:flame` or `minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}`. A particle type of a mod takes `color` and `scale`, and since 0.4.61 `lifetime` (ticks), `gravity`, `friction`, `alpha`, `spin` (degrees a tick) and `to_color` in place of what its declaration says: `magic:spark{lifetime:40,gravity:-0.1,to_color:[0.2,0.4,1.0]}`. With `item` (API 0.4.174) it shows a bit of the picture of that thing in place of its own, as crumbs of food do: `magic:crumb{item:"minecraft:bread"}`.
+
+### `spawn-particles-far: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32, distance: f32) -> result<_, string>`
+
+The same, shown to the players within `distance` blocks (1 to 512; `spawn-particles` is seen from 32), also when their settings show fewer particles (API 0.4.176). On the client it is how far the player may be.
 
 ### `drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>`
 
@@ -1489,7 +1497,7 @@ Bytes from this mod's other half over the network (`channel`).
 - `block-break(block-event)` — Cancellable: the block stays.
 - `block-place(block-event)` — Cancellable: the block is not placed and the item is not used up. `replace-block` places another state instead.
 - `block-interact(interact-event)` — A right click on a block, before the block reacts or anything is placed. Cancellable.
-- `entity-damage(damage-event)` — Cancellable; `set-damage` changes the amount.
+- `entity-damage(damage-event)` — Somebody is about to be hurt; the amount is the one before armour, shields and the difficulty (of players too since API 0.4.176). Cancellable: a player is spared all of the hit, its push, fire and effects too; `set-damage` changes the amount.
 - `entity-death(death-event)` — For a player it comes before the death, when no totem helped: cancellable since API 0.4.172. The player lives on with the last half heart, or with what the mod gives with `entities.set-health` while it hears of it. `/kill` and `entities.kill` cannot be stopped. A mob is dead already.
 - `item-use(item-use-event)` — A right click with an item in the air. Cancellable.
 - `scheduled(string)` — A task from `scheduler.schedule` or `scheduler.repeat` is due; carries its tag. Always delivered.
@@ -2679,6 +2687,28 @@ Pours up to `amount` of a fluid in through a side, as a pipe does: into the tank
 
 Draws up to `amount` of a fluid out through a side, from the tanks that give it there, those of machines that make it first, as much as they hold and their `rate` lets out in this tick; a cauldron gives whole layers. How much came out; with `simulate` nothing changes. Refused as `pour-at` is. On the server only. Since API 0.4.112.
 
+### record `store`
+
+A store of energy, or of another amount that is no fluid, that a side of a block reaches (API 0.4.176): a port of a machine.
+
+- `port: u32` — The port's place among the machine's `[[machines.ports]]`, counting from 0.
+- `amount: u32`
+- `capacity: u32` — The most it holds.
+- `takes: bool` — Whether it goes in through this side.
+- `gives: bool` — Whether it comes out through this side.
+
+### `stores-at: func(at: block-face, carries: string) -> option<list<store>>`
+
+The stores of `carries` (`energy`, or an amount of a mod, as ports name it) that a side of a block reaches, as a cable at that side reaches them (API 0.4.176): the ports of a machine open there as for `tanks-at`, machines of other mods too. None when there are none of them, the structure is not whole or the chunk is not loaded. Fluids are in `tanks-at`. On the server only.
+
+### `feed-at: func(at: block-face, carries: string, amount: u32, simulate: bool) -> result<u32, string>`
+
+Puts up to `amount` of `carries` in through a side, as a cable does, however far away the machine is: into the stores that take it there, those of machines that use it first, as much as their room and their `rate` in this tick let in; a machine waiting for it gets its turn. How much went in; with `simulate` nothing changes and the answer is how much would. Refused for a side that reaches no such store, for `fluid` and for `items`. On the server only. Since API 0.4.176.
+
+### `drain-at: func(at: block-face, carries: string, amount: u32, simulate: bool) -> result<u32, string>`
+
+Takes up to `amount` of `carries` out through a side, from the stores that give it there, those of machines that make it first, as much as they hold and their `rate` lets out in this tick. How much came out; with `simulate` nothing changes. Refused as `feed-at` is. On the server only. Since API 0.4.176.
+
 ## Интерфейс `recipes`
 
 Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come from `data/<namespace>/recipe`, and `/reload` reads them again. Since 0.4.2.
@@ -3483,7 +3513,7 @@ The biomes of a chunk, one per cell of 4×4×4 blocks: x fastest (4), then z (4)
 
 ## Интерфейс `carver-handler`
 
-Caves whose blocks the mod's code chooses: the carver `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod once per chunk and carver, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same blocks. Since 0.4.74.  Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns that are not in the list stay. Without it, it cuts what the game's carvers cut.
+Caves whose blocks the mod's code chooses: the carver `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod for every chunk and carver, for the far terrain also for chunks nobody has been to, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same blocks. Since 0.4.74.  Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns that are not in the list stay. Without it, it cuts what the game's carvers cut.
 
 ### record `carver-start`
 

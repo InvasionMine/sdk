@@ -141,8 +141,9 @@ interface biome-handler {
 /// `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of
 /// its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do:
 /// every chunk within eight chunks of the one being carved whose biome lists it starts it with
-/// `probability`. The server then asks the mod once per chunk and carver, with every start around
-/// that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It
+/// `probability`. The server then asks the mod for every chunk and carver, for the far terrain also
+/// for chunks nobody has been to, with every start around that chunk, which of the chunk's blocks
+/// they cut; those are carved as the game's caves are. It
 /// runs as `generator-handler` does: on threads of the world's own, without `init`, and every call
 /// of the API traps there. The same request must give the same blocks. Since 0.4.74.
 ///

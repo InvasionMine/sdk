@@ -394,6 +394,10 @@ interface %world {
     /// a bit of the picture of that thing in place of its own, as crumbs of food do:
     /// `magic:crumb{item:"minecraft:bread"}`.
     spawn-particles: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>;
+    /// The same, shown to the players within `distance` blocks (1 to 512; `spawn-particles` is seen from
+    /// 32), also when their settings show fewer particles (API 0.4.176). On the client it is how far the
+    /// player may be.
+    spawn-particles-far: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32, distance: f32) -> result<_, string>;
     /// Drops a stack as an item entity.
     drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>;
 

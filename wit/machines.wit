@@ -807,6 +807,37 @@ interface networks {
     /// this tick; a cauldron gives whole layers. How much came out; with `simulate` nothing
     /// changes. Refused as `pour-at` is. On the server only. Since API 0.4.112.
     draw-at: func(at: block-face, fluid: identifier, amount: u32, simulate: bool) -> result<u32, string>;
+
+    /// A store of energy, or of another amount that is no fluid, that a side of a block reaches
+    /// (API 0.4.176): a port of a machine.
+    record store {
+        /// The port's place among the machine's `[[machines.ports]]`, counting from 0.
+        port: u32,
+        amount: u32,
+        /// The most it holds.
+        capacity: u32,
+        /// Whether it goes in through this side.
+        takes: bool,
+        /// Whether it comes out through this side.
+        gives: bool,
+    }
+
+    /// The stores of `carries` (`energy`, or an amount of a mod, as ports name it) that a side of a
+    /// block reaches, as a cable at that side reaches them (API 0.4.176): the ports of a machine open there
+    /// as for `tanks-at`, machines of other mods too. None when there are none of them, the structure is
+    /// not whole or the chunk is not loaded. Fluids are in `tanks-at`. On the server only.
+    stores-at: func(at: block-face, carries: string) -> option<list<store>>;
+    /// Puts up to `amount` of `carries` in through a side, as a cable does, however far away the machine
+    /// is: into the stores that take it there, those of machines that use it first, as much as their room
+    /// and their `rate` in this tick let in; a machine waiting for it gets its turn. How much went in;
+    /// with `simulate` nothing changes and the answer is how much would. Refused for a side that reaches
+    /// no such store, for `fluid` and for `items`. On the server only. Since API 0.4.176.
+    feed-at: func(at: block-face, carries: string, amount: u32, simulate: bool) -> result<u32, string>;
+    /// Takes up to `amount` of `carries` out through a side, from the stores that give it there, those of
+    /// machines that make it first, as much as they hold and their `rate` lets out in this tick. How much
+    /// came out; with `simulate` nothing changes. Refused as `feed-at` is. On the server only. Since
+    /// API 0.4.176.
+    drain-at: func(at: block-face, carries: string, amount: u32, simulate: bool) -> result<u32, string>;
 }
 
 /// Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come

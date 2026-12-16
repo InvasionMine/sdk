@@ -133,7 +133,9 @@ interface events {
         block-place(block-event),
         /// A right click on a block, before the block reacts or anything is placed. Cancellable.
         block-interact(interact-event),
-        /// Cancellable; `set-damage` changes the amount.
+        /// Somebody is about to be hurt; the amount is the one before armour, shields and the
+        /// difficulty (of players too since API 0.4.176). Cancellable: a player is spared all of the hit,
+        /// its push, fire and effects too; `set-damage` changes the amount.
         entity-damage(damage-event),
         /// For a player it comes before the death, when no totem helped: cancellable since API 0.4.172.
         /// The player lives on with the last half heart, or with what the mod gives with

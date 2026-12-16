@@ -337,6 +337,15 @@
             "null"
           ]
         },
+        "enchanting_power": {
+          "default": null,
+          "description": "How many bookshelves it is worth to an enchanting table (API 0.4.176), 0 to 15; a table counts 15 at\nmost. Without it one when the block is in the tag `enchantment_power_provider`, else none.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "experience": {
           "anyOf": [
             {

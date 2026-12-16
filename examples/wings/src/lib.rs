@@ -9,6 +9,9 @@
 //! without the double jump (`game::set_flying`, API 0.4.172), `/dart` makes it quick up and down and
 //! stops it without a drift (`game::set_flight_ways`, API 0.4.172), and with `/undying` a player who
 //! is about to die lives on with half the health (`Event::EntityDeath` cancelled, API 0.4.172).
+//! `/shield` stops every hit on the player before it lands, with its push, its fire and its effects
+//! (`Event::EntityDamage` cancelled, API 0.4.176), and `/swift` makes the player three times as fast in
+//! the air (`game::set_air_speed`, API 0.4.176).
 
 use mcr_mod::prelude::*;
 
@@ -34,11 +37,21 @@ fn undying_key(player: &str) -> String {
     format!("undying:{player}")
 }
 
+fn shield_key(player: &str) -> String {
+    format!("shield:{player}")
+}
+
 struct Wings;
 
 impl Mod for Wings {
     fn start(_: Config) -> Result<Self, String> {
         subscribe(&[EventKind::PlayerJoin, EventKind::EntityDeath]);
+        let players = Filter {
+            blocks: Vec::new(),
+            items: Vec::new(),
+            entities: vec!["minecraft:player".into()],
+        };
+        subscribe_filtered(EventKind::EntityDamage, &players);
         Command::new("wings", "Lets you fly, or lands you")
             .runs()
             .register()?;
@@ -63,12 +76,21 @@ impl Mod for Wings {
         Command::new("undying", "Keeps you from death, or no more")
             .runs()
             .register()?;
+        Command::new("shield", "Stops every hit on you, or no more")
+            .runs()
+            .register()?;
+        Command::new("swift", "Makes you fast in the air, or as you were")
+            .runs()
+            .register()?;
         Ok(Self)
     }
 
     fn event(&mut self, event: Event) -> Outcome {
         if let Event::EntityDeath(death) = &event {
             return spare(&death.victim);
+        }
+        if let Event::EntityDamage(hit) = &event {
+            return stop(&hit.victim.uuid, hit.amount, &hit.cause);
         }
         if let Event::PlayerJoin(player) = event {
             if storage::get(&key(&player.uuid)).is_some() {
@@ -94,6 +116,8 @@ impl Mod for Wings {
             "fly" => return fly(&player.uuid),
             "dart" => return dart(&player.uuid),
             "undying" => return undying(&player.uuid),
+            "shield" => return shield(&player.uuid),
+            "swift" => return swift(&player.uuid),
             _ => {}
         }
         let has = storage::get(&key(&player.uuid)).is_some();
@@ -147,6 +171,45 @@ fn undying(player: &str) -> Result<i32, String> {
     } else {
         storage::set(&key, &[1]);
         reply(&Styled::new("You do not die").into());
+    }
+    Ok(i32::from(!has))
+}
+
+/// Switches the shield.
+fn shield(player: &str) -> Result<i32, String> {
+    let key = shield_key(player);
+    let has = storage::get(&key).is_some();
+    if has {
+        storage::remove(&key);
+        reply(&Styled::new("Your shield is gone").into());
+    } else {
+        storage::set(&key, &[1]);
+        reply(&Styled::new("You have a shield").into());
+    }
+    Ok(i32::from(!has))
+}
+
+/// Stops a hit on a player with `/shield`, and says how hard it was before the armour.
+fn stop(player: &str, amount: f32, cause: &str) -> Outcome {
+    if storage::get(&shield_key(player)).is_none() {
+        return Outcome::Pass;
+    }
+    let said = format!("Your shield stops {amount} of {cause}");
+    game::send_message(player, &said.as_str().into());
+    Outcome::Cancel
+}
+
+/// Makes the player fast in the air, or as before.
+fn swift(player: &str) -> Result<i32, String> {
+    let key = format!("swift:{player}");
+    let has = storage::get(&key).is_some();
+    game::set_air_speed(player, if has { 1.0 } else { 3.0 })?;
+    if has {
+        storage::remove(&key);
+        reply(&Styled::new("You jump as before").into());
+    } else {
+        storage::set(&key, &[1]);
+        reply(&Styled::new("You are swift in the air").into());
     }
     Ok(i32::from(!has))
 }

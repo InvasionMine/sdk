@@ -4,14 +4,23 @@
 //! with two animations. `/wave` waves once, `/dance` dances until `/emote stop`; a hit with a sword
 //! (or `/slash`) swings it over the head, and the player sees its own arm and sword swing in first
 //! person.
+//!
+//! The blow does what Better Combat does to its attacks (API 0.4.189): the body and the arms lean with
+//! the look up or down, in third person and in first person, and the head keeps looking where the
+//! player looks. The key `G` (the client half) swings at once on the player's own client, without
+//! waiting for the server, and asks the server half over the mod's channel to swing for everyone
+//! else; the server's word of that swing does not start it again on the player's client.
+//!
 //! Everyone with mc-rust's client sees it; the game's client does not.
 
-use mcr_mod::api::game::{BodyAnimation, BodyFirstPerson};
+use mcr_mod::api::game::{BodyAnimation, BodyFirstPerson, BodyLean, BodyOptions};
 use mcr_mod::prelude::*;
 
 /// The layer of emotes, under that of blows.
 const EMOTE: &str = "emote";
 const BLOW: &str = "blow";
+/// What the client half asks of the server half over the channel.
+const SWING: &[u8] = b"slash";
 
 struct Emotes;
 
@@ -43,8 +52,60 @@ fn slash() -> BodyAnimation {
     }
 }
 
+/// How the blow leans with the look, as Better Combat leans its attacks: in third person the whole
+/// body turns back by three quarters of the look's pitch, the arms on by a quarter (so they follow
+/// the look), the legs back to stand; in first person the whole body turns with the look, and moves
+/// up and back while the player looks up, so the arm swings where the player looks. The head keeps
+/// the look's pitch, not the animation's.
+fn slash_options() -> BodyOptions {
+    let none = Vec3 {
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+    };
+    let lean = |part: &str, first_person: bool, pitch: f32, up: Vec3| BodyLean {
+        part: part.into(),
+        first_person,
+        pitch,
+        up,
+        down: none,
+    };
+    BodyOptions {
+        lean: vec![
+            lean("body", false, -0.75, none),
+            lean("rightArm", false, 0.25, none),
+            lean("leftArm", false, 0.25, none),
+            lean("rightLeg", false, -0.75, none),
+            lean("leftLeg", false, -0.75, none),
+            lean(
+                "body",
+                true,
+                -1.0,
+                Vec3 {
+                    x: 0.0,
+                    y: 0.5,
+                    z: -1.0,
+                },
+            ),
+        ],
+        fade_ease: String::new(),
+        off: vec!["head.pitch".into()],
+        on: Vec::new(),
+        speeds: Vec::new(),
+    }
+}
+
+/// Swings for everyone, on the server.
+fn swing(uuid: &str) -> Result<(), String> {
+    game::play_body_animation_with(uuid, &slash(), &slash_options())
+}
+
 impl Mod for Emotes {
     fn start(_config: Config) -> Result<Self, String> {
+        if current_side() == Side::Client {
+            keys::register("slash", "key.keyboard.g", "Swing over your head")?;
+            return Ok(Self);
+        }
         // Players who hit something.
         subscribe(&[EventKind::EntityDamage]);
         Command::new("wave", "Waves your hand").runs().register()?;
@@ -60,22 +121,43 @@ impl Mod for Emotes {
         Ok(Self)
     }
 
-    /// A hit with a sword swings it over the head, also in first person.
     fn event(&mut self, event: Event) -> Outcome {
-        let Event::EntityDamage(hit) = event else {
-            return Outcome::Pass;
-        };
-        let Some(player) = hit.attacker.and_then(|a| a.player) else {
-            return Outcome::Pass;
-        };
-        // The hotbar slot of the main hand is its number among the slots of `/item`.
-        let owner = inventory::Owner::Entity(player.uuid.clone());
-        let held = inventory::get(&owner, player.selected_slot as i32);
-        if !held.is_some_and(|stack| stack.item.ends_with("_sword")) {
-            return Outcome::Pass;
-        }
-        if let Err(e) = game::play_body_animation(&player.uuid, &slash()) {
-            warn!("no slash: {e}");
+        match event {
+            // A hit with a sword swings it over the head, also in first person.
+            Event::EntityDamage(hit) => {
+                let Some(player) = hit.attacker.and_then(|a| a.player) else {
+                    return Outcome::Pass;
+                };
+                // The hotbar slot of the main hand is its number among the slots of `/item`.
+                let owner = inventory::Owner::Entity(player.uuid.clone());
+                let held = inventory::get(&owner, player.selected_slot as i32);
+                if !held.is_some_and(|stack| stack.item.ends_with("_sword")) {
+                    return Outcome::Pass;
+                }
+                if let Err(e) = swing(&player.uuid) {
+                    warn!("no slash: {e}");
+                }
+            }
+            // The client half: the key swings at once here, and the server swings for the rest.
+            Event::KeyPressed(key) if key == "slash" => {
+                let Some(me) = view::own_player() else {
+                    return Outcome::Pass;
+                };
+                if let Err(e) = game::play_body_animation_with(&me.uuid, &slash(), &slash_options())
+                {
+                    warn!("no slash here: {e}");
+                }
+                channel::to_server(SWING);
+            }
+            // The server half: a client swung.
+            Event::ChannelMessage(message) if message.payload == SWING => {
+                if let Some(player) = message.player
+                    && let Err(e) = swing(&player.uuid)
+                {
+                    warn!("no slash: {e}");
+                }
+            }
+            _ => {}
         }
         Outcome::Pass
     }
@@ -85,7 +167,7 @@ impl Mod for Emotes {
         match call.command.as_str() {
             "wave" => game::play_body_animation(&player.uuid, &animation("wave", EMOTE, 0, 4))?,
             "dance" => game::play_body_animation(&player.uuid, &animation("dance", EMOTE, 0, 6))?,
-            "slash" => game::play_body_animation(&player.uuid, &slash())?,
+            "slash" => swing(&player.uuid)?,
             _ => {
                 let stopped = game::stop_body_animation(&player.uuid, EMOTE, 6);
                 return Ok(i32::from(stopped));

@@ -2,14 +2,15 @@
 # Combat, Emotecraft and Animation Overhaul. The files in `assets/emotes/player_animation/` are as
 # such mods bring them: `wave.json` in the format of Emotecraft, `moves.json` in that of Bedrock
 # (GeckoLib). /wave waves, /dance dances until /emote stop, a hit with a sword (or /slash) swings it
-# over the head, seen in first person too. Everyone with mc-rust's client sees it; the game's client
-# does not.
+# over the head, seen in first person too, leaning with the look as Better Combat's attacks (API
+# next). The key G of the client half swings at once on the player's own client and asks the server
+# half to swing for everyone else. Everyone with mc-rust's client sees it; the game's client does not.
 [mod]
 id = "emotes"
 name = "Emotes"
 version = "0.1.0"
-api = "^0.4.186"
-environment = "server"
+api = "^0.4.189"
+environment = "both"
 entry = "emotes.wasm"
-description = "Анимации тела игрока, как у playerAnimator: /wave машет рукой, /dance танцует до /emote stop, удар мечом и /slash — замах над головой, видный и от первого лица"
+description = "Анимации тела игрока, как у playerAnimator: /wave машет рукой, /dance танцует до /emote stop, удар мечом и /slash — замах над головой, видный и от первого лица и с наклоном за взглядом, как у Better Combat; клавиша G замахивается сразу, не дожидаясь сервера"
 authors = ["mc-rust"]

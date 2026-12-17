@@ -485,15 +485,46 @@ An animation a player's body plays now (API 0.4.186).
 
 ### `play-body-animation: func(player: string, animation: body-animation) -> result<_, string>`
 
-Starts an animation of a player's body for everyone with mc-rust's client, the player too (API 0.4.186): the server tells them, and their clients put it on the model of the player, in third person and, with `first-person`, on the arms the player sees. The game's client sees nothing. An animation that does not loop ends by itself; one that loops plays until `stop-body-animation`. Animations end when the player respawns; through other dimensions they go on. Not saved. On the server only.
+Starts an animation of a player's body for everyone with mc-rust's client, the player too (API 0.4.186): the server tells them, and their clients put it on the model of the player, in third person and, with `first-person`, on the arms the player sees. The game's client sees nothing. An animation that does not loop ends by itself; one that loops plays until `stop-body-animation`. Animations end when the player respawns; through other dimensions they go on. Not saved.  On a client (API 0.4.189) it starts an animation of the client's own player at once, on this client only, without waiting for the server, as Better Combat starts an attack: the mod's server half starts the same one for everyone else (the mod tells it over `channel`). When the server then tells of the same start (the same animation, speed and side, started no earlier than this one), this client keeps playing its own, it does not start it again; it waits for that 5 seconds from the start, also when the animation is over. One the server does not tell of plays to its end here, as long as the server says nothing else in its layer. It replaces what played in its layer, as on the server; an animation of another player is refused.
 
 ### `stop-body-animation: func(player: string, layer: string, fade: u32) -> bool`
 
-Ends the animation of a layer (as in `body-animation`), going back over `fade` ticks to what the body does without it; whether one played there (API 0.4.186). On the server only.
+Ends the animation of a layer (as in `body-animation`), going back over `fade` ticks to what the body does without it; whether one played there (API 0.4.186). On a client (API 0.4.189) it ends it on the own player there at once, a start of this client or one of the server; the server does not hear of it, and a stop is never taken back by what the server says later.
 
 ### `body-animations: func(player: string) -> list<body-playing>`
 
-What a player's body plays now, of all mods, by priority from the lowest (API 0.4.186).
+What a player's body plays now, of all mods, by priority from the lowest (API 0.4.186). On a client (API 0.4.189), of the own player and of the players it sees, as this client plays them.
+
+### record `body-options`
+
+More of how a body plays an animation (API 0.4.189), for `play-body-animation-with`: what Better Combat does to its attacks with the modifiers of playerAnimator.
+
+- `lean: list<body-lean>` — Parts that lean with the player's look up and down while it plays, as Better Combat turns the body and the arms of an attack with an `AdjustmentModifier`.
+- `fade-ease: string` — The curve of the fade into it and of the fade of its stop: a name as the files of animations give it (`linear`, `easeInOutSine`, `easeOutQuad`, `constant`…), in any case, a name nobody knows a straight line; empty for `inOutSine`, as without options.
+- `off: list<string>` — Axes it leaves to the game and to the layers under it although it has keys for them, as Better Combat leaves the legs to the game while the player walks and the head's pitch to the look: a part by playerAnimator's name (`rightLeg`, all its axes), a part and an axis (`head.pitch`; `x`, `y`, `z`, `pitch`, `yaw`, `roll`, `scaleX`, `scaleY`, `scaleZ`) or a part and `offset`, `rotation` or `scale`. The parts: `head`, `torso`, `rightArm`, `leftArm`, `rightLeg`, `leftLeg`, `body` (the whole player), `rightItem`, `leftItem`.
+- `on: list<string>` — Axes it holds even without keys, named as in `off`: they come from what the body does to the part's rest by the first key and stay there to the end, as `fullyEnablePart(true)`. Those of `off` stay off.
+- `speeds: list<body-speed>` — How its speed changes as it plays, as Better Combat's `TransmissionSpeedModifier`: from `after` real ticks after its start on it plays at `speed`; before the first step at the `speed` of the animation. At most 16.
+
+### record `body-lean`
+
+A part that leans with the player's look (API 0.4.189). It comes in with the animation by its first key and goes with its fade back after the last; while the layer goes over from another animation, it is whole; a stop takes it away in a straight line over its fade. A mirrored animation leans the part of the other side, a move across the other way.
+
+- `part: string` — The part, by playerAnimator's name as in `off` of `body-options`.
+- `first-person: bool` — In what the player itself sees in first person (an animation with `first-person`); else in third person, as everyone sees the player.
+- `pitch: f32` — Turns about x by this share of the look's pitch, -8 to 8: 1 turns the part as far as the player looks down or up, as the game turns the head; negative the other way.
+- `up: vec3` — Moves the part by this times the sine of how far the player looks up, nothing while it looks level or down: pixels of the model with y down (of `body`, blocks), at most 64.
+- `down: vec3` — The same while it looks down.
+
+### record `body-speed`
+
+A step of the speed of an animation (API 0.4.189).
+
+- `after: f32` — Real ticks after the start, 0 to 72000.
+- `speed: f32` — 0.01 to 100, as `speed` of `body-animation`.
+
+### `play-body-animation-with: func(player: string, animation: body-animation, options: body-options) -> result<_, string>`
+
+`play-body-animation` with more of how it plays (API 0.4.189). The options go to everyone the animation goes to; `body-animations` does not list them.
 
 ### `set-flight: func(player: string, allowed: bool, speed: f32) -> result<_, string>`
 

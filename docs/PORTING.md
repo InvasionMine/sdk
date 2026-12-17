@@ -110,7 +110,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | предмет с зарядом, инвентарём, удержанием | `charge`, `inventory`, `use`, `carried` и `item-handler` | MODS «Предметы, которые что-то делают» |
 | `BlockEntity`, меню со слотами | `[[machines]]`; ход всех машин — один вызов `machine-handler` | MODS «Машины в `mod.toml`» |
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
-| модель моба или машины, построенная кодом Java: `createBodyLayer` (`MeshDefinition`, `CubeListBuilder`, `PartPose`, `LayerDefinition`), `ModelRenderer` и `ModelBox` 1.7.10–1.12, `AdvancedModelBox` Citadel (Alex's Mobs) | `.mdl`, который делают `import_files` и `read_models`: части, коробки, развёртка, повороты, размер текстуры. Движения (`setupAnim`, `setRotationAngles`) — сценарий `anim` руками | «Модели из кода Java» ниже, MODS «Формат `.mdl`» |
+| модель моба или машины, построенная кодом Java: `createBodyLayer` (`MeshDefinition`, `CubeListBuilder`, `PartPose`, `LayerDefinition`), `ModelRenderer` и `ModelBox` 1.7.10–1.12, `AdvancedModelBox` Citadel (Alex's Mobs) | `.mdl`, который делают `import_files` и `read_models`: части, коробки, развёртка, повороты, размер текстуры, а с ними и движения (`setupAnim`, `setRotationAngles`, аниматоры Citadel, `AnimationDefinition`) — сценарий `anim` и `motion` | «Модели из кода Java» ниже, MODS «Формат `.mdl`» |
 | модели Wavefront: `AdvancedModelLoader.loadModel`, `IModelCustom` и `renderPart` (1.7.10), `OBJLoader`, `"loader": "neoforge:obj"`, `"forge:obj"` | `"mcr:obj"` в модели блока и предмета; части, которые двигаются или рисуются поодиночке, — `mesh <файл> group <имя>` в `.mdl` (API 0.4.166); текстуры вместо `.mtl` называет модель | MODS «Блоки и предметы в `mod.toml`», «Формат `.mdl`» |
 | `TheEndPortalRenderer`, `RenderType.endPortal`, `TileEntityEndPortal` и свои копии его слоёв (дыры и зеркала Thaumcraft) | текстура `mcr:end_portal` или `mcr:end_gateway` (API 0.4.166) | MODS «Блоки и предметы в `mod.toml`» |
 | картинки на стенах вокруг блока (`BakedModel` или `BlockEntityRenderer` с `ModelData`: `PaintSplotchesBakedModel` AE2, ярлыки, граффити) | `[machines.stickers]` и `machines::set_stickers` (API 0.4.158) | MODS «Наклейки» |
@@ -272,7 +272,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | GeckoLib: `GeoBlockRenderer`, `GeoBlockEntity` | вид машины `[machines.look]` с моделью `block.<путь>`, картинка `textures/block/<путь>.png` сама (API 0.4.185) | MODS «Модели GeckoLib» |
 | GeckoLib: `GeoArmorRenderer`, кости `armorHead`, `armorBody`… | надетое `[items.worn]` с моделью `armor.<путь>`: кости идут за частями игрока, в слоте видны свои (API 0.4.185) | MODS «Модели GeckoLib» |
 | GeckoLib: `setSoundKeyframeHandler`, `setParticleKeyframeHandler`, `setCustomInstructionKeyframeHandler`, `AutoPlayingSoundKeyframeHandler` | `animation-handler` на клиенте (`Animations::keyframe`, мир `animation-mod`); звук без обработчика играет сам (API 0.4.185) | MODS «Модели GeckoLib» |
-| playerAnimator (`dev.kosmx.playerAnim`): `PlayerAnimationRegistry.getAnimation`, `ModifierLayer.replaceAnimationWithFade` с `KeyframeAnimationPlayer`, `PlayerAnimationAccess`, свои пакеты, чтобы анимацию видели другие (Better Combat, Emotecraft, Combat Roll) | файлы `player_animations/*.json` и `player_animation/*.json` как есть; `game::play_body_animation` со слоем, приоритетом, `fade`, `speed` (`SpeedModifier`), `mirrored` (`MirrorModifier`, левая рука) и `first_person` (`FirstPersonMode.THIRD_PERSON_MODEL` и `FirstPersonConfiguration`), `stop_body_animation` вместо замены на `null` с переходом. Анимацию запускает код сервера, и её видят все клиенты mc-rust: свои пакеты не нужны. Наклона корпуса вслед за взглядом (`AdjustmentModifier`) и сгиба (bendylib) нет (API 0.4.186) | MODS «Анимации тела игрока» |
+| playerAnimator (`dev.kosmx.playerAnim`): `PlayerAnimationRegistry.getAnimation`, `ModifierLayer.replaceAnimationWithFade` с `KeyframeAnimationPlayer`, `PlayerAnimationAccess`, свои пакеты, чтобы анимацию видели другие (Better Combat, Emotecraft, Combat Roll) | файлы `player_animations/*.json` и `player_animation/*.json` как есть; `game::play_body_animation` со слоем, приоритетом, `fade`, `speed` (`SpeedModifier`), `mirrored` (`MirrorModifier`, левая рука) и `first_person` (`FirstPersonMode.THIRD_PERSON_MODEL` и `FirstPersonConfiguration`), `stop_body_animation` вместо замены на `null` с переходом. Анимацию запускает код сервера, и её видят все клиенты mc-rust: свои пакеты не нужны (API 0.4.186). С API 0.4.189 `play_body_animation_with` и `BodyOptions`: `lean` вместо `AdjustmentModifier` (наклон частей вслед за взглядом от третьего и от первого лица), `off` вместо `setEnabled(false)` у осей (`head.pitch`, ноги на ходу), `on` вместо `fullyEnablePart(true)`, `speeds` вместо `TransmissionSpeedModifier`, `fade_ease` вместо `Ease` в `AbstractFadeModifier.standardFadeIn`. Удар Better Combat клиентская половина мода начинает у себя сразу (`play_body_animation_with` на клиенте, своего игрока) и говорит серверной по `channel`, а та играет его для всех; свой старт клиент второй раз не начинает. Сгиба (bendylib) нет | MODS «Анимации тела игрока» |
 | PlayerAnimationLib (`com.zigythebird.playeranim`), преемница playerAnimator для 1.21 | её файлы в формате Bedrock читает тот же разбор, что и файлы playerAnimator; чем она играет их иначе, не сверялось (API 0.4.186) | MODS «Анимации тела игрока» |
 | GeckoLib: `triggerAnim`, `stopTriggeredAnim`; `MolangParser.setVariable`, свои запросы Molang | `mobs::play` и `mobs::stop_playing` по имени анимации из файла с `_` вместо точек (`attack_bite`); `mobs::set_variable` — `variable.<имя>` и `query_<имя>` (API 0.4.183) | MODS «Модели GeckoLib» |
 | `RenderType.entityTranslucent` у своего моба, `glColor4f` с прозрачностью вокруг `ModelBase.render` (1.7.10) | `opacity` в сценарии `.mdl` (API 0.4.168) | MODS «Формат `.mdl`» |
@@ -460,7 +460,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 
 ## Модели из кода Java
 
-Модели мобов и машин, которые мод строит кодом, `import_files` переводит в `.mdl` сам и кладёт в `assets/<мод>/models/entity/<имя>.mdl`. `read_models` показывает то же без записи: без `class` — список моделей с замечаниями, с `class` — весь файл. Код оригинала при этом не читается как текст: инструмент выполняет метод, который строит модель, с настоящими числами — со сложениями, циклами, массивами и вызовами других методов мода — и записывает, что получилось. Модели, построенные в коде самой игры, не переводятся.
+Модели мобов и машин, которые мод строит кодом, `import_files` переводит в `.mdl` сам и кладёт в `assets/<мод>/models/entity/<имя>.mdl`, вместе с тем, как они двигаются. `read_models` показывает то же без записи: без `class` — список моделей с замечаниями и числом строк сценария, с `class` — весь файл. Код оригинала при этом не читается как текст: инструмент выполняет метод, который строит модель, с настоящими числами — со сложениями, циклами, массивами и вызовами других методов мода — и записывает, что получилось. Модели, построенные в коде самой игры, не переводятся.
 
 Переносится само:
 
@@ -471,17 +471,53 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 
 Метод с аргументами строится с нулями: `createArmorLayer(CubeDeformation)` — без раздутия, но коробки, которые раздувает этот аргумент, помечены `g`, и второй слой брони — копия `model шлем_внешний = шлем deform 1`.
 
-Имя модели — по классу: `CrabModel` → `crab`, `ModelTaintCrab` → `taint_crab`. Моб берёт модель с именем своего id, поэтому имя в строке `model` и имя файла поменяйте на id. Имена частей — из кода, в виде `.mdl`: `leftLeg` → `left_leg`; части старых моделей называются по полям, в которых лежат (`legs_0` для массива `legs`). Углы, в которых видны целые градусы, записаны в градусах: `rot -22.5deg 0 0`.
+Имя модели — по классу: `CrabModel` → `crab`, `ModelTaintCrab` → `taint_crab`. Моб берёт модель с именем своего id, поэтому имя в строке `model` и имя файла поменяйте на id; имена движений (`crab.walk`) начинаются с имени модели — их поменяйте вместе с ним. Имена частей — из кода, в виде `.mdl`: `leftLeg` → `left_leg`; части старых моделей называются по полям, в которых лежат (`legs_0` для массива `legs`). Углы, в которых видны целые градусы, записаны в градусах: `rot -22.5deg 0 0`.
+
+### Движения
+
+Методы, которые игра зовёт перед каждым кадром, инструмент тоже выполняет, но вместо чисел у него выражения входов сценария, и что они делают с частями, становится сценарием `anim` (MODS «Формат `.mdl`»): `head.rx = pitch`, `leg.rx = 1.4 * cos(0.6662 * walk) * speed`. Выполняются `setupAnim` и `prepareMobModel` 1.17 и новее, `setRotationAngles` и `setLivingAnimations` 1.7.10–1.12 и `render` старых моделей, если части двигает он (обычно он сам зовёт `setRotationAngles`). Сценарий в начале каждого кадра ставит части в покой, поэтому `resetPose` и `resetToDefaultPose` в начале метода строк не дают.
+
+Аргументы — входы, которые клиент даёт каждому мобу:
+
+| В Java | В сценарии |
+|---|---|
+| `limbSwing`, `f` | `walk` |
+| `limbSwingAmount`, `f1` | `speed` |
+| `ageInTicks`, `f2` | `age`; `entity.tickCount` — `floor(age)` |
+| `netHeadYaw`, `headPitch` (градусы) | `yaw`, `pitch` (радианы): `netHeadYaw * Mth.DEG_TO_RAD` и `f3 / 57.295776F` становятся просто `yaw` |
+| `partialTick`, `Minecraft.getInstance().getFrameTime()` | `age - floor(age)` |
+| `attackTime` и `swingProgress` модели, `entity.getAttackAnim(…)` | `swing` |
+| `young`, `isChild`, `entity.isBaby()` | `baby` |
+| `riding`, `entity.isPassenger()` | `riding` |
+| `entity.isInWater()` | `in_water` |
+
+`Mth.cos` и `MathHelper.sin` — `cos` и `sin` по таблице, как в игре; `Math.sin` и `Math.cos` — `exact_sin` и `exact_cos`; есть и `abs`, `sqrt`, `min`, `max`, `clamp`, `lerp`, `rotLerp`, `floor`, `atan2`, `pow`, `wrapDegrees`, `triangleWave`. Где код прибавляет к повороту, в сценарии `+=`: `body.rx += 10deg`.
+
+Условие на входах — на том, что знает только игра, — инструмент проходит обоими путями, и выходит `when … else … end`. Что знает только моб, — входы, которые ставит код мода, `mobs::set_variable(uuid, "<вход>", …)`, теми же числами, что в оригинале:
+
+- поле моба — вход его имени: `sitProgress` → `sit_progress`; `prevSitProgress` даёт тот же вход, поэтому `prevSitProgress + (sitProgress - prevSitProgress) * partialTick` становится `sit_progress`;
+- метод моба выполняется, если он есть в jar и даёт выражение полей (`getSitProgress(partialTick)` → `sit_progress`), иначе это вход по его имени: `isSitting()` → `sitting`, `getHeadRollAngle(…)` → `head_roll_angle`; имена методов игры у Forge и Fabric (`m_21827_`, `method_6172`) инструмент знает для частых, остальные остаются входами такого имени;
+- «да или нет» игры о том, что вокруг (`blockState.is(BlockTags.BEDS)`, `itemStack.isEmpty()`), — вход из класса и метода: `block_state_is`, `item_stack_empty`;
+- поле модели, которое код ставит из того, чего инструмент не знает, — вход имени поля.
+
+Замечание в начале файла называет каждый вход и откуда он взят: `sit_progress (EntityRaccoon.sitProgress)`.
+
+Библиотеки и игра:
+
+- Citadel (Alex's Mobs): `walk`, `swing`, `flap`, `bob`, `chainSwing`, `chainWave`, `chainFlap`, `faceTarget`, `moveBox`, `progressRotation`, `progressPosition` и их варианты `Prev`, `setRotateAngle`, `setMovementScale` — переводятся в выражения по их формулам. У `AdvancedModelBase` LLibrary те же имена, и они переводятся по тем же формулам (с LLibrary не сверено).
+- `super.setupAnim` и `super.setRotationAngles` человечка игры (`HumanoidModel`, `ModelBiped`) — строка `inherit` у копии `humanoid` и `use humanoid` у другой модели; `QuadrupedModel` — `use quadruped`. Части человечка, которые читает код мода (`this.bipedBody.rotateAngleX` брони), читаются из сценария: `chest.rx = body.rx`.
+- Ключевые кадры 1.19 и новее: `AnimationDefinition` из статического поля становится движением `motion <модель>.<поле>` после модели (`turn`, `shift`, `size`, сглаженный ключ CATMULLROM — с `~`). `animate(состояние, движение, ageInTicks, скорость)` — `when <вход> > 0` с `play <движение> at <вход> * скорость`, где вход — поле `AnimationState` моба (`attackAnimationState` → `attack`): код мода запускает его `mobs::play(uuid, "attack")`. `animateWalk(движение, limbSwing, limbSwingAmount, k, s)` — `play <движение> walk k s`, `applyStatic` — `play <движение> static`, `KeyframeAnimations.animate` — `play <движение> at <мс / 1000>`.
+
+Строка длиннее 512 байт движком не читается, поэтому длинное выражение разбито на `let w_1 = …` перед строкой.
 
 Остаётся руками:
 
-- движения: `setupAnim`, `setRotationAngles`, `ModelAnimator` Citadel, `AnimationDefinition` — это сценарий `anim` и движения `motion` (MODS «Формат `.mdl`»);
-- поза, которую код ставит каждый кадр (`setupAnim`, `prepareMobModel`, повороты `PoseStack` в `renderToBuffer`): у шибы и лиса Quark тело в определении стоит торчком и ложится только в `setupAnim`;
-- то, что код рисует сверх модели: `PoseStack.scale` и `GL11.glScalef` в рендерере, части, которые рисуются только при условии, прозрачность и свечение;
+- ключевые кадры `ModelAnimator` Citadel (удары и другие анимации по `getAnimationTick`), свои системы кадров модов (Friends&Foes), движения, которые код считает через `Vec3`, словари и списки сущности; цикл на значении, которого инструмент не знает, проходится один раз, `switch` на нём берёт `default`;
+- то, что код делает со всей моделью: поворот корня модели 1.17 и новее, `PoseStack.scale`, `GL11.glTranslatef`, `glRotatef` и `glScalef` в `render` и в рендерере; `skipDraw`; прозрачность и свечение;
 - модели, построенные из того, чего в jar нет: чисел из настроек, классов другого мода или библиотеки (кроме Citadel), модели игры, от которой мод наследует (`extends ModelCow` и подобные: замечание называет её);
 - модели 1.13–1.16 (`ModelRenderer` с `func_228300_a_`) и модели, собранные в лямбде при регистрации слоя.
 
-Что инструмент не смог узнать, он говорит в замечаниях: в ответе и в строках `# Note:` в начале файла. Так он отмечает вызовы, которые не выполнял, условия и числа, которых не знает (такое число в модели равно 0, у условия выбрана ветка «не выполнено», а цикл на нём проходится один раз), и код, который шёл слишком долго. Каждую модель посмотрите в игре рядом с оригиналом.
+Что инструмент не смог узнать, он говорит в замечаниях: в ответе и в строках `# Note:` в начале файла. Так он отмечает вызовы, которые не выполнял, условия и числа, которых не знает (такое число в модели равно 0, строка движения с ним пропущена, условие при постройке пропускает прыжок — тело `if` выполняется, как будто условие верно, — а цикл на нём проходится один раз), и код, который шёл слишком долго. Каждую модель посмотрите в игре рядом с оригиналом.
 
 ## Проверка
 

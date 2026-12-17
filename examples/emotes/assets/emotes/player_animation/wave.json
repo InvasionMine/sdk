@@ -1,0 +1,22 @@
+{
+  "name": "wave",
+  "author": "mc-rust",
+  "description": "The right hand waves over the head, in the format of Emotecraft",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 34,
+    "stopTick": 40,
+    "isLoop": false,
+    "degrees": true,
+    "moves": [
+      { "tick": 0, "easing": "linear", "rightArm": { "pitch": 0, "roll": 0 }, "torso": { "roll": 0 }, "head": { "roll": 0 } },
+      { "tick": 6, "easing": "outQuad", "rightArm": { "pitch": -170, "roll": 10 }, "torso": { "roll": 4 }, "head": { "roll": -6 } },
+      { "tick": 11, "easing": "inOutSine", "rightArm": { "roll": -25 } },
+      { "tick": 16, "easing": "inOutSine", "rightArm": { "roll": 10 } },
+      { "tick": 21, "easing": "inOutSine", "rightArm": { "roll": -25 } },
+      { "tick": 26, "easing": "inOutSine", "rightArm": { "roll": 10 } },
+      { "tick": 31, "easing": "inOutSine", "rightArm": { "roll": -10 } },
+      { "tick": 34, "easing": "inOutSine", "rightArm": { "pitch": -165 }, "torso": { "roll": 2 }, "head": { "roll": -3 } }
+    ]
+  }
+}

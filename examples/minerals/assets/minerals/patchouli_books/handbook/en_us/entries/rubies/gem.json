@@ -1,0 +1,25 @@
+{
+  "name": "Rubies",
+  "icon": "minerals:ruby",
+  "category": "minerals:rubies",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "minerals:ruby",
+      "link_recipe": true,
+      "text": "A ruby is good for:$(li)blocks of ruby,$(li)$(l:lighting/lamp)lamps$(/l),$(li2)bright or dim,$(li)$(l:tools/pickaxe#recipe)pickaxes$(/l).$(br2)Nine of them make a block."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "minerals:ruby_block",
+      "recipe2": "minerals:ruby",
+      "text": "A block turns back into nine rubies."
+    },
+    {
+      "type": "minerals:fact",
+      "title": "Did you know?",
+      "item": "minerals:ruby_block",
+      "text": "A block of ruby stores rubies in a ninth of the space."
+    }
+  ]
+}

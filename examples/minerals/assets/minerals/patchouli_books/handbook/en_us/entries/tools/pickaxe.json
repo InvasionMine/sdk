@@ -1,0 +1,30 @@
+{
+  "name": "Ruby Pickaxe",
+  "icon": "minerals:ruby_pickaxe",
+  "category": "minerals:tools",
+  "advancement": "minecraft:story/mine_stone",
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "anchor": "recipe",
+      "title": "Making one",
+      "recipe": "minerals:ruby_pickaxe",
+      "text": "As fast as an iron pickaxe, it lasts for 900 blocks."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "minecraft:creeper",
+      "text": "Keep $(ruby)creepers$() away from your mine."
+    },
+    {
+      "type": "patchouli:relations",
+      "entries": ["rubies/ore", "minerals:rubies/gem"]
+    },
+    {
+      "type": "patchouli:link",
+      "text": "The source of this mod is in the SDK.",
+      "url": "https://gitlab.com/invasion-mc/sdk",
+      "link_text": "Open the SDK"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "Рубиновая кирка",
+  "icon": "minerals:ruby_pickaxe",
+  "category": "minerals:tools",
+  "advancement": "minecraft:story/mine_stone",
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "anchor": "recipe",
+      "title": "Как сделать",
+      "recipe": "minerals:ruby_pickaxe",
+      "text": "Копает так же быстро, как железная, а служит 900 блоков."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "minecraft:creeper",
+      "text": "Не подпускайте $(ruby)криперов$() к шахте."
+    },
+    {
+      "type": "patchouli:relations",
+      "title": "Ещё о рубинах",
+      "entries": ["rubies/ore", "minerals:rubies/gem"]
+    },
+    {
+      "type": "patchouli:link",
+      "text": "Исходники этого мода лежат в SDK.",
+      "url": "https://gitlab.com/invasion-mc/sdk",
+      "link_text": "Открыть SDK"
+    }
+  ]
+}

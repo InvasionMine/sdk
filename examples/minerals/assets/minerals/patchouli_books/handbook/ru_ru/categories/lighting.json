@@ -1,0 +1,7 @@
+{
+  "name": "Освещение",
+  "description": "Рубиновые лампы.",
+  "icon": "minerals:ruby_lamp",
+  "parent": "rubies",
+  "sortnum": 1
+}

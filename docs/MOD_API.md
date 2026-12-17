@@ -452,6 +452,49 @@ Gives a player a layer over its model (`[[player_layers]]` of any mod) or takes 
 
 The layers a player has, in the order it got them (API 0.4.20).
 
+### record `body-animation`
+
+How a player's body plays an animation (API 0.4.186), as the library playerAnimator plays them for Better Combat, Emotecraft and other mods: the head, body, arms and legs of the player's model, the things in its hands and the whole body move as the animation says.
+
+- `animation: identifier` — `<mod>:<name>` of an animation of a file in `assets/<mod>/player_animations/` (or the older `player_animation/`), in the format of Emotecraft or of Bedrock (GeckoLib): the `name` of one of Emotecraft, a name in `animations` of one of Bedrock, in small letters.
+- `layer: string` — A layer, 1 to 32 of `a-z 0-9 _`, of this mod, or `<mod>:<layer>` of any: a new animation in a layer replaces the one that plays there, with the fade; those of other layers play at the same time. A player has at most 16 layers.
+- `priority: s32` — Where two layers move the same part, the one with the higher priority wins, of any mod.
+- `fade: u32` — Ticks, 0 to 200, the body takes to go over from what it did to this animation; 0 at once.
+- `speed: f32` — How fast it plays, 0.01 to 100: 1 as written, 2 twice as fast.
+- `mirrored: bool` — Right and left swapped: a blow of the left hand, a left-handed player.
+- `first-person: option<body-first-person>` — What the player itself sees of it in first person; with none it sees the hands of the game, as without the animation.
+
+### record `body-first-person`
+
+What a player sees in first person of an animation of its body (API 0.4.186): the arms and the things in hand of its model where the animation puts them, in place of the hands of the game. Those not shown are not drawn at all.
+
+- `right-arm: bool`
+- `left-arm: bool`
+- `right-item: bool`
+- `left-item: bool`
+
+### record `body-playing`
+
+An animation a player's body plays now (API 0.4.186).
+
+- `layer: identifier` — `<mod>:<layer>`.
+- `animation: body-animation` — As it was started; its `layer` is the full one.
+- `ticks: u32` — Ticks since it started.
+- `length: option<u32>` — Ticks it lasts at its speed, the fade back at its end included; none while it lasts until it is stopped (it loops or holds its last frame).
+- `stopping: bool` — It was stopped and fades away.
+
+### `play-body-animation: func(player: string, animation: body-animation) -> result<_, string>`
+
+Starts an animation of a player's body for everyone with mc-rust's client, the player too (API 0.4.186): the server tells them, and their clients put it on the model of the player, in third person and, with `first-person`, on the arms the player sees. The game's client sees nothing. An animation that does not loop ends by itself; one that loops plays until `stop-body-animation`. Animations end when the player respawns; through other dimensions they go on. Not saved. On the server only.
+
+### `stop-body-animation: func(player: string, layer: string, fade: u32) -> bool`
+
+Ends the animation of a layer (as in `body-animation`), going back over `fade` ticks to what the body does without it; whether one played there (API 0.4.186). On the server only.
+
+### `body-animations: func(player: string) -> list<body-playing>`
+
+What a player's body plays now, of all mods, by priority from the lowest (API 0.4.186).
+
 ### `set-flight: func(player: string, allowed: bool, speed: f32) -> result<_, string>`
 
 Lets a player in survival or adventure mode fly as in creative mode (a double jump takes off, falls do not hurt) at `speed` blocks per tick (0.05 in creative mode, at most 1), or with `allowed` false takes it away and lands them. One grant for all mods: the last call counts. It lasts through game modes and dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. Creative and spectator players fly as always. On the server only. Since 0.4.80.

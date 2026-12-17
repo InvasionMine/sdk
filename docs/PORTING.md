@@ -34,11 +34,12 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `setup` | что установлено для сборки и проверки |
 | `inspect_mod` | разбирает мод: авторы, лицензия, что добавляет, с чем работает и чем это заменить, какие методы меняют миксины |
 | `read_original`, `search_original` | показывают код и файлы мода изнутри: класс или метод в виде, похожем на Java, и поиск по всему моду |
+| `read_models` | переводит модели, которые мод строит кодом Java, в `.mdl` движка: список моделей или файлы одного класса |
 | `search_game`, `read_game` | ищут в данных игры 26.3 блоки, предметы, теги, рецепты, звуки, команды, картинки и рассказывают о каждом |
 | `search_docs`, `read_docs` | поиск и чтение этих документов |
 | `read_example` | исходники работающих модов, три из них — порты |
 | `new_mod` | новый мод из шаблона |
-| `import_files` | переносит `assets/` и `data/` с учётом лицензии |
+| `import_files` | переносит `assets/` и `data/` с учётом лицензии, а модели из кода Java — файлами `.mdl` |
 | `build_mod` | собирает, пакует и пробует запустить код без игры |
 | `start_game` | собирает мод и открывает с ним настоящую игру без видимого окна; она остаётся открытой |
 | `play` | играет в ней: ходит, щёлкает, печатает, смотрит; возвращает снимок и всё, что написано на экране |
@@ -84,7 +85,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 1. **Разобрать оригинал** (`inspect_mod`): лицензия, стороны, что добавляет, миксины.
 2. **Записать, что замечает игрок.** Клавиши, числа, тайминги, меню, настройки и их значения по умолчанию, звуки, подсказки. По этому списку порт потом проверяется. Берётся он из описания мода, его настроек, файла переводов и кода (см. «Код оригинала»).
 3. **Найти замену каждой части** в таблице ниже. Чего в API нет, записать отдельно и сразу сказать об этом: см. «Если в API чего-то нет».
-4. **Создать мод** (`new_mod`) и перенести файлы, которые можно (`import_files`).
+4. **Создать мод** (`new_mod`) и перенести файлы, которые можно (`import_files`): с ними приходят и модели, построенные кодом Java.
 5. **Описать всё, что описывается**, в `mod.toml` и файлах. Код писать последним и только для решений.
 6. **Собирать и смотреть после каждого шага** (`build_mod`, `start_game` и `swap_mod`), а не в конце.
 7. **Пройти список из шага 2** и записать отличия от оригинала в README мода.
@@ -109,6 +110,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | предмет с зарядом, инвентарём, удержанием | `charge`, `inventory`, `use`, `carried` и `item-handler` | MODS «Предметы, которые что-то делают» |
 | `BlockEntity`, меню со слотами | `[[machines]]`; ход всех машин — один вызов `machine-handler` | MODS «Машины в `mod.toml`» |
 | `BlockEntityRenderer` | `[machines.look]` и модель `.mdl` | MODS «Как машина выглядит» |
+| модель моба или машины, построенная кодом Java: `createBodyLayer` (`MeshDefinition`, `CubeListBuilder`, `PartPose`, `LayerDefinition`), `ModelRenderer` и `ModelBox` 1.7.10–1.12, `AdvancedModelBox` Citadel (Alex's Mobs) | `.mdl`, который делают `import_files` и `read_models`: части, коробки, развёртка, повороты, размер текстуры. Движения (`setupAnim`, `setRotationAngles`) — сценарий `anim` руками | «Модели из кода Java» ниже, MODS «Формат `.mdl`» |
 | модели Wavefront: `AdvancedModelLoader.loadModel`, `IModelCustom` и `renderPart` (1.7.10), `OBJLoader`, `"loader": "neoforge:obj"`, `"forge:obj"` | `"mcr:obj"` в модели блока и предмета; части, которые двигаются или рисуются поодиночке, — `mesh <файл> group <имя>` в `.mdl` (API 0.4.166); текстуры вместо `.mtl` называет модель | MODS «Блоки и предметы в `mod.toml`», «Формат `.mdl`» |
 | `TheEndPortalRenderer`, `RenderType.endPortal`, `TileEntityEndPortal` и свои копии его слоёв (дыры и зеркала Thaumcraft) | текстура `mcr:end_portal` или `mcr:end_gateway` (API 0.4.166) | MODS «Блоки и предметы в `mod.toml`» |
 | картинки на стенах вокруг блока (`BakedModel` или `BlockEntityRenderer` с `ModelData`: `PaintSplotchesBakedModel` AE2, ярлыки, граффити) | `[machines.stickers]` и `machines::set_stickers` (API 0.4.158) | MODS «Наклейки» |
@@ -270,6 +272,8 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | GeckoLib: `GeoBlockRenderer`, `GeoBlockEntity` | вид машины `[machines.look]` с моделью `block.<путь>`, картинка `textures/block/<путь>.png` сама (API 0.4.185) | MODS «Модели GeckoLib» |
 | GeckoLib: `GeoArmorRenderer`, кости `armorHead`, `armorBody`… | надетое `[items.worn]` с моделью `armor.<путь>`: кости идут за частями игрока, в слоте видны свои (API 0.4.185) | MODS «Модели GeckoLib» |
 | GeckoLib: `setSoundKeyframeHandler`, `setParticleKeyframeHandler`, `setCustomInstructionKeyframeHandler`, `AutoPlayingSoundKeyframeHandler` | `animation-handler` на клиенте (`Animations::keyframe`, мир `animation-mod`); звук без обработчика играет сам (API 0.4.185) | MODS «Модели GeckoLib» |
+| playerAnimator (`dev.kosmx.playerAnim`): `PlayerAnimationRegistry.getAnimation`, `ModifierLayer.replaceAnimationWithFade` с `KeyframeAnimationPlayer`, `PlayerAnimationAccess`, свои пакеты, чтобы анимацию видели другие (Better Combat, Emotecraft, Combat Roll) | файлы `player_animations/*.json` и `player_animation/*.json` как есть; `game::play_body_animation` со слоем, приоритетом, `fade`, `speed` (`SpeedModifier`), `mirrored` (`MirrorModifier`, левая рука) и `first_person` (`FirstPersonMode.THIRD_PERSON_MODEL` и `FirstPersonConfiguration`), `stop_body_animation` вместо замены на `null` с переходом. Анимацию запускает код сервера, и её видят все клиенты mc-rust: свои пакеты не нужны. Наклона корпуса вслед за взглядом (`AdjustmentModifier`) и сгиба (bendylib) нет (API 0.4.186) | MODS «Анимации тела игрока» |
+| PlayerAnimationLib (`com.zigythebird.playeranim`), преемница playerAnimator для 1.21 | её файлы в формате Bedrock читает тот же разбор, что и файлы playerAnimator; чем она играет их иначе, не сверялось (API 0.4.186) | MODS «Анимации тела игрока» |
 | GeckoLib: `triggerAnim`, `stopTriggeredAnim`; `MolangParser.setVariable`, свои запросы Molang | `mobs::play` и `mobs::stop_playing` по имени анимации из файла с `_` вместо точек (`attack_bite`); `mobs::set_variable` — `variable.<имя>` и `query_<имя>` (API 0.4.183) | MODS «Модели GeckoLib» |
 | `RenderType.entityTranslucent` у своего моба, `glColor4f` с прозрачностью вокруг `ModelBase.render` (1.7.10) | `opacity` в сценарии `.mdl` (API 0.4.168) | MODS «Формат `.mdl`» |
 | `glColor4f` и `glBlendFunc` вокруг одной части модели (`ModelRenderer.render` в 1.7.10), `ModelPart.render` с цветом | каналы `red`, `green`, `blue`, `alpha` части в сценарии `.mdl` (API 0.4.173) | MODS «Формат `.mdl`» |
@@ -414,8 +418,9 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | свой `ItemFrame` (`FancyItemFrameEntity`: золотые, алмазные, прозрачные рамки) | `[[entities]]` с `like = "minecraft:item_frame"` и `[entities.frame]` (API 0.4.179) | MODS «Свои рамки» |
 | `RenderLayer` с броней и головой на слизне (`SlimeArmorLayer`), текстура моба по его данным | надетое на голову у мобов модов с `like` слизня и у моделей с частью `head`; `<id>_<n>.png` по переменной `variant` (API 0.4.179) | MODS «Как моб выглядит» |
 | `TrimMaterial` мода с палитрой (`palettes/trim/<материал>.png`), `TrimPattern` с `asset_id` мода | `data/<мод>/trim_material/` и `trim_pattern/` в дата-паке мода, картинки — в `assets/<мод>/textures/` (API 0.4.179) | MODS «Моды-данные» |
-| книга GuideME, Patchouli | `[[guides]]`, страницы Markdown | MODS «Блоки и предметы в `mod.toml`» |
-| `advancement` у записи Patchouli (запись закрыта до достижения) | `advancement: <id>` в шапке страницы (0.4.87) | MODS «Закрытые страницы» |
+| книга GuideME | `[[guides]]`, страницы Markdown | MODS «Блоки и предметы в `mod.toml`» |
+| книга Patchouli (`patchouli_books/`: `book.json`, категории, записи, шаблоны), `advancement` и `flag` записей | файлы книги как есть, без кода (API 0.4.186); страницы, которые рисует код оригинала (`processor`, `patchouli:custom`, свои типы страниц), остаются словами | MODS «Книги Patchouli» |
+| `patchouli:guide_book` с компонентом `patchouli:book` (в рецептах, луте, наградах; у 1.20.1 — `nbt`) | `patchouli:guide_book` с `minecraft:custom_data` `{"patchouli:book": "<книга>"}` (API 0.4.186) | MODS «Книги Patchouli» |
 | миксин | сначала понять, что он даёт игроку, потом искать обработчик или описание | таблица отчёта `inspect_mod` |
 
 ## Скорость
@@ -448,9 +453,34 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 - условия загрузки (API 0.4.179): `conditions` на верхнем уровне файла (рецепты Forge 1.20.1 и данные Mantle) и `forge:conditions` становятся `neoforge:conditions`; `forge:mod_loaded`, `item_exists`, `tag_empty`, `not`, `and`, `or`, `true`, `false` — теми же условиями `neoforge:`, `mantle:tag_filled` и `mantle:tag_combination_filled` — `mcr:tags_filled`, а `<мод>:config` с `prop` — `mcr:setting` по настройке нового мода (объявите её в `[[settings]]`). Рецепт `forge:conditional` движок читает сам, его условия переводятся так же. Условия других типов остаются как есть и названы в отчёте: файл с таким условием не загрузится, перепишите его;
 - `.lang` становится `.json`, но ключи остаются старыми (`tile.lamp.name`): перепишите их в `block.<мод>.<id>` и `item.<мод>.<id>`.
 
-Руками остаются рецепты своих типов и типов загрузчика (`forge:ore_dict`), `worldgen/configured_feature` (в 26.3 это `worldgen/feature` с другой записью, образец — пример `minerals`), условия и функции лута, написанные кодом мода, модели мобов (их набирают в `.mdl`; модели и анимации GeckoLib переносятся файлами как есть), типы структур и процессоров из кода и всё, что оригинал строил кодом: многие моды создают рецепты и модели генератором, тогда в jar они есть, а в исходниках лежат отдельно, в `src/generated`.
+Руками остаются рецепты своих типов и типов загрузчика (`forge:ore_dict`), `worldgen/configured_feature` (в 26.3 это `worldgen/feature` с другой записью, образец — пример `minerals`), условия и функции лута, написанные кодом мода, движения моделей мобов (модели из кода Java переводятся сами, см. ниже; модели и анимации GeckoLib переносятся файлами как есть), типы структур и процессоров из кода и всё, что оригинал строил кодом: многие моды создают рецепты и модели генератором, тогда в jar они есть, а в исходниках лежат отдельно, в `src/generated`.
 
 Имена в jar зависят от версии. У 26.1 и новее, у NeoForge и у Forge с 1.17 классы игры читаются. В jar Fabric до 1.21.11 вместо них номера (`class_1792`), у Forge до 1.20.4 номерами заменены имена методов и полей (`m_41619_`). Обычные имена вернёт параметр `names` у `inspect_mod`, `read_original` и `search_original`: назовите версию игры, `["1.20.1"]`, если она с этим загрузчиком есть в лаунчере на вашем компьютере, или файлы с именами. Иначе возьмите сборку того же мода для NeoForge или исходники.
+
+## Модели из кода Java
+
+Модели мобов и машин, которые мод строит кодом, `import_files` переводит в `.mdl` сам и кладёт в `assets/<мод>/models/entity/<имя>.mdl`. `read_models` показывает то же без записи: без `class` — список моделей с замечаниями, с `class` — весь файл. Код оригинала при этом не читается как текст: инструмент выполняет метод, который строит модель, с настоящими числами — со сложениями, циклами, массивами и вызовами других методов мода — и записывает, что получилось. Модели, построенные в коде самой игры, не переводятся.
+
+Переносится само:
+
+- 1.17 и новее: каждый метод, который возвращает `LayerDefinition` (`createBodyLayer`, `getTexturedModelData` и другие), с `MeshDefinition`, `PartDefinition.addOrReplaceChild` и `getChild`, `CubeListBuilder` (`texOffs`, `mirror`, все виды `addBox`, видимые грани), `CubeDeformation`, `PartPose` (место, поворот, размер) и `LayerDefinition.create`; `MeshTransformer.scaling` и `BabyModelTransform` становятся `scale_mesh` и `baby_mesh`, поза корня из `MeshDefinition.transformed` — строкой `root`. Лямбды и ссылки на методы выполняются тоже: части, которые добавляет `Consumer`, переданный вспомогательному методу (так броня Quark), в модели есть. Имена Forge (`m_171599_`) и Fabric (`method_32117`) инструмент знает сам, `names` для моделей не нужен.
+- 1.7.10–1.12: конструктор модели с `ModelRenderer` — `setRotationPoint`, `setTextureOffset`, `setTextureSize`, все виды `addBox`, `mirror`, `rotateAngleX`, `offsetX`, `addChild`, `showModel`, именованные коробки с `setTextureOffset("голова.челюсть", u, v)` модели, `cubeList.add(new ModelBox(...))` 1.12, вспомогательные методы вроде `setRotation(модель, x, y, z)` и части в массивах. Как в игре, `mirror` и `setTextureSize` действуют только на коробки, добавленные после них.
+- `AdvancedModelBox` библиотеки Citadel (Alex's Mobs и другие моды Alexthe666) в 1.16–1.20.
+- Модель, которая начинается с человечка игры (`HumanoidModel.createMesh`, `PlayerModel.createMesh`, `extends ModelBiped`), становится копией `humanoid` или `player`: `model <имя> = humanoid tex 64 32 deform 0.5`, а дальше только части мода.
+
+Метод с аргументами строится с нулями: `createArmorLayer(CubeDeformation)` — без раздутия, но коробки, которые раздувает этот аргумент, помечены `g`, и второй слой брони — копия `model шлем_внешний = шлем deform 1`.
+
+Имя модели — по классу: `CrabModel` → `crab`, `ModelTaintCrab` → `taint_crab`. Моб берёт модель с именем своего id, поэтому имя в строке `model` и имя файла поменяйте на id. Имена частей — из кода, в виде `.mdl`: `leftLeg` → `left_leg`; части старых моделей называются по полям, в которых лежат (`legs_0` для массива `legs`). Углы, в которых видны целые градусы, записаны в градусах: `rot -22.5deg 0 0`.
+
+Остаётся руками:
+
+- движения: `setupAnim`, `setRotationAngles`, `ModelAnimator` Citadel, `AnimationDefinition` — это сценарий `anim` и движения `motion` (MODS «Формат `.mdl`»);
+- поза, которую код ставит каждый кадр (`setupAnim`, `prepareMobModel`, повороты `PoseStack` в `renderToBuffer`): у шибы и лиса Quark тело в определении стоит торчком и ложится только в `setupAnim`;
+- то, что код рисует сверх модели: `PoseStack.scale` и `GL11.glScalef` в рендерере, части, которые рисуются только при условии, прозрачность и свечение;
+- модели, построенные из того, чего в jar нет: чисел из настроек, классов другого мода или библиотеки (кроме Citadel), модели игры, от которой мод наследует (`extends ModelCow` и подобные: замечание называет её);
+- модели 1.13–1.16 (`ModelRenderer` с `func_228300_a_`) и модели, собранные в лямбде при регистрации слоя.
+
+Что инструмент не смог узнать, он говорит в замечаниях: в ответе и в строках `# Note:` в начале файла. Так он отмечает вызовы, которые не выполнял, условия и числа, которых не знает (такое число в модели равно 0, у условия выбрана ветка «не выполнено», а цикл на нём проходится один раз), и код, который шёл слишком долго. Каждую модель посмотрите в игре рядом с оригиналом.
 
 ## Проверка
 

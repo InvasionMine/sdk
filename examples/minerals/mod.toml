@@ -1,10 +1,12 @@
 # Minerals: blocks and items with ids of their own, without code. The mod brings textures only:
 # the models and what is not said here come from the game's blocks and items named in `like`.
+# The book of Patchouli in data/minerals/patchouli_books and assets/minerals/patchouli_books is
+# read as it is (API 0.4.186): `patchouli:guide_book` opens it, the key G over a ruby its page.
 [mod]
 id = "minerals"
 name = "Minerals"
 version = "0.1.0"
-api = "^0.4.168"
+api = "^0.4.186"
 environment = "server"
 description = "Рубиновая руда, блок, лампа и кирка: настоящие блоки и предметы без кода"
 authors = ["mc-rust"]

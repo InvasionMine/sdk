@@ -1,0 +1,6 @@
+{
+  "name": "Tools",
+  "description": "Tools of ruby open once you have mined some stone.",
+  "icon": "minerals:ruby_pickaxe",
+  "sortnum": 2
+}

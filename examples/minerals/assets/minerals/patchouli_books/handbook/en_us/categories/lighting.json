@@ -1,0 +1,7 @@
+{
+  "name": "Lighting",
+  "description": "Lamps of ruby.",
+  "icon": "minerals:ruby_lamp",
+  "parent": "rubies",
+  "sortnum": 1
+}

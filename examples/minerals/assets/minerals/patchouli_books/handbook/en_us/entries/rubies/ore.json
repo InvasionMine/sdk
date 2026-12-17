@@ -1,0 +1,18 @@
+{
+  "name": "Ruby Ore",
+  "icon": "minerals:ruby_ore",
+  "category": "minerals:rubies",
+  "priority": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(ruby)Ruby ore$() lies under mountains and plains between heights 0 and 64.$(br)Mine it with an $(thing)iron pickaxe$() or a better one.$(p)Each block drops a $(l:rubies/gem)ruby$(/l)."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minerals:ruby_ore",
+      "link_recipe": true,
+      "text": "Hold $(k:sneak) to look closer, and use $(k:use) to place it."
+    }
+  ]
+}

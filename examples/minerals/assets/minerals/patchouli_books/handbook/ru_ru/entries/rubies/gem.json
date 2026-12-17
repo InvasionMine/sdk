@@ -1,0 +1,25 @@
+{
+  "name": "Рубины",
+  "icon": "minerals:ruby",
+  "category": "minerals:rubies",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "minerals:ruby",
+      "link_recipe": true,
+      "text": "Из рубинов делают:$(li)рубиновые блоки,$(li)$(l:lighting/lamp)лампы$(/l),$(li2)яркие и тусклые,$(li)$(l:tools/pickaxe#recipe)кирки$(/l).$(br2)Девять рубинов — один блок."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "minerals:ruby_block",
+      "recipe2": "minerals:ruby",
+      "text": "Блок снова разбирается на девять рубинов."
+    },
+    {
+      "type": "minerals:fact",
+      "title": "А вы знали?",
+      "item": "minerals:ruby_block",
+      "text": "Рубиновый блок занимает в девять раз меньше места, чем его рубины."
+    }
+  ]
+}

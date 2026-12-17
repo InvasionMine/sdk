@@ -1,0 +1,18 @@
+{
+  "name": "Рубиновая руда",
+  "icon": "minerals:ruby_ore",
+  "category": "minerals:rubies",
+  "priority": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(ruby)Рубиновая руда$() лежит под горами и равнинами на высотах от 0 до 64.$(br)Добывайте её $(thing)железной киркой$() или лучше.$(p)Из каждого блока выпадает $(l:rubies/gem)рубин$(/l)."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minerals:ruby_ore",
+      "link_recipe": true,
+      "text": "Держите $(k:sneak), чтобы присмотреться, и нажмите $(k:use), чтобы поставить."
+    }
+  ]
+}

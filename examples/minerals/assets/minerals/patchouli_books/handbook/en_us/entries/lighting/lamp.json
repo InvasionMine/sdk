@@ -1,0 +1,30 @@
+{
+  "name": "Ruby Lamp",
+  "icon": "minerals:ruby_lamp",
+  "category": "minerals:lighting",
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "minerals:ruby_lamp",
+      "text": "A lamp shines as bright as glowstone."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "A lamp post",
+      "multiblock": {
+        "mapping": {
+          "L": "minerals:ruby_lamp[dim=true]",
+          "B": "minerals:ruby_block",
+          "W": "#minecraft:walls"
+        },
+        "pattern": [
+          ["L"],
+          ["B"],
+          ["W"],
+          ["0"]
+        ]
+      },
+      "text": "A dim lamp on a block of ruby."
+    }
+  ]
+}

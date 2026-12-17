@@ -1,0 +1,8 @@
+{
+  "components": [
+    { "type": "patchouli:header", "text": "#title", "x": -1, "y": -1 },
+    { "type": "patchouli:item", "item": "#item", "x": 50, "y": 15 },
+    { "type": "patchouli:separator", "y": 35 },
+    { "type": "patchouli:text", "text": "#text", "y": 40, "guard": "#text->exists" }
+  ]
+}

@@ -3013,6 +3013,10 @@ A machine's hit (API 0.4.33): the item in one of its slots, on an entity whose p
 
 Hits as a player hits at full strength with the item in the slot in the main hand: the damage and knockback of the item, its enchantments (sharpness, smite, fire aspect, knockback and those of mods), the damage type of the item. The weapon wears. The hit counts as a player's: a death leaves what only a player's kill leaves and experience, looting counts, and it all falls where the entity died. No critical hits, no sweeps, no smash of a mace. Whether it hurt.
 
+### `strike-charged: func(blow: blow, charge: f32) -> bool`
+
+As `strike`, by a player who hits before the weapon is ready again (API 0.4.184): `charge` is the attack strength from 0 to 1, as the bar under the crosshair shows it, cut to that (NaN is 0); `strike` hits with 1. As in the game, the damage of the item counts 0.2 + 0.8 × charge² of itself and what enchantments add counts `charge` of itself; above 0.9 the hit is strong, else weak (its sound). Knockback, fire aspect and other effects of enchantments after the hit do not depend on it. An item whose `minimum_attack_charge` is above `charge` hits nothing. Whether it hurt.
+
 ### `use-on-entity: func(blow: blow) -> bool`
 
 Uses the item in the slot on the entity as a player's right click with it does (API 0.4.84): feeds animals, which then breed, heal or grow up, milks a cow or a goat into a bucket and a mooshroom into a bowl, shears, puts on saddles and armour. The item is used up or wears as a player's; a bucket or a bowl fills only alone in its slot, and the filled one takes its place. Refused: an empty slot, players, armor stands, merchants, and wolves, cats, ocelots, parrots and nautiluses that are not tame, for a machine owns nothing. Whether something happened.
@@ -3317,7 +3321,7 @@ How much of each offer goes in, in the same order, each no more than its `amount
 
 ## Интерфейс `recipes`
 
-Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come from `data/<namespace>/recipe`, and `/reload` reads them again. Since 0.4.2.
+Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come from `data/<namespace>/recipe`, and `/reload` reads them again. Since 0.4.2. On the client every function answers by the recipes the client has from our server, the same data as the server's, so a screen of the client half shows what the server will make: `get`, `of-kind` and `find` since API 0.4.179, the others since API 0.4.184. There the client knows no data of a fluid with data: in `find-with-fluids` such a fluid is its fluid without data, so an ingredient that wants data never takes it, and a fluid with data a recipe makes has the number the server told of one that looks the same, else that of its fluid. Recipes of code (`crafting-handler`) come only from the mods that run on that client: a mod the client does not have, or a handler that answers nothing there, makes nothing on the client. On a server that is not ours the client has no recipes of packs.
 
 ### record `recipe`
 
@@ -3360,7 +3364,7 @@ The recipe of a type these inputs are enough for. Its `ingredient` or `ingredien
 
 ### `craft: func(width: u32, height: u32, grid: list<item-stack>) -> option<crafted>`
 
-Crafts in a grid of `width` times `height` slots (81 at most), row by row, as a crafting table does. An empty slot is `minecraft:air`.
+Crafts in a grid of `width` times `height` slots (81 at most), row by row, as a crafting table does. An empty slot is `minecraft:air`. On the client too since API 0.4.184.
 
 ### record `made`
 
@@ -3371,15 +3375,15 @@ What a workstation makes, and by which recipe (API 0.4.135).
 
 ### `smith: func(template: item-stack, base: item-stack, addition: item-stack) -> option<made>`
 
-What a smithing table makes of a template, a base and an addition, as its three slots take them (API 0.4.135); none when no recipe fits. Nothing is used up.
+What a smithing table makes of a template, a base and an addition, as its three slots take them (API 0.4.135); none when no recipe fits. Nothing is used up. On the client too since API 0.4.184.
 
 ### `cuts: func(input: item-stack) -> list<made>`
 
-What a stonecutter offers for an input, in the order its screen shows them (API 0.4.135): the choices players save, AE2's patterns among them, are places in this list. Nothing is used up.
+What a stonecutter offers for an input, in the order its screen shows them (API 0.4.135): the choices players save, AE2's patterns among them, are places in this list. Nothing is used up. On the client too since API 0.4.184.
 
 ### `craft-by: func(recipe: identifier, slots: list<item-stack>) -> option<crafted>`
 
-What one recipe makes of the slots of its workstation (API 0.4.151): the nine of a crafting table row by row, the three of a smithing table (template, base, addition) or the one of a stonecutter, empty ones as `minecraft:air`. `craft`, `smith` and `cuts` look for a recipe; this keeps to the one it is given, as an encoded pattern of AE2 does. Nothing is used up. None when the recipe does not fit the slots, is of another kind or is gone, and for recipes of code (`crafting-handler`), which have no file.
+What one recipe makes of the slots of its workstation (API 0.4.151): the nine of a crafting table row by row, the three of a smithing table (template, base, addition) or the one of a stonecutter, empty ones as `minecraft:air`. `craft`, `smith` and `cuts` look for a recipe; this keeps to the one it is given, as an encoded pattern of AE2 does. Nothing is used up. None when the recipe does not fit the slots, is of another kind or is gone, and for recipes of code (`crafting-handler`), which have no file. On the client too since API 0.4.184.
 
 ### record `needs`
 
@@ -3390,7 +3394,7 @@ What a recipe takes (API 0.4.151).
 
 ### `needs-of: func(recipe: identifier) -> option<needs>`
 
-The ingredients of a recipe of a crafting table, a smithing table or a stonecutter (API 0.4.151); none for one of another kind and for an id nobody knows.
+The ingredients of a recipe of a crafting table, a smithing table or a stonecutter (API 0.4.151); none for one of another kind and for an id nobody knows. On the client too since API 0.4.184.
 
 ### record `fluid-amount`
 
@@ -3411,11 +3415,11 @@ A recipe that fits items and fluids. Since 0.4.30.
 
 ### `find-with-fluids: func(kind: identifier, inputs: list<item-stack>, fluids: list<fluid-amount>) -> option<found-with-fluids>`
 
-As `find`, with the fluids at hand, a tank each. An ingredient or a result that is an object with `fluid` (an id, a `#tag` of fluids or a list of them) or with `amount` is a fluid: `amount` thousandths of a bucket, a bucket without it. Every fluid ingredient takes from one tank. Recipes with a fluid nobody has, as a result, never fit. Since 0.4.30.
+As `find`, with the fluids at hand, a tank each. An ingredient or a result that is an object with `fluid` (an id, a `#tag` of fluids or a list of them) or with `amount` is a fluid: `amount` thousandths of a bucket, a bucket without it. Every fluid ingredient takes from one tank. Recipes with a fluid nobody has, as a result, never fit. Since 0.4.30; on the client too since API 0.4.184.
 
 ## Интерфейс `crafting-handler`
 
-Recipes of crafting grids that the code of a mod makes (API 0.4.137): what a recipe file cannot say, as the game's `CustomRecipe`: a recipe that copies what is in an item, a knife that stays in the grid and wears, a plate with the look of any block. The engine asks when no recipe of the data fits a grid: the crafting table, the grid of the inventory, the crafter and `recipes.craft` of other mods; mods in the order they load, and the first answer wins.
+Recipes of crafting grids that the code of a mod makes (API 0.4.137): what a recipe file cannot say, as the game's `CustomRecipe`: a recipe that copies what is in an item, a knife that stays in the grid and wears, a plate with the look of any block. The engine asks when no recipe of the data fits a grid: the crafting table, the grid of the inventory, the crafter and `recipes.craft` of other mods; mods in the order they load, and the first answer wins. On the client `recipes.craft` asks the mods that run there (API 0.4.184).
 
 ### record `crafting-grid`
 

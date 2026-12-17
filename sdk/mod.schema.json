@@ -2111,6 +2111,14 @@
       "additionalProperties": false,
       "description": "A fluid for tanks and pipes; with `flows` it is in the world as well.",
       "properties": {
+        "boats": {
+          "default": null,
+          "description": "Boats float on it (`supportsBoating`, API 0.4.184). By default as on water, and not as on\nlava.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "bottle": {
           "default": null,
           "description": "The item that is a bottle of it, a third of a bucket (API 0.4.28): the mod's own or with a\nnamespace. It empties into a glass bottle, and a glass bottle fills into it.",
@@ -2124,6 +2132,14 @@
           "description": "The item that is a bucket of it: the mod's own or with a namespace. A bucket of a fluid\nthat flows in the world is an item `like = \"minecraft:water_bucket\"` (or the lava one).",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "burn": {
+          "default": null,
+          "description": "It sets on fire and hurts as lava does, and mobs keep out of it (API 0.4.184). By default as\nlava, and not as water.",
+          "type": [
+            "boolean",
             "null"
           ]
         },
@@ -2166,6 +2182,31 @@
           "format": "int32",
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "drown": {
+          "default": null,
+          "description": "Air runs out with the eyes in it, and those that breathe water, as fish, breathe in it\n(`canDrown`, API 0.4.184). By default as in water, and not as in lava.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "extinguish": {
+          "default": null,
+          "description": "It puts out what burns (`canExtinguish`, API 0.4.184). By default as water, and not as lava.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "fall": {
+          "default": null,
+          "description": "What a tick in it leaves of a fall, 0 to 1 (`fallDistanceModifier`, API 0.4.184): water 0,\nlava 0.5.",
+          "format": "float",
+          "type": [
+            "number",
             "null"
           ]
         },
@@ -2219,10 +2260,27 @@
         "name": {
           "type": "string"
         },
+        "push": {
+          "default": null,
+          "description": "How hard its currents push things, as `motionScale` of Forge's `FluidType` (API 0.4.184): water\n0.014, lava 0.0023 (0.007 where lava is fast), 0 pushes nothing. By default as the fluid it\nflows as. 0 to 1; needs `flows`, as all the keys of what it does to things in it.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "rises": {
           "default": false,
           "description": "In the world it falls up and spreads under ceilings, as a gas does (API 0.4.153). Needs `flows`.",
           "type": "boolean"
+        },
+        "swim": {
+          "default": null,
+          "description": "Living things swim up in it when they jump and mobs keep afloat in it; in one that flows as\nwater sprinting players swim (`canSwim`, API 0.4.184). By default yes.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "temperature": {
           "default": null,

@@ -1753,6 +1753,13 @@
           "description": "The name players see.",
           "type": "string"
         },
+        "parts": {
+          "description": "API 0.4.187: boxes of its body beside its own (`[[entities.parts]]`), as `PartEntity` of\nForge and NeoForge and the parts of the ender dragon: hits, shots and clicks on a part are\nhits and clicks on the mob. Up to 32, only for mobs.",
+          "items": {
+            "$ref": "#/definitions/MobPartDef"
+          },
+          "type": "array"
+        },
         "persistent": {
           "default": null,
           "description": "True keeps it when no player is near, false lets it go.",
@@ -4369,6 +4376,63 @@
           ]
         }
       },
+      "type": "object"
+    },
+    "MobPartDef": {
+      "additionalProperties": false,
+      "description": "`[[entities.parts]]` (API 0.4.187): a box of a mob's body that blows, shots, blasts and clicks\nfind, as the head or the tail of a dragon. Its network id is the mob's plus its place in the\nlist (the first part's is the mob's id plus one).",
+      "properties": {
+        "at": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Where the middle of its bottom stands, in blocks from the mob's feet (from its eyes with\n`turn = \"head\"`): x to the mob's left, y up, z forward; each from -32 to 32.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "damage": {
+          "default": null,
+          "description": "What a hit on it does: the damage times this, 0 to 100; 1 by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "What the mod's code calls it: 1 to 32 of `a-z 0-9 _`, once in a mob.",
+          "type": "string"
+        },
+        "size": {
+          "description": "Width and height in blocks, 0.05 to 32, of the grown mob; the young and the `scale`\nattribute grow and shrink it as they do the mob.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "turn": {
+          "default": null,
+          "description": "How `at` turns: `body` (the default) with the body, `head` with the look sideways and up\nand down, `none` not at all (x to the east, z to the south).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "size"
+      ],
       "type": "object"
     },
     "ModInfo": {

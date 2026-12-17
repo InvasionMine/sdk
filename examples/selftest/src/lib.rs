@@ -997,6 +997,10 @@ fn minds(c: &mut Checks, id: &str) -> Result<(), String> {
         smashes: false,
     };
     c.is("a pig is no dragon", !mobs::set_dragon_ways(id, ways))?;
+    // API 0.4.187: a pig of the game has no parts.
+    c.is("a pig has no parts", !mobs::set_part(id, "head", None))?;
+    c.is("nor boxes of them", mobs::part_boxes(id).is_empty())?;
+    c.is("nor a part struck", mobs::hit_part(id).is_none())?;
     let goals = mobs::goals(id);
     let panic = goals.iter().find(|g| g.name == "panic");
     c.is(

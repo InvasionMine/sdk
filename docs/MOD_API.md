@@ -3980,6 +3980,43 @@ What the body of a mod's dragon does to what it touches. API 0.4.172.
 
 Changes what the body of a dragon of a mod (`like = "minecraft:ender_dragon"` in `[[entities]]`) does; until then it is as the game's dragon. Saved with the mob. False when there is no such mob, it is no dragon of a mod, or a damage is below 0. Only on the server. API 0.4.172.
 
+### enum `part-turn`
+
+How the place of a part of a mob turns with it. API 0.4.187.
+
+- `body` — With the body sideways; the place is from the feet.
+- `head` — With the look, sideways and up and down; the place is from the eyes.
+- `none` — Not at all: `x` to the east, `z` to the south, from the feet.
+
+### record `mob-part`
+
+Where a part of a mob stands and how big it is (`[[entities.parts]]` of `mod.toml`). API 0.4.187.
+
+- `at: vec3` — Blocks from the mob's feet (from its eyes with `turn` `head`) to the middle of the part's bottom: `x` to the mob's left, `y` up, `z` forward, as `Vec3.yRot(-yBodyRot)` turns it in a mod of Forge. Each from -32 to 32.
+- `turn: part-turn`
+- `width: f32` — Width and height in blocks, 0 to 32; 0 takes the box away while it stays so.
+- `height: f32`
+
+### record `part-box`
+
+A part of a mob where it is now in the world. API 0.4.187.
+
+- `name: string`
+- `min: vec3` — The corners of its box.
+- `max: vec3`
+
+### `set-part: func(uuid: string, part: string, place: option<mob-part>) -> bool`
+
+Moves a part of a mob of a mod and gives it another size, as the `setPos` of a `PartEntity` of Forge; `none` puts it back where `mod.toml` has it. The place is as given, not grown with the young or the `scale` attribute as those of `mod.toml` are. Not saved: after a restart the parts are where `mod.toml` has them. False when there is no such mob or part, or a number is not finite or out of range. Only on the server. API 0.4.187.
+
+### `part-boxes: func(uuid: string) -> list<part-box>`
+
+The parts of a mob where they are now, in the order of `mod.toml`; a part without a size has no box and is left out. Empty for a mob without parts. API 0.4.187.
+
+### `hit-part: func(uuid: string) -> option<string>`
+
+The part of a mob that the last blow, shot, blast or click struck; `none` when it struck the mob's own box or came from nothing that strikes (fire, a fall, a potion). In `hurt` and `interact` of `mob-handler` and in the events `entity-damage` and `entity-interact` it is the hit or the click being decided. Not saved. Only on the server. API 0.4.187.
+
 ## Интерфейс `mob-handler`
 
 What the kinds of mobs a mod declared tell it. Optional: a mod that exports it is built for the world `mob-mod`. Only the mod that declared the kind is called. As everywhere, a mod is not called while it runs: what its own calls do to its mobs does not come back to it. Since 0.4.3.
@@ -4024,11 +4061,11 @@ Every `tick` ticks of `mod.toml`: all loaded mobs of a kind in one call.
 
 ### `hurt: func(hit: hit) -> f32`
 
-A mob is about to be hurt, after `event.entity-damage`: returns the damage it takes before armor; 0 or less refuses the hit. A thing of a mod (`like = "minecraft:interaction"`, since 0.4.68) hears of a player's left click as of a hit of 1 by `minecraft:player_attack`; the answer changes nothing, for it has no health.
+A mob is about to be hurt, after `event.entity-damage`: returns the damage it takes before armor; 0 or less refuses the hit. A thing of a mod (`like = "minecraft:interaction"`, since 0.4.68) hears of a player's left click as of a hit of 1 by `minecraft:player_attack`; the answer changes nothing, for it has no health. A hit on a part of a mob (API 0.4.187) comes with the part's share of the damage already, and `mobs.hit-part` says which part it was.
 
 ### `interact: func(click: click) -> reaction`
 
-A player right-clicks a mob, after `event.entity-interact`.
+A player right-clicks a mob, after `event.entity-interact`; on a part of it (API 0.4.187), `mobs.hit-part` says which.
 
 ### `died: func(death: death)`
 

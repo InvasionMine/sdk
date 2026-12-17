@@ -1,0 +1,45 @@
+# The wyrm, in the engine's text format for models: 16 units are a block, y points down, the
+# front looks to -z and the ground is at y = 24. Every box stands where a box of the wyrm is hit:
+# the body is its own box, the head, back, rear and tail are its parts in mod.toml.
+
+model wyrm 128 128
+# The own box, 1.2 wide and 1 high.
+part body at 0 24 0
+  box 0 0  -9.5 -16 -9.5  19 16 19
+# The head turns about the eyes, 0.8 above the ground, as the part `head` does.
+part head at 0 11.2 0
+  box 0 35  -8 -8 -27.2  16 16 16
+part head/jaw at 0 6 -12
+  box 0 91  -7 0 -14  14 3 14
+part back at 0 24 0
+  box 64 35  -8 -14 9.6  16 14 16
+part rear at 0 24 32
+  box 0 67  -6.5 -11 -6.5  13 11 13
+part tail at 0 24 44.8
+  box 52 67  -5 -8 -5  10 8 10
+anim
+  head.ry = yaw
+  head.rx = pitch
+  # The code sets `sway`, how far the tail swings to the left in blocks, and moves the parts
+  # with it; the model follows, the rear at half of it. 16 units are a block.
+  rear.x += sway * 6.4
+  tail.x += sway * 16
+  rear.ry = sway * 0.5
+  tail.ry = sway
+  jaw.rx = sin(age * 0.1) * 0.05
+  when flinch
+    play recoil at flinch
+  end
+  when chomp
+    play bite at chomp
+  end
+end
+
+motion recoil 10 at 20
+  head turn: 0 0 | 3 x-25 | 10 0
+  head shift: 0 0 | 3 z3 | 10 0
+end
+
+motion bite 12 at 20
+  jaw turn: 0 0 | 3 x30 | 6 0 | 9 x30 | 12 0
+end

@@ -420,7 +420,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `RenderLayer` с броней и головой на слизне (`SlimeArmorLayer`), текстура моба по его данным | надетое на голову у мобов модов с `like` слизня и у моделей с частью `head`; `<id>_<n>.png` по переменной `variant` (API 0.4.179) | MODS «Как моб выглядит» |
 | `TrimMaterial` мода с палитрой (`palettes/trim/<материал>.png`), `TrimPattern` с `asset_id` мода | `data/<мод>/trim_material/` и `trim_pattern/` в дата-паке мода, картинки — в `assets/<мод>/textures/` (API 0.4.179) | MODS «Моды-данные» |
 | книга GuideME | `[[guides]]`, страницы Markdown | MODS «Блоки и предметы в `mod.toml`» |
-| книга Patchouli (`patchouli_books/`: `book.json`, категории, записи, шаблоны), `advancement` и `flag` записей | файлы книги как есть, без кода (API 0.4.186); страницы, которые рисует код оригинала (`processor`, `patchouli:custom`, свои типы страниц), остаются словами | MODS «Книги Patchouli» |
+| книга Patchouli (`patchouli_books/`: `book.json`, категории, записи, шаблоны), `advancement` и `flag` записей, страницы аддонов в чужой книге и книги с `extend` | файлы книги как есть, без кода (API 0.4.186, аддоны и `extend` — API 0.4.188); от страниц, которые рисует код оригинала (`processor`, `patchouli:custom`, свои типы страниц), остаются слова, предметы и рецепты (API 0.4.188) | MODS «Книги Patchouli» |
 | `patchouli:guide_book` с компонентом `patchouli:book` (в рецептах, луте, наградах; у 1.20.1 — `nbt`) | `patchouli:guide_book` с `minecraft:custom_data` `{"patchouli:book": "<книга>"}` (API 0.4.186) | MODS «Книги Patchouli» |
 | миксин | сначала понять, что он даёт игроку, потом искать обработчик или описание | таблица отчёта `inspect_mod` |
 

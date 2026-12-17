@@ -1,0 +1,175 @@
+# Gears: shafts and cogs that turn together, without code (API 0.4.185). A motor and a water wheel make
+# rotation, shafts and cogs carry it on, a gearbox turns it round a corner, a reducer halves it, and a
+# millstone grinds while it turns. The engine works out every network and writes how fast each block
+# turns into its numbers; looks turn by their input `spin`. Read "Вращение: валы и шестерни" in
+# MODS.md.
+[mod]
+id = "gears"
+name = "Gears"
+version = "0.1.0"
+api = "^0.4.185"
+environment = "server"
+description = "Валы, шестерни, мотор, водяное колесо и жернов без кода: вращение как свойство сети"
+authors = ["mc-rust"]
+
+[[recipe_types]]
+id = "milling"
+
+# A motor: it turns the shaft at its front at 32 revolutions a minute and gives 64 strength for each.
+[[blocks]]
+id = "motor"
+like = "minecraft:stone"
+name = "Motor"
+turns = "full"
+[[machines]]
+id = "motor"
+tick = 0
+values = ["speed", "stress", "limit"]
+[machines.rotation]
+shafts = "front"
+makes = 32
+capacity = 64
+speed = "speed"
+stress = "stress"
+limit = "limit"
+[machines.look]
+model = "motor"
+[[machines.probe]]
+text = "gears.probe.speed"
+[[machines.probe]]
+text = "gears.probe.stress"
+bar = { value = "stress", max = "limit", color = "#c08030" }
+
+# A water wheel: slow and strong, along its axis.
+[[blocks]]
+id = "water_wheel"
+like = "minecraft:oak_log"
+name = "Water Wheel"
+transparent = true
+[[machines]]
+id = "water_wheel"
+tick = 0
+values = ["speed"]
+[machines.rotation]
+makes = 8
+capacity = 256
+speed = "speed"
+[machines.look]
+model = "water_wheel"
+
+# A shaft: it only carries rotation, along its axis.
+[[blocks]]
+id = "shaft"
+like = "minecraft:oak_log"
+name = "Shaft"
+transparent = true
+shape = [[6, 6, 6, 10, 10, 10]]
+[[machines]]
+id = "shaft"
+tick = 0
+values = ["speed"]
+[machines.rotation]
+speed = "speed"
+[machines.look]
+model = "shaft"
+[[machines.probe]]
+text = "gears.probe.speed"
+
+# Cogs: small ones side by side turn the other way; a large one drives a small one beside it
+# diagonally twice as fast.
+[[blocks]]
+id = "cogwheel"
+like = "minecraft:oak_log"
+name = "Cogwheel"
+transparent = true
+shape = [[2, 2, 6, 14, 14, 10]]
+[[machines]]
+id = "cogwheel"
+tick = 0
+values = ["speed"]
+[machines.rotation]
+cog = "small"
+speed = "speed"
+[machines.look]
+model = "cogwheel"
+[[machines.probe]]
+text = "gears.probe.speed"
+
+[[blocks]]
+id = "large_cogwheel"
+like = "minecraft:oak_log"
+name = "Large Cogwheel"
+transparent = true
+shape = [[0, 0, 6, 16, 16, 10]]
+[[machines]]
+id = "large_cogwheel"
+tick = 0
+values = ["speed"]
+[machines.rotation]
+cog = "large"
+speed = "speed"
+[machines.look]
+model = "large_cogwheel"
+[[machines.probe]]
+text = "gears.probe.speed"
+
+# A gearbox: the four faces around its axis; the shaft straight through turns the other way.
+[[blocks]]
+id = "gearbox"
+like = "minecraft:oak_log"
+name = "Gearbox"
+[[machines]]
+id = "gearbox"
+tick = 0
+values = ["speed"]
+[machines.rotation]
+shafts = "sides"
+speed = "speed"
+
+# A reducer: its back half (the negative end of its axis) turns half as fast as its front half.
+[[blocks]]
+id = "reducer"
+like = "minecraft:oak_log"
+name = "Reducer"
+[[machines]]
+id = "reducer"
+tick = 0
+values = ["speed"]
+[machines.rotation]
+ratio = 50
+speed = "speed"
+[machines.look]
+model = "reducer"
+
+# A millstone: a tick of grinding for every 16 revolutions a minute while it turns, none when it stands.
+[[blocks]]
+id = "millstone"
+like = "minecraft:oak_log"
+name = "Millstone"
+[[machines]]
+id = "millstone"
+name = "Millstone"
+tick = 0
+values = ["progress", "speed"]
+[[machines.slots]]
+kind = "input"
+x = 56
+y = 35
+[[machines.slots]]
+kind = "output"
+x = 116
+y = 35
+[machines.rotation]
+impact = 4
+speed = "speed"
+[machines.process]
+recipes = "milling"
+inputs = [0]
+outputs = [1]
+progress = "progress"
+time = 100
+turns = 16
+[machines.look]
+model = "millstone"
+[[machines.probe]]
+text = "gears.probe.speed"

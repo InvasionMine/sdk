@@ -1,0 +1,14 @@
+# A water wheel: eight paddles around its axle.
+model water_wheel 64 64
+part wheel at 0 16 0
+  box 0 0  -2 -2 -8  4 4 16
+  box 0 24  -7 -1 -6  14 2 12
+part wheel/b rot 0 0 45deg
+  box 0 24  -7 -1 -6  14 2 12
+part wheel/c rot 0 0 90deg
+  box 0 24  -7 -1 -6  14 2 12
+part wheel/d rot 0 0 135deg
+  box 0 24  -7 -1 -6  14 2 12
+anim
+  wheel.rz = spin
+end

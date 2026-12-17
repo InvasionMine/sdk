@@ -1,0 +1,8 @@
+# A rotor on the front of the motor, which faces -z. The look of a block with `facing` turns after it.
+model motor 64 32
+part rotor at 0 16 -8
+  box 0 0  -5 -5 -1  10 10 1
+  box 0 12  -1 -5 -1.5  2 10 1
+anim
+  rotor.rz = spin
+end

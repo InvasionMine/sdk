@@ -1,0 +1,19 @@
+# A large cog: sixteen teeth, twice as wide as a small one.
+model large_cogwheel 128 128
+part cog at 0 16 0
+  box 0 0  -2 -2 -8  4 4 16
+  box 0 24  -14 -14 -2  28 28 4
+  box 0 60  -16 -1 -1.5  32 2 3
+  box 0 70  -1 -16 -1.5  2 32 3
+part cog/b rot 0 0 22.5deg
+  box 0 60  -16 -1 -1.5  32 2 3
+  box 0 70  -1 -16 -1.5  2 32 3
+part cog/c rot 0 0 45deg
+  box 0 60  -16 -1 -1.5  32 2 3
+  box 0 70  -1 -16 -1.5  2 32 3
+part cog/d rot 0 0 67.5deg
+  box 0 60  -16 -1 -1.5  32 2 3
+  box 0 70  -1 -16 -1.5  2 32 3
+anim
+  cog.rz = spin
+end

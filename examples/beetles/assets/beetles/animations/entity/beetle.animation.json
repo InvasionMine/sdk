@@ -63,6 +63,9 @@
 		},
 		"attack.pinch": {
 			"animation_length": 0.6,
+			"sound_effects": {
+				"0.2": {"effect": "minecraft:block.wooden_button.click_on|0.6|1.8"}
+			},
 			"bones": {
 				"head": {
 					"rotation": {

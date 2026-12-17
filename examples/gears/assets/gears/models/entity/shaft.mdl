@@ -1,0 +1,9 @@
+# The shaft of a block of `[machines.rotation]`: the look of a block without `facing` turns after its
+# `axis`, and the z axis of the model is the block's. `spin` is how far the network turned it, in
+# radians (API 0.4.185).
+model shaft 64 32
+part axle at 0 16 0
+  box 0 0  -2 -2 -8  4 4 16
+anim
+  axle.rz = spin
+end

@@ -14,13 +14,13 @@ use crate::events::{
     Arrival, Ask, BiomeRequest, BlockHit, BlockPick, BlowAnswer, BrokenBlock, Carried,
     CarveRequest, ChunkRequest, Click, CraftingGrid, DamageBlow, Death, Deed, DigChange, DigStart,
     Dispensed, Dispensing, EffectMoment, Ending, FluidOffer, GridCraft, GuiEvent, Happening, Hit,
-    Holder, ImpactAnswer, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Landing, LitTnt,
-    LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MapEvent, MenuPress, MobLoot,
-    OldMachine, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick,
-    Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken,
-    SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild, Suggestion,
-    SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult,
-    Verdict, Wearing, WorldInput,
+    Holder, ImpactAnswer, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Keyframe, Landing,
+    LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MapEvent, MenuPress,
+    MobLoot, OldMachine, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass,
+    RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake,
+    ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild,
+    Suggestion, SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth,
+    UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -811,6 +811,14 @@ pub trait Input: Mod {
     /// `held` are the keys and buttons that are down. `true` keeps a press or the wheel from the
     /// game.
     fn world_input(&mut self, input: WorldInput, held: Vec<String>) -> bool;
+}
+
+/// What the keyframes of animations of models ask for, on the client: `run!(MyMod, animations)`
+/// (API 0.4.185). The mod's world is `animation-mod`.
+pub trait Animations: Mod {
+    /// A sound, a particle or an instruction of an animation of GeckoLib came. `true`: the mod did
+    /// what it asks, and neither the mods after it nor the client do it.
+    fn keyframe(&mut self, keyframe: Keyframe) -> bool;
 }
 
 /// Where [`run!`](crate::run) keeps the mod's value. The engine never calls a mod that is
@@ -1837,6 +1845,19 @@ macro_rules! __part {
 
         $crate::exports::carvers::export_carvers!(
             $component with_types_in $crate::exports::carvers
+        );
+    };
+    (animations, $component:ident, $state:ident) => {
+        impl $crate::exports::animations::exports::mcr::api::animation_handler::Guest
+            for $component
+        {
+            fn on_keyframe(keyframe: $crate::events::Keyframe) -> bool {
+                $state.with(|m| m.call(|m| $crate::Animations::keyframe(m, keyframe), || false))
+            }
+        }
+
+        $crate::exports::animations::export_animations!(
+            $component with_types_in $crate::exports::animations
         );
     };
     (input, $component:ident, $state:ident) => {

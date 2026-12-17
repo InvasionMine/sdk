@@ -1151,6 +1151,21 @@
       ],
       "type": "object"
     },
+    "Cog": {
+      "description": "A cog around the axis of the block, which meshes with the cogs beside it.",
+      "oneOf": [
+        {
+          "const": "small",
+          "description": "Meshes with small cogs beside it, which turn the other way at the same speed.",
+          "type": "string"
+        },
+        {
+          "const": "large",
+          "description": "Meshes with small cogs diagonally beside it, which turn the other way twice as fast, and\nwith large cogs of another axis at a corner.",
+          "type": "string"
+        }
+      ]
+    },
     "CollisionDef": {
       "anyOf": [
         {
@@ -3676,7 +3691,7 @@
         },
         "texture": {
           "default": null,
-          "description": "The picture under `assets/<mod>/textures/entity/`, without `.png`; by default the one\nnamed like the model. `<texture>_eyes.png` beside it glows, as for mobs.",
+          "description": "The picture under `assets/<mod>/textures/entity/`, without `.png`; by default the one\nnamed like the model, and for a model of GeckoLib `item.<path>`, `block.<path>` or\n`armor.<path>` `textures/<item|block|armor>/<path>.png` (API 0.4.185). `<texture>_eyes.png`\nbeside it glows, as for mobs.",
           "type": [
             "string",
             "null"
@@ -3932,6 +3947,17 @@
           "default": false,
           "description": "The machine keeps the id of a block whose picture its models with the loader\n`mantle:retextured` take (API 0.4.179): it comes from `custom_data.texture` of the item that\nplaces it, goes back into its drops, and the code reads and sets it (`machines::texture-of`).",
           "type": "boolean"
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RotationDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its block is a part of a network of shafts and gears (API 0.4.185): `[machines.rotation]`."
         },
         "runs": {
           "default": null,
@@ -5554,7 +5580,7 @@
         },
         "texture": {
           "default": null,
-          "description": "Its picture under `assets/<mod>/textures/entity/`, without `.png`; by default the one\nnamed like the model.",
+          "description": "Its picture under `assets/<mod>/textures/entity/`, without `.png`; by default the one\nnamed like the model, and for a model of GeckoLib `item.<path>`, `block.<path>` or\n`armor.<path>` `textures/<item|block|armor>/<path>.png` (API 0.4.185).",
           "type": [
             "string",
             "null"
@@ -6027,6 +6053,16 @@
           ],
           "default": 200,
           "description": "Ticks one recipe takes: a number or a number of the machine; 200 by default."
+        },
+        "turns": {
+          "default": null,
+          "description": "It works while its block of `[machines.rotation]` turns (API 0.4.185): each tick a tick of work\nfor every `turns` revolutions a minute, at least one, and none while it stands, as the\nmillstone of Create.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "use": {
           "anyOf": [
@@ -6524,6 +6560,110 @@
       ],
       "type": "object"
     },
+    "RotationDef": {
+      "additionalProperties": false,
+      "description": "What a machine is in a network of rotation.",
+      "properties": {
+        "capacity": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How much a source gives to its network for each revolution a minute it makes (stress\ncapacity in Create): a number or a number of the machine."
+        },
+        "cog": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Cog"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cut": {
+          "default": null,
+          "description": "The number that, while it is not 0, parts the back half from the front half: a clutch.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "impact": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How much it takes from its network for each revolution a minute it turns at (stress impact):\na number or a number of the machine."
+        },
+        "limit": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "makes": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The speed it turns its network at, in revolutions a minute, from −256 to 256: a number or a\nnumber of the machine. Not 0 makes it a source."
+        },
+        "ratio": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How fast the back half of the block turns for each turn of its front half (for a block\nwithout `facing`, the negative end of its axis for the positive end), in percent: a number or\na number of the machine. 100 or 0 as one shaft, −100 the other way, 200 twice as fast, 50 half\nas fast. Gearshifts and reducers."
+        },
+        "shafts": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Shafts"
+            }
+          ],
+          "default": "both"
+        },
+        "speed": {
+          "default": null,
+          "description": "Numbers the engine writes: the speed of the block in revolutions a minute (away from 0 to a\nwhole number), the strength its network uses and what it can carry.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stress": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "ScreenDef": {
       "additionalProperties": false,
       "description": "A colour over the whole screen, a picture stretched over it, or a shader of the mod that\nchanges the picture of the world, while the player has the effect. It fades out in the last\nsecond.",
@@ -6688,6 +6828,36 @@
         "default"
       ],
       "type": "object"
+    },
+    "Shafts": {
+      "description": "Where the shafts of a block come out.",
+      "oneOf": [
+        {
+          "const": "both",
+          "description": "Both ends of its axis: a shaft, a cogwheel, a gearshift.",
+          "type": "string"
+        },
+        {
+          "const": "front",
+          "description": "Only its front: a motor, a hand crank.",
+          "type": "string"
+        },
+        {
+          "const": "back",
+          "description": "Only its back: a machine driven from behind.",
+          "type": "string"
+        },
+        {
+          "const": "sides",
+          "description": "The four faces around its axis, a gearbox: shafts that go straight through turn the other\nway, as in Create.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "None: a cog that only meshes.",
+          "type": "string"
+        }
+      ]
     },
     "ShownDef": {
       "additionalProperties": false,
@@ -8769,7 +8939,7 @@
         },
         "texture": {
           "default": null,
-          "description": "The picture of the model under `assets/<mod>/textures/entity/`, without `.png`; by default\nthe one named like the model.",
+          "description": "The picture of the model under `assets/<mod>/textures/entity/`, without `.png`; by default\nthe one named like the model, and for a model of GeckoLib `item.<path>`, `block.<path>` or\n`armor.<path>` `textures/<item|block|armor>/<path>.png` (API 0.4.185).",
           "type": [
             "string",
             "null"

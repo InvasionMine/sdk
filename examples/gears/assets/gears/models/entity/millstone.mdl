@@ -1,0 +1,8 @@
+# The upper stone of a millstone that stands upright: +z of the model is up.
+model millstone 64 32
+part stone at 0 16 0
+  box 0 0  -6 -6 8  12 12 2
+  box 0 16  -1 -6 9.5  2 12 1
+anim
+  stone.rz = spin
+end

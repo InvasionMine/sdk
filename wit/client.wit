@@ -784,3 +784,52 @@ interface input-handler {
     /// answer means nothing.
     on-input: func(input: world-input, held: list<string>) -> bool;
 }
+
+
+/// An optional export, on the client: what the keyframes of animations ask for, as GeckoLib's
+/// keyframe handlers get it (API 0.4.185): the `sound_effects`, `particle_effects` and `timeline` of
+/// the animations of GeckoLib that the models of entities of mods play. A keyframe comes once a
+/// round of its animation, when the animation is drawn, a tick after at most, and a transition
+/// early, as in GeckoLib.
+///
+/// Mods hear of it in turn until one answers `true`. When none does, the client does what
+/// GeckoLib's `AutoPlayingSoundKeyframeHandler` does with a sound: `<sound>|<volume>|<pitch>` is
+/// played at the entity's feet, among hostile sounds for a mob of the category `monster`, else
+/// among neutral ones. A particle whose `effect` is a particle the client knows
+/// appears once where `at` is, standing. An instruction does nothing.
+interface animation-handler {
+    use types.{vec3};
+
+    /// A particle of `particle_effects`, as it is in the file.
+    record particle-cue {
+        effect: string,
+        /// The bone it comes from; empty without one.
+        locator: string,
+        /// `pre_effect_script`; empty without one.
+        script: string,
+    }
+
+    variant cue {
+        /// The `effect` of `sound_effects`.
+        sound(string),
+        particle(particle-cue),
+        /// What `timeline` says at that time: the text, and several of one time as `[a, b]`.
+        instruction(string),
+    }
+
+    record keyframe {
+        /// The entity whose model plays it: its UUID as text.
+        entity: string,
+        /// The model, `<namespace>:<name>`.
+        model: string,
+        /// The animation with its namespace: `<namespace>:<model>.<name in the file>`,
+        /// `beetles:beetle.attack.pinch`.
+        animation: string,
+        cue: cue,
+        /// Where the bone of the particle's locator was in the world, else the entity's feet.
+        at: vec3,
+    }
+
+    /// `true`: the mod did what it asks; neither the mods after it nor the client do it.
+    on-keyframe: func(keyframe: keyframe) -> bool;
+}

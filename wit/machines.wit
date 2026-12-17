@@ -358,6 +358,29 @@ interface machines {
     /// stands or its chunk is not loaded. On the server only.
     structure-of: func(block: block-ref) -> option<structure-view>;
 
+    /// How a block of a network of rotation turns (API 0.4.185), as the engine last worked it out.
+    record rotation-view {
+        /// Revolutions a minute toward the positive end of its axis: x, y or z of its `axis`, or of the
+        /// way it faces. 0 while it stands: no source, overstressed or jammed.
+        speed: f32,
+        /// What the blocks of its network take, and what its sources give: `impact` and `capacity`
+        /// of `[machines.rotation]`, each times the speed of its block.
+        stress: f32,
+        limit: f32,
+        /// How many blocks its network has.
+        blocks: u32,
+        /// Its blocks take more than its sources give, so it stands.
+        overstressed: bool,
+        /// Its sources turn against each other, the ratios of its blocks disagree, or a block would
+        /// turn faster than 256 revolutions a minute, so it stands.
+        jammed: bool,
+    }
+
+    /// How the machine with `[machines.rotation]` at a block turns (API 0.4.185): the same numbers the
+    /// engine writes into its `speed`, `stress` and `limit`, the speed with its fraction. None where no
+    /// such machine stands or its chunk is not loaded. On the server only.
+    rotation-of: func(block: block-ref) -> option<rotation-view>;
+
     /// The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks`
     /// (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"`
     /// take it for the textures their `retextured` names, and since API 0.4.180 the model of its block in the

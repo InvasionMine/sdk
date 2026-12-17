@@ -401,3 +401,10 @@ world portal-mod {
     include game-mod;
     export portal-handler;
 }
+
+
+/// A mod that does what keyframes of the animations of its models ask for (API 0.4.185).
+world animation-mod {
+    include game-mod;
+    export animation-handler;
+}

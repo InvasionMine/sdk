@@ -1,0 +1,12 @@
+{
+  "block.gears.motor": "Motor",
+  "block.gears.water_wheel": "Water Wheel",
+  "block.gears.shaft": "Shaft",
+  "block.gears.cogwheel": "Cogwheel",
+  "block.gears.large_cogwheel": "Large Cogwheel",
+  "block.gears.gearbox": "Gearbox",
+  "block.gears.reducer": "Reducer",
+  "block.gears.millstone": "Millstone",
+  "gears.probe.speed": "Speed: {speed} rpm",
+  "gears.probe.stress": "Stress: {stress} / {limit} su"
+}

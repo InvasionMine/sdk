@@ -2895,6 +2895,21 @@ How the structure of a machine with `[machines.structure]` stood when the engine
 
 The structure of the machine at a block (API 0.4.179): where it stands, its inside, its hatches and the blocks `track` names, as the engine found them when it last looked: every `every` ticks and at once when a block of a whole one changes. None where no machine with a structure stands or its chunk is not loaded. On the server only.
 
+### record `rotation-view`
+
+How a block of a network of rotation turns (API 0.4.185), as the engine last worked it out.
+
+- `speed: f32` — Revolutions a minute toward the positive end of its axis: x, y or z of its `axis`, or of the way it faces. 0 while it stands: no source, overstressed or jammed.
+- `stress: f32` — What the blocks of its network take, and what its sources give: `impact` and `capacity` of `[machines.rotation]`, each times the speed of its block.
+- `limit: f32`
+- `blocks: u32` — How many blocks its network has.
+- `overstressed: bool` — Its blocks take more than its sources give, so it stands.
+- `jammed: bool` — Its sources turn against each other, the ratios of its blocks disagree, or a block would turn faster than 256 revolutions a minute, so it stands.
+
+### `rotation-of: func(block: block-ref) -> option<rotation-view>`
+
+How the machine with `[machines.rotation]` at a block turns (API 0.4.185): the same numbers the engine writes into its `speed`, `stress` and `limit`, the speed with its fraction. None where no such machine stands or its chunk is not loaded. On the server only.
+
 ### `texture-of: func(block: block-ref) -> option<identifier>`
 
 The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks` (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"` take it for the textures their `retextured` names, and since API 0.4.180 the model of its block in the world too. It comes from `custom_data.texture` of the item that placed the machine and goes back into the items it drops. None for a machine without one, without `retextured`, or where none stands. On the server only.
@@ -4771,6 +4786,36 @@ An optional export, on the client: the keys and the mouse while the player plays
 ### `on-input: func(input: world-input, held: list<string>) -> bool`
 
 `held` are all keys and buttons that are down, in the order they went down, the one that was pressed among them and the one that was released not. `true` keeps a press (with its release) or the wheel from the game and from the mods after this one; for a release the answer means nothing.
+
+## Интерфейс `animation-handler`
+
+An optional export, on the client: what the keyframes of animations ask for, as GeckoLib's keyframe handlers get it (API 0.4.185): the `sound_effects`, `particle_effects` and `timeline` of the animations of GeckoLib that the models of entities of mods play. A keyframe comes once a round of its animation, when the animation is drawn, a tick after at most, and a transition early, as in GeckoLib.  Mods hear of it in turn until one answers `true`. When none does, the client does what GeckoLib's `AutoPlayingSoundKeyframeHandler` does with a sound: `<sound>|<volume>|<pitch>` is played at the entity's feet, among hostile sounds for a mob of the category `monster`, else among neutral ones. A particle whose `effect` is a particle the client knows appears once where `at` is, standing. An instruction does nothing.
+
+### record `particle-cue`
+
+A particle of `particle_effects`, as it is in the file.
+
+- `effect: string`
+- `locator: string` — The bone it comes from; empty without one.
+- `script: string` — `pre_effect_script`; empty without one.
+
+### variant `cue`
+
+- `sound(string)` — The `effect` of `sound_effects`.
+- `particle(particle-cue)`
+- `instruction(string)` — What `timeline` says at that time: the text, and several of one time as `[a, b]`.
+
+### record `keyframe`
+
+- `entity: string` — The entity whose model plays it: its UUID as text.
+- `model: string` — The model, `<namespace>:<name>`.
+- `animation: string` — The animation with its namespace: `<namespace>:<model>.<name in the file>`, `beetles:beetle.attack.pinch`.
+- `cue: cue`
+- `at: vec3` — Where the bone of the particle's locator was in the world, else the entity's feet.
+
+### `on-keyframe: func(keyframe: keyframe) -> bool`
+
+`true`: the mod did what it asks; neither the mods after it nor the client do it.
 
 ## Интерфейс `catalog`
 
@@ -6808,3 +6853,9 @@ A mod that hears entities about to go through portals, and stops them or sends t
 
 - include `game-mod`
 - export `portal-handler`
+## Мир `animation-mod`
+
+A mod that does what keyframes of the animations of its models ask for (API 0.4.185).
+
+- include `game-mod`
+- export `animation-handler`

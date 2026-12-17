@@ -1,0 +1,14 @@
+# A small cog: eight teeth, as Create's. Cogs side by side are turned half a tooth apart by the engine,
+# so their teeth fall between each other.
+model cogwheel 64 64
+part cog at 0 16 0
+  box 0 0  -2 -2 -8  4 4 16
+  box 0 24  -6 -6 -2  12 12 4
+  box 0 44  -8 -1 -1.5  16 2 3
+  box 40 0  -1 -8 -1.5  2 16 3
+part cog/diagonal rot 0 0 45deg
+  box 0 44  -8 -1 -1.5  16 2 3
+  box 40 0  -1 -8 -1.5  2 16 3
+anim
+  cog.rz = spin
+end

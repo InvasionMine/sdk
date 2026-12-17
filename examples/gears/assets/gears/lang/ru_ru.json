@@ -1,0 +1,12 @@
+{
+  "block.gears.motor": "Мотор",
+  "block.gears.water_wheel": "Водяное колесо",
+  "block.gears.shaft": "Вал",
+  "block.gears.cogwheel": "Шестерня",
+  "block.gears.large_cogwheel": "Большая шестерня",
+  "block.gears.gearbox": "Коробка передач",
+  "block.gears.reducer": "Редуктор",
+  "block.gears.millstone": "Жернов",
+  "gears.probe.speed": "Скорость: {speed} об/мин",
+  "gears.probe.stress": "Нагрузка: {stress} / {limit}"
+}

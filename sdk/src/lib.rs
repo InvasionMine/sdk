@@ -56,13 +56,13 @@ pub use draw::{BeamLook, Drawing, Frames, Hook, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Background, Biomes, BlockHits, Blocks, Blows, Carvers, Column, Crafting, CraftingWindows, Cuts,
-    DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects, EntityMenus, FluidOffers,
-    Generators, Gui, Happenings, Impacts, Input, Inventories, Items, Logins, Loot, Lying,
-    MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
-    Notes, OldData, Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, Shots,
-    Slots, Stacking, Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips,
-    Touches, Trees, UseOn,
+    Animations, Background, Biomes, BlockHits, Blocks, Blows, Carvers, Column, Crafting,
+    CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects,
+    EntityMenus, FluidOffers, Generators, Gui, Happenings, Impacts, Input, Inventories, Items,
+    Logins, Loot, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus,
+    Mobs, Mod, Motion, Notes, OldData, Picks, Pickups, Portals, Rails, ResourceReload, Schematics,
+    Settings, Shots, Slots, Stacking, Structures, Suggestions, Teleports, Terminals, Tnt,
+    TooltipThings, Tooltips, Touches, Trees, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -298,6 +298,18 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_maps",
+        });
+    }
+    /// API 0.4.185.
+    pub mod animations {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-animations; world animations { export mcr:api/animation-handler@0.4.0; }",
+            world: "mcr:sdk-animations/animations",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_animations",
         });
     }
     pub mod input {
@@ -841,6 +853,9 @@ pub mod events {
     pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
     pub use crate::api::lying::Thing as LyingThing;
+    pub use crate::exports::animations::exports::mcr::api::animation_handler::{
+        Cue as KeyframeCue, Keyframe, ParticleCue,
+    };
     pub use crate::exports::biomes::exports::mcr::api::biome_handler::BiomeRequest;
     pub use crate::exports::block_hits::exports::mcr::api::block_hit_handler::BlockHit;
     pub use crate::exports::blocks::exports::mcr::api::block_handler::RandomTick;

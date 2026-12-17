@@ -1,0 +1,11 @@
+# The two ends of a reducer: its front half is the positive end of its axis (+z of the model), and its
+# back half turns half as fast (`ratio = 50`), so its cap turns by half the angle.
+model reducer 64 32
+part front at 0 16 0
+  box 0 0  -3 -3 8  6 6 1
+part back at 0 16 0
+  box 0 0  -3 -3 -9  6 6 1
+anim
+  front.rz = spin
+  back.rz = spin * 0.5
+end

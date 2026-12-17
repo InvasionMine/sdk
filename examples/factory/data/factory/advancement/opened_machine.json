@@ -1,0 +1,7 @@
+{
+  "criteria": {
+    "opened": {
+      "trigger": "factory:machine_opened"
+    }
+  }
+}

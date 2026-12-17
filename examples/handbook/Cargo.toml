@@ -1,0 +1,13 @@
+[package]
+name = "handbook"
+description = "Example mc-rust mod (handbook): a book of Mantle with pages made by code (API 0.4.190)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+mcr-mod.workspace = true

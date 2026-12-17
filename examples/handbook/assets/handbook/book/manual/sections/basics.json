@@ -1,0 +1,9 @@
+[
+  { "name": "welcome", "type": "mantle:text", "data": "basics/welcome.json" },
+  { "name": "bread", "type": "mantle:crafting", "data": "basics/bread.json" },
+  { "name": "diamond", "type": "mantle:showcase", "data": "basics/diamond.json" },
+  { "type": "mantle:right_padding" },
+  { "name": "cake", "type": "mantle:crafting", "data": "basics/cake.json" },
+  { "name": "iron", "type": "mantle:smelting", "data": "basics/iron.json" },
+  { "name": "hut", "type": "mantle:structure", "data": "basics/hut.json" }
+]

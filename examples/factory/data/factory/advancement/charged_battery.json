@@ -1,0 +1,10 @@
+{
+  "criteria": {
+    "charged": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{"type": "factory:charged"}]
+      }
+    }
+  }
+}

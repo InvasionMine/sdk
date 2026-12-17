@@ -1,0 +1,5 @@
+{
+  "title": "Diamonds",
+  "item": [ { "item": "minecraft:diamond" }, { "item": "minecraft:diamond_block" } ],
+  "text": [ { "text": "The item above changes every three seconds, as in Mantle." } ]
+}

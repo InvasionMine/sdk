@@ -188,6 +188,13 @@ world dig-mod {
     export dig-handler;
 }
 
+/// A mod that lends tools enchantments for the loot of blocks and changes the experience players
+/// get (API 0.4.190).
+world harvest-mod {
+    include game-mod;
+    export harvest-handler;
+}
+
 /// A mod that takes what players pick up (since 0.4.83).
 world pickup-mod {
     include game-mod;
@@ -240,6 +247,18 @@ world dispense-mod {
 world crafting-mod {
     include game-mod;
     export crafting-handler;
+}
+
+/// A mod whose code tests ingredients of recipes of the game's types (API 0.4.190).
+world ingredient-mod {
+    include game-mod;
+    export ingredient-handler;
+}
+
+/// A mod whose code tests item predicates of advancements (API 0.4.190).
+world item-predicate-mod {
+    include game-mod;
+    export item-predicate-handler;
 }
 
 /// A mod that does long work on a thread of its own (API 0.4.151).
@@ -359,6 +378,18 @@ world damage-mod {
     export damage-handler;
 }
 
+/// A mod that hears the arrows the game's bows, crossbows and dispensers shoot (API 0.4.190).
+world launch-mod {
+    include game-mod;
+    export launch-handler;
+}
+
+/// A mod that hears what hits do to the health, after armour, and that they were dealt (API 0.4.190).
+world hurt-mod {
+    include game-mod;
+    export hurt-handler;
+}
+
 /// A mod that hears projectiles before they hit (API 0.4.179).
 world impact-mod {
     include game-mod;
@@ -407,4 +438,11 @@ world portal-mod {
 world animation-mod {
     include game-mod;
     export animation-handler;
+}
+
+/// A mod that makes pages of books of Mantle by its code, as the original's transformers do
+/// (API 0.4.190).
+world book-mod {
+    include game-mod;
+    export book-handler;
 }

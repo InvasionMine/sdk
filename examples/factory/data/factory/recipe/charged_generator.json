@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"type": "factory:charged"},
+    "minecraft:coal"
+  ],
+  "result": { "id": "factory:generator" }
+}

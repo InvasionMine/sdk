@@ -94,6 +94,48 @@ interface dig-handler {
     wear: func(wearing: wearing) -> u32;
 }
 
+/// Optional, on the server (API 0.4.190): enchantments a player's things lend the tool for the loot of
+/// a block they break, and the experience that drops for players, as `HarvestEnchantmentsModifierHook`
+/// of Tinkers' Construct and `BreakEvent.setExpToDrop` and `LivingExperienceDropEvent` of Forge.
+/// The world `harvest-mod`. Mods hear it one after another in load order; each sees what the one
+/// before left.
+interface harvest-handler {
+    use types.{identifier, block-pos, item-stack, vec3, entity};
+
+    /// A block a player is about to break, before its loot is rolled.
+    record harvest {
+        /// The player's UUID.
+        player: string,
+        dimension: identifier,
+        pos: block-pos,
+        /// The state, `minecraft:diamond_ore`, or a mod's block id.
+        block: string,
+        /// What the player holds in the main hand.
+        tool: item-stack,
+    }
+
+    /// Enchantments that count as on the tool for this block's loot and experience, on top of what
+    /// it has: a level higher than its own takes its place. At most 16.
+    enchantments: func(harvest: harvest) -> list<tuple<identifier, u32>>;
+
+    /// Experience about to drop for a player.
+    record experience-drop {
+        /// The player's UUID: who broke the block or killed the mob.
+        player: string,
+        dimension: identifier,
+        position: vec3,
+        /// The block that was broken, as in `harvest`.
+        block: option<string>,
+        /// The mob that died.
+        victim: option<entity>,
+        /// The points, after enchantments.
+        amount: u32,
+    }
+
+    /// The points that drop instead: the same `amount` changes nothing, 0 none.
+    experience: func(drop: experience-drop) -> u32;
+}
+
 /// Hears what players pick up, before it goes into the inventory: the mod takes what it wants of
 /// a stack and keeps it itself, as a backpack does. On the server; mods are asked one after the
 /// other in load order, each about what the one before left, and also when the inventory has no

@@ -444,6 +444,9 @@ interface gui {
     ///   markers of players, banners and structures turned as on it, without the names of
     ///   banners; flag 1 leaves the markers out. A map the client has not been sent draws
     ///   nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`.
+    /// - 22 scaled text: x, y, color, flags, widest, scale, text, length (API 0.4.190). As 4, with
+    ///   letters `scale` thousandths as large, from 100 to 4000: 778 writes the small text of the
+    ///   panels of Tinkers' Construct. `widest` counts the pixels as drawn.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.

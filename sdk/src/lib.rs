@@ -56,13 +56,14 @@ pub use draw::{BeamLook, Drawing, Frames, Hook, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Animations, Background, Biomes, BlockHits, Blocks, Blows, Carvers, Column, Crafting,
+    Animations, Background, Biomes, BlockHits, Blocks, Blows, Books, Carvers, Column, Crafting,
     CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects,
-    EntityMenus, FluidOffers, Generators, Gui, Happenings, Impacts, Input, Inventories, Items,
-    Logins, Loot, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus,
-    Mobs, Mod, Motion, Notes, OldData, Picks, Pickups, Portals, Rails, ResourceReload, Schematics,
-    Settings, Shots, Slots, Stacking, Structures, Suggestions, Teleports, Terminals, Tnt,
-    TooltipThings, Tooltips, Touches, Trees, UseOn,
+    EntityMenus, FluidOffers, Generators, Gui, Happenings, Harvests, Hurts, Impacts, Ingredients,
+    Input, Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lying, MachineLife,
+    MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
+    Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, Shots, Slots, Stacking,
+    Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees,
+    UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -300,6 +301,17 @@ pub mod exports {
             export_macro_name: "export_maps",
         });
     }
+    /// API 0.4.190.
+    pub mod books {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-books; world books { export mcr:api/book-handler@0.4.0; }",
+            world: "mcr:sdk-books/books",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_books",
+        });
+    }
     /// API 0.4.185.
     pub mod animations {
         wit_bindgen::generate!({
@@ -419,6 +431,28 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_crafting",
+        });
+    }
+    pub mod ingredients {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-ingredients; world ingredients { export mcr:api/ingredient-handler@0.4.0; }",
+            world: "mcr:sdk-ingredients/ingredients",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_ingredients",
+        });
+    }
+    pub mod item_predicates {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-item-predicates; world item-predicates { export mcr:api/item-predicate-handler@0.4.0; }",
+            world: "mcr:sdk-item-predicates/item-predicates",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_item_predicates",
         });
     }
     pub mod background {
@@ -624,6 +658,42 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_damage",
+        });
+    }
+    /// API 0.4.190.
+    pub mod launch {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-launch; world launch { export mcr:api/launch-handler@0.4.0; }",
+            world: "mcr:sdk-launch/launch",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_launch",
+        });
+    }
+    /// API 0.4.190.
+    pub mod harvest {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-harvest; world harvest { export mcr:api/harvest-handler@0.4.0; }",
+            world: "mcr:sdk-harvest/harvest",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_harvest",
+        });
+    }
+    /// API 0.4.190.
+    pub mod hurt {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-hurt; world hurt { export mcr:api/hurt-handler@0.4.0; }",
+            world: "mcr:sdk-hurt/hurt",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_hurt",
         });
     }
     pub mod impact {
@@ -859,6 +929,10 @@ pub mod events {
     pub use crate::exports::biomes::exports::mcr::api::biome_handler::BiomeRequest;
     pub use crate::exports::block_hits::exports::mcr::api::block_hit_handler::BlockHit;
     pub use crate::exports::blocks::exports::mcr::api::block_handler::RandomTick;
+    pub use crate::exports::books::exports::mcr::api::book_handler::{
+        AddedPages, AddedSection, Book as MantleBook, BookChange, BookFile, BookPage, BookSection,
+        BookText, MadePage, PlacedPage, RemovedPage, ReplacedPage, SectionIcon, SectionPages,
+    };
     pub use crate::exports::carvers::exports::mcr::api::carver_handler::{
         CarveRequest, CarverStart,
     };
@@ -883,13 +957,19 @@ pub mod events {
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
     };
+    pub use crate::exports::harvest::exports::mcr::api::harvest_handler::{
+        ExperienceDrop, Harvest,
+    };
+    pub use crate::exports::hurt::exports::mcr::api::hurt_handler::{DealtHit, HurtHit};
     pub use crate::exports::impact::exports::mcr::api::impact_handler::{ImpactAnswer, ShotImpact};
+    pub use crate::exports::ingredients::exports::mcr::api::ingredient_handler::IngredientItems;
     pub use crate::exports::input::exports::mcr::api::input_handler::WorldInput;
     pub use crate::exports::inventories::exports::mcr::api::inventory_handler::Holder;
     pub use crate::exports::items::exports::mcr::api::item_handler::{
         Carried, Ending, ItemUse, Place as CarriedPlace, Press as ItemPress,
         Reaction as ItemReaction, Strike,
     };
+    pub use crate::exports::launch::exports::mcr::api::launch_handler::LaunchedShot;
     pub use crate::exports::logins::exports::mcr::api::login_handler::{
         Attempt as LoginAttempt, Verdict as LoginVerdict,
     };
@@ -968,12 +1048,13 @@ pub mod prelude {
     pub use crate::{
         Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Carvers, Column, Command, Config,
         Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers,
-        Drawing, Effects, EntityMenus, FluidOffers, Frames, Generators, Gui, Happenings, Hook,
-        Impacts, Input, Inventories, Items, Logins, Loot, Lying, MachineLife, MachineSettle,
-        Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
-        Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, Shots, Slots,
-        Stacking, Structures, Styled, Suggestions, Teleports, Terminals, Tnt, TooltipThings,
-        Tooltips, Touches, Trees, UseOn, argument, flags, identifier, literal, snbt_argument,
+        Drawing, Effects, EntityMenus, FluidOffers, Frames, Generators, Gui, Happenings, Harvests,
+        Hook, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items, Launches,
+        Logins, Loot, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots,
+        MenuText, Menus, Mobs, Mod, Motion, Notes, OldData, Picks, Pickups, Portals, Rails,
+        ResourceReload, Schematics, Settings, Shots, Slots, Stacking, Structures, Styled,
+        Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn,
+        argument, flags, identifier, literal, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

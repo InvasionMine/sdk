@@ -717,6 +717,14 @@ Changes what eating `item` gives: for the player of that UUID while it is online
 
 Sets a player's food (0 to 20), saturation (0 to the food) and exhaustion (0 to 40, as the game counts it); what lies beyond is cut to the edge. The bar shows it at once; health then comes back or goes as the game rules say. On the server only. Since 0.4.77.
 
+## Интерфейс `item-predicate-handler`
+
+Item predicates of advancements that the code of a mod tests (API 0.4.190), as the `ItemPredicate`s of Forge mods with their own serializers: in the conditions of the game's triggers (`minecraft:inventory_changed`, `minecraft:consume_item` and the others) an item predicate with a `type` in the namespace of the mod (`{"type": "tconstruct:tool_stack", "predicate": {...}}`) is asked of the mod. The other fields of the predicate (`items`, `count`, `components`) count as well. Without a mod of the namespace that exports the handler the `type` is passed over, as the game passes over fields it does not know. Only the criteria a player has not got yet are tested. The handler runs without the world, as `crafting-handler` does; a mod busy in a call of its own is not asked, and its predicates fail until the next change. A trigger of the mod's own, which the game does not have, the mod fires itself with `game.award-advancement`.
+
+### `matches: func(kind: identifier, json: string, stack: item-stack) -> bool`
+
+Whether a stack passes. `kind` is the predicate's `type`, `json` the whole predicate.
+
 ## Интерфейс `world`
 
 Blocks and everything else that has a place. Blocks are only read and changed in loaded chunks.
@@ -802,6 +810,14 @@ Removes a block as breaking it does, with its sound, particles and game event, a
 ### `break-as: func(player: string, pos: block-pos) -> option<list<item-stack>>`
 
 Breaks a block as the player would by digging it out with what they hold in the main hand, in the player's dimension and at any distance (a hammer that digs three by three). Other mods hear `block-break` and may keep the block, and their `dig-handler` hears the drops and the wear; the mod that asks hears none of its own. A block that needs the right tool leaves nothing without it, enchantments count, the tool wears, experience falls and the statistic counts as from digging. What the block leaves comes back here and does not fall: drop it with `drop-item` or give it. What a container in it held falls. In creative mode nothing is left and nothing wears. None when nothing broke: air, water, lava, bedrock and the like, a chunk not loaded, a player who is not on the server, is dead or may not build (adventure, spectator), or a mod kept the block. On the server only. Since 0.4.79.
+
+### `break-many-as: func(player: string, positions: list<block-pos>) -> list<option<list<item-stack>>>`
+
+`break-as` for many blocks in one call (API 0.4.190), in their order, at most 1024: what each left, none for one that did not break. Each block breaks as with `break-as`, so the tool wears by each and one that broke on the way digs the rest as the hand does. Cheaper than a call a block: the area of a hammer of three by three, the vein of a vein hammer.
+
+### `brush-as: func(player: string, pos: block-pos, face: direction) -> option<bool>`
+
+One stroke of a brush on a block, as the player would with a brush, from the side `face` (API 0.4.190): suspicious sand and gravel lose a layer of dust with their sound, the first stroke rolls what is inside, the last one lets it out. None for a block a brush does nothing to, a player who is not on the server and on the client; whether the block is brushed off. The mod wears its tool itself.
 
 ### `place-as: func(player: string, pos: block-pos, block: string) -> result<bool, string>`
 
@@ -1022,6 +1038,18 @@ Lets an explosion go off, with the sound and particles of one of the game, for t
 
 As `explode`, but without the sound and the particles of the game, for a mod that has its own (API 0.4.159). Such a blast pushes no players, only what else it reaches.
 
+### record `blast-hurt`
+
+What an explosion does to entities in place of the game's (API 0.4.190).
+
+- `damage: f32` — The damage at the centre: at a strength `s` of the blast (`1 - distance / (2 power)` times how much of the entity it sees) it deals `(s² + s) / 2 × damage + 1`, where the game takes seven times the diameter. 0 hurts nobody.
+- `knockback: f32` — The push times the game's, -16 to 16; below 0 pulls in.
+- `cause: option<identifier>` — The damage type, `minecraft:explosion` of the game without.
+
+### `explode-hurting: func(blast: blast, hurt: blast-hurt) -> result<_, string>`
+
+As `explode`, with its own damage, push and damage type (API 0.4.190), as the `CustomExplosion` of Tinkers' Construct. With `blocks` a mod breaks a sphere or any shape it reckons.
+
 ### record `block-box`
 
 A box of blocks in a dimension: its lowest corner and how many blocks it is along x, y and z (API 0.4.142).
@@ -1073,6 +1101,29 @@ Has mobs spawn by themselves in a chunk this mod keeps loaded also while no play
 ### `random-tick: func(dimension: identifier, pos: block-pos) -> bool`
 
 Gives a block a random tick out of turn, as the game's random ticks do: crops and saplings grow, ice melts, grass spreads, and a block of a mod with `random_ticks` is told to its mod in `block-handler`. For what makes things grow faster. Whether the block is loaded. Ignored on the client. Since 0.4.78.
+
+### `schedule-tick: func(dimension: identifier, pos: block-pos, delay: u32) -> bool`
+
+Has the block at a place tick after `delay` ticks (1 to 72000), as the game's scheduled ticks (`scheduleTick`), API 0.4.190: frosted ice melts by them, observers pulse, a block of a mod is told in `block-handler` like a random tick. The tick goes to whatever block is there by then only if it is the same kind. Whether the place is loaded; ignored on the client.
+
+### record `weather-state`
+
+The weather of a dimension (API 0.4.190).
+
+- `raining: bool`
+- `thundering: bool`
+
+### `weather: func(dimension: identifier) -> option<weather-state>`
+
+The weather of a dimension now (API 0.4.190), none for one that is not loaded and on the client.
+
+### `raining-at: func(dimension: identifier, pos: block-pos) -> bool`
+
+Whether rain falls on a block now (`isRainingAt`, API 0.4.190): it rains, nothing above blocks it, and the biome has rain there rather than snow. False on the client.
+
+### `temperature: func(dimension: identifier, pos: block-pos) -> option<f32>`
+
+How warm the biome is at a block, lower higher up (`Biome.getTemperature`, API 0.4.190): below 0.15 it snows and water freezes. None where nothing is loaded, and on the client.
 
 ### `structures-at: func(dimension: identifier, pos: block-pos) -> list<identifier>`
 
@@ -1180,6 +1231,10 @@ Adds a modifier under its own id; false when the entity has one with this id.
 
 Gives an effect for `ticks` (-1 has no end); whether it took.
 
+### `instant-effect: func(uuid: string, effect: identifier, amplifier: u8, scale: f64, source: option<string>) -> result<_, string>`
+
+What an instant effect (instant health, instant damage, saturation, one of a mod) does at once, at `scale` of its strength (1 a potion drunk), as a splash potion of `source` would (API 0.4.190): the damage is indirect magic of `source`, plain magic without one; the undead heal from harm. An error for an effect that is not instant, an entity that is not there or does not live, and on the client.
+
 ### `remove-effect: func(uuid: string, effect: option<identifier>) -> bool`
 
 Takes one effect away, or all of them.
@@ -1203,6 +1258,10 @@ Sets the air of a living entity or a player, in ticks: 0 to 300, as much as a fu
 ### `set-fire: func(uuid: string, ticks: s32) -> result<_, string>`
 
 Sets an entity or a player on fire for so many ticks, as fire and lava do (API 0.4.122): a longer fire it has stays, Fire Protection shortens the fire of living ones, and frost on them melts. 0 or less puts the fire out. On the server only.
+
+### `teleport-randomly: func(uuid: string, diameter: f64, sound: option<identifier>) -> result<bool, string>`
+
+Takes a player or a living entity to firm ground nearby, as chorus fruit does (API 0.4.190): up to 16 tries within half of `diameter` blocks each way (1 to 128; chorus fruit's is 16), down to the first ground where its body fits without touching a block or a liquid. Off the vehicle first; `teleport-handler` of mods hears it as chorus fruit. `sound` is heard where it lands, chorus fruit's without it. False when no try found a place. On the server only.
 
 ### `tame: func(uuid: string, owner: string) -> result<_, string>`
 
@@ -1261,6 +1320,32 @@ How long an entity or a player has been freezing, in ticks (`TicksFrozen`, API 0
 ### `set-frozen: func(uuid: string, ticks: u32) -> result<_, string>`
 
 Sets it (API 0.4.179), as powder snow does, of players too: what is out of powder snow thaws by 2 a tick. Values above 140 hold longer. On the server only.
+
+### flags `entity-states`
+
+What an entity or a player is doing now (API 0.4.190), as the game knows it every tick.
+
+- `on-ground` — Stands on something.
+- `burning` — Burns: its fire ticks are above 0.
+- `fall-flying` — Glides with an elytra or as a mod lets it.
+- `no-gravity`
+- `baby`
+- `sprinting`
+- `swimming`
+- `crouching` — A player sneaks.
+- `in-water` — Touches water.
+- `eyes-in-water`
+- `in-lava`
+- `in-powder-snow`
+- `using-item` — Holds an item in use: eats, draws a bow, raises a shield.
+- `blocking` — A raised shield that blocks already.
+- `passenger` — Rides something.
+- `invisible`
+- `glowing` — Has an outline: the effect or `Glowing`.
+
+### `states: func(uuid: string) -> option<entity-states>`
+
+The states of an entity or a player (API 0.4.190) in one cheap call: what `data` would tell of `OnGround`, `Fire`, `FallFlying` and the like without making its whole saved data (that of a player holds the whole inventory), and what saved data does not hold: sprinting, swimming, the fluids it is in, an item in use. None for what is not there, and on the client.
 
 ## Интерфейс `inventory`
 
@@ -1492,7 +1577,7 @@ What one flying projectile of `[[projectiles]]` does otherwise than its entry sa
 
 ### `tune: func(projectile: string, tuning: tuning) -> bool`
 
-Changes one flying projectile of `[[projectiles]]`, of any mod, for the rest of its flight: how heavy it is, how it bounces, how many it goes through, what it does to what it hits. Not saved: after a restart it flies as its entry says. False when there is no such projectile or a value is out of range. Since 0.4.89.
+Changes one flying projectile of `[[projectiles]]`, of any mod, for the rest of its flight: how heavy it is, how it bounces, how many it goes through, what it does to what it hits. Not saved: after a restart it flies as its entry says. False when there is no such projectile or a value is out of range. Since 0.4.89. With API 0.4.190 an arrow of the game takes `damage` (its base damage, which the bow's draw multiplies) and `pierces` too; the rest is left for it.
 
 ### record `carried`
 
@@ -1515,13 +1600,17 @@ A stack a projectile carries (API 0.4.179): a thrown tool, a shuriken, an arrow 
 
 The stack a flying projectile carries (API 0.4.179): what `shoot-carrying` gave it, else the item a projectile of `[[projectiles]]` was thrown or shot as, the stack of an arrow or a trident. None for others, for one that is gone, and on the client.
 
+### `set-carried: func(projectile: string, carried: carried) -> bool`
+
+Gives a flying projectile another stack to carry, and whether it may be picked up, bounces off and comes back (API 0.4.190): a thrown tool that wore on what it hit, an arrow of a mod shot from a bow of the game. One like an arrow is picked up as the stack. False for what is no projectile, is gone, a stack of air, and on the client.
+
 ## Интерфейс `riding`
 
 Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its riders, the controlling one steers what can be steered, and a player gets off by sneaking. Blocks with `[blocks.seat]` in `mod.toml` seat players without code. Since 0.4.22.
 
 ### `ride: func(rider: string, vehicle: string) -> bool`
 
-Puts `rider` on `vehicle` as `/ride <rider> mount <vehicle>` does: off what it rode, even when the vehicle would not take it by a click. False when it cannot: a player as the vehicle, the rider itself, what already rides the rider, one of them gone.
+Puts `rider` on `vehicle` as `/ride <rider> mount <vehicle>` does: off what it rode, even when the vehicle would not take it by a click. A player carries it too (API 0.4.190; `/ride` refuses that), on the top of its head, as Tinkers' piggybackpack carries mobs; the player sees it there at once. False when it cannot: the rider itself, what already rides the rider, one of them gone.
 
 ### `dismount: func(rider: string) -> bool`
 
@@ -1538,6 +1627,20 @@ Who rides it, the one who steers first.
 ### `sit: func(player: string, position: vec3, yaw: option<f32>, on-block: bool) -> result<string, string>`
 
 Seats a player at `position`, in its dimension, on an invisible seat: an `item-display` with the tag `mcr_seat`, which any client knows. The point is where the player's seat is, as the top of a chair. `yaw` turns the player that way. With `on-block` the seat goes away with the block it is in, or the block under it when it is on top of one. A seat goes away when its player gets off. An error says why not: no such player online, a player who sneaks or sleeps, a place that is not loaded, a seat taken there. A player who rides something gets off it first.
+
+## Интерфейс `launch-handler`
+
+Optional, on the server (API 0.4.190): an arrow that a bow or a crossbow of the game shot, or a dispenser, just after it flew off, for a mod whose arrows or bows have stats of their own (the arrows of Tinkers' Construct). The world `launch-mod`. Mods hear it in load order and change the arrow with `projectiles.tune` and `set-carried`.
+
+### record `launched-shot`
+
+- `projectile: entity`
+- `shooter: option<entity>` — Who shot it; none from a dispenser.
+- `ammo: item-stack` — The arrow item it was shot as.
+- `weapon: option<item-stack>` — The bow or crossbow; none from a dispenser.
+- `power: f32` — How far the bow was drawn, 0 to 1; 1 from a crossbow or a dispenser.
+
+### `launched: func(shot: launched-shot)`
 
 ## Интерфейс `commands`
 
@@ -2092,6 +2195,41 @@ What a hit becomes.
 
 ### `damage: func(blow: damage-blow) -> blow-answer`
 
+## Интерфейс `hurt-handler`
+
+Optional, on the server (API 0.4.190): what a hit does to the health of something living, after armour, as `LivingDamageEvent` of Forge and the hit hooks of Tinkers' Construct that come after the blow. The world `hurt-mod`. Asked one mod after another in load order, in the same tick as the hit. While a mod has it, hits on the living wait for the mods as for `damage-handler`.
+
+### record `hurt-hit`
+
+What a hit is about to take off the health.
+
+- `victim: entity`
+- `amount: f32` — Half hearts the health is to lose, after armour, enchantments, resistance and what the absorption took; what the game counted for this hit before the mods.
+- `absorbed: f32` — Half hearts of it absorption took already.
+- `cause: string` — Damage type, `minecraft:player_attack`, `minecraft:arrow`...
+- `attacker: option<entity>`
+- `direct: option<entity>`
+
+### `hurt: func(hit: hurt-hit) -> f32`
+
+What the health loses instead, 0 nothing; later mods see it. Asked before the health changes: a blow that would kill does not when a mod takes it down.
+
+### record `dealt-hit`
+
+A hit that was dealt, in the tick of the hit, after its push and its sounds.
+
+- `victim: entity`
+- `amount: f32` — The damage of the hit, before armour, as `damage-handler` left it.
+- `taken: f32` — What the health lost.
+- `absorbed: f32` — What absorption took.
+- `cause: string`
+- `attacker: option<entity>`
+- `direct: option<entity>`
+- `landed: bool` — The hit counted (it was not shrugged off, a shield did not stop all of it).
+- `killed: bool` — It died of it.
+
+### `dealt: func(hit: dealt-hit)`
+
 ## Интерфейс `impact-handler`
 
 Optional, on the server (API 0.4.179): an arrow, a trident or a projectile of `[[projectiles]]` is about to hit somebody, before any damage, as `ProjectileImpactEvent` of Forge and the hit hooks of the modifiers of Tinkers' Construct. The world `impact-mod`. While a mod has it, such a projectile stops at whom it struck, the mods are asked one after another in load order, and the hit, if any, comes in the same tick, before the next entity moves, with the speed it came with; `happenings` `projectile-hit` follows it as ever. Other shots (snowballs, potions, fireballs) and hits on blocks are not asked about here: `shot-handler` (API 0.4.180) hears them all, and a mod with both is asked through that one only.
@@ -2295,6 +2433,39 @@ What falls instead, at most 64 stacks; `none` leaves what was there.
 ### `wear: func(wearing: wearing) -> u32`
 
 The points it loses instead: the same `amount` changes nothing, 0 spares it.
+
+## Интерфейс `harvest-handler`
+
+Optional, on the server (API 0.4.190): enchantments a player's things lend the tool for the loot of a block they break, and the experience that drops for players, as `HarvestEnchantmentsModifierHook` of Tinkers' Construct and `BreakEvent.setExpToDrop` and `LivingExperienceDropEvent` of Forge. The world `harvest-mod`. Mods hear it one after another in load order; each sees what the one before left.
+
+### record `harvest`
+
+A block a player is about to break, before its loot is rolled.
+
+- `player: string` — The player's UUID.
+- `dimension: identifier`
+- `pos: block-pos`
+- `block: string` — The state, `minecraft:diamond_ore`, or a mod's block id.
+- `tool: item-stack` — What the player holds in the main hand.
+
+### `enchantments: func(harvest: harvest) -> list<tuple<identifier, u32>>`
+
+Enchantments that count as on the tool for this block's loot and experience, on top of what it has: a level higher than its own takes its place. At most 16.
+
+### record `experience-drop`
+
+Experience about to drop for a player.
+
+- `player: string` — The player's UUID: who broke the block or killed the mob.
+- `dimension: identifier`
+- `position: vec3`
+- `block: option<string>` — The block that was broken, as in `harvest`.
+- `victim: option<entity>` — The mob that died.
+- `amount: u32` — The points, after enchantments.
+
+### `experience: func(drop: experience-drop) -> u32`
+
+The points that drop instead: the same `amount` changes nothing, 0 none.
 
 ## Интерфейс `pickup-handler`
 
@@ -2912,6 +3083,17 @@ Sets the stickers of a machine of a mod with `[machines.stickers]`, all of them 
 
 Gives the faces of a machine's block other colours, `0xrrggbb`, as paint does (API 0.4.174): the first those with `tintindex` 0, the second those with 1, and so on, up to 16. Only faces that have a colour `#rrggbb` in `mcr:tints` of their model take another one, and those this list has none for keep it; an empty list takes all colours back. Players near see it at once, and it is saved with the machine, but not in the item of the block. Refused: more than 16, a part on a bus, no machine in a loaded chunk. On the server only.
 
+### record `slot-bar`
+
+A bar beside a slot of a machine's menu (API 0.4.190): how far the thing in the slot has come, as the heat of what melts in Tinkers' smeltery.
+
+- `fill: u8` — 0 empty to 255 full; the bar fills from the bottom.
+- `mark: u8` — 0 shows the bar; 1, 2 and on show the pictures of `marks` of `[machines.menu.slot_bars]` in its place: too cold, no room, does not melt.
+
+### `set-slot-bars: func(block: block-ref, bars: list<slot-bar>) -> result<_, string>`
+
+Sets the bars beside the slots of a machine's menu with `[machines.menu.slot_bars]`, one for each of its slots in order, the first for its first slot; slots past the list have empty ones (API 0.4.190). Players with the menu open see them with its numbers, on our clients; it is not saved. Refused: a machine without `slot_bars`, more bars than it has, a mark it has not, no machine in a loaded chunk. On the server only.
+
 ### record `gate`
 
 What hoppers, pipes and other mods may do with a slot of a machine now (API 0.4.147).
@@ -2968,6 +3150,28 @@ How the structure of a machine with `[machines.structure]` stood when the engine
 ### `structure-of: func(block: block-ref) -> option<structure-view>`
 
 The structure of the machine at a block (API 0.4.179): where it stands, its inside, its hatches and the blocks `track` names, as the engine found them when it last looked: every `every` ticks and at once when a block of a whole one changes. None where no machine with a structure stands or its chunk is not loaded. On the server only.
+
+### enum `fault-part`
+
+The part of a structure where it went wrong (API 0.4.190).
+
+- `inside` — Inside a box, or where a pattern wants air.
+- `wall` — In a wall of a box or a block of a pattern.
+- `floor`
+- `roof`
+- `edge` — On an edge or a corner of a box, the machine's block too when it stands there.
+- `size` — A box too small or too large: no block is to blame.
+
+### record `fault`
+
+What is wrong with a structure that is not whole (API 0.4.190).
+
+- `at: option<block-pos>` — The first block that is not what should stand there; none for `size`.
+- `part: fault-part`
+
+### `structure-fault: func(block: block-ref) -> option<fault>`
+
+Where the structure of the machine at a block went wrong when the engine last looked at it (API 0.4.190), as Tinkers' smeltery tells what is missing: of a box, the one that has an inside behind the machine. None while it is whole, where it is not known (no box behind the machine at all, a part not loaded) and where no machine with a structure stands. On the server only.
 
 ### record `rotation-view`
 
@@ -3149,6 +3353,8 @@ The machines of a mod (`interface machines`), a second handler for mods that hav
 - `player: string` — UUID of the player.
 - `hand: hand`
 - `item: item-stack`
+- `face: direction` — The face of the block the player clicked (API 0.4.190).
+- `cursor: vec3` — Where on the block, from its corner: each from 0 to 1, as `BlockHitResult` of the game less the block's place (API 0.4.190). The casting tank of Tinkers' Construct tells its tank below 0.6875 from its slots above.
 
 ### record `pressed`
 
@@ -3506,6 +3712,18 @@ A recipe that fits items and fluids. Since 0.4.30.
 
 As `find`, with the fluids at hand, a tank each. An ingredient or a result that is an object with `fluid` (an id, a `#tag` of fluids or a list of them) or with `amount` is a fluid: `amount` thousandths of a bucket, a bucket without it. Every fluid ingredient takes from one tank. Recipes with a fluid nobody has, as a result, never fit. Since 0.4.30; on the client too since API 0.4.184.
 
+### `remove: func(ids: list<identifier>) -> u32`
+
+Takes recipes away until the data is read again (API 0.4.190), as `mantle/remove_recipes` of Mantle and the recipe removals of other loaders do: none of them is made by a crafting table, a furnace, a stonecutter or a smithing table, `get`, `of-kind`, `find` and `craft` do not find them, and the recipe books and catalogues of players do not show them (clients of the game get their books anew, as after `/reload`). Recipes of any type, of mods too, by id. `/reload` brings them all back: take them away again in `data-reloaded`. How many of them there were. On the server only; on a client nothing happens and the answer is 0.
+
+### `restore: func(ids: list<identifier>) -> u32`
+
+Brings back recipes `remove` took away (API 0.4.190); how many of them came back.
+
+### `removed: func() -> list<identifier>`
+
+The ids of the recipes `remove` took away (API 0.4.190), since the data was read.
+
 ## Интерфейс `crafting-handler`
 
 Recipes of crafting grids that the code of a mod makes (API 0.4.137): what a recipe file cannot say, as the game's `CustomRecipe`: a recipe that copies what is in an item, a knife that stays in the grid and wears, a plate with the look of any block. The engine asks when no recipe of the data fits a grid: the crafting table, the grid of the inventory, the crafter and `recipes.craft` of other mods; mods in the order they load, and the first answer wins. On the client `recipes.craft` asks the mods that run there (API 0.4.184).
@@ -3529,6 +3747,25 @@ What a grid makes.
 ### `craft: func(grid: crafting-grid) -> option<grid-craft>`
 
 What the grid makes, if a recipe of the mod fits it. It runs without the world: what the code asks of the game gets nothing back and is not done, so read what it needs beforehand. A recipe of code is special, as `CustomRecipe` is: it needs no unlocking where crafting is limited to the recipes a player knows, and the recipe book does not show it.
+
+## Интерфейс `ingredient-handler`
+
+Ingredients of recipes of the game's types that the code of a mod tests (API 0.4.190), as the `Ingredient`s of Forge and NeoForge mods with their own serializers: an object with a `type` in the namespace of the mod (`{"type": "tconstruct:no_container", "match": [...]}`), or `{"type": "mcr:code", "code": "<mod>:<name>", ...}`, anywhere an ingredient of a crafting table, a furnace, a stonecutter or a smithing table stands, inside the ingredients of NeoForge (`neoforge:compound`, `difference`, `intersection`) too. The engine asks the mod of the namespace; without one the ingredient takes nothing.  `items` is asked once per ingredient each time the data is read: the items the recipe book, the catalogue and `recipes.needs-of` show for it, and those the engine asks `matches` about; a stack of another item does not fit. Both run without the world, as `crafting-handler` does: what the code asks of the game gets nothing back. A mod busy in a call of its own is not asked, and its ingredients take nothing meanwhile. On the client the client half of the mod is asked for the recipes of `recipes` there; the catalogue shows the items the server's half told.
+
+### record `ingredient-items`
+
+What an ingredient may take.
+
+- `items: list<identifier>` — The items, in the order they are shown.
+- `exact: bool` — Every stack of these items fits, whatever its components: `matches` is not asked.
+
+### `items: func(kind: identifier, json: string) -> ingredient-items`
+
+The items an ingredient may take. `kind` is its `type`, `json` the whole object.
+
+### `matches: func(kind: identifier, json: string, stack: item-stack) -> bool`
+
+Whether a stack fits the ingredient; only stacks of its `items` are asked about.
 
 ## Интерфейс `terminals`
 
@@ -4437,6 +4674,10 @@ The key that one of this mod's bindings is on now, named like `default-key`; `no
 
 The keys of the keyboard that are down now, named like `default-key`: `key.keyboard.left.control` (API 0.4.177). Also while a menu is open: so a tooltip shows more with Control or Alt, as with Shift; the client asks for the lines of a tooltip again when one of them changes.
 
+### `hide-in-tooltip: func(components: list<string>)`
+
+Called from `tooltip-handler.tooltip-lines` (API 0.4.190): the game's lines of these components of the stack are left out of the tooltip it is asked for, as `tooltip_display` leaves them out, while the same keys are held: `minecraft:attribute_modifiers`, `minecraft:enchantments`. So a tool hides «When in Main Hand» while Shift shows its own stats. What several mods hide adds up; outside that call, and on the server, it does nothing.
+
 ## Интерфейс `screens`
 
 Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -4928,6 +5169,116 @@ A particle of `particle_effects`, as it is in the file.
 
 `true`: the mod did what it asks; neither the mods after it nor the client do it.
 
+## Интерфейс `book-handler`
+
+An optional export, on the client: pages that the mod's code makes for books of Mantle, as the section transformers of the original do (Tinkers' Construct makes its pages of materials, tools and modifiers so). API 0.4.190.  A book of Mantle comes with its mod as files (`assets/<mod>/book/<book>/`); when the player opens one the first time in a session, the client asks every running mod with this handler, in load order, and does what they answer in that order. Each mod sees the book as its files are, before anything is changed. The call may take ten times the instructions of another (2 billion): it comes once in a session, and the book waits for it. Then the client makes the index of the sections and drops the paddings that stand on the wrong side, as Mantle does after the transformers.
+
+### record `book-page`
+
+A page of a book as the files have it.
+
+- `name: string` — Lowercase, unique in its section; links name a page `<section>.<page>`.
+- `kind: string` — `mantle:text`, `tconstruct:modifier`…: the type in the section, or the one the page's file names.
+- `content: string` — The page's file, JSON in the player's language; empty without one (`no-load`).
+- `extra-data: string` — `extraData` of the page in its section, JSON; empty without it.
+
+### record `book-section`
+
+- `name: string` — Lowercase.
+- `extra-data: string` — `extraData` of the section in `index.json`, JSON; empty without it. Sections that a transformer fills have `"data": "no-load"` and say here what goes in them.
+- `icon: string` — `icon` of the section in `index.json`, JSON; empty without one.
+- `pages: list<book-page>`
+
+### record `book`
+
+- `id: string` — `tconstruct:materials_and_you`.
+- `language: string` — The player's language: `ru_ru`.
+- `sections: list<book-section>`
+- `texts: list<book-text>` — The texts of its `language.lang`: titles of sections (`tools`), of pages (`tools.pickaxe`) and others (`tools.subtext`).
+- `appearance: string` — Its `appearance.json` (that of the player's language, if there is one); empty without one. Titles of pages are large (`largePageTitles`) and centred (`centerPageTitles`) by it, and slots of recipes are tinted with `slotColor`.
+- `files: list<book-file>` — Every file of JSON of the book, as the book finds a path: in the player's language, in English, or beside `index.json`. For pages of files that sections name by a path, as Tinkers' Construct's `upgrades/general/tconstruct_haste.json`.
+
+### record `book-file`
+
+A file of a book: its path in the book and its JSON.
+
+- `path: string`
+- `content: string`
+
+### record `made-page`
+
+A page the mod makes: `content` is the JSON of a page file of Mantle of the type `kind` (`mantle:text`, `mantle:showcase`, `mantle:crafting`…), or of `mcr:elements`, whose `elements` stand where the mod says (see «Книги Mantle» in MODS.md).
+
+- `name: string`
+- `kind: string`
+- `content: string`
+
+### record `added-pages`
+
+- `section: string`
+- `after: option<string>` — After this page; at the end of the section without it.
+- `pages: list<made-page>`
+
+### record `added-section`
+
+- `name: string`
+- `after: option<string>` — After this section; at the end of the book without it.
+- `icon: string` — What the index shows for it, the JSON of an image of Mantle: `{"item": "<item>"}` or `{"file": "<namespace>:<path>.png"}`.
+- `pages: list<made-page>`
+
+### record `replaced-page`
+
+- `section: string`
+- `page: string`
+- `by: made-page` — Takes the old page's place and its `extraData`.
+
+### record `removed-page`
+
+- `section: string`
+- `page: string`
+
+### record `book-text`
+
+A text of `language.lang`.
+
+- `key: string` — A section (`tools`) or a page (`tools.pickaxe`): their titles.
+- `text: string`
+
+### variant `placed-page`
+
+A page of `set-pages`: one of the section's own, by name, or a new one.
+
+- `kept(string)`
+- `made(made-page)`
+
+### record `section-pages`
+
+All pages of a section in the order they stand: the section's own keep their file and `extraData`; those not named are gone. So a transformer puts its pages before the section's own, as Mantle's grouping index does.
+
+- `section: string`
+- `pages: list<placed-page>`
+
+### record `section-icon`
+
+The picture of a section in the index of the book.
+
+- `section: string`
+- `icon: string` — The JSON of an image of Mantle: `{"item": {"item": "<item>", "components": {…}}}`.
+
+### variant `book-change`
+
+- `add-pages(added-pages)`
+- `add-section(added-section)`
+- `replace-page(replaced-page)`
+- `remove-page(removed-page)`
+- `texts(list<book-text>)`
+- `set-pages(section-pages)`
+- `set-icon(section-icon)`
+
+### `book-changes: func(book: book) -> list<book-change>`
+
+What the mod changes in a book. Changes that name a section or a page the book does not have are left out and written in the client's log.
+
 ## Интерфейс `catalog`
 
 Everything the game and its mods have items and recipes for, on the client. Kinds of stacks are numbered from 0: first the ones the creative inventory lists, in its order, then those only recipes know. Big answers are a few long texts and lists of numbers on purpose: they cross into the mod at once, however many stacks there are. Empty on the server. Since 0.4.6.
@@ -5231,7 +5582,7 @@ What is on the screen.
 
 ### `draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>`
 
-Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down. - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are. - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's `set-stacks`, counted from 0, with all its components; the text is written where 6 writes the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it: the text is the count, and the bar of the damage is there. - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the markers of players, banners and structures turned as on it, without the names of banners; flag 1 leaves the markers out. A map the client has not been sent draws nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
+Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down. - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are. - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's `set-stacks`, counted from 0, with all its components; the text is written where 6 writes the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it: the text is the count, and the bar of the damage is there. - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the markers of players, banners and structures turned as on it, without the names of banners; flag 1 leaves the markers out. A map the client has not been sent draws nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`. - 22 scaled text: x, y, color, flags, widest, scale, text, length (API 0.4.190). As 4, with letters `scale` thousandths as large, from 100 to 4000: 778 writes the small text of the panels of Tinkers' Construct. `widest` counts the pixels as drawn.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
 
 ### `set-stacks: func(stacks: list<item-stack>) -> result<_, string>`
 
@@ -6752,6 +7103,12 @@ A mod that hears how players dig (since 0.4.79).
 
 - include `game-mod`
 - export `dig-handler`
+## Мир `harvest-mod`
+
+A mod that lends tools enchantments for the loot of blocks and changes the experience players get (API 0.4.190).
+
+- include `game-mod`
+- export `harvest-handler`
 ## Мир `pickup-mod`
 
 A mod that takes what players pick up (since 0.4.83).
@@ -6806,6 +7163,18 @@ A mod whose code makes recipes of crafting grids (API 0.4.137).
 
 - include `game-mod`
 - export `crafting-handler`
+## Мир `ingredient-mod`
+
+A mod whose code tests ingredients of recipes of the game's types (API 0.4.190).
+
+- include `game-mod`
+- export `ingredient-handler`
+## Мир `item-predicate-mod`
+
+A mod whose code tests item predicates of advancements (API 0.4.190).
+
+- include `game-mod`
+- export `item-predicate-handler`
 ## Мир `background-mod`
 
 A mod that does long work on a thread of its own (API 0.4.151).
@@ -6922,6 +7291,18 @@ A mod that hears every hit before it is dealt, with what struck, a critical blow
 
 - include `game-mod`
 - export `damage-handler`
+## Мир `launch-mod`
+
+A mod that hears the arrows the game's bows, crossbows and dispensers shoot (API 0.4.190).
+
+- include `game-mod`
+- export `launch-handler`
+## Мир `hurt-mod`
+
+A mod that hears what hits do to the health, after armour, and that they were dealt (API 0.4.190).
+
+- include `game-mod`
+- export `hurt-handler`
 ## Мир `impact-mod`
 
 A mod that hears projectiles before they hit (API 0.4.179).
@@ -6970,3 +7351,9 @@ A mod that does what keyframes of the animations of its models ask for (API 0.4.
 
 - include `game-mod`
 - export `animation-handler`
+## Мир `book-mod`
+
+A mod that makes pages of books of Mantle by its code, as the original's transformers do (API 0.4.190).
+
+- include `game-mod`
+- export `book-handler`

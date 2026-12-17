@@ -60,6 +60,12 @@ interface keys {
     /// (API 0.4.177). Also while a menu is open: so a tooltip shows more with Control or Alt, as with
     /// Shift; the client asks for the lines of a tooltip again when one of them changes.
     held: func() -> list<string>;
+    /// Called from `tooltip-handler.tooltip-lines` (API 0.4.190): the game's lines of these components
+    /// of the stack are left out of the tooltip it is asked for, as `tooltip_display` leaves them
+    /// out, while the same keys are held: `minecraft:attribute_modifiers`, `minecraft:enchantments`.
+    /// So a tool hides «When in Main Hand» while Shift shows its own stats. What several mods hide
+    /// adds up; outside that call, and on the server, it does nothing.
+    hide-in-tooltip: func(components: list<string>);
 }
 
 /// Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -832,4 +838,145 @@ interface animation-handler {
 
     /// `true`: the mod did what it asks; neither the mods after it nor the client do it.
     on-keyframe: func(keyframe: keyframe) -> bool;
+}
+
+/// An optional export, on the client: pages that the mod's code makes for books of Mantle, as the
+/// section transformers of the original do (Tinkers' Construct makes its pages of materials, tools
+/// and modifiers so). API 0.4.190.
+///
+/// A book of Mantle comes with its mod as files (`assets/<mod>/book/<book>/`); when the player
+/// opens one the first time in a session, the client asks every running mod with this handler,
+/// in load order, and does what they answer in that order. Each mod sees the book as its files
+/// are, before anything is changed. The call may take ten times the instructions of another
+/// (2 billion): it comes once in a session, and the book waits for it. Then the client makes the index of the sections and drops the
+/// paddings that stand on the wrong side, as Mantle does after the transformers.
+interface book-handler {
+    /// A page of a book as the files have it.
+    record book-page {
+        /// Lowercase, unique in its section; links name a page `<section>.<page>`.
+        name: string,
+        /// `mantle:text`, `tconstruct:modifier`…: the type in the section, or the one the page's
+        /// file names.
+        kind: string,
+        /// The page's file, JSON in the player's language; empty without one (`no-load`).
+        content: string,
+        /// `extraData` of the page in its section, JSON; empty without it.
+        extra-data: string,
+    }
+
+    record book-section {
+        /// Lowercase.
+        name: string,
+        /// `extraData` of the section in `index.json`, JSON; empty without it. Sections that a
+        /// transformer fills have `"data": "no-load"` and say here what goes in them.
+        extra-data: string,
+        /// `icon` of the section in `index.json`, JSON; empty without one.
+        icon: string,
+        pages: list<book-page>,
+    }
+
+    record book {
+        /// `tconstruct:materials_and_you`.
+        id: string,
+        /// The player's language: `ru_ru`.
+        language: string,
+        sections: list<book-section>,
+        /// The texts of its `language.lang`: titles of sections (`tools`), of pages (`tools.pickaxe`)
+        /// and others (`tools.subtext`).
+        texts: list<book-text>,
+        /// Its `appearance.json` (that of the player's language, if there is one); empty without
+        /// one. Titles of pages are large (`largePageTitles`) and centred (`centerPageTitles`) by
+        /// it, and slots of recipes are tinted with `slotColor`.
+        appearance: string,
+        /// Every file of JSON of the book, as the book finds a path: in the player's language,
+        /// in English, or beside `index.json`. For pages of files that sections name by a path,
+        /// as Tinkers' Construct's `upgrades/general/tconstruct_haste.json`.
+        files: list<book-file>,
+    }
+
+    /// A file of a book: its path in the book and its JSON.
+    record book-file {
+        path: string,
+        content: string,
+    }
+
+    /// A page the mod makes: `content` is the JSON of a page file of Mantle of the type `kind`
+    /// (`mantle:text`, `mantle:showcase`, `mantle:crafting`…), or of `mcr:elements`, whose
+    /// `elements` stand where the mod says (see «Книги Mantle» in MODS.md).
+    record made-page {
+        name: string,
+        kind: string,
+        content: string,
+    }
+
+    record added-pages {
+        section: string,
+        /// After this page; at the end of the section without it.
+        after: option<string>,
+        pages: list<made-page>,
+    }
+
+    record added-section {
+        name: string,
+        /// After this section; at the end of the book without it.
+        after: option<string>,
+        /// What the index shows for it, the JSON of an image of Mantle: `{"item": "<item>"}` or
+        /// `{"file": "<namespace>:<path>.png"}`.
+        icon: string,
+        pages: list<made-page>,
+    }
+
+    record replaced-page {
+        section: string,
+        page: string,
+        /// Takes the old page's place and its `extraData`.
+        by: made-page,
+    }
+
+    record removed-page {
+        section: string,
+        page: string,
+    }
+
+    /// A text of `language.lang`.
+    record book-text {
+        /// A section (`tools`) or a page (`tools.pickaxe`): their titles.
+        key: string,
+        text: string,
+    }
+
+    /// A page of `set-pages`: one of the section's own, by name, or a new one.
+    variant placed-page {
+        kept(string),
+        made(made-page),
+    }
+
+    /// All pages of a section in the order they stand: the section's own keep their file and
+    /// `extraData`; those not named are gone. So a transformer puts its pages before the
+    /// section's own, as Mantle's grouping index does.
+    record section-pages {
+        section: string,
+        pages: list<placed-page>,
+    }
+
+    /// The picture of a section in the index of the book.
+    record section-icon {
+        section: string,
+        /// The JSON of an image of Mantle: `{"item": {"item": "<item>", "components": {…}}}`.
+        icon: string,
+    }
+
+    variant book-change {
+        add-pages(added-pages),
+        add-section(added-section),
+        replace-page(replaced-page),
+        remove-page(removed-page),
+        texts(list<book-text>),
+        set-pages(section-pages),
+        set-icon(section-icon),
+    }
+
+    /// What the mod changes in a book. Changes that name a section or a page the book does not
+    /// have are left out and written in the client's log.
+    book-changes: func(book: book) -> list<book-change>;
 }

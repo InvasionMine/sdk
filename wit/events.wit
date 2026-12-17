@@ -591,6 +591,52 @@ interface damage-handler {
     damage: func(blow: damage-blow) -> blow-answer;
 }
 
+/// Optional, on the server (API 0.4.190): what a hit does to the health of something living, after
+/// armour, as `LivingDamageEvent` of Forge and the hit hooks of Tinkers' Construct that come after
+/// the blow. The world `hurt-mod`. Asked one mod after another in load order, in the same tick as
+/// the hit. While a mod has it, hits on the living wait for the mods as for `damage-handler`.
+interface hurt-handler {
+    use types.{entity};
+
+    /// What a hit is about to take off the health.
+    record hurt-hit {
+        victim: entity,
+        /// Half hearts the health is to lose, after armour, enchantments, resistance and what the
+        /// absorption took; what the game counted for this hit before the mods.
+        amount: f32,
+        /// Half hearts of it absorption took already.
+        absorbed: f32,
+        /// Damage type, `minecraft:player_attack`, `minecraft:arrow`...
+        cause: string,
+        attacker: option<entity>,
+        direct: option<entity>,
+    }
+
+    /// What the health loses instead, 0 nothing; later mods see it. Asked before the health changes:
+    /// a blow that would kill does not when a mod takes it down.
+    hurt: func(hit: hurt-hit) -> f32;
+
+    /// A hit that was dealt, in the tick of the hit, after its push and its sounds.
+    record dealt-hit {
+        victim: entity,
+        /// The damage of the hit, before armour, as `damage-handler` left it.
+        amount: f32,
+        /// What the health lost.
+        taken: f32,
+        /// What absorption took.
+        absorbed: f32,
+        cause: string,
+        attacker: option<entity>,
+        direct: option<entity>,
+        /// The hit counted (it was not shrugged off, a shield did not stop all of it).
+        landed: bool,
+        /// It died of it.
+        killed: bool,
+    }
+
+    dealt: func(hit: dealt-hit);
+}
+
 /// Optional, on the server (API 0.4.179): an arrow, a trident or a projectile of `[[projectiles]]` is
 /// about to hit somebody, before any damage, as `ProjectileImpactEvent` of Forge and the hit hooks
 /// of the modifiers of Tinkers' Construct. The world `impact-mod`. While a mod has it, such a

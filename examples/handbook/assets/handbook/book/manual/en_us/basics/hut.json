@@ -1,0 +1,5 @@
+{
+  "title": "A Hut",
+  "data": "structures/hut.nbt",
+  "description": [ { "text": "Turn it with the mouse." } ]
+}

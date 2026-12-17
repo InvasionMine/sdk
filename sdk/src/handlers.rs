@@ -11,16 +11,17 @@ use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::api::world::BlockChange;
 use crate::events::{
-    Arrival, Ask, BiomeRequest, BlockHit, BlockPick, BlowAnswer, BrokenBlock, Carried,
-    CarveRequest, ChunkRequest, Click, CraftingGrid, DamageBlow, Death, Deed, DigChange, DigStart,
-    Dispensed, Dispensing, EffectMoment, Ending, FluidOffer, GridCraft, GuiEvent, Happening, Hit,
-    Holder, ImpactAnswer, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Keyframe, Landing,
-    LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MapEvent, MenuPress,
-    MobLoot, OldMachine, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass,
-    RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake,
-    ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild,
-    Suggestion, SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth,
-    UseResult, Verdict, Wearing, WorldInput,
+    Arrival, Ask, BiomeRequest, BlockHit, BlockPick, BlowAnswer, BookChange, BrokenBlock, Carried,
+    CarveRequest, ChunkRequest, Click, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange,
+    DigStart, Dispensed, Dispensing, EffectMoment, Ending, ExperienceDrop, FluidOffer, GridCraft,
+    GuiEvent, Happening, Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock,
+    ItemPress, ItemReaction, ItemUse, Jump, Keyframe, Landing, LaunchedShot, LitTnt, LoginAttempt,
+    LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot,
+    OldMachine, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick,
+    Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken,
+    SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild, Suggestion,
+    SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult,
+    Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -262,6 +263,46 @@ pub trait Blows: Mod {
     /// `BlowAnswer::Pass` leaves the hit, `Cancel` stops it, `Change` gives it another damage,
     /// push or critical look.
     fn damage(&mut self, blow: DamageBlow) -> BlowAnswer;
+}
+
+/// Hears the arrows the bows, crossbows and dispensers of the game shoot, on the server:
+/// `run!(MyMod, launches)`. The mod's world is `launch-mod` (API 0.4.190); it changes the arrow with
+/// `projectiles::tune` and `set_carried`.
+pub trait Launches: Mod {
+    fn launched(&mut self, shot: LaunchedShot);
+}
+
+/// Lends tools enchantments for the loot of blocks and changes the experience players get, on the
+/// server: `run!(MyMod, harvests)`. The mod's world is `harvest-mod` (API 0.4.190), as
+/// `HarvestEnchantmentsModifierHook` of Tinkers' Construct and `BreakEvent.setExpToDrop` and
+/// `LivingExperienceDropEvent` of Forge.
+pub trait Harvests: Mod {
+    /// Enchantments that count as on the tool for this block's loot: `(id, level)`.
+    fn enchantments(&mut self, harvest: Harvest) -> Vec<(String, u32)> {
+        let _ = harvest;
+        Vec::new()
+    }
+
+    /// The experience that drops instead (`drop.amount` leaves it).
+    fn experience(&mut self, drop: ExperienceDrop) -> u32 {
+        drop.amount
+    }
+}
+
+/// Hears what hits do to the health of the living, on the server: `run!(MyMod, hurts)`. The mod's
+/// world is `hurt-mod` (API 0.4.190), as `LivingDamageEvent` of Forge and the hooks that come after a
+/// blow. Mods hear both one after another in load order, in the tick of the hit.
+pub trait Hurts: Mod {
+    /// What the health is about to lose, after armour, enchantments, resistance and absorption:
+    /// the answer is what it loses instead (`hit.amount` leaves it).
+    fn hurt(&mut self, hit: HurtHit) -> f32 {
+        hit.amount
+    }
+
+    /// A hit was dealt: what the health lost, whether it landed and killed.
+    fn dealt(&mut self, hit: DealtHit) {
+        let _ = hit;
+    }
 }
 
 /// Hears an arrow, a trident or a projectile of a mod about to hit somebody, before any damage,
@@ -507,6 +548,36 @@ pub trait Dispensers: Mod {
 pub trait Crafting: Mod {
     /// What the grid makes, with its recipe and what stays in each cell, or `None`.
     fn craft(&mut self, grid: CraftingGrid) -> Option<GridCraft>;
+}
+
+/// Tests ingredients of recipes of the game's types that 26.3 does not know:
+/// `run!(MyMod, ingredients)`. The mod's world is `ingredient-mod` (API 0.4.190), as an `Ingredient`
+/// with a serializer of its own of a Forge or NeoForge mod: an object of a crafting, furnace,
+/// stonecutter or smithing recipe with a `type` in the mod's namespace
+/// (`{"type": "mymod:charged", "item": "mymod:battery"}`) or `{"type": "mcr:code", "code":
+/// "mymod:charged", ...}`. Both functions run without the world, so what they ask of the game gets
+/// nothing back: read what they need beforehand (in `start` and `data_reloaded`).
+pub trait Ingredients: Mod {
+    /// The items an ingredient may take (`kind` its `type`, `json` the whole object), asked once
+    /// each time the data is read; they are shown in the recipe book and the catalogue. With
+    /// `exact` every stack of them fits and [`Self::ingredient_matches`] is not asked.
+    fn ingredient_items(&mut self, kind: String, json: String) -> IngredientItems;
+    /// Whether a stack of one of those items fits.
+    fn ingredient_matches(&mut self, kind: String, json: String, stack: ItemStack) -> bool {
+        let _ = (kind, json, stack);
+        true
+    }
+}
+
+/// Tests item predicates of advancements: `run!(MyMod, item_predicates)`. The mod's world is
+/// `item-predicate-mod` (API 0.4.190), as an `ItemPredicate` with a serializer of its own of a Forge
+/// mod: in the conditions of the game's triggers (`minecraft:inventory_changed` and others) a
+/// predicate with a `type` in the mod's namespace (`{"type": "mymod:charged", "min": 10}`). It runs
+/// without the world. A trigger of the mod's own the mod fires itself with
+/// `game::award_advancement`.
+pub trait ItemPredicates: Mod {
+    /// Whether a stack passes the predicate (`kind` its `type`, `json` the whole predicate).
+    fn item_matches(&mut self, kind: String, json: String, stack: ItemStack) -> bool;
 }
 
 /// Does long work on a thread of its own: `run!(MyMod, background)`. The mod's world is
@@ -821,6 +892,14 @@ pub trait Animations: Mod {
     fn keyframe(&mut self, keyframe: Keyframe) -> bool;
 }
 
+/// Pages of books of Mantle that the mod's code makes, on the client: `run!(MyMod, books)`
+/// (API 0.4.190). The mod's world is `book-mod`.
+pub trait Books: Mod {
+    /// A book opens the first time in a session: what the mod changes in it. `book` is as its
+    /// files are, before any mod changed it.
+    fn book_changes(&mut self, book: MantleBook) -> Vec<BookChange>;
+}
+
 /// Where [`run!`](crate::run) keeps the mod's value. The engine never calls a mod that is
 /// running, so there is always one borrower.
 pub struct State<M>(RefCell<Option<M>>);
@@ -886,11 +965,12 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `tooltip_things`, `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `loot`, `blows`, `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
+/// `carvers`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
-/// `old_data`, `motion`.
+/// `old_data`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
+/// `item_predicates` (API 0.4.190).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1215,6 +1295,49 @@ macro_rules! __part {
             $component with_types_in $crate::exports::damage
         );
     };
+    (launches, $component:ident, $state:ident) => {
+        impl $crate::exports::launch::exports::mcr::api::launch_handler::Guest for $component {
+            fn launched(shot: $crate::events::LaunchedShot) {
+                $state.with(|m| m.call(|m| $crate::Launches::launched(m, shot), || ()))
+            }
+        }
+
+        $crate::exports::launch::export_launch!(
+            $component with_types_in $crate::exports::launch
+        );
+    };
+    (harvests, $component:ident, $state:ident) => {
+        impl $crate::exports::harvest::exports::mcr::api::harvest_handler::Guest for $component {
+            fn enchantments(harvest: $crate::events::Harvest) -> Vec<(String, u32)> {
+                $state.with(|m| m.call(|m| $crate::Harvests::enchantments(m, harvest), Vec::new))
+            }
+
+            fn experience(drop: $crate::events::ExperienceDrop) -> u32 {
+                let amount = drop.amount;
+                $state.with(|m| m.call(|m| $crate::Harvests::experience(m, drop), || amount))
+            }
+        }
+
+        $crate::exports::harvest::export_harvest!(
+            $component with_types_in $crate::exports::harvest
+        );
+    };
+    (hurts, $component:ident, $state:ident) => {
+        impl $crate::exports::hurt::exports::mcr::api::hurt_handler::Guest for $component {
+            fn hurt(hit: $crate::events::HurtHit) -> f32 {
+                let amount = hit.amount;
+                $state.with(|m| m.call(|m| $crate::Hurts::hurt(m, hit), || amount))
+            }
+
+            fn dealt(hit: $crate::events::DealtHit) {
+                $state.with(|m| m.call(|m| $crate::Hurts::dealt(m, hit), || ()))
+            }
+        }
+
+        $crate::exports::hurt::export_hurt!(
+            $component with_types_in $crate::exports::hurt
+        );
+    };
     (impacts, $component:ident, $state:ident) => {
         impl $crate::exports::impact::exports::mcr::api::impact_handler::Guest for $component {
             fn impact(impact: $crate::events::ShotImpact) -> $crate::events::ImpactAnswer {
@@ -1536,6 +1659,54 @@ macro_rules! __part {
             $component with_types_in $crate::exports::crafting
         );
     };
+    (ingredients, $component:ident, $state:ident) => {
+        impl $crate::exports::ingredients::exports::mcr::api::ingredient_handler::Guest
+            for $component
+        {
+            fn items(kind: String, json: String) -> $crate::events::IngredientItems {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Ingredients::ingredient_items(m, kind, json),
+                        || $crate::events::IngredientItems {
+                            items: Vec::new(),
+                            exact: true,
+                        },
+                    )
+                })
+            }
+
+            fn matches(kind: String, json: String, stack: $crate::api::types::ItemStack) -> bool {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Ingredients::ingredient_matches(m, kind, json, stack),
+                        || false,
+                    )
+                })
+            }
+        }
+
+        $crate::exports::ingredients::export_ingredients!(
+            $component with_types_in $crate::exports::ingredients
+        );
+    };
+    (item_predicates, $component:ident, $state:ident) => {
+        impl $crate::exports::item_predicates::exports::mcr::api::item_predicate_handler::Guest
+            for $component
+        {
+            fn matches(kind: String, json: String, stack: $crate::api::types::ItemStack) -> bool {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::ItemPredicates::item_matches(m, kind, json, stack),
+                        || false,
+                    )
+                })
+            }
+        }
+
+        $crate::exports::item_predicates::export_item_predicates!(
+            $component with_types_in $crate::exports::item_predicates
+        );
+    };
     (background, $component:ident, $state:ident) => {
         impl $crate::exports::background::exports::mcr::api::background_handler::Guest
             for $component
@@ -1845,6 +2016,19 @@ macro_rules! __part {
 
         $crate::exports::carvers::export_carvers!(
             $component with_types_in $crate::exports::carvers
+        );
+    };
+    (books, $component:ident, $state:ident) => {
+        impl $crate::exports::books::exports::mcr::api::book_handler::Guest for $component {
+            fn book_changes(
+                book: $crate::events::MantleBook,
+            ) -> ::std::vec::Vec<$crate::events::BookChange> {
+                $state.with(|m| m.call(|m| $crate::Books::book_changes(m, book), ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::books::export_books!(
+            $component with_types_in $crate::exports::books
         );
     };
     (animations, $component:ident, $state:ident) => {

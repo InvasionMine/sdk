@@ -1,0 +1,11 @@
+{
+  "title": "Welcome",
+  "text": [
+    { "text": "This book lies in the mod as a book of Mantle lies in a jar of Tinkers' Construct: " },
+    { "text": "index.json", "bold": true },
+    { "text": ", sections and pages. The section " },
+    { "text": "Squares", "color": "dark_red", "action": "mantle:go-to-page-rtn squares.first" },
+    { "text": " is made by the mod's code.", "linebreak": true },
+    { "text": "Turn the pages with the arrows, the wheel or A and D.", "paragraph": true }
+  ]
+}

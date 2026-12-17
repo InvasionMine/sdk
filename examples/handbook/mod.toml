@@ -1,0 +1,16 @@
+# Handbook: a book of Mantle, as Tinkers' Construct has them, with pages its code makes (API 0.4.190).
+[mod]
+id = "handbook"
+name = "Handbook"
+version = "0.1.0"
+api = "^0.4.190"
+environment = "both"
+entry = "handbook.wasm"
+description = "Книга в формате Mantle (как у Tinkers' Construct): файлы книги лежат как в jar, а раздел с квадратами чисел делает код мода"
+authors = ["mc-rust"]
+
+# The item that opens the book: a book of Mantle opens with the item of its own id.
+[[items]]
+id = "manual"
+like = "minecraft:book"
+name = "Handbook"

@@ -1,0 +1,11 @@
+{
+  "title": "Здравствуйте",
+  "text": [
+    { "text": "Эта книга лежит в моде так же, как книга Mantle в jar Tinkers' Construct: " },
+    { "text": "index.json", "bold": true },
+    { "text": ", разделы и страницы. Раздел " },
+    { "text": "«Квадраты»", "color": "dark_red", "action": "mantle:go-to-page-rtn squares.first" },
+    { "text": " делает код мода.", "linebreak": true },
+    { "text": "Листайте стрелками, колесом или клавишами A и D.", "paragraph": true }
+  ]
+}

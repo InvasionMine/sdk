@@ -151,6 +151,14 @@
             "null"
           ]
         },
+        "fluid": {
+          "default": null,
+          "description": "The value with the number of the fluid whose picture fills it (API 0.4.190), as `kind` of a port:\nfor a bar over a value that is no port's, as the fuel gauge of Tinkers' smeltery shows the fuel\nof the tanks in its walls. Without it a bar over a port's amount shows that port's fluid.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "height": {
           "format": "uint32",
           "minimum": 0,
@@ -373,6 +381,17 @@
           ],
           "description": "The experience it gives when a player mines it (API 0.4.168): `3`, or `[2, 5]` for as much as\nthe draw says. Without it as much as the block of `like` gives."
         },
+        "fall": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FallDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How what falls onto it bounces and how much the fall hurts (API 0.4.190): `[blocks.fall]`."
+        },
         "friction": {
           "default": null,
           "description": "Slipperiness: 0.6 for most blocks, ice 0.98.",
@@ -430,6 +449,12 @@
             "null"
           ]
         },
+        "item_components": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "API 0.4.190: default components of the block's own item over those of the item of `like`,\nas `components` of `[[items]]` (a line of `lore` under it); not for a block with `item`\nor with an `[[items]]` entry of its id.",
+          "type": "object"
+        },
         "joins": {
           "default": [],
           "description": "Blocks it joins: it gets a property for each of the six sides that is `true` next to one\nof them (API 0.4.16).",
@@ -437,6 +462,27 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "joins_down": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "joins_up": {
+          "default": null,
+          "description": "API 0.4.190: what it joins above and below, in place of `joins`; `mcr:sturdy` among them is\nany block whose face towards it is full. Only with `joins`.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "jump_factor": {
           "default": null,
@@ -474,6 +520,14 @@
           "description": "The game's block a registered block takes after: `minecraft:iron_ore`.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "like_ticks": {
+          "default": null,
+          "description": "API 0.4.190: `false` with `random_ticks`: the random tick is the code's alone, and the block of\n`like` does nothing with it (a vine does not spread, a crop does not grow), as a block of a\nForge mod whose `randomTick` does not call the one it extends.",
+          "type": [
+            "boolean",
             "null"
           ]
         },
@@ -1082,6 +1136,16 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "tick_marked": {
+          "default": null,
+          "description": "Ticks between two turns of the stacks that have `mcr_tick` in their `custom_data` (API 0.4.190):\na mod marks those that need to turn more often than the rest.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
@@ -1753,6 +1817,14 @@
           "description": "The name players see.",
           "type": "string"
         },
+        "particle": {
+          "default": null,
+          "description": "API 0.4.190: the particle a mob like a slime or a magma cube scatters when it lands, in place of\nthe slime crumbs or the flames (`Slime.getParticleType`): the mod's own (`\"goo\"`) or the\ngame's (`\"minecraft:smoke\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "parts": {
           "description": "API 0.4.187: boxes of its body beside its own (`[[entities.parts]]`), as `PartEntity` of\nForge and NeoForge and the parts of the ender dragon: hits, shots and clicks on a part are\nhits and clicks on the mob. Up to 32, only for mobs.",
           "items": {
@@ -2109,6 +2181,34 @@
         }
       ]
     },
+    "FallDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.fall]` (API 0.4.190): how what falls onto the block bounces and how much the fall hurts,\nin place of the block of `like`, as the slime steel and congealed slime of Tinkers' Construct.",
+      "properties": {
+        "bounce": {
+          "default": 0.0,
+          "description": "The part of the speed of a landing that throws it back up, 0 to 1: slime 1, beds 0.75; what\nis not living keeps 0.8 of it. Players who sneak do not bounce. 0 by default.",
+          "format": "float",
+          "type": "number"
+        },
+        "damage": {
+          "default": 1.0,
+          "description": "The part of the fall damage it takes, 0 to 1: slime 0, hay 0.2. 1 by default.",
+          "format": "float",
+          "type": "number"
+        },
+        "sneaking": {
+          "default": null,
+          "description": "The same for a player who sneaks; as `damage` by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Flow": {
       "description": "Which way a port lets things through.",
       "oneOf": [
@@ -2133,6 +2233,14 @@
       "additionalProperties": false,
       "description": "A fluid for tanks and pipes; with `flows` it is in the world as well.",
       "properties": {
+        "block": {
+          "default": null,
+          "description": "The id of its block in the world, a path of the mod's own, when it is not the fluid's id\n(API 0.4.190): a mod whose fluid and block of another kind share an id, as Tinkers' Construct's\n`sky_slime`, names the block of the fluid as the original did (`sky_slime_fluid`). Needs\n`flows`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "boats": {
           "default": null,
           "description": "Boats float on it (`supportsBoating`, API 0.4.184). By default as on water, and not as on\nlava.",
@@ -2146,6 +2254,16 @@
           "description": "The item that is a bottle of it, a third of a bucket (API 0.4.28): the mod's own or with a\nnamespace. It empties into a glass bottle, and a glass bottle fills into it.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "bottle_amount": {
+          "default": null,
+          "description": "How much a bottle of it holds, in thousandths of a bucket, 1 to 1000 (API 0.4.190): Tinkers'\nConstruct's bottles hold 250. By default a third of a bucket, 333, as the game's water bottle.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
             "null"
           ]
         },
@@ -2529,15 +2647,28 @@
           "description": "Explosions neither break it nor push it.",
           "type": "boolean"
         },
+        "clear": {
+          "default": false,
+          "description": "API 0.4.190: the frame is drawn only while it is empty, and what it holds half as large again,\nas Tinkers' clear frame.",
+          "type": "boolean"
+        },
         "click_through": {
           "default": false,
-          "description": "A right click on it goes to the block behind it; hits still go to the frame.",
+          "description": "A right click on it goes to the block behind it while it holds something and the player\ndoes not sneak (API 0.4.190: before, always); hits still go to the frame.",
           "type": "boolean"
         },
         "invisible": {
           "default": false,
           "description": "The frame itself is never drawn, only what it holds.",
           "type": "boolean"
+        },
+        "light": {
+          "default": 0,
+          "description": "API 0.4.190: the least light the frame is drawn with, 0 to 15; with it what it holds and a map\nin it are fully lit, as Tinkers' manyullyn frame (7).",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
         },
         "rotations": {
           "default": 8,
@@ -2546,6 +2677,25 @@
           "maximum": 255,
           "minimum": 0,
           "type": "integer"
+        },
+        "spin": {
+          "default": 0,
+          "description": "API 0.4.190: every so many ticks the server turns what it holds one step on, back with a\nnegative number, as Tinkers' gold and inverted gold frames (20 and -20); the count starts\nagain when a click turns it or something is put in, and what is put in starts at 0. 0 — never.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "turn_sound": {
+          "default": null,
+          "description": "API 0.4.190: a sound whenever a click or `spin` turns what it holds, besides the game's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wraps": {
+          "default": true,
+          "description": "API 0.4.190: `false` — a click past the last turn leaves it there and `spin` stops at the first\nand the last, so it holds 0 to `rotations` (17 values for 16), as Tinkers' diamond frame.",
+          "type": "boolean"
         }
       },
       "type": "object"
@@ -2803,6 +2953,16 @@
           "description": "Features, `data/<mod>/worldgen/feature/<id>.json` or the game's, each as likely as the\nothers; `mcr:code` among them is a tree the code of the mod makes in `tree-handler`\n(API 0.4.178). Without them the sapling grows only in a square of four.",
           "items": {
             "type": "string"
+          },
+          "type": "array"
+        },
+        "weights": {
+          "default": [],
+          "description": "API 0.4.190: how likely each of `trees` is, one number for each in their order; without them\nall are equally likely.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
           },
           "type": "array"
         }
@@ -3640,7 +3800,7 @@
         "fluids": {
           "description": "Boxes filled with the fluid of a port (API 0.4.16).",
           "items": {
-            "$ref": "#/definitions/TankDef"
+            "$ref": "#/definitions/TankDef2"
           },
           "type": "array"
         },
@@ -4207,6 +4367,18 @@
           },
           "type": "array"
         },
+        "slot_bars": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SlotBarsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Bars beside slots that the code fills (API 0.4.190): `[machines.menu.slot_bars]`."
+        },
         "status": {
           "anyOf": [
             {
@@ -4218,6 +4390,14 @@
           ],
           "default": null,
           "description": "How the network is doing (API 0.4.117): the code of the mod says it (`machines.show-status`)."
+        },
+        "tanks": {
+          "default": [],
+          "description": "Tanks of several fluids in layers (API 0.4.190): `[[machines.menu.tanks]]`.",
+          "items": {
+            "$ref": "#/definitions/TankDef"
+          },
+          "type": "array"
         },
         "terminal": {
           "anyOf": [
@@ -4472,6 +4652,14 @@
         "id": {
           "description": "The mod's id, the namespace of all it adds: `[a-z][a-z0-9_]`, 2 to 64 characters, not\n`minecraft` or `mcr`.",
           "type": "string"
+        },
+        "include": {
+          "default": [],
+          "description": "More files of the manifest (API 0.4.190): paths in the mod, where `*` in the file's name\nstands for any part of it, such as `manifest/*.toml`. Their tables join those of\n`mod.toml`: arrays of tables (`[[blocks]]`) add up in the order of the files, any other\ntable is in one file only. They have neither `[mod]` nor keys outside tables.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "name": {
           "description": "The name players see.",
@@ -5145,6 +5333,14 @@
         "id": {
           "description": "The path of the id in the registry of particle types.",
           "type": "string"
+        },
+        "item": {
+          "default": null,
+          "description": "API 0.4.190: an item whose crumbs it shows in place of its own pictures, as the game's\n`item_slime` shows bits of a slime ball: `\"sky_slime_ball\"` (the mod's) or\n`\"minecraft:clay_ball\"`. The `item` option of a spawn says another one.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "lifetime": {
           "anyOf": [
@@ -7113,6 +7309,85 @@
         }
       ]
     },
+    "SlotBarsDef": {
+      "additionalProperties": false,
+      "description": "Small bars beside slots, one a slot, that the code of the mod fills (API 0.4.190): how far each\nthing in a smeltery has melted. `[machines.menu.slot_bars]`; the code says how full each is\nand whether a mark stands in its place (`machines::set_slot_bars`).",
+      "properties": {
+        "at": {
+          "description": "Where a bar stands from the upper left corner of its slot's picture (`x - 1`, `y - 1` of the\nslot): `[-4, 1]` for one left of it.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "marks": {
+          "default": [],
+          "description": "Pictures that stand in the bar's place for marks 1, 2, … of the code, as large as the bar:\ntheir corners on the texture.",
+          "items": {
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "size": {
+          "description": "Its width and height.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "slots": {
+          "description": "The first slot with a bar and how many: `[0, 256]`.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "sprite": {
+          "description": "The upper left corner of the full bar on the menu's texture; it fills from the bottom.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "tooltips": {
+          "default": [],
+          "description": "API 0.4.190: what the mouse over a mark says, a translation key for each of `marks` in order;\nan empty one says nothing (`GuiMeltingModule.drawHeatTooltips`).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "slots",
+        "at",
+        "size",
+        "sprite"
+      ],
+      "type": "object"
+    },
     "SlotDef": {
       "additionalProperties": false,
       "description": "A slot, or a grid of equal ones.",
@@ -7829,6 +8104,14 @@
           },
           "type": "object"
         },
+        "mark": {
+          "default": null,
+          "description": "A boolean property that the machine's block and the hatches get while the structure is\nwhole, `true`, and lose when it breaks (API 0.4.190): `in_structure` of the parts of Tinkers'\nsmeltery, whose look changes with it. Blocks without it are left alone.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "max": {
           "default": [
             32,
@@ -7997,6 +8280,66 @@
       "type": "object"
     },
     "TankDef": {
+      "additionalProperties": false,
+      "description": "A tank of several fluids drawn as one column, the lowest layer at the bottom (API 0.4.190), as\nthe tank of Tinkers' smeltery: `[[machines.menu.tanks]]`. A click on a layer comes to the mod as\na press of the button `<id>:<layer>`, the lowest layer 0. Pictures of the menu go over it (a\nscale).",
+      "properties": {
+        "height": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "What the mod hears of a click, before `:` and the number of the layer.",
+          "type": "string"
+        },
+        "layers": {
+          "description": "The values of ports with a fluid, the lowest layer first: the ports of a pool with\n`layers`, as they lie. Up to 64.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "max": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            }
+          ],
+          "description": "What fills the column: a number or a value. When the layers hold more, they fill it."
+        },
+        "page": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "width": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "x": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "layers",
+        "max",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "TankDef2": {
       "additionalProperties": false,
       "description": "A box that is filled from below with the fluid of a port.",
       "properties": {

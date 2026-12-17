@@ -267,6 +267,23 @@ interface machines {
     /// a bus, no machine in a loaded chunk. On the server only.
     set-tints: func(block: block-ref, colors: list<option<u32>>) -> result<_, string>;
 
+    /// A bar beside a slot of a machine's menu (API 0.4.190): how far the thing in the slot has come,
+    /// as the heat of what melts in Tinkers' smeltery.
+    record slot-bar {
+        /// 0 empty to 255 full; the bar fills from the bottom.
+        fill: u8,
+        /// 0 shows the bar; 1, 2 and on show the pictures of `marks` of `[machines.menu.slot_bars]`
+        /// in its place: too cold, no room, does not melt.
+        mark: u8,
+    }
+
+    /// Sets the bars beside the slots of a machine's menu with `[machines.menu.slot_bars]`, one for
+    /// each of its slots in order, the first for its first slot; slots past the list have empty
+    /// ones (API 0.4.190). Players with the menu open see them with its numbers, on our clients; it is
+    /// not saved. Refused: a machine without `slot_bars`, more bars than it has, a mark it has not, no
+    /// machine in a loaded chunk. On the server only.
+    set-slot-bars: func(block: block-ref, bars: list<slot-bar>) -> result<_, string>;
+
     /// What hoppers, pipes and other mods may do with a slot of a machine now (API 0.4.147).
     record gate {
         /// The sides of the block they reach it through; none for a closed one.
@@ -357,6 +374,33 @@ interface machines {
     /// ticks and at once when a block of a whole one changes. None where no machine with a structure
     /// stands or its chunk is not loaded. On the server only.
     structure-of: func(block: block-ref) -> option<structure-view>;
+
+    /// The part of a structure where it went wrong (API 0.4.190).
+    enum fault-part {
+        /// Inside a box, or where a pattern wants air.
+        inside,
+        /// In a wall of a box or a block of a pattern.
+        wall,
+        floor,
+        roof,
+        /// On an edge or a corner of a box, the machine's block too when it stands there.
+        edge,
+        /// A box too small or too large: no block is to blame.
+        size,
+    }
+
+    /// What is wrong with a structure that is not whole (API 0.4.190).
+    record fault {
+        /// The first block that is not what should stand there; none for `size`.
+        at: option<block-pos>,
+        part: fault-part,
+    }
+
+    /// Where the structure of the machine at a block went wrong when the engine last looked at it
+    /// (API 0.4.190), as Tinkers' smeltery tells what is missing: of a box, the one that has an inside
+    /// behind the machine. None while it is whole, where it is not known (no box behind the machine
+    /// at all, a part not loaded) and where no machine with a structure stands. On the server only.
+    structure-fault: func(block: block-ref) -> option<fault>;
 
     /// How a block of a network of rotation turns (API 0.4.185), as the engine last worked it out.
     record rotation-view {
@@ -593,7 +637,7 @@ interface machines {
 /// The machines of a mod (`interface machines`), a second handler for mods that have some. Build
 /// the mod for the world `machine-mod` to export it. Since 0.4.2.
 interface machine-handler {
-    use types.{hand, item-stack};
+    use types.{hand, item-stack, direction, vec3};
     use machines.{machine, ticking, update};
 
     record placed {
@@ -608,6 +652,12 @@ interface machine-handler {
         player: string,
         hand: hand,
         item: item-stack,
+        /// The face of the block the player clicked (API 0.4.190).
+        face: direction,
+        /// Where on the block, from its corner: each from 0 to 1, as `BlockHitResult` of the game
+        /// less the block's place (API 0.4.190). The casting tank of Tinkers' Construct tells its tank
+        /// below 0.6875 from its slots above.
+        cursor: vec3,
     }
 
     record pressed {
@@ -1125,6 +1175,19 @@ interface recipes {
     /// from one tank. Recipes with a fluid nobody has, as a result, never fit. Since 0.4.30; on the
     /// client too since API 0.4.184.
     find-with-fluids: func(kind: identifier, inputs: list<item-stack>, fluids: list<fluid-amount>) -> option<found-with-fluids>;
+
+    /// Takes recipes away until the data is read again (API 0.4.190), as `mantle/remove_recipes` of
+    /// Mantle and the recipe removals of other loaders do: none of them is made by a crafting
+    /// table, a furnace, a stonecutter or a smithing table, `get`, `of-kind`, `find` and `craft`
+    /// do not find them, and the recipe books and catalogues of players do not show them (clients
+    /// of the game get their books anew, as after `/reload`). Recipes of any type, of mods too, by
+    /// id. `/reload` brings them all back: take them away again in `data-reloaded`. How many of
+    /// them there were. On the server only; on a client nothing happens and the answer is 0.
+    remove: func(ids: list<identifier>) -> u32;
+    /// Brings back recipes `remove` took away (API 0.4.190); how many of them came back.
+    restore: func(ids: list<identifier>) -> u32;
+    /// The ids of the recipes `remove` took away (API 0.4.190), since the data was read.
+    removed: func() -> list<identifier>;
 }
 
 /// Recipes of crafting grids that the code of a mod makes (API 0.4.137): what a recipe file cannot
@@ -1159,4 +1222,36 @@ interface crafting-handler {
     /// A recipe of code is special, as `CustomRecipe` is: it needs no unlocking where crafting is
     /// limited to the recipes a player knows, and the recipe book does not show it.
     craft: func(grid: crafting-grid) -> option<grid-craft>;
+}
+
+/// Ingredients of recipes of the game's types that the code of a mod tests (API 0.4.190), as the
+/// `Ingredient`s of Forge and NeoForge mods with their own serializers: an object with a `type`
+/// in the namespace of the mod (`{"type": "tconstruct:no_container", "match": [...]}`), or
+/// `{"type": "mcr:code", "code": "<mod>:<name>", ...}`, anywhere an ingredient of a crafting
+/// table, a furnace, a stonecutter or a smithing table stands, inside the ingredients of NeoForge
+/// (`neoforge:compound`, `difference`, `intersection`) too. The engine asks the mod of the
+/// namespace; without one the ingredient takes nothing.
+///
+/// `items` is asked once per ingredient each time the data is read: the items the recipe book,
+/// the catalogue and `recipes.needs-of` show for it, and those the engine asks `matches` about;
+/// a stack of another item does not fit. Both run without the world, as `crafting-handler`
+/// does: what the code asks of the game gets nothing back. A mod busy in a call of its own is
+/// not asked, and its ingredients take nothing meanwhile. On the client the client half of the
+/// mod is asked for the recipes of `recipes` there; the catalogue shows the items the server's
+/// half told.
+interface ingredient-handler {
+    use types.{identifier, item-stack};
+
+    /// What an ingredient may take.
+    record ingredient-items {
+        /// The items, in the order they are shown.
+        items: list<identifier>,
+        /// Every stack of these items fits, whatever its components: `matches` is not asked.
+        exact: bool,
+    }
+
+    /// The items an ingredient may take. `kind` is its `type`, `json` the whole object.
+    items: func(kind: identifier, json: string) -> ingredient-items;
+    /// Whether a stack fits the ingredient; only stacks of its `items` are asked about.
+    matches: func(kind: identifier, json: string, stack: item-stack) -> bool;
 }

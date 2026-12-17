@@ -28,6 +28,14 @@
 //! of a generator as `charge`: such a generator goes through this code once, with its chunk
 //! (`old-data-handler` and `save_version` in mod.toml, API 0.4.162). So does every machine that stands for
 //! one of a mod of Forge in a world of Minecraft 1.7.10 (`[forge]` in mod.toml, API 0.4.178).
+//! A charged battery (`custom_data` with `charged`) is an ingredient of its code in recipes of the
+//! game (`{"type": "factory:charged"}` in `data/factory/recipe/charged_generator.json`,
+//! `ingredient-handler`), and the same predicate of its code in an advancement
+//! (`data/factory/advancement/charged_battery.json`, `item-predicate-handler`). It takes away its
+//! recipe of iron dust from gravel when the server starts and after `/reload` (`recipes::remove`), as
+//! `mantle/remove_recipes` of Tinkers' Construct does (API 0.4.190). Its advancement
+//! `factory:opened_machine` has a trigger of its own, which the code grants when a menu of its
+//! machines opens (`game::award_advancement`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -41,7 +49,8 @@ use mcr_mod::events::{GuiEvent, Settled, ShownTake, ShownTaken};
 use mcr_mod::prelude::*;
 use mcr_mod::snbt::Compound;
 use mcr_mod::{
-    BlockHits, Dispensers, Gui, Inventories, MachineLife, MachineSettle, MenuSlots, Menus, Picks,
+    BlockHits, DataReload, Dispensers, Gui, Inventories, MachineLife, MachineSettle, MenuSlots,
+    Menus, Picks,
 };
 
 /// Energy a machine holds.
@@ -278,6 +287,7 @@ fn generator(index: u32, turn: &Ticking) -> Update {
 impl Mod for Factory {
     fn start(_config: Config) -> Result<Self, String> {
         if current_side() == Side::Server {
+            subscribe(&[EventKind::ServerStarted]);
             Command::new(
                 "factory",
                 "Says how many machines of the factory stand in loaded chunks",
@@ -297,6 +307,13 @@ impl Mod for Factory {
             silos: BTreeMap::new(),
             looking: BTreeSet::new(),
         })
+    }
+
+    fn event(&mut self, event: Event) -> Outcome {
+        if matches!(event, Event::ServerStarted) {
+            take_recipes_away();
+        }
+        Outcome::Pass
     }
 
     fn command(&mut self, call: Invocation) -> Result<i32, String> {
@@ -677,6 +694,16 @@ impl MenuSlots for Factory {
 impl Menus for Factory {
     fn menus_opened(&mut self, menus: Vec<Viewing>) {
         self.looking.extend(menus.iter().filter_map(looker));
+        // A trigger of its own (`factory:machine_opened` in `opened_machine.json`), which nothing of
+        // the game fires (API 0.4.190).
+        for viewing in menus.iter().filter(|v| v.menu.block.is_some()) {
+            let _ = game::award_advancement(
+                &viewing.player,
+                "factory:opened_machine",
+                Some("opened"),
+                true,
+            );
+        }
     }
 
     fn menus_closed(&mut self, menus: Vec<Viewing>) {
@@ -994,6 +1021,51 @@ impl Crafting for Factory {
 /// The speed upgrade, which grinds raw iron in a crafting grid.
 const UPGRADE: &str = "factory:speed_upgrade";
 
+/// Recipes of the data the factory takes away, as `mantle/remove_recipes` does (API 0.4.190).
+const TAKEN_AWAY: &str = "factory:gravel_dust";
+
+fn take_recipes_away() {
+    recipes::remove(&[TAKEN_AWAY.to_owned()]);
+}
+
+impl DataReload for Factory {
+    /// `/reload` brought every recipe back.
+    fn data_reloaded(&mut self) {
+        if current_side() == Side::Server {
+            take_recipes_away();
+        }
+    }
+}
+
+/// Whether a stack is a battery that is charged: `custom_data` with `charged`.
+fn charged(stack: &ItemStack) -> bool {
+    stack.item == "factory:battery" && stack.components.contains("charged")
+}
+
+impl Ingredients for Factory {
+    /// `factory:charged` takes batteries, and only charged ones.
+    fn ingredient_items(&mut self, kind: String, _json: String) -> IngredientItems {
+        let items = match kind.as_str() {
+            "factory:charged" => vec!["factory:battery".to_owned()],
+            _ => Vec::new(),
+        };
+        IngredientItems {
+            items,
+            exact: false,
+        }
+    }
+
+    fn ingredient_matches(&mut self, kind: String, _json: String, stack: ItemStack) -> bool {
+        kind == "factory:charged" && charged(&stack)
+    }
+}
+
+impl ItemPredicates for Factory {
+    fn item_matches(&mut self, kind: String, _json: String, stack: ItemStack) -> bool {
+        kind == "factory:charged" && charged(&stack)
+    }
+}
+
 mcr_mod::run!(
     Factory,
     machines,
@@ -1009,4 +1081,7 @@ mcr_mod::run!(
     dispensers,
     inventories,
     crafting,
+    data_reload,
+    ingredients,
+    item_predicates,
 );

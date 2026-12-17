@@ -1,0 +1,9 @@
+{
+  "title": "Bread",
+  "grid_size": "large",
+  "grid": [
+    [ "minecraft:wheat", "minecraft:wheat", "minecraft:wheat" ]
+  ],
+  "result": { "item": "minecraft:bread" },
+  "description": [ { "text": "Three wheat in a row make bread." } ]
+}

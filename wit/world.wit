@@ -99,6 +99,17 @@ interface %world {
     /// dead or may not build (adventure, spectator), or a mod kept the block. On the server
     /// only. Since 0.4.79.
     break-as: func(player: string, pos: block-pos) -> option<list<item-stack>>;
+    /// `break-as` for many blocks in one call (API 0.4.190), in their order, at most 1024: what each
+    /// left, none for one that did not break. Each block breaks as with `break-as`, so the tool
+    /// wears by each and one that broke on the way digs the rest as the hand does. Cheaper than a
+    /// call a block: the area of a hammer of three by three, the vein of a vein hammer.
+    break-many-as: func(player: string, positions: list<block-pos>) -> list<option<list<item-stack>>>;
+    /// One stroke of a brush on a block, as the player would with a brush, from the side `face`
+    /// (API 0.4.190): suspicious sand and gravel lose a layer of dust with their sound, the first stroke
+    /// rolls what is inside, the last one lets it out. None for a block a brush does nothing to, a
+    /// player who is not on the server and on the client; whether the block is brushed off. The
+    /// mod wears its tool itself.
+    brush-as: func(player: string, pos: block-pos, face: direction) -> option<bool>;
     /// Places a block, a state as in `set-block`, as the player would with an item of it
     /// (API 0.4.146), in the player's dimension and at any distance: where a block can be put (air,
     /// grass, water), the player may build there (`may-build`) and nobody stands in its way.
@@ -377,6 +388,22 @@ interface %world {
     /// (API 0.4.159). Such a blast pushes no players, only what else it reaches.
     explode-quietly: func(blast: blast) -> result<_, string>;
 
+    /// What an explosion does to entities in place of the game's (API 0.4.190).
+    record blast-hurt {
+        /// The damage at the centre: at a strength `s` of the blast (`1 - distance / (2 power)` times
+        /// how much of the entity it sees) it deals `(s² + s) / 2 × damage + 1`, where the game takes
+        /// seven times the diameter. 0 hurts nobody.
+        damage: f32,
+        /// The push times the game's, -16 to 16; below 0 pulls in.
+        knockback: f32,
+        /// The damage type, `minecraft:explosion` of the game without.
+        cause: option<identifier>,
+    }
+
+    /// As `explode`, with its own damage, push and damage type (API 0.4.190), as the `CustomExplosion`
+    /// of Tinkers' Construct. With `blocks` a mod breaks a sphere or any shape it reckons.
+    explode-hurting: func(blast: blast, hurt: blast-hurt) -> result<_, string>;
+
     /// A box of blocks in a dimension: its lowest corner and how many blocks it is along x, y and
     /// z (API 0.4.142).
     record block-box {
@@ -447,6 +474,27 @@ interface %world {
     /// to its mod in `block-handler`. For what makes things grow faster. Whether the block is
     /// loaded. Ignored on the client. Since 0.4.78.
     random-tick: func(dimension: identifier, pos: block-pos) -> bool;
+    /// Has the block at a place tick after `delay` ticks (1 to 72000), as the game's scheduled ticks
+    /// (`scheduleTick`), API 0.4.190: frosted ice melts by them, observers pulse, a block of a mod is
+    /// told in `block-handler` like a random tick. The tick goes to whatever block is there by then
+    /// only if it is the same kind. Whether the place is loaded; ignored on the client.
+    schedule-tick: func(dimension: identifier, pos: block-pos, delay: u32) -> bool;
+
+    /// The weather of a dimension (API 0.4.190).
+    record weather-state {
+        raining: bool,
+        thundering: bool,
+    }
+
+    /// The weather of a dimension now (API 0.4.190), none for one that is not loaded and on the
+    /// client.
+    weather: func(dimension: identifier) -> option<weather-state>;
+    /// Whether rain falls on a block now (`isRainingAt`, API 0.4.190): it rains, nothing above blocks
+    /// it, and the biome has rain there rather than snow. False on the client.
+    raining-at: func(dimension: identifier, pos: block-pos) -> bool;
+    /// How warm the biome is at a block, lower higher up (`Biome.getTemperature`, API 0.4.190): below
+    /// 0.15 it snows and water freezes. None where nothing is loaded, and on the client.
+    temperature: func(dimension: identifier, pos: block-pos) -> option<f32>;
     /// The structures with a piece that holds the place (a village, a fortress), as the
     /// `location_check` of advancements and loot sees them: only those whose start chunk is
     /// loaded. Empty on the client and where nothing is loaded. Since 0.4.80.

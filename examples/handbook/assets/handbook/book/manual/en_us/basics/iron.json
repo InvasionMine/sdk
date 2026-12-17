@@ -1,0 +1,6 @@
+{
+  "title": "Iron",
+  "recipe": "minecraft:iron_ingot_from_smelting_raw_iron",
+  "fuel": [ { "item": "minecraft:coal" }, { "item": "minecraft:charcoal" } ],
+  "description": [ { "text": "Raw iron melts into an ingot." } ]
+}

@@ -83,6 +83,12 @@ interface entities {
     remove-attribute-modifier: func(uuid: string, attribute: identifier, id: identifier) -> bool;
     /// Gives an effect for `ticks` (-1 has no end); whether it took.
     add-effect: func(uuid: string, effect: identifier, ticks: s32, amplifier: u8, particles: bool) -> bool;
+    /// What an instant effect (instant health, instant damage, saturation, one of a mod) does at once,
+    /// at `scale` of its strength (1 a potion drunk), as a splash potion of `source` would (API 0.4.190):
+    /// the damage is indirect magic of `source`, plain magic without one; the undead heal from
+    /// harm. An error for an effect that is not instant, an entity that is not there or does not live,
+    /// and on the client.
+    instant-effect: func(uuid: string, effect: identifier, amplifier: u8, scale: f64, source: option<string>) -> result<_, string>;
     /// Takes one effect away, or all of them.
     remove-effect: func(uuid: string, effect: option<identifier>) -> bool;
     /// Command tags (`/tag`).
@@ -103,6 +109,12 @@ interface entities {
     /// longer fire it has stays, Fire Protection shortens the fire of living ones, and frost on
     /// them melts. 0 or less puts the fire out. On the server only.
     set-fire: func(uuid: string, ticks: s32) -> result<_, string>;
+    /// Takes a player or a living entity to firm ground nearby, as chorus fruit does (API 0.4.190):
+    /// up to 16 tries within half of `diameter` blocks each way (1 to 128; chorus fruit's is 16),
+    /// down to the first ground where its body fits without touching a block or a liquid. Off the
+    /// vehicle first; `teleport-handler` of mods hears it as chorus fruit. `sound` is heard where it
+    /// lands, chorus fruit's without it. False when no try found a place. On the server only.
+    teleport-randomly: func(uuid: string, diameter: f64, sound: option<identifier>) -> result<bool, string>;
     /// Tames an animal for an owner, without a player at hand (API 0.4.102): wolves, cats and
     /// parrots, horses, donkeys, mules, llamas and their skeleton and zombie kin, nautiluses.
     /// `owner` is a UUID: a player on the server or not, or anything a mod chooses; the pet
@@ -184,6 +196,42 @@ interface entities {
     /// Sets it (API 0.4.179), as powder snow does, of players too: what is out of powder snow thaws by
     /// 2 a tick. Values above 140 hold longer. On the server only.
     set-frozen: func(uuid: string, ticks: u32) -> result<_, string>;
+
+    /// What an entity or a player is doing now (API 0.4.190), as the game knows it every tick.
+    flags entity-states {
+        /// Stands on something.
+        on-ground,
+        /// Burns: its fire ticks are above 0.
+        burning,
+        /// Glides with an elytra or as a mod lets it.
+        fall-flying,
+        no-gravity,
+        baby,
+        sprinting,
+        swimming,
+        /// A player sneaks.
+        crouching,
+        /// Touches water.
+        in-water,
+        eyes-in-water,
+        in-lava,
+        in-powder-snow,
+        /// Holds an item in use: eats, draws a bow, raises a shield.
+        using-item,
+        /// A raised shield that blocks already.
+        blocking,
+        /// Rides something.
+        passenger,
+        invisible,
+        /// Has an outline: the effect or `Glowing`.
+        glowing,
+    }
+
+    /// The states of an entity or a player (API 0.4.190) in one cheap call: what `data` would tell of
+    /// `OnGround`, `Fire`, `FallFlying` and the like without making its whole saved data (that of a
+    /// player holds the whole inventory), and what saved data does not hold: sprinting, swimming,
+    /// the fluids it is in, an item in use. None for what is not there, and on the client.
+    states: func(uuid: string) -> option<entity-states>;
 }
 
 /// Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a
@@ -470,7 +518,9 @@ interface projectiles {
     /// Changes one flying projectile of `[[projectiles]]`, of any mod, for the rest of its flight:
     /// how heavy it is, how it bounces, how many it goes through, what it does to what it hits.
     /// Not saved: after a restart it flies as its entry says. False when there is no such
-    /// projectile or a value is out of range. Since 0.4.89.
+    /// projectile or a value is out of range. Since 0.4.89. With API 0.4.190 an arrow of the game takes
+    /// `damage` (its base damage, which the bow's draw multiplies) and `pierces` too; the rest is
+    /// left for it.
     tune: func(projectile: string, tuning: tuning) -> bool;
 
     /// A stack a projectile carries (API 0.4.179): a thrown tool, a shuriken, an arrow with components
@@ -506,6 +556,11 @@ interface projectiles {
     /// a projectile of `[[projectiles]]` was thrown or shot as, the stack of an arrow or a trident.
     /// None for others, for one that is gone, and on the client.
     carried-by: func(projectile: string) -> option<item-stack>;
+    /// Gives a flying projectile another stack to carry, and whether it may be picked up, bounces off
+    /// and comes back (API 0.4.190): a thrown tool that wore on what it hit, an arrow of a mod shot from a
+    /// bow of the game. One like an arrow is picked up as the stack. False for what is no projectile,
+    /// is gone, a stack of air, and on the client.
+    set-carried: func(projectile: string, carried: carried) -> bool;
 }
 
 /// Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its
@@ -515,8 +570,10 @@ interface riding {
     use types.{vec3};
 
     /// Puts `rider` on `vehicle` as `/ride <rider> mount <vehicle>` does: off what it rode, even
-    /// when the vehicle would not take it by a click. False when it cannot: a player as the
-    /// vehicle, the rider itself, what already rides the rider, one of them gone.
+    /// when the vehicle would not take it by a click. A player carries it too (API 0.4.190; `/ride`
+    /// refuses that), on the top of its head, as Tinkers' piggybackpack carries mobs; the player
+    /// sees it there at once. False when it cannot: the rider itself, what already rides the
+    /// rider, one of them gone.
     ride: func(rider: string, vehicle: string) -> bool;
     /// Takes the rider off its vehicle, to the side, as the game does; false when it rode nothing.
     dismount: func(rider: string) -> bool;
@@ -532,4 +589,26 @@ interface riding {
     /// sneaks or sleeps, a place that is not loaded, a seat taken there. A player who rides
     /// something gets off it first.
     sit: func(player: string, position: vec3, yaw: option<f32>, on-block: bool) -> result<string, string>;
+}
+
+/// Optional, on the server (API 0.4.190): an arrow that a bow or a crossbow of the game shot, or a
+/// dispenser, just after it flew off, for a mod whose arrows or bows have stats of their own (the
+/// arrows of Tinkers' Construct). The world `launch-mod`. Mods hear it in load order and change the
+/// arrow with `projectiles.tune` and `set-carried`.
+interface launch-handler {
+    use types.{entity, item-stack};
+
+    record launched-shot {
+        projectile: entity,
+        /// Who shot it; none from a dispenser.
+        shooter: option<entity>,
+        /// The arrow item it was shot as.
+        ammo: item-stack,
+        /// The bow or crossbow; none from a dispenser.
+        weapon: option<item-stack>,
+        /// How far the bow was drawn, 0 to 1; 1 from a crossbow or a dispenser.
+        power: f32,
+    }
+
+    launched: func(shot: launched-shot);
 }

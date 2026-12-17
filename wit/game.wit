@@ -470,3 +470,21 @@ interface food {
     /// then comes back or goes as the game rules say. On the server only. Since 0.4.77.
     set-hunger: func(player: string, food: s32, saturation: f32, exhaustion: f32) -> result<_, string>;
 }
+
+/// Item predicates of advancements that the code of a mod tests (API 0.4.190), as the
+/// `ItemPredicate`s of Forge mods with their own serializers: in the conditions of the game's
+/// triggers (`minecraft:inventory_changed`, `minecraft:consume_item` and the others) an item
+/// predicate with a `type` in the namespace of the mod (`{"type": "tconstruct:tool_stack",
+/// "predicate": {...}}`) is asked of the mod. The other fields of the predicate (`items`, `count`,
+/// `components`) count as well. Without a mod of the namespace that exports the handler the
+/// `type` is passed over, as the game passes over fields it does not know. Only the criteria a
+/// player has not got yet are tested. The handler runs without the world, as `crafting-handler`
+/// does; a mod busy in a call of its own is not asked, and its predicates fail until the next
+/// change. A trigger of the mod's own, which the game does not have, the mod fires itself with
+/// `game.award-advancement`.
+interface item-predicate-handler {
+    use types.{identifier, item-stack};
+
+    /// Whether a stack passes. `kind` is the predicate's `type`, `json` the whole predicate.
+    matches: func(kind: identifier, json: string, stack: item-stack) -> bool;
+}

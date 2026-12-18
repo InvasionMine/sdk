@@ -385,6 +385,17 @@
           "description": "Mobs find their way round it as round a cactus and do not spawn on it (API 0.4.179).",
           "type": "boolean"
         },
+        "decays": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DecaysDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it goes, for blocks like leaves (API 0.4.193): `\"touched\"` keeps leaves that have no log near\nuntil a log or leaves near them went, as in Minecraft 1.7.10."
+        },
         "drops": {
           "default": null,
           "description": "What breaking it drops: an item id; by default the block's own item. `none` drops nothing.\nA loot table in the mod's `data/` goes before this.",
@@ -1366,6 +1377,16 @@
         }
       ]
     },
+    "DecaysDef": {
+      "description": "`decays` of `[[blocks]]` (API 0.4.193): when leaves that have no log near go.",
+      "oneOf": [
+        {
+          "const": "touched",
+          "description": "Not before a log within four blocks of them or leaves beside them went, as in Minecraft\n1.7.10; from then on as the game's. The leaves get the property `untouched`, `true` until\nthen and by default.",
+          "type": "string"
+        }
+      ]
+    },
     "DisplayDef": {
       "description": "What a thing's model is shown as.",
       "oneOf": [
@@ -2342,6 +2363,23 @@
       },
       "type": "object"
     },
+    "FeelsDef": {
+      "description": "What a fluid is to who and what is in it (API 0.4.193).",
+      "oneOf": [
+        {
+          "enum": [
+            "water",
+            "lava"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "air",
+          "description": "Nothing at all.",
+          "type": "string"
+        }
+      ]
+    },
     "Flow": {
       "description": "Which way a port lets things through.",
       "oneOf": [
@@ -2483,6 +2521,17 @@
             "null"
           ]
         },
+        "feels": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FeelsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which fluid of the game it is to who and what is in it (API 0.4.193): `water`, `lava`, or `air`, in\nwhich they walk, fall and breathe as out of it and no current pushes them; by default the one it\nflows as. It swims, brakes and burns as that one but for what the keys from `push` on say, which are\nnot for `air`. Needs `flows`."
+        },
         "finite": {
           "default": false,
           "description": "In the world there is only as much of it as was poured (API 0.4.153): it spreads out evenly and\nmakes no sources. Needs `flows`.",
@@ -2542,10 +2591,24 @@
             "null"
           ]
         },
+        "random_ticks": {
+          "default": false,
+          "description": "The mod hears of the random ticks of its block in `block-handler`, as with `random_ticks` of a\nblock (API 0.4.193). Needs `flows`.",
+          "type": "boolean"
+        },
         "rises": {
           "default": false,
           "description": "In the world it falls up and spreads under ceilings, as a gas does (API 0.4.153). Needs `flows`.",
           "type": "boolean"
+        },
+        "slows": {
+          "default": null,
+          "description": "The part of the speed along the ground, 0 to 1, that a full block of it takes in every tick from\nwho and what is in it (API 0.4.193); one with 3 of 8 parts takes three eighths of that. Needs\n`flows`.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "swim": {
           "default": null,
@@ -2689,6 +2752,14 @@
             "$ref": "#/definitions/ForgeBlocks"
           },
           "description": "Blocks by the old name.",
+          "type": "object"
+        },
+        "entities": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Entities by the name they were saved under (API 0.4.193): `\"Thaumcraft.Golem\" = \"golem\"`. Each becomes\nan entity of the game or of a mod, of this one without a namespace, with data besides where it needs\nsome: `minecraft:item{NoGravity:1b}`. `none` leaves nothing of it. Where it stands, its name, health,\nattributes, effects, what it wears and who rides it stay; an entity of the game also takes what the\ngame knows of the rest. All of that rest the `old-entity-handler` of the mod reads.",
           "type": "object"
         },
         "items": {

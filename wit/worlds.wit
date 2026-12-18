@@ -291,6 +291,12 @@ world carver-mod {
     export carver-handler;
 }
 
+/// A mod whose code puts the blocks of features (API 0.4.193).
+world feature-mod {
+    include game-mod;
+    export feature-handler;
+}
+
 /// A mod that hears of more than `events` has. Since 0.4.8.
 world happening-mod {
     include game-mod;
@@ -314,6 +320,12 @@ world machine-settle-mod {
 world old-data-mod {
     include game-mod;
     export old-data-handler;
+}
+
+/// A mod that reads what Forge saved of the entities it has others for now (API 0.4.193).
+world old-entity-mod {
+    include game-mod;
+    export old-entity-handler;
 }
 
 /// A mod that hears that the data packs were loaded again (since API 0.4.110).

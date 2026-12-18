@@ -13,15 +13,16 @@ use crate::api::world::BlockChange;
 use crate::events::{
     Arrival, Ask, BiomeRequest, BlockHit, BlockPick, BlowAnswer, BookChange, BrokenBlock, Carried,
     CarveRequest, ChunkRequest, Click, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange,
-    DigStart, Dispensed, Dispensing, EffectMoment, Ending, ExperienceDrop, FluidOffer, GridCraft,
-    GuiEvent, Happening, Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock,
-    ItemPress, ItemReaction, ItemUse, Jump, Keyframe, Landing, LaunchedShot, LitTnt, LoginAttempt,
-    LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot,
-    OldMachine, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick,
-    Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken,
-    SlotAnswer, SlotEvent, StackClick, Stacked, Strike, StructureBlock, StructureBuild, Suggestion,
-    SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult,
-    Verdict, Wearing, WorldInput,
+    DigStart, Dispensed, Dispensing, EffectMoment, Ending, ExperienceDrop, FeaturePlace,
+    FluidOffer, GridCraft, GuiEvent, Happening, Harvest, Hit, Holder, HurtHit, ImpactAnswer,
+    IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Keyframe, Landing,
+    LaunchedShot, LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent,
+    MantleBook, MapEvent, MenuPress, MobLoot, OldEntity, OldMachine, Pickup, PlayedNote,
+    PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent,
+    Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent,
+    StackClick, Stacked, Strike, StructureBlock, StructureBuild, Suggestion, SuggestionAsk,
+    TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult, Verdict,
+    Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -641,6 +642,19 @@ pub trait OldData: Mod {
     fn renew(&mut self, machines: Vec<OldMachine>) -> Vec<Option<String>>;
 }
 
+/// Reads what Forge saved of the entities of a mod of Minecraft 1.7.10 that others stand for now
+/// (`[forge.entities]` of `mod.toml`), on the server: `run!(MyMod, old_entities)`. The mod's world is
+/// `old-entity-mod` (API 0.4.193). Where they stand, their names, health, attributes, effects, what they wear
+/// and who rides them the engine has brought over; the rest comes here, and [`snbt`](crate::snbt) reads
+/// its text.
+pub trait OldEntities: Mod {
+    /// Such entities came with their chunk and stand in the world, all of one dimension; of the mod's own
+    /// mobs [`Mobs::mobs_appeared`] comes after this. For each, in their order, whether the mod has read
+    /// it: then the engine forgets what Forge saved. The others come again the next time their chunk is
+    /// loaded.
+    fn renew_entities(&mut self, entities: Vec<OldEntity>) -> Vec<bool>;
+}
+
 /// Hears when players open and close the menus of the mod: of its machines and items and its
 /// `[[player_menus]]`, on the server: `run!(MyMod, machines, menus)`. The mod's world is `menu-mod`
 /// (API 0.4.114). For a mod that keeps something up to date for those who look, as a terminal shows
@@ -740,6 +754,24 @@ pub trait Carvers: Mod {
     /// What the carver's starts around the chunk (`request.starts`) cut into it: 256 columns, x
     /// fastest, then z, most easily made with [`Cuts`].
     fn carve(request: CarveRequest) -> Vec<Vec<u32>>;
+}
+
+/// Puts the blocks of features of `{"type": "mcr:code", "feature": "<mod>:<name>"}` in
+/// `worldgen/feature` of the mod's pack, on the server: `run!(MyMod, features)`. The mod exports
+/// `feature-handler` (the world `feature-mod`), with [`Generators`] and the others beside it if it has
+/// them (API 0.4.193). What a NeoForge or Fabric mod does in a `Feature` of its own and a mod for 1.7.10 in an
+/// `IWorldGenerator`.
+///
+/// It runs on the world's threads as [`Generators`] does, without `start` and the mod's value. But there
+/// is a world around the place: `world::is_loaded`, `get_block`, `get_blocks`, `biome`, `height`,
+/// `bounds`, `is_sturdy`, `block_info` and `block_properties`, all of `registries` and the log work for
+/// the dimension of the request, in the chunk being decorated and the eight around it. The other
+/// functions of the game stop the call. The same place with the same blocks around must give the same
+/// answer.
+pub trait Features: Mod {
+    /// The blocks of the feature at their places in the world, or `None` when it does not fit there.
+    /// What is at these places goes, so look first.
+    fn place(at: FeaturePlace) -> Option<Vec<BlockChange>>;
 }
 
 /// The blocks a carver of code cuts into one chunk, for [`Carvers::carve`]: mark them by place
@@ -945,6 +977,17 @@ impl<M: Mod> State<M> {
         M::carve(request)
     }
 
+    /// Asks the feature; the mod's value is not needed.
+    pub fn place(
+        &self,
+        at: crate::events::FeaturePlace,
+    ) -> Option<Vec<crate::api::world::BlockChange>>
+    where
+        M: Features,
+    {
+        M::place(at)
+    }
+
     /// Does a long work; the mod's value is not needed.
     pub fn work(&self, kind: &str, task: Vec<u8>) -> Vec<u8>
     where
@@ -965,11 +1008,11 @@ impl<M: Mod> State<M> {
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `tooltip_things`, `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
+/// `carvers`, `features`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
-/// `old_data`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
+/// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
 /// `item_predicates` (API 0.4.190).
 #[macro_export]
 macro_rules! run {
@@ -1500,6 +1543,22 @@ macro_rules! __part {
             $component with_types_in $crate::exports::old_data
         );
     };
+    (old_entities, $component:ident, $state:ident) => {
+        impl $crate::exports::old_entities::exports::mcr::api::old_entity_handler::Guest
+            for $component
+        {
+            fn renew(
+                entities: ::std::vec::Vec<$crate::events::OldEntity>,
+            ) -> ::std::vec::Vec<bool> {
+                let read = |m: &mut _| $crate::OldEntities::renew_entities(m, entities);
+                $state.with(|m| m.call(read, ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::old_entities::export_old_entities!(
+            $component with_types_in $crate::exports::old_entities
+        );
+    };
     (menus, $component:ident, $state:ident) => {
         impl $crate::exports::menus::exports::mcr::api::menu_handler::Guest for $component {
             fn opened(menus: ::std::vec::Vec<$crate::api::machines::Viewing>) {
@@ -2016,6 +2075,19 @@ macro_rules! __part {
 
         $crate::exports::carvers::export_carvers!(
             $component with_types_in $crate::exports::carvers
+        );
+    };
+    (features, $component:ident, $state:ident) => {
+        impl $crate::exports::features::exports::mcr::api::feature_handler::Guest for $component {
+            fn place(
+                at: $crate::events::FeaturePlace,
+            ) -> ::std::option::Option<::std::vec::Vec<$crate::api::world::BlockChange>> {
+                $state.with(|m| m.place(at))
+            }
+        }
+
+        $crate::exports::features::export_features!(
+            $component with_types_in $crate::exports::features
         );
     };
     (books, $component:ident, $state:ident) => {

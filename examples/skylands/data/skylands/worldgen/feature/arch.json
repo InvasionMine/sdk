@@ -1,0 +1,7 @@
+{
+  "type": "mcr:code",
+  "feature": "skylands:arch",
+  "block": "minecraft:mossy_cobblestone",
+  "least": 8,
+  "most": 16
+}

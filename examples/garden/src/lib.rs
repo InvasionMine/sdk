@@ -12,7 +12,9 @@
 //! tells how often they did.
 //!
 //! The topiary sapling grows into what the code makes of it (`tree-handler`, API 0.4.178): a ball of leaves on a
-//! trunk, of another size each time, and a big one of four saplings in a square.
+//! trunk, of another height each time, and a big one of four saplings in a square. Its leaves are the mod's
+//! own and wait until something near them changes (`decays`, API 0.4.193), so those of the big ball stay though
+//! many are farther from the trunk than leaves of the game may be.
 
 use mcr_mod::prelude::*;
 
@@ -150,7 +152,7 @@ impl Trees for Garden {
 /// A ball of leaves on a trunk, as gardeners cut box: a thin one, or a thick one of four saplings.
 fn topiary(growth: &TreeGrowth) -> Vec<world::BlockChange> {
     let thick = i32::from(growth.big);
-    let radius = 2 + thick;
+    let radius = 2 + 6 * thick;
     // The least of the ball stands 2 to 4 blocks above the ground.
     let middle = radius + 2 + (growth.seed & 0xFF) as i32 % 3;
     let mut tree = Vec::new();
@@ -164,7 +166,7 @@ fn topiary(growth: &TreeGrowth) -> Vec<world::BlockChange> {
                 let trunk = (0..=thick).contains(&x) && (0..=thick).contains(&z) && y <= middle;
                 let block = match (trunk, round <= (2 * radius + 1).pow(2)) {
                     (true, _) => "minecraft:oak_log",
-                    (false, true) => "minecraft:azalea_leaves",
+                    (false, true) => "garden:box_leaves",
                     (false, false) => continue,
                 };
                 let pos = BlockPos {

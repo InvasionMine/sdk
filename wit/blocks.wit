@@ -1,6 +1,7 @@
 // Part of the package mcr:api (its description is in api.wit): blocks of mods: random ticks, trees, digging, picking up.
 
-/// Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`. Optional:
+/// Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`, and of its
+/// fluids with `flows` that have it in `[[fluids]]` (API 0.4.193). Optional:
 /// a mod that exports it is built for the world `block-mod`. The game picks blocks for random
 /// ticks as it always does (`random_tick_speed` in each section of the chunks near players);
 /// the block it is `like` does what it does with them, and the mod hears of them besides: those
@@ -13,7 +14,9 @@ interface block-handler {
     record random-tick {
         dimension: identifier,
         pos: block-pos,
-        /// Its state now, after what the block it is like did.
+        /// Its state now, after what the block it is like did. That of a fluid has its `level`: 0 for a
+        /// source and for a full block of a `finite` one, of which 1 to 7 is one to seven parts of eight
+        /// less.
         state: string,
     }
 

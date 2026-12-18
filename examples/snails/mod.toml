@@ -1,14 +1,25 @@
 # Snails: a mob with an id, a model and a behaviour of its own (API 0.4.3), and an empty shell, a
-# thing that is no mob (API 0.4.68). A snail carries a menu with slots (API 0.4.150).
+# thing that is no mob (API 0.4.68). A snail carries a menu with slots (API 0.4.150). Both stand for the
+# entities of a mod of Forge in worlds of Minecraft 1.7.10 (API 0.4.193).
 [mod]
 id = "snails"
 name = "Snails"
 version = "0.1.0"
-api = "^0.4.168"
+api = "^0.4.193"
 environment = "server"
 entry = "snails.wasm"
 description = "Улитки: моб мода со своей моделью, который прячется в раковину и дружит за ягоды, и пустая раковина, которая смотрит на игрока"
 authors = ["mc-rust"]
+
+# API 0.4.193: "Old Snails", a made-up mod of Forge, saved its entities under these names. In worlds of Minecraft
+# 1.7.10 with it the ones here stand for them: with their place, name, health, attributes and effects, and
+# what else Forge saved of them the code reads. A ball of slime becomes a thing of the game, which hangs in
+# the air as the old one did, and of the trails nothing is left.
+[forge.entities]
+"OldSnails.Snail" = "snail"
+"OldSnails.Shell" = "shell"
+"OldSnails.Ball" = "minecraft:item{NoGravity:1b}"
+"OldSnails.Trail" = "none"
 
 # The look is in assets/: models/entity/snail.mdl, textures/entity/snail.png and the egg's
 # textures/item/snail_spawn_egg.png. What is not said here is as with a pig.

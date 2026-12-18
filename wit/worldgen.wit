@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): world generation from code: structures, chunks, biomes, caves.
+// Part of the package mcr:api (its description is in api.wit): world generation from code: structures, chunks, biomes, caves, features.
 
 /// Structures and template processors that the mod's code builds (`"type": "mcr:code"` of
 /// `worldgen/structure` and `"processor_type": "mcr:code"` of a processor list in its pack).
@@ -190,4 +190,51 @@ interface carver-handler {
     /// dimension's aquifers or sea are, and blocks caves never cut (bedrock and the like) stay, as
     /// do those not in the file's `replaceable` when it has one.
     carve: func(request: carve-request) -> list<list<u32>>;
+}
+
+/// Features whose blocks the mod's code puts while the world is made (API 0.4.193):
+/// `{"type": "mcr:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed
+/// features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any
+/// other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or
+/// Fabric in a `Feature` of its own.
+///
+/// It runs on threads of the world's own, as `generator-handler` does: each thread has an instance of
+/// the mod of its own, without `init`. But while `place` runs there is a world around it to look at: the
+/// chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any
+/// place in that chunk. These calls work then, for the dimension of the request: `write` of `log`;
+/// `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and
+/// `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded. Every
+/// other call traps, and a call that traps puts nothing.
+///
+/// The server asks for the same place more than once and from any thread (a chunk is decorated again for
+/// its neighbours, and land seen from afar is asked for where nobody has been), so the same request with
+/// the same blocks around must give the same answer.
+interface feature-handler {
+    use types.{identifier, block-pos};
+    use %world.{block-change};
+
+    /// A place a feature of the mod was put at.
+    record feature-place {
+        /// `feature` of its file: `<mod>:<name>`.
+        feature: string,
+        /// The feature's file as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The world's seed.
+        seed: s64,
+        /// Where its `placement` puts it, or the command, or the sapling that grows into it.
+        pos: block-pos,
+        /// Drawn for this place from the random the game draws its features from: the same whenever
+        /// it is asked for again, another for the next place. For the random of the feature.
+        random: s64,
+    }
+
+    /// The blocks of the feature at their places in the world, each written as for `world.set-block`,
+    /// data of a block entity too, at most 32768; none when it does not fit there. They stand as they
+    /// are written, and what was at these places goes, so look first. Blocks outside the nine chunks or
+    /// the height of the world are left out. Leaves learn how far the nearest log of the feature is, as
+    /// those of a tree do: within six steps of one, from leaf to leaf, they stay, and farther away they
+    /// decay as any leaves do, unless they are `persistent=true` or a block of the mod with `decays =
+    /// "touched"`. A block nobody knows puts nothing at all.
+    place: func(at: feature-place) -> option<list<block-change>>;
 }

@@ -11,6 +11,8 @@
 //! - With bone meal in the first slot of its pack it fertilizes the ground it crawls on every five
 //!   seconds: it uses the item itself, as a player would (`world.use-item`, API 0.4.166).
 //! - `/snails` counts the loaded snails and shells.
+//! - A snail or a shell that stands for one of a mod of Forge in a world of Minecraft 1.7.10
+//!   (`[forge.entities]` of `mod.toml`, API 0.4.193) keeps the meals and the clicks it had there.
 //!
 //! The empty shell is a thing, not a mob (`like = "minecraft:interaction"`, API 0.4.68): the same
 //! handlers get it, with health 0. It turns its opening to the nearest player in survival within
@@ -26,6 +28,7 @@ wit_bindgen::generate!({
         world snails {
             include mcr:api/mob-mod@0.4.0;
             include mcr:api/entity-menu-mod@0.4.0;
+            include mcr:api/old-entity-mod@0.4.0;
         }
     ",
     world: "mods:snails/snails",
@@ -39,6 +42,7 @@ use exports::mcr::api::handler::Guest;
 use exports::mcr::api::mob_handler::{
     Arrival, Click, Death, Guest as MobGuest, Hit, Mob, Reaction,
 };
+use exports::mcr::api::old_entity_handler::{Guest as OldEntityGuest, OldEntity};
 use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
 use mcr::api::events::{Event, Outcome};
 use mcr::api::inventory::{self, Owner};
@@ -64,6 +68,15 @@ fn number(uuid: &str, key: &str) -> Option<i64> {
 
 fn set_number(uuid: &str, key: &str, value: i64) {
     let _ = mobs::set_data(uuid, key, &value.to_le_bytes());
+}
+
+/// A whole number in what Forge saved, which comes as the text of NBT: 5 of `{Clicks:5,Color:2b}`. A mod
+/// with more to read takes `mcr_mod::snbt` of the SDK.
+fn old_number(data: &str, key: &str) -> Option<i64> {
+    let fields = data.trim_matches(['{', '}']).split(',');
+    let mut fields = fields.filter_map(|field| field.split_once(':'));
+    let (_, value) = fields.find(|(name, _)| *name == key)?;
+    value.trim_end_matches(char::is_alphabetic).parse().ok()
 }
 
 fn friend(uuid: &str) -> Option<String> {
@@ -237,6 +250,27 @@ impl MobGuest for Snails {
             let text = Text::Plain("Your snail is gone".into());
             game::send_action_bar(&friend, &text);
         }
+    }
+}
+
+impl OldEntityGuest for Snails {
+    /// They stand in the world already, and `appeared` comes after this.
+    fn renew(entities: Vec<OldEntity>) -> Vec<bool> {
+        let read = entities.iter().map(|old| {
+            let (here, there) = match old.entity.kind.as_str() {
+                SHELL => ("clicks", "Clicks"),
+                KIND => ("meals", "Meals"),
+                // The ball of slime has all that was worth keeping.
+                _ => return true,
+            };
+            let number = old_number(&old.data, there);
+            if let Some(number) = number {
+                set_number(&old.entity.uuid, here, number);
+            }
+            // What says nothing to this version waits for another.
+            number.is_some()
+        });
+        read.collect()
     }
 }
 

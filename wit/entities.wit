@@ -474,6 +474,34 @@ interface lying-handler {
     blasted: func(things: list<thing>) -> list<string>;
 }
 
+/// An optional export, on the server (API 0.4.193): what Forge saved of the entities of a mod of Minecraft
+/// 1.7.10, for the mod that says in `[forge.entities]` of `mod.toml` what stands for them now. The engine
+/// has brought over what every entity has (where it stands, its name, health, attributes, effects, what it
+/// wears and who rides it), and into an entity of the game also what the game knows of the rest. All of
+/// that rest is in the data of the new entity under the key `Forge` until the mod has read it here. A mod
+/// that exports it is built for the world `old-entity-mod`.
+interface old-entity-handler {
+    use types.{entity};
+
+    /// An entity that stands for one of a mod of Forge.
+    record old-entity {
+        /// As it is in the world: the mod changes it with `entities`, `mobs` and `inventory`.
+        entity: entity,
+        /// The name it was saved under: `Thaumcraft.Golem`.
+        name: string,
+        /// What only its mod knew of it, as the text of NBT with the keys Forge saved it under. The
+        /// things in it are those of now.
+        data: string,
+    }
+
+    /// Such entities came with their chunk, at most 256 at a time, all of one dimension. They stand in
+    /// the world, and `mob-handler` has not heard yet that they appeared. For each, in their order,
+    /// whether the mod has read it: the engine forgets `Forge` then. The others keep it and come here
+    /// again the next time their chunk is loaded. An entity Forge saved nothing more of than every entity
+    /// has does not come here.
+    renew: func(entities: list<old-entity>) -> list<bool>;
+}
+
 /// Projectiles of `[[projectiles]]` in `mod.toml`, shot by code, on the server. The engine flies them
 /// and does what the entry says when they hit. Items, dispensers and mobs shoot them without code.
 /// Who wants to hear of hits watches `projectile-hit` of `happenings`. Since 0.4.18.

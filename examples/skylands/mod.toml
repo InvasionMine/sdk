@@ -5,16 +5,17 @@
 # skylands:terraces chunk by chunk (data/skylands/dimension/terraces.json, API 0.4.69), with
 # biomes it chooses by height and caves (API 0.4.70), and cuts the galleries of the high terraces
 # (data/skylands/worldgen/carver/galleries.json, API 0.4.74) only through stone (`replaceable`,
-# API 0.4.99). A pool ringed with moss and grass, lit with a diamond, leads to the terraces
-# (a flat portal full of water, API 0.4.105).
+# API 0.4.99). Over the high terraces stand arches of stone, a feature whose blocks the code puts after
+# it looked at the land around (data/skylands/worldgen/feature/arch.json, API 0.4.193). A pool ringed with
+# moss and grass, lit with a diamond, leads to the terraces (a flat portal full of water, API 0.4.105).
 [mod]
 id = "skylands"
 name = "Skylands"
 version = "0.1.0"
-api = "^0.4.150"
+api = "^0.4.193"
 environment = "server"
 entry = "skylands.wasm"
-description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает"
+description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает, и арками, которые он ставит"
 authors = ["mc-rust"]
 
 # The biome of the high terraces stands in the overworld as well, in place of some of its hills
@@ -69,7 +70,8 @@ flows = "water"
 bucket = "mist_bucket"
 
 # A gas (API 0.4.153): it goes up and gathers under ceilings, and there is only as much of it as was
-# poured.
+# poured. Nobody feels it, they breathe and walk in it as in air, and its random ticks come to the code,
+# which lets it thin out (API 0.4.193).
 [[fluids]]
 id = "aether"
 name = "Aether"
@@ -77,6 +79,8 @@ color = "#ffe08a"
 flows = "water"
 finite = true
 rises = true
+feels = "air"
+random_ticks = true
 bucket = "aether_bucket"
 
 [[items]]

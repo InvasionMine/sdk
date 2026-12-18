@@ -1571,6 +1571,22 @@ The things of `soaking` that are in a fluid, once a tick and dimension, at most 
 
 An explosion reaches things of `blasted`, which still lie there. The UUIDs of those it does not hurt: of what the mod made something else, say. All others it hurts as ever.
 
+## Интерфейс `old-entity-handler`
+
+An optional export, on the server (API 0.4.193): what Forge saved of the entities of a mod of Minecraft 1.7.10, for the mod that says in `[forge.entities]` of `mod.toml` what stands for them now. The engine has brought over what every entity has (where it stands, its name, health, attributes, effects, what it wears and who rides it), and into an entity of the game also what the game knows of the rest. All of that rest is in the data of the new entity under the key `Forge` until the mod has read it here. A mod that exports it is built for the world `old-entity-mod`.
+
+### record `old-entity`
+
+An entity that stands for one of a mod of Forge.
+
+- `entity: entity` — As it is in the world: the mod changes it with `entities`, `mobs` and `inventory`.
+- `name: string` — The name it was saved under: `Thaumcraft.Golem`.
+- `data: string` — What only its mod knew of it, as the text of NBT with the keys Forge saved it under. The things in it are those of now.
+
+### `renew: func(entities: list<old-entity>) -> list<bool>`
+
+Such entities came with their chunk, at most 256 at a time, all of one dimension. They stand in the world, and `mob-handler` has not heard yet that they appeared. For each, in their order, whether the mod has read it: the engine forgets `Forge` then. The others keep it and come here again the next time their chunk is loaded. An entity Forge saved nothing more of than every entity has does not come here.
+
 ## Интерфейс `projectiles`
 
 Projectiles of `[[projectiles]]` in `mod.toml`, shot by code, on the server. The engine flies them and does what the entry says when they hit. Items, dispensers and mobs shoot them without code. Who wants to hear of hits watches `projectile-hit` of `happenings`. Since 0.4.18.
@@ -2466,7 +2482,7 @@ A place in a dimension.
 
 ## Интерфейс `block-handler`
 
-Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`. Optional: a mod that exports it is built for the world `block-mod`. The game picks blocks for random ticks as it always does (`random_tick_speed` in each section of the chunks near players); the block it is `like` does what it does with them, and the mod hears of them besides: those of one game tick in one call during the next. At most 4096 a tick for all mods together; a mod that does not answer in time misses them, as a block misses a random tick. Since 0.4.78.
+Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`, and of its fluids with `flows` that have it in `[[fluids]]` (API 0.4.193). Optional: a mod that exports it is built for the world `block-mod`. The game picks blocks for random ticks as it always does (`random_tick_speed` in each section of the chunks near players); the block it is `like` does what it does with them, and the mod hears of them besides: those of one game tick in one call during the next. At most 4096 a tick for all mods together; a mod that does not answer in time misses them, as a block misses a random tick. Since 0.4.78.
 
 ### record `random-tick`
 
@@ -2474,7 +2490,7 @@ A block of the mod that got a random tick.
 
 - `dimension: identifier`
 - `pos: block-pos`
-- `state: string` — Its state now, after what the block it is like did.
+- `state: string` — Its state now, after what the block it is like did. That of a fluid has its `level`: 0 for a source and for a full block of a `finite` one, of which 1 to 7 is one to seven parts of eight less.
 
 ### `random-ticks: func(ticks: list<random-tick>)`
 
@@ -4399,7 +4415,7 @@ What the kinds of mobs a mod declared tell it. Optional: a mod that exports it i
 ### record `arrival`
 
 - `mob: mob`
-- `fresh: bool` — False when it came back with its chunk or after a restart.
+- `fresh: bool` — False when it came back with its chunk or after a restart. One that stands for an entity of a mod of Forge (`[forge.entities]` of `mod.toml`, API 0.4.193) is fresh when it comes first.
 
 ### record `hit`
 
@@ -4620,6 +4636,25 @@ One chunk the carver reaches.
 ### `carve: func(request: carve-request) -> list<list<u32>>`
 
 The blocks the starts cut into the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Each column is a list of runs from `min-y` up, `cut << 16 | count`: `count` blocks are carved when `cut` is not 0 and left when it is 0. A missing column and all above the last run are left. Carved blocks become air, or water or lava where the dimension's aquifers or sea are, and blocks caves never cut (bedrock and the like) stay, as do those not in the file's `replaceable` when it has one.
+
+## Интерфейс `feature-handler`
+
+Features whose blocks the mod's code puts while the world is made (API 0.4.193): `{"type": "mcr:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or Fabric in a `Feature` of its own.  It runs on threads of the world's own, as `generator-handler` does: each thread has an instance of the mod of its own, without `init`. But while `place` runs there is a world around it to look at: the chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any place in that chunk. These calls work then, for the dimension of the request: `write` of `log`; `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded. Every other call traps, and a call that traps puts nothing.  The server asks for the same place more than once and from any thread (a chunk is decorated again for its neighbours, and land seen from afar is asked for where nobody has been), so the same request with the same blocks around must give the same answer.
+
+### record `feature-place`
+
+A place a feature of the mod was put at.
+
+- `feature: string` — `feature` of its file: `<mod>:<name>`.
+- `settings: string` — The feature's file as written (JSON), with fields of the mod's own.
+- `dimension: identifier`
+- `seed: s64` — The world's seed.
+- `pos: block-pos` — Where its `placement` puts it, or the command, or the sapling that grows into it.
+- `random: s64` — Drawn for this place from the random the game draws its features from: the same whenever it is asked for again, another for the next place. For the random of the feature.
+
+### `place: func(at: feature-place) -> option<list<block-change>>`
+
+The blocks of the feature at their places in the world, each written as for `world.set-block`, data of a block entity too, at most 32768; none when it does not fit there. They stand as they are written, and what was at these places goes, so look first. Blocks outside the nine chunks or the height of the world are left out. Leaves learn how far the nearest log of the feature is, as those of a tree do: within six steps of one, from leaf to leaf, they stay, and farther away they decay as any leaves do, unless they are `persistent=true` or a block of the mod with `decays = "touched"`. A block nobody knows puts nothing at all.
 
 ## Интерфейс `logins`
 
@@ -7313,6 +7348,12 @@ A mod whose code cuts caves. Since 0.4.74.
 
 - include `game-mod`
 - export `carver-handler`
+## Мир `feature-mod`
+
+A mod whose code puts the blocks of features (API 0.4.193).
+
+- include `game-mod`
+- export `feature-handler`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.
@@ -7338,6 +7379,12 @@ A mod whose machines were saved in another way by its older versions (API 0.4.16
 
 - include `game-mod`
 - export `old-data-handler`
+## Мир `old-entity-mod`
+
+A mod that reads what Forge saved of the entities it has others for now (API 0.4.193).
+
+- include `game-mod`
+- export `old-entity-handler`
 ## Мир `data-reload-mod`
 
 A mod that hears that the data packs were loaded again (since API 0.4.110).

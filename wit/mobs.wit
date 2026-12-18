@@ -220,7 +220,8 @@ interface mob-handler {
 
     record arrival {
         mob: mob,
-        /// False when it came back with its chunk or after a restart.
+        /// False when it came back with its chunk or after a restart. One that stands for an entity of a
+        /// mod of Forge (`[forge.entities]` of `mod.toml`, API 0.4.193) is fresh when it comes first.
         fresh: bool,
     }
 

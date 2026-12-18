@@ -58,12 +58,12 @@ pub use handlers::State;
 pub use handlers::{
     Animations, Background, Biomes, BlockHits, Blocks, Blows, Books, Carvers, Column, Crafting,
     CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects,
-    EntityMenus, FluidOffers, Generators, Gui, Happenings, Harvests, Hurts, Impacts, Ingredients,
-    Input, Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lying, MachineLife,
-    MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
-    Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, Shots, Slots, Stacking,
-    Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees,
-    UseOn,
+    EntityMenus, Features, FluidOffers, Generators, Gui, Happenings, Harvests, Hurts, Impacts,
+    Ingredients, Input, Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lying,
+    MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
+    Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload, Schematics,
+    Settings, Shots, Slots, Stacking, Structures, Suggestions, Teleports, Terminals, Tnt,
+    TooltipThings, Tooltips, Touches, Trees, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -816,6 +816,17 @@ pub mod exports {
             export_macro_name: "export_old_data",
         });
     }
+    pub mod old_entities {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-old-entities; world old-entities { export mcr:api/old-entity-handler@0.4.0; }",
+            world: "mcr:sdk-old-entities/old-entities",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_old_entities",
+        });
+    }
     pub mod menus {
         wit_bindgen::generate!({
             path: "../wit",
@@ -916,6 +927,21 @@ pub mod exports {
             export_macro_name: "export_carvers",
         });
     }
+
+    pub mod features {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-features; world features { export mcr:api/feature-handler@0.4.0; }",
+            world: "mcr:sdk-features/features",
+            with: {
+                "mcr:api/types@0.4.0": crate::api::types,
+                "mcr:api/world@0.4.0": crate::api::world,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_features",
+        });
+    }
 }
 
 /// What the handlers get beside the types of [`api`].
@@ -952,6 +978,7 @@ pub mod events {
         Dispensed, Dispensing,
     };
     pub use crate::exports::entity_menus::exports::mcr::api::entity_menu_handler::MenuPress;
+    pub use crate::exports::features::exports::mcr::api::feature_handler::FeaturePlace;
     pub use crate::exports::fluid_offers::exports::mcr::api::fluid_offer_handler::FluidOffer;
     pub use crate::exports::generators::exports::mcr::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::mcr::api::gui_handler::{
@@ -990,6 +1017,7 @@ pub mod events {
     pub use crate::exports::motion::exports::mcr::api::motion_handler::{Jump, Landing};
     pub use crate::exports::notes::exports::mcr::api::note_handler::PlayedNote;
     pub use crate::exports::old_data::exports::mcr::api::old_data_handler::OldMachine;
+    pub use crate::exports::old_entities::exports::mcr::api::old_entity_handler::OldEntity;
     pub use crate::exports::picks::exports::mcr::api::pick_handler::BlockPick;
     pub use crate::exports::pickup::exports::mcr::api::pickup_handler::Pickup;
     pub use crate::exports::portal::exports::mcr::api::portal_handler::{
@@ -1048,13 +1076,13 @@ pub mod prelude {
     pub use crate::{
         Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Carvers, Column, Command, Config,
         Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers,
-        Drawing, Effects, EntityMenus, FluidOffers, Frames, Generators, Gui, Happenings, Harvests,
-        Hook, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items, Launches,
-        Logins, Loot, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot, MenuSlots,
-        MenuText, Menus, Mobs, Mod, Motion, Notes, OldData, Picks, Pickups, Portals, Rails,
-        ResourceReload, Schematics, Settings, Shots, Slots, Stacking, Structures, Styled,
-        Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn,
-        argument, flags, identifier, literal, snbt_argument,
+        Drawing, Effects, EntityMenus, Features, FluidOffers, Frames, Generators, Gui, Happenings,
+        Harvests, Hook, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items,
+        Launches, Logins, Loot, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot,
+        MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData, OldEntities, Picks, Pickups,
+        Portals, Rails, ResourceReload, Schematics, Settings, Shots, Slots, Stacking, Structures,
+        Styled, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees,
+        UseOn, argument, flags, identifier, literal, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

@@ -17,6 +17,13 @@
 //! `skylands:galleries` it lists is of code (API 0.4.74): the server asks [`Carvers::carve`] which
 //! blocks of a chunk its starts around cut, and straight galleries run through the stone there.
 //! Its file lists the blocks it may cut (`replaceable`, API 0.4.99): stone, so dirt and ores stay.
+//!
+//! The same biome has arches of stone over its terraces, a feature of code (API 0.4.193):
+//! `data/skylands/worldgen/feature/arch.json` is of `"type": "mcr:code"`, its `placed_feature` says
+//! where it is tried, and the server asks [`Features::place`] for its blocks. The code looks at the land
+//! around, up to 16 blocks away, so an arch may stand in two chunks. Try `/place feature skylands:arch`.
+//!
+//! The gas `skylands:aether` thins out: its random ticks come to [`Blocks::random_ticks`] (API 0.4.193).
 
 use mcr_mod::prelude::*;
 
@@ -254,4 +261,96 @@ impl Carvers for Skylands {
     }
 }
 
-mcr_mod::run!(Skylands, structures, generators, biomes, carvers);
+/// The four ways along the ground.
+const WAYS: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+
+/// Whether an arch may go through a block: air, and what gives way or is leaves.
+fn gives_way(dimension: &str, pos: BlockPos) -> bool {
+    let Some(state) = world::get_block(dimension, pos) else {
+        return false;
+    };
+    let id = state.split('[').next().unwrap_or_default();
+    registries::in_tag("minecraft:block", "minecraft:leaves", id)
+        || world::block_info(&state).is_some_and(|facts| facts.replaceable)
+}
+
+impl Features for Skylands {
+    /// An arch from the place to another foot `least` to `most` blocks away, of `block`, where both
+    /// stand on grass and nothing is in its way. `at.random` chooses the way and how far: there is no
+    /// other chance, for the same place may be asked for again and must get the same arch.
+    fn place(at: FeaturePlace) -> Option<Vec<world::BlockChange>> {
+        if at.feature != "skylands:arch" {
+            return None;
+        }
+        let block = setting(&at.settings, "block").unwrap_or("minecraft:mossy_cobblestone");
+        // The land the code sees ends 16 blocks from the place.
+        let length = |name, or| number(&at.settings, name).unwrap_or(or).clamp(4.0, 16.0) as i32;
+        let (least, most) = (length("least", 8.0), length("most", 16.0));
+        let (dx, dz) = WAYS[at.random.rem_euclid(4) as usize];
+        let longer = i64::from((most - least).max(0)) + 1;
+        let span = least + (at.random >> 8).rem_euclid(longer) as i32;
+        let column = |along: i32| (at.pos.x + dx * along, at.pos.z + dz * along);
+
+        let foot = |along: i32| {
+            let (x, z) = column(along);
+            let surface = world::Heightmap::MotionBlockingNoLeaves;
+            let y = world::height(&at.dimension, x, z, surface)?;
+            let ground = world::get_block(&at.dimension, BlockPos { x, y: y - 1, z })?;
+            ground.starts_with("minecraft:grass_block").then_some(y)
+        };
+        let (from, to) = (foot(0)?, foot(span)?);
+        if from.abs_diff(to) > 4 {
+            return None;
+        }
+        // Half a circle over the line between the feet.
+        let half = f64::from(span) / 2.0;
+        let crown = |along: i32| {
+            let line = f64::from(from) + f64::from((to - from) * along) / f64::from(span);
+            let side = (f64::from(along) - half) / half;
+            (line + half * (1.0 - side * side).max(0.0).sqrt()).round() as i32
+        };
+        let mut arch = Vec::new();
+        for along in 0..=span {
+            // Down to the lower of those beside it, so that the blocks hang together.
+            let beside = [along - 1, along + 1];
+            let beside = beside.into_iter().filter(|a| (0..=span).contains(a));
+            let top = crown(along);
+            let low = beside.map(crown).min().unwrap_or(top).min(top);
+            let (x, z) = column(along);
+            for y in low..=top {
+                let pos = BlockPos { x, y, z };
+                if !gives_way(&at.dimension, pos) {
+                    return None;
+                }
+                arch.push(world::BlockChange {
+                    pos,
+                    block: block.to_owned(),
+                });
+            }
+        }
+        Some(arch)
+    }
+}
+
+impl Blocks for Skylands {
+    /// Aether thins out: each random tick takes one of its eight parts away, until none is left.
+    fn random_ticks(&mut self, ticks: Vec<RandomTick>) {
+        for tick in ticks {
+            let level = tick.state.split("level=").nth(1);
+            let level = level.and_then(|l| l.trim_end_matches(']').parse::<u8>().ok());
+            // A full block has level 0, the last part is level 7.
+            let thinner = match level {
+                Some(level @ 0..7) => format!("skylands:aether[level={}]", level + 1),
+                Some(_) => "minecraft:air".to_owned(),
+                None => continue,
+            };
+            if let Err(why) = world::set_block(&tick.dimension, tick.pos, &thinner) {
+                warn!("aether: {why}");
+            }
+        }
+    }
+}
+
+mcr_mod::run!(
+    Skylands, structures, generators, biomes, carvers, features, blocks
+);

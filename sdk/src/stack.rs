@@ -46,6 +46,14 @@ pub const USE_TICK: &str = "mcr_use_tick";
 pub const BAR_WIDTH: &str = "mcr_bar_width";
 /// The colour of that bar, `0xrrggbb`; green without it.
 pub const BAR_COLOR: &str = "mcr_bar_color";
+/// API 0.4.191: the id of a head or skull item (`minecraft:zombie_head`, a head of a mod) that this
+/// stack shows over the layers of its armour when worn on the head, as Tinkers' Construct's
+/// slimeskull wears the head of its mob. The game's clients show the armour alone.
+pub const WORN_HEAD: &str = "mcr_worn_head";
+/// API 0.4.191: the colour (`0xrrggbb`, an int) the head of [`WORN_HEAD`] is multiplied by, as the
+/// slimeskull colours its mob's head as the material of its embellishment; without it the head
+/// keeps its own colours.
+pub const WORN_HEAD_COLOR: &str = "mcr_worn_head_color";
 
 /// The text of the value under a key of the `custom_data` in the components of a stack, as
 /// `item-stack.components` has them.

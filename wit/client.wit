@@ -617,7 +617,8 @@ interface lenses {
         /// lenses anew; they go on from where they are.
         on: bool,
         /// How many times closer, 1 to 100: the field of view is divided by it. With steps and
-        /// all lenses together it is at most 500.
+        /// all lenses together it is at most 500. Since API 0.4.191 it may be from 0.1: less than 1
+        /// makes the view wider than without the lens.
         closer: f32,
         into: travel,
         back: travel,
@@ -849,7 +850,9 @@ interface animation-handler {
 /// in load order, and does what they answer in that order. Each mod sees the book as its files
 /// are, before anything is changed. The call may take ten times the instructions of another
 /// (2 billion): it comes once in a session, and the book waits for it. Then the client makes the index of the sections and drops the
-/// paddings that stand on the wrong side, as Mantle does after the transformers.
+/// paddings that stand on the wrong side, as Mantle does after the transformers. API 0.4.191: the
+/// call comes again the next time the book opens after the server's data was read anew
+/// (`/reload`), and sections whose `condition` a tag of the world fails are gone before it.
 interface book-handler {
     /// A page of a book as the files have it.
     record book-page {

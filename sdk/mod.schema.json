@@ -83,6 +83,27 @@
       ],
       "description": "A number, or the name of one of the machine's."
     },
+    "AsideDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.aside]` (API 0.4.191): who comes into the block from a side, below its top, is thrown back\nout the way it came, as the congealed slime of Tinkers' Construct throws (`entityInside`): at\n`keep` times the speed it came with, along the side it is nearest to, unless it is near a corner.\nPlayers who sneak are not thrown. For a block whose collision box leaves room at its sides.",
+      "properties": {
+        "keep": {
+          "default": 0.949999988079071,
+          "description": "The part of its speed it is thrown back with, 0 to 2; 0.95 by default.",
+          "format": "float",
+          "type": "number"
+        },
+        "sound": {
+          "default": null,
+          "description": "What is heard from the block when it is thrown faster than 0.1 blocks a tick, as the step of\nthe congealed slime.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "AttributeDef": {
       "additionalProperties": false,
       "description": "An attribute of the mod, which every living entity has. Items, effects, enchantments and\ncommands change it as they do the game's; what it does is up to the mod's code.",
@@ -294,6 +315,17 @@
       "additionalProperties": false,
       "description": "A block a mod declares, in one of two ways.\n\nWith `base` the world stores a block state of the game that every client can draw; the server\nremembers which positions hold the mod's block, gives it its own id in events and drops its\nitem when it breaks.\n\nWith `like` the block is an entry of the block registry with an id, states and properties of\nits own. It has the shapes and the behaviour of the game's block unless the other fields say\ndifferently. Only mc-rust's own client can join a server with such entries.",
       "properties": {
+        "aside": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AsideDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who comes into it from a side is thrown back out (API 0.4.191): `[blocks.aside]`."
+        },
         "base": {
           "default": null,
           "description": "The block state of the game that stands in for it: `minecraft:red_concrete`.",
@@ -418,6 +450,14 @@
           "format": "float",
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "head_picture": {
+          "default": null,
+          "description": "API 0.4.191: for a head (a block like one of the game's heads or skulls), the picture its model\nwears, `textures/entity/<path>.png` of the id: of the game (`minecraft:blaze/blaze`) or of a\nmod. By default the mod's own `textures/entity/<id>.png`. Its wall block (`wall`) wears it too.",
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -902,6 +942,39 @@
         "stray": {
           "default": 1.0,
           "description": "How crooked it is, 0 to 16: the most a piece strays, in blocks, or in lengths of a piece of a\nbolt that has an end.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "BounceDef": {
+      "additionalProperties": false,
+      "description": "`[entities.bounce]` (API 0.4.191): how a mob bounces off the ground after a fall, as the skyslime of\nTinkers' Construct. It lands, and the speed of its fall times `up` throws it back up at once, its\nspeed along the ground times `along`; the sound plays from it.",
+      "properties": {
+        "after": {
+          "default": 2.0,
+          "description": "Blocks it has to fall, more than this, to bounce; 0 to 256, 2 by default.",
+          "format": "float",
+          "type": "number"
+        },
+        "along": {
+          "default": 1.0,
+          "description": "What its speed along the ground is multiplied by, 0 to 2; 1 by default (the skyslime's\n`1 / 0.95`).",
+          "format": "float",
+          "type": "number"
+        },
+        "sound": {
+          "default": null,
+          "description": "What is heard: an id of a sound of the game or of a mod.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "up": {
+          "default": 0.8999999761581421,
+          "description": "The part of the speed of the fall it rises with, 0 to 2; 0.9 by default.",
           "format": "float",
           "type": "number"
         }
@@ -1553,6 +1626,14 @@
           "description": "Its icon shows in the HUD and its line beside the inventory (API 0.4.179); `false` hides both,\nfor timers and cooldowns of the mod's code.",
           "type": "boolean"
         },
+        "icons": {
+          "default": 0,
+          "description": "API 0.4.191: icons by level, 1 to 16: `textures/mob_effect/<id>_<level>.png` for levels 1 to this\n(level 1 is the effect without amplifier), the last for higher levels, in place of\n`<id>.png`; as the piggybackpack of Tinkers' Construct shows one, two or three mobs.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
         "id": {
           "description": "The path of the id, as for items. The icon is `textures/mob_effect/<id>.png`.",
           "type": "string"
@@ -1675,6 +1756,17 @@
             "$ref": "#/definitions/BehaviorDef"
           },
           "type": "array"
+        },
+        "bounce": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BounceDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.191: after a fall of more than `after` blocks it bounces back up, and no fall hurts it\n(`SkySlimeEntity.causeFallDamage` of Tinkers' Construct). Only for living mobs."
         },
         "breathes_underwater": {
           "default": null,
@@ -2181,6 +2273,47 @@
         }
       ]
     },
+    "FadeDef": {
+      "additionalProperties": false,
+      "description": "How much a thing or a box of fluid shows through (API 0.4.191), as the casting table of Tinkers'\nConstruct lets its result appear and its fluid melt away while it cools: the part `value` is of\n`max` (with `since`, the ticks since `value` last changed), taken between `from` and `to` (0 to 1),\nis how opaque it is; with `out` the other way round. Fully clear it is not drawn; while `max` is 0\nor less it is not see-through at all.",
+      "properties": {
+        "from": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "max": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Amount"
+            }
+          ],
+          "description": "A number or a value."
+        },
+        "out": {
+          "default": false,
+          "type": "boolean"
+        },
+        "since": {
+          "default": false,
+          "description": "The time since `value` changed counts, not the value: clients run the clock themselves, and\nthe machine needs no turns meanwhile.",
+          "type": "boolean"
+        },
+        "to": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "max"
+      ],
+      "type": "object"
+    },
     "FallDef": {
       "additionalProperties": false,
       "description": "`[blocks.fall]` (API 0.4.190): how what falls onto the block bounces and how much the fall hurts,\nin place of the block of `like`, as the slime steel and congealed slime of Tinkers' Construct.",
@@ -2466,6 +2599,26 @@
         "id",
         "name"
       ],
+      "type": "object"
+    },
+    "FluidFaceDef": {
+      "additionalProperties": false,
+      "description": "A side of a box of fluid (API 0.4.191).",
+      "properties": {
+        "flowing": {
+          "default": false,
+          "description": "The fluid's flowing picture, half as big, in place of the still one.",
+          "type": "boolean"
+        },
+        "rotation": {
+          "default": 0,
+          "description": "Degrees the picture turns: 0, 90, 180 or 270.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
       "type": "object"
     },
     "FogDef": {
@@ -3927,6 +4080,11 @@
           ],
           "description": "It holds many of one item, put in and taken out by clicks on its front (API 0.4.47):\n`[machines.drawer]`."
         },
+        "dyed": {
+          "default": false,
+          "description": "The colour of a dyed item (`minecraft:dyed_color`) that places the machine paints the faces\nof its block with `tintindex` 0, as `machines.set-tints` does, and goes back into the item\nit drops and that a pick gives (API 0.4.191): the chest of Tinkers' Construct.",
+          "type": "boolean"
+        },
         "faces": {
           "anyOf": [
             {
@@ -4263,6 +4421,20 @@
           "description": "Does not show the player's inventory (API 0.4.16).",
           "type": "boolean"
         },
+        "armor": {
+          "default": null,
+          "description": "The player's armour in the menu (API 0.4.191): the head at this place, each next piece 18\npixels lower, as the tinker station of Tinkers' Construct has it. Their slots come after the\nmachine's, before the player's inventory, and take what the player could wear there.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "bars": {
           "default": [],
           "items": {
@@ -4327,6 +4499,19 @@
             "null"
           ]
         },
+        "name_on_click": {
+          "default": false,
+          "description": "The field has the keyboard only once it is clicked (API 0.4.191), as the name field of the\ntinker station of Tinkers' Construct: until then keys are the menu's (E closes it, a recipe\nviewer hears its keys). Without it the field has the keyboard from the start, as the anvil's.",
+          "type": "boolean"
+        },
+        "name_when": {
+          "default": [],
+          "description": "The field is there only while all of these hold (API 0.4.191), each as `[machines.menu.when]`\nsays it: the tinker station of Tinkers' Construct shows it while its result slot holds a\ntool and its tool slot is empty, `name_when = [{ slots = [4, 1] }, { slots = [0, 1],\nleast = 0, most = 0 }]`. A field that is not there takes no clicks and no keys, and what was\ntyped in it stays.",
+          "items": {
+            "$ref": "#/definitions/MenuWhenDef"
+          },
+          "type": "array"
+        },
         "numbers": {
           "default": [],
           "description": "Fields for numbers (API 0.4.16): `[[machines.menu.numbers]]`.",
@@ -4334,6 +4519,20 @@
             "$ref": "#/definitions/NumberDef"
           },
           "type": "array"
+        },
+        "offhand": {
+          "default": null,
+          "description": "The player's second hand at this place (API 0.4.191), after the armour.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "pages": {
           "default": [],
@@ -4366,6 +4565,18 @@
             "$ref": "#/definitions/RecipeAreaDef"
           },
           "type": "array"
+        },
+        "side": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SideDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The slots of a block beside the machine (API 0.4.191): `[machines.menu.side]`."
         },
         "slot_bars": {
           "anyOf": [
@@ -5960,6 +6171,16 @@
           },
           "type": "array"
         },
+        "item": {
+          "default": null,
+          "description": "The port is the tank of the item in this slot, counting from 0 (API 0.4.191), as the proxy tank of\nTinkers' Construct: what the item holds the port holds, and what goes in or out of the port\ngoes into the item or out of it at once. The item is one with `[items.fluid]`, or the item of a\nmachine with `keep` and a port of fluid, such as a tank (its `block_entity_data`). `max` names a\nvalue: the engine sets it to what the item holds at most, 0 while there is no such item, and\n`kind` to its fluid. Not with `pool`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "kind": {
           "default": null,
           "description": "The value that says which fluid it is, unless it takes a single one.",
@@ -7160,6 +7381,17 @@
           },
           "type": "array"
         },
+        "fade": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FadeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How much it shows through (API 0.4.191): drawn see-through, as the result of a casting table\nof Tinkers' Construct appears while it cools."
+        },
         "mob": {
           "default": false,
           "description": "Draws the mob the thing stands for, the one its component `minecraft:entity_data` names as\nthat of a spawn egg does, in place of the thing (API 0.4.173). `scale` is how big it is in\nblocks, along its height or its width, whichever is more; `at` is where its middle is.",
@@ -7255,6 +7487,29 @@
           "type": "string"
         }
       ]
+    },
+    "SideDef": {
+      "additionalProperties": false,
+      "description": "The slots of a block beside the machine in its menu (API 0.4.191): `[machines.menu.side]`, as the\ntables of Tinkers' Construct show a chest next to them (`SideInventoryContainer`). When the menu\nopens, the server looks north, east, south and west of the machine for the first block with slots\nit may show: a chest (both halves of a double one), a barrel, a shulker box, a hopper, a\ndispenser, a dropper, or a machine of a mod whose slots have no `when`, `most` and `unique`.\nIts slots come after the machine's and the player's worn ones, before the player's inventory, in\na panel left of the window with its name, three to six columns and a slider when they do not\nfit. Shift moves things from the machine into the inventory and then beside, from beside into the\nmachine and then the inventory, from the inventory into the machine and then beside.",
+      "properties": {
+        "tag": {
+          "default": null,
+          "description": "Only blocks whose block entity type is in this tag (`tconstruct:side_inventories`; the mod's\nown namespace without one), as the list of Tinkers' Construct. Without it every block above.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "texture": {
+          "default": null,
+          "description": "The picture of the panel, 64 by 64, laid out as `generic.png` of Tinkers' Construct: corners\n7 by 7 at (0, 0), (57, 0), (0, 57) and (57, 57) with the edges between them, the strip under\nthe name at (25, 7) 18 by 10, a slot at (7, 7) 18 by 18, an empty place at (25, 7), the\nhandle of the slider at (7, 25) 10 by 15, its track at (43, 7) 12 by 32. Without it the panel\nlooks like the game's windows.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     },
     "SignalDef": {
       "additionalProperties": false,
@@ -7408,6 +7663,14 @@
         "bucket": {
           "default": null,
           "description": "The fluid value of a port that buckets in these slots pour into and fill from, one bucket\na slot in each turn of the machine (API 0.4.24).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bucket_way": {
+          "default": null,
+          "description": "The value that says which way a `bucket` here goes (API 0.4.191): 0, or without it, a full one\npours and an empty one fills, 1 it only pours, 2 it only fills, as the mode of the bucket in\nthe menu of Tinkers' Construct's smeltery. A button with `value` and `steps = 3` turns it.",
           "type": [
             "string",
             "null"
@@ -7580,6 +7843,11 @@
             "$ref": "#/definitions/WordDef"
           },
           "type": "array"
+        },
+        "unique": {
+          "default": false,
+          "description": "One thing, by its item and components, in one slot of the grid only (API 0.4.191): players,\nhoppers and pipes put it where it is already, or into an empty slot when it is nowhere in\nthe grid, as the part and cast chests of Tinkers' Construct keep them (`isItemValid`).",
+          "type": "boolean"
         },
         "when": {
           "anyOf": [
@@ -8344,7 +8612,7 @@
       "description": "A box that is filled from below with the fluid of a port.",
       "properties": {
         "box": {
-          "description": "The box when it is full, in pixels as `shape` of a block.",
+          "description": "The box when it is full, in pixels as `shape` of a block. With `faces` it may be flat.",
           "items": {
             "format": "float",
             "type": "number"
@@ -8352,6 +8620,24 @@
           "maxItems": 6,
           "minItems": 6,
           "type": "array"
+        },
+        "faces": {
+          "additionalProperties": {
+            "$ref": "#/definitions/FluidFaceDef"
+          },
+          "description": "Only these sides are drawn, each with the fluid's still or flowing picture and the picture\nturned (API 0.4.191), as `FluidCuboid` of Mantle: `{ up = { flowing = true, rotation = 180 } }`.\nWithout it all six sides show the still picture.",
+          "type": "object"
+        },
+        "fade": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FadeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How much it shows through (API 0.4.191)."
         },
         "kind": {
           "default": null,
@@ -8373,9 +8659,26 @@
           "default": null,
           "description": "What is full, for a box without a port (API 0.4.179): a number or a value."
         },
+        "turn": {
+          "default": 0.0,
+          "description": "Degrees the box turns about the middle of the block, about y (API 0.4.191), as Mantle's\n`RenderingHelper.applyRotation`: -90 is a box on the south side moved to the west.",
+          "format": "float",
+          "type": "number"
+        },
         "value": {
           "description": "The value of a port with `carries = \"fluid\"`, or with `kind` and `max` any value of the machine\n(API 0.4.179): the code then sets which fluid shows and how much, as the window of a drain shows\nthe lowest fluid of its smeltery.",
           "type": "string"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RangeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Shown only while a value is in a range (API 0.4.191); the value as the server last told it."
         }
       },
       "required": [

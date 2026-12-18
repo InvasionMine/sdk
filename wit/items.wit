@@ -62,6 +62,10 @@ interface items {
     /// by its number, with the components of its data, as a tank fills it (API 0.4.182). None for a
     /// fluid without one, and on the client.
     filled-vessel: func(empty: identifier, fluid: s32) -> option<item-stack>;
+    /// How much of its fluid a full bucket or bottle holds, in thousandths of a bucket (API 0.4.191):
+    /// a bucket 1000, a bottle a third of a bucket (333), or what `bottle_amount` of its fluid
+    /// says. None for any other stack, and on the client.
+    vessel-amount: func(stack: item-stack) -> option<u32>;
     /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
     /// something; none when the slot holds no such item.
     contents: func(owner: owner, index: s32) -> option<list<slot>>;
@@ -85,6 +89,15 @@ interface items {
     using: func(player: string) -> option<holding>;
     /// Ends that without an effect.
     stop-using: func(player: string);
+    /// API 0.4.191: called while the mod answers `item-handler.used` of its item in a player's main
+    /// hand, the click goes on to the off hand when the answer is `refuse`, as when the main hand
+    /// holds nothing that reacts: `InteractionResultHolder.pass` of Forge, without the item doing
+    /// what the one it is `like` does (the Sinistral of the crossbow of Tinkers' Construct gives
+    /// the click to what is in the off hand). The off hand has its turn right after the answer, in
+    /// the same click, once, also when the player's client thinks the main hand used the click (a
+    /// charged crossbow). Without it `refuse` uses the click up. False, and
+    /// nothing happens, at any other time and on the client.
+    pass-on: func(player: string) -> bool;
     /// A number of its own of the item in a slot (`values` of `[items.inventory]`), which
     /// buttons and number fields of its menu set: 0 until set. None when the slot holds no item
     /// with such a number. Since 0.4.95.
@@ -116,6 +129,12 @@ interface items {
     /// file of a recipe, before it compares them with those in a slot. None for an empty stack and
     /// for an item or a component nobody knows. On the server only.
     canonical: func(item: item-stack) -> option<item-stack>;
+    /// The stack with the enchantments an enchantment provider of the data packs gives it (API 0.4.191),
+    /// as the game enchants what new mobs wear (`minecraft:mob_spawn_equipment`): `difficulty` is the
+    /// `special` of `world.local-difficulty`, 0 to 1. A stack the provider gives nothing comes back as
+    /// it was. None for an empty stack, an item nobody knows, a provider that is not there, and on the
+    /// client.
+    enchant-by-provider: func(item: item-stack, provider: identifier, difficulty: f32) -> option<item-stack>;
     /// What a stack is called, as its tooltip begins (API 0.4.160): the name somebody gave it, or that of
     /// the item. On the server it is a text component, which every player reads in their own
     /// language; on the client (API 0.4.161) plain text in the language of its player. None for an

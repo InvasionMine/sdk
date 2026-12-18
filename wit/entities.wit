@@ -232,6 +232,12 @@ interface entities {
     /// player holds the whole inventory), and what saved data does not hold: sprinting, swimming,
     /// the fluids it is in, an item in use. None for what is not there, and on the client.
     states: func(uuid: string) -> option<entity-states>;
+    /// API 0.4.191: what a shot takes along of the motion of whoever shoots it, in blocks a tick, as
+    /// `getKnownMovement` of the game gives it to `shootFromRotation`: of a player the step its
+    /// client made in the last tick (the server's velocity of a player is not its walk), of a
+    /// player that rides what carries it, of others their velocity. None for what is not there,
+    /// and on the client.
+    known-movement: func(uuid: string) -> option<vec3>;
 }
 
 /// Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a
@@ -408,6 +414,13 @@ interface effects {
     /// it has no such effect, and for 0 and less than -1: `entities.remove-effect` takes one away.
     /// Nothing on a client.
     set-duration: func(uuid: string, effect: identifier, ticks: s32) -> bool;
+    /// Milk and anything else that clears all effects (`clear_all_effects` of a consumed item)
+    /// leaves `effect` of the player alone for `ticks`, -1 with no end; 0 lifts it (API 0.4.191).
+    /// Forge's effects whose curative items are only the armor that gave them, or none at all,
+    /// port so. It is about the entity, not the effect it has now: give the time the effect lasts.
+    /// Kept while the server runs, not saved. False when there is no such entity or effect, or
+    /// for 0 when nothing was spared. Nothing on a client.
+    spare-from-milk: func(uuid: string, effect: identifier, ticks: s32) -> bool;
 }
 
 /// An optional export: hears what happens to effects. Since 0.4.17.
@@ -468,6 +481,8 @@ interface projectiles {
     use types.{identifier, entity, vec3};
     // For the stacks projectiles carry (API 0.4.179).
     use types.{item-stack};
+    // For bobbers of mods' rods (API 0.4.191).
+    use types.{hand};
 
     record shot {
         /// The full id of an entry of this or another mod: `arms:bolt`.
@@ -561,6 +576,85 @@ interface projectiles {
     /// bow of the game. One like an arrow is picked up as the stack. False for what is no projectile,
     /// is gone, a stack of air, and on the client.
     set-carried: func(projectile: string, carried: carried) -> bool;
+
+    /// API 0.4.191: how code casts the bobber of a fishing rod of its mod (`cast-bobber`), as the
+    /// `CombatFishingHook` of Tinkers' Construct does it. It is the game's bobber: it flies, bobs on
+    /// water until a fish bites and hooks what it strikes as the bobber of the game's rod does.
+    record bobber-cast {
+        /// Blocks a tick it leaves with along where the player looks: 0.6 of the game's rod.
+        speed: f32,
+        /// How far each part of its velocity may stray, the width of `triangle(0.5, spread)` the
+        /// speed is multiplied by: 0.0103365 of the game's rod.
+        spread: f32,
+        /// Luck of the Sea: what is added to the luck of the catch.
+        luck: u32,
+        /// Ticks a fish comes sooner: Lure of the game gives 100 a level.
+        lure: u32,
+        /// It clings to the side of a block it strikes, as on the ground, and lets go when that
+        /// block is gone and no other is within 0.06 of it: a grappling hook.
+        clings: bool,
+        /// A tag of entity types (`forge:collectables`) it hooks too, besides items: arrows, orbs.
+        hooks: option<identifier>,
+    }
+
+    /// API 0.4.191: casts a bobber from before the eyes of an online player, as a click with the
+    /// game's rod does: no sound, no statistic, nothing worn, the mod does that. Its line holds as
+    /// long as the player holds an item of the one in `hand` (the rod of the mod), stays within 32
+    /// blocks and lives; a player has one bobber at a time, and another it had is gone. The
+    /// enchantments of the rod act on it as on any shot. Hits come to `shot-handler` as those of
+    /// the game's bobber. An error says why not: no such player, nothing in that hand.
+    cast-bobber: func(player: string, hand: hand, cast: bobber-cast) -> result<entity, string>;
+    /// API 0.4.191: the bobber a player has out, of any rod.
+    bobber-of: func(player: string) -> option<entity>;
+
+    /// API 0.4.191: what a bobber does now.
+    record bobber-state {
+        /// The UUID of who cast it.
+        angler: option<string>,
+        /// The UUID of what it holds: somebody, an item, an arrow; of a part of a mob the mob.
+        hooked: option<string>,
+        /// A fish bites: reeling in now catches.
+        biting: bool,
+        /// It lies on the ground or clings to a block: reeling in wears the game's rod by 2.
+        grounded: bool,
+        /// It clings to a block (`clings`).
+        clinging: bool,
+    }
+
+    /// API 0.4.191: the state of a bobber; none for what is no bobber or is gone, and on the client.
+    bobber: func(uuid: string) -> option<bobber-state>;
+
+    /// API 0.4.191: how code reels a bobber in.
+    record reel {
+        /// The part of the way to its angler that what it holds is pulled: 0.1 of the game's rod. A
+        /// player it holds is pulled by its own client, by the game's 0.1, as with the game's rod.
+        pull: f32,
+        /// What it holds that the angler can pick up (an item, an arrow, a trident, an orb) is first
+        /// picked up by the angler, as when it walks into it; what is picked up is not pulled.
+        collect: bool,
+        /// A catch goes to the mod in `reeled.caught` instead of flying to the angler; the mod lands
+        /// what it wants of it with `land-catch`.
+        keep-catch: bool,
+    }
+
+    /// API 0.4.191: what reeling in did.
+    record reeled {
+        /// The catch kept for the mod (`keep-catch`); empty otherwise.
+        caught: list<item-stack>,
+        /// What the game's rod wears by: 5 for somebody hooked, 3 for an item, 1 for a catch, 2 on
+        /// the ground, else 0. The mod wears its rod itself.
+        wear: u32,
+    }
+
+    /// API 0.4.191: reels a bobber in as the game's rod does (`FishingHook.retrieve`): what it holds is
+    /// pulled to its angler, a fish that bites is caught from `minecraft:gameplay/fishing` with the
+    /// rod the angler holds and the luck of the bobber and of the angler, the advancement
+    /// `fishing_rod_hooked` triggers, and the bobber is gone. Nothing is worn and no sound plays.
+    /// None when it is no bobber, is gone, its angler is no player online, and on the client.
+    reel-in: func(bobber: string, reel: reel) -> option<reeled>;
+    /// API 0.4.191: stacks fly from `origin` to a player as a catch of the game does, each with an orb
+    /// of 1 to 6 experience; fishes count as caught. False for no such player and on the client.
+    land-catch: func(player: string, origin: vec3, stacks: list<item-stack>) -> bool;
 }
 
 /// Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its

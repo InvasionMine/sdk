@@ -404,6 +404,21 @@ interface %world {
     /// of Tinkers' Construct. With `blocks` a mod breaks a sphere or any shape it reckons.
     explode-hurting: func(blast: blast, hurt: blast-hurt) -> result<_, string>;
 
+    /// How a blast of `explode-with` goes off (API 0.4.191).
+    record blast-ways {
+        /// Without the sound and the particles of the game, as `explode-quietly`.
+        quiet: bool,
+        /// Its own damage and push, as `explode-hurting`; the game's without.
+        hurt: option<blast-hurt>,
+        /// The blocks it breaks drop all their loot, whatever the game rules
+        /// `*_explosion_drop_decay` say: `DESTROY` of the game before 1.21.2, which mods of that time
+        /// took (the EFLN of Tinkers' Construct).
+        whole-loot: bool,
+    }
+
+    /// An explosion as `explode`, gone off in the ways told (API 0.4.191).
+    explode-with: func(blast: blast, ways: blast-ways) -> result<_, string>;
+
     /// A box of blocks in a dimension: its lowest corner and how many blocks it is along x, y and
     /// z (API 0.4.142).
     record block-box {
@@ -495,6 +510,21 @@ interface %world {
     /// How warm the biome is at a block, lower higher up (`Biome.getTemperature`, API 0.4.190): below
     /// 0.15 it snows and water freezes. None where nothing is loaded, and on the client.
     temperature: func(dimension: identifier, pos: block-pos) -> option<f32>;
+
+    /// How hard a place is (`DifficultyInstance`, API 0.4.191): by it the game dresses and arms the mobs
+    /// that appear there.
+    record place-difficulty {
+        /// The difficulty of the world (0 peaceful to 3 hard), grown by how long players stayed in the
+        /// chunk, how old the world is and the moon: 0 to 6.75.
+        effective: f32,
+        /// `getSpecialMultiplier`: 0 up to an effective 2, 1 from 4, linear between. The chances of the
+        /// equipment of a new mob and of its enchantments go by it.
+        special: f32,
+    }
+
+    /// The difficulty at a block (API 0.4.191), as a mob that appears there gets it. None where nothing
+    /// is loaded, and on the client.
+    local-difficulty: func(dimension: identifier, pos: block-pos) -> option<place-difficulty>;
     /// The structures with a piece that holds the place (a village, a fortress), as the
     /// `location_check` of advancements and loot sees them: only those whose start chunk is
     /// loaded. Empty on the client and where nothing is loaded. Since 0.4.80.

@@ -339,7 +339,8 @@ interface happenings {
         /// A player finished eating or drinking.
         item-consumed(consumed),
         /// What a player or a mob holds or wears is another item now. A change of the count,
-        /// the damage or the charge does not count.
+        /// the damage or the charge does not count, unless the mod asked for it with
+        /// `watch-equipment-stacks` (API 0.4.191).
         equipment-changed(equipment-change),
         /// Something is about to explode. Cancellable; `amount` sets the power.
         explosion(explosion),
@@ -383,6 +384,12 @@ interface happenings {
     /// `equipment-changed` the one before or after), `entities` is the wearer, the source of the
     /// explosion or the projectile, `blocks` never matches. Valid only during `init`.
     watch-filtered: func(kind: happening-kind, filter: filter);
+    /// After it (API 0.4.191) `equipment-changed`, as the mod watches it, also comes when a slot holds
+    /// another stack of the same item: other components or another count, as the game compares the
+    /// stacks of the equipment (`equipmentHasChanged`). With `wear` false a change of the damage
+    /// alone does not count. A change the mod itself makes in the call that hears of it does not
+    /// come back to it. Valid only during `init`.
+    watch-equipment-stacks: func(wear: bool);
 }
 
 /// An optional export: hears what the mod watches with `happenings`. Since 0.4.8.
@@ -460,7 +467,8 @@ interface resource-reload-handler {
 /// game. Where the mod has no loot code, a function leaves the stack, a condition fails, an entry
 /// and a modifier give nothing more.
 /// `function`, `condition`, `entry` and `modify` run in the middle of the roll: calls of the API find
-/// nothing and change nothing there, all they need comes with the call. `mob-drops` hears the mods
+/// nothing and change nothing there, all they need comes with the call; only `registries` answer
+/// (API 0.4.191), so that the code can look up tags. `mob-drops` hears the mods
 /// one after another in load order, each with what the one before left, and may call the API.
 interface loot-handler {
     use types.{identifier, vec3, entity, item-stack};
@@ -601,8 +609,9 @@ interface hurt-handler {
     /// What a hit is about to take off the health.
     record hurt-hit {
         victim: entity,
-        /// Half hearts the health is to lose, after armour, enchantments, resistance and what the
-        /// absorption took; what the game counted for this hit before the mods.
+        /// Half hearts the health is to lose, after a raised shield (API 0.4.191), armour,
+        /// enchantments, resistance and what the absorption took; what the game counted for this
+        /// hit before the mods.
         amount: f32,
         /// Half hearts of it absorption took already.
         absorbed: f32,

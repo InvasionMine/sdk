@@ -349,6 +349,13 @@ interface game {
     /// from the command. Whether anything changed; an error for no such player, advancement or
     /// criterion, and on a client (API 0.4.85).
     award-advancement: func(player: string, advancement: identifier, criterion: option<string>, granted: bool) -> result<bool, string>;
+    /// API 0.4.191: fires a trigger of the game's advancements that takes one item, for an online
+    /// player, as the game does when that happens with an item of its own: `minecraft:shot_crossbow`
+    /// (a crossbow of a mod shot), `minecraft:using_item`, `minecraft:consume_item`,
+    /// `minecraft:filled_bucket`, `minecraft:used_totem`. The item conditions of the criteria are
+    /// tested against `item`, item predicates of mods too. An error for another trigger, an item
+    /// nobody knows, no such player online, and on a client.
+    item-trigger: func(player: string, trigger: identifier, item: item-stack) -> result<_, string>;
     /// Uses up the click the player makes now, as an item or a block of the game does when its use
     /// worked (API 0.4.123): the other hand and the item's own use do not come after it, and with
     /// `swing` the arm swings, also on the player's own screen. Call it while a `block-interact`,

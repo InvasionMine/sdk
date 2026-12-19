@@ -507,6 +507,15 @@ interface gui {
     /// its `%s`; what is left over, and all of it for a fluid without units, in millibuckets. Empty
     /// for a fluid nobody knows.
     fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>;
+    /// The same while Shift is held, and the line that says so while it is not.
+    record shift-units {
+        units: list<tuple<string, u32>>,
+        /// A translation key, or the text itself.
+        hint: string,
+    }
+    /// An amount of a fluid as tooltips tell it while Shift is held (`shift` of `[[fluids]]`, API 0.4.197).
+    /// None for a fluid that has no other units then.
+    fluid-units-shift: func(fluid: string, amount: u32) -> option<shift-units>;
 
     /// How wide a text is.
     text-width: func(text: string) -> u32;

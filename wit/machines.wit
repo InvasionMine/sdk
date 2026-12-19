@@ -477,6 +477,8 @@ interface machines {
     /// world too. It comes from `custom_data.texture` of the item that placed the machine and goes back
     /// into the items it drops. None for a machine without one, without `retextured`, or where none
     /// stands. On the server only.
+    /// API 0.4.197: in the middle of a roll of loot too (`loot-handler`), and for a block that shows a look of
+    /// the resource packs the text that names it, `mcr:look;<folder>;<string>`.
     texture-of: func(block: block-ref) -> option<identifier>;
     /// Lets a machine with `retextured` look like a block, or with none like its own model (API 0.4.179).
     /// False where no such machine stands. On the server only.
@@ -1056,6 +1058,15 @@ interface networks {
     /// What a number of a fluid stands for: the fluid and its data, an empty one for those of
     /// `fluids` (API 0.4.180). None for 0 and for a number nobody gave.
     data-of: func(number: s32) -> option<fluid-data>;
+
+    /// The sounds of a vessel with a fluid (API 0.4.197).
+    record fluid-sounds {
+        fill: identifier,
+        empty: identifier,
+    }
+    /// What is heard when a bucket takes the fluid of this number and when it gives it away (API 0.4.197):
+    /// what `sounds` of `[[fluids]]` says, else the game's own. None as for `data-of`.
+    sounds-of: func(number: s32) -> option<fluid-sounds>;
     /// The numbers of the fluids in the tanks of `tanks-at`, in their order, 0 for an empty one: so
     /// the data of what they hold is known (API 0.4.180). None as for `tanks-at`.
     tank-numbers-at: func(at: block-face) -> option<list<s32>>;

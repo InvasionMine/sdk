@@ -1043,7 +1043,11 @@ The properties of a block and all values of each, in the game's order (API 0.4.1
 
 ### `bounds: func(dimension: identifier) -> option<dimension-bounds>`
 
-Where the blocks of a dimension can be; none for a dimension that is not loaded. On the server only. Since API 0.4.109.
+Where the blocks of a dimension can be; none for a dimension that is not loaded. On the server; on the client as well (API 0.4.197), for the dimension its player is in. Since API 0.4.109.
+
+### `logical-height: func(dimension: identifier) -> option<u32>`
+
+How many layers from the lowest up a dimension uses for travel (`logical_height`, API 0.4.197): 384 in the overworld, 128 in the Nether, whose blocks go up to 256. Portals stand no higher, and chorus fruit takes nobody above it. None for one that is not loaded, and on the client for other dimensions than its player's.
 
 ### `sea-level: func(dimension: identifier) -> option<s32>`
 
@@ -1068,6 +1072,10 @@ Whether a mob of `kind` could come out of a spawner with its feet at `position` 
 ### `play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32)`
 
 Plays a sound for the players near enough to hear it. `category` is one of the game's sound sources: `master`, `block`, `hostile`, `player`, ...
+
+### `play-sound-to: func(player: string, sound: identifier, category: string, volume: f32, pitch: f32) -> bool`
+
+A sound only this player hears, where they stand (API 0.4.197), as that of a thing done in a menu. `player` is a UUID. False when there is no such player. On the server only.
 
 ### `level-event: func(dimension: identifier, pos: block-pos, event: s32, data: s32) -> bool`
 
@@ -1233,7 +1241,7 @@ Whether rain falls on a block now (`isRainingAt`, API 0.4.190): it rains, nothin
 
 ### `temperature: func(dimension: identifier, pos: block-pos) -> option<f32>`
 
-How warm the biome is at a block, lower higher up (`Biome.getTemperature`, API 0.4.190): below 0.15 it snows and water freezes. None where nothing is loaded, and on the client.
+How warm the biome is at a block, lower higher up (`Biome.getTemperature`, API 0.4.190): below 0.15 it snows and water freezes. None where nothing is loaded; on the client since API 0.4.197.
 
 ### record `place-difficulty`
 
@@ -3719,7 +3727,7 @@ How the machine with `[machines.rotation]` at a block turns (API 0.4.185): the s
 
 ### `texture-of: func(block: block-ref) -> option<identifier>`
 
-The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks` (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"` take it for the textures their `retextured` names, and since API 0.4.180 the model of its block in the world too. It comes from `custom_data.texture` of the item that placed the machine and goes back into the items it drops. None for a machine without one, without `retextured`, or where none stands. On the server only.
+The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks` (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"` take it for the textures their `retextured` names, and since API 0.4.180 the model of its block in the world too. It comes from `custom_data.texture` of the item that placed the machine and goes back into the items it drops. None for a machine without one, without `retextured`, or where none stands. On the server only. API 0.4.197: in the middle of a roll of loot too (`loot-handler`), and for a block that shows a look of the resource packs the text that names it, `mcr:look;<folder>;<string>`.
 
 ### `set-texture: func(block: block-ref, texture: option<identifier>) -> bool`
 
@@ -4109,6 +4117,17 @@ The number of a fluid with data (API 0.4.180): what the value `kind` of a port h
 ### `data-of: func(number: s32) -> option<fluid-data>`
 
 What a number of a fluid stands for: the fluid and its data, an empty one for those of `fluids` (API 0.4.180). None for 0 and for a number nobody gave.
+
+### record `fluid-sounds`
+
+The sounds of a vessel with a fluid (API 0.4.197).
+
+- `fill: identifier`
+- `empty: identifier`
+
+### `sounds-of: func(number: s32) -> option<fluid-sounds>`
+
+What is heard when a bucket takes the fluid of this number and when it gives it away (API 0.4.197): what `sounds` of `[[fluids]]` says, else the game's own. None as for `data-of`.
 
 ### `tank-numbers-at: func(at: block-face) -> option<list<s32>>`
 
@@ -5230,6 +5249,10 @@ The keys of the keyboard that are down now, named like `default-key`: `key.keybo
 
 Called from `tooltip-handler.tooltip-lines` (API 0.4.190): the game's lines of these components of the stack are left out of the tooltip it is asked for, as `tooltip_display` leaves them out, while the same keys are held: `minecraft:attribute_modifiers`, `minecraft:enchantments`. So a tool hides «When in Main Hand» while Shift shows its own stats. What several mods hide adds up; outside that call, and on the server, it does nothing.
 
+### `refresh-tooltip: func(ticks: u32)`
+
+Called from `tooltip-handler.tooltip-lines` (API 0.4.197): the client asks for the lines of this tooltip again after `ticks`, 1 to 20, in place of a second, while it shows it: for lines that follow the world, the light or the height where the player is. The soonest of several mods counts. Outside that call, and on the server, it does nothing.
+
 ## Интерфейс `screens`
 
 Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -5630,7 +5653,7 @@ An optional export, on the client: adds lines to the tooltips of items. Since 0.
 
 ### `tooltip-lines: func(of: tooltip) -> list<text>`
 
-The lines below those of the game, 256 at most (32 before API 0.4.179). The client keeps them while it shows the tooltip and asks again when the stack, Shift, Control or Alt changes (Control and Alt since API 0.4.177, `keys.held` says which are down), and otherwise once a second.
+The lines below those of the game, 256 at most (32 before API 0.4.179). The client keeps them while it shows the tooltip and asks again when the stack, Shift, Control or Alt changes (Control and Alt since API 0.4.177, `keys.held` says which are down), and otherwise once a second, or as soon as `keys.refresh-tooltip` says.
 
 ## Интерфейс `tooltip-things-handler`
 
@@ -6205,6 +6228,17 @@ Says where this mod draws panels of its own beside the window of the open menu (
 ### `fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>`
 
 An amount of a fluid in the units its mod gives it (`units` of `[[fluids]]`, API 0.4.195), as the tooltips of tanks tell it: the key of each text, or the text itself, with how many stands for its `%s`; what is left over, and all of it for a fluid without units, in millibuckets. Empty for a fluid nobody knows.
+
+### record `shift-units`
+
+The same while Shift is held, and the line that says so while it is not.
+
+- `units: list<tuple<string, u32>>`
+- `hint: string` — A translation key, or the text itself.
+
+### `fluid-units-shift: func(fluid: string, amount: u32) -> option<shift-units>`
+
+An amount of a fluid as tooltips tell it while Shift is held (`shift` of `[[fluids]]`, API 0.4.197). None for a fluid that has no other units then.
 
 ### `text-width: func(text: string) -> u32`
 

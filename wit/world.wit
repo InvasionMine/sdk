@@ -330,8 +330,13 @@ interface %world {
     /// On the server only.
     block-properties: func(block: identifier) -> list<tuple<string, list<string>>>;
     /// Where the blocks of a dimension can be; none for a dimension that is not loaded. On the
-    /// server only. Since API 0.4.109.
+    /// server; on the client as well (API 0.4.197), for the dimension its player is in. Since API 0.4.109.
     bounds: func(dimension: identifier) -> option<dimension-bounds>;
+    /// How many layers from the lowest up a dimension uses for travel (`logical_height`, API 0.4.197): 384 in
+    /// the overworld, 128 in the Nether, whose blocks go up to 256. Portals stand no higher, and
+    /// chorus fruit takes nobody above it. None for one that is not loaded, and on the client for
+    /// other dimensions than its player's.
+    logical-height: func(dimension: identifier) -> option<u32>;
     /// The sea level of a dimension (API 0.4.194), 63 in the overworld; none for one that is not loaded. On
     /// the server only.
     sea-level: func(dimension: identifier) -> option<s32>;
@@ -360,6 +365,9 @@ interface %world {
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
     play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
+    /// A sound only this player hears, where they stand (API 0.4.197), as that of a thing done in a menu.
+    /// `player` is a UUID. False when there is no such player. On the server only.
+    play-sound-to: func(player: string, sound: identifier, category: string, volume: f32, pitch: f32) -> bool;
     /// What clients show and play at a block by one of the game's own numbers (API 0.4.194), as
     /// `Level.levelEvent`: 2001 a broken block, 3003 wax, 3005 an axe that scrapes. `data` is what the
     /// number takes, 0 for most. Players within 64 blocks get it. False where nothing is loaded. On
@@ -571,7 +579,7 @@ interface %world {
     /// it, and the biome has rain there rather than snow. False on the client.
     raining-at: func(dimension: identifier, pos: block-pos) -> bool;
     /// How warm the biome is at a block, lower higher up (`Biome.getTemperature`, API 0.4.190): below
-    /// 0.15 it snows and water freezes. None where nothing is loaded, and on the client.
+    /// 0.15 it snows and water freezes. None where nothing is loaded; on the client since API 0.4.197.
     temperature: func(dimension: identifier, pos: block-pos) -> option<f32>;
 
     /// How hard a place is (`DifficultyInstance`, API 0.4.191): by it the game dresses and arms the mobs

@@ -307,7 +307,7 @@ claude mcp add mc-rust -- C:\mcr\cargo-mcr.exe mcp
 | `Projectile.setOwner`, `getOwner` | `projectiles::set_shooter`, `shooter_of` (API 0.4.194) | MODS «`projectiles` — выстрел из кода» |
 | свой рендер снаряда с жидкостью, свой `FishingHookRenderer` | `projectiles::set_look` (API 0.4.194) | MODS «`projectiles` — выстрел из кода» |
 | счётчик тиков в `tick` снаряда, который сохраняется (`fuse`, `life`) | `scheduler::at_age` (API 0.4.194), сколько лежит в блоке — `projectiles::set_rest` | MODS «`scheduler` — отложенные задачи» |
-| `WandererTradesEvent`, `VillagerTradesEvent` со своим `ItemListing` | файл `villager_trade` и тег, вещь и цену считает `mcr:code` (API 0.4.194) | MODS «Профессии жителей» |
+| `WandererTradesEvent`, `VillagerTradesEvent` со своим `ItemListing` | файл `villager_trade` и тег, вещь и цену считает `mcr:code` (API 0.4.194); несколько копий сделки в списке — `"mcr:weight"` (API 0.4.197) | MODS «Профессии жителей» |
 | `MobEffectLiquidBlock.entityInside` с `addEffect` | `effects` у `[[fluids]]` (API 0.4.194) | MODS «Жидкости» |
 | `StickyBlock`, `isStickyBlock`, `canStickTo` | `sticks` у `[[blocks]]` (API 0.4.194) | MODS «Блоки и предметы в `mod.toml`» |
 | `MobEffectEvent.Added` с `MobEffectInstance.setDuration`, атрибуты длительности эффектов (Tinkers' `good_effect_duration`, `bad_effect_duration`) | `lengthens` у `[[attributes]]` (API 0.4.179) в момент наложения; позже — `effects::set_duration` | MODS «Эффекты, зелья и атрибуты в `mod.toml`», «`effect-handler`» |

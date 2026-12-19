@@ -589,6 +589,15 @@
             "null"
           ]
         },
+        "jump_add": {
+          "default": null,
+          "description": "API 0.4.197: added to the speed of a jump off it, after `jump_factor` and whatever the jump strength of\nthe one who jumps is, to a thousandth: 0.06 is a seventh of a player's. Counts for the block the feet are in, and\nfor the one below when that is air.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "jump_factor": {
           "default": null,
           "description": "Height of jumps from it: honey 0.5.",
@@ -849,6 +858,22 @@
         "touch": {
           "default": false,
           "description": "The mod hears of living things that are in it or stand on it in `touch-handler` (API 0.4.168).",
+          "type": "boolean"
+        },
+        "touch_every": {
+          "default": null,
+          "description": "API 0.4.197: after how many ticks the mod hears again of who stays, 1 to 1200; without it after 10. With\nit the mod hears of every block of the kind one is in, not of one of them. For blocks that hurt\neach tick as the game's cactus does: who was just hurt is spared by the game itself.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "touch_things": {
+          "default": false,
+          "description": "API 0.4.197: the mod hears of things in it as well: items, boats, arrows.",
           "type": "boolean"
         },
         "transparent": {
@@ -2726,6 +2751,17 @@
           "description": "In the world it falls up and spreads under ceilings, as a gas does (API 0.4.153). Needs `flows`.",
           "type": "boolean"
         },
+        "shift": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ShiftDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Other units while Shift is held, and a line that says so (API 0.4.197): `{ units = [{ text = \"%s\nbuckets\", amount = 1000 }], hint = \"Hold Shift for buckets\" }`. Goes with `units`."
+        },
         "slows": {
           "default": null,
           "description": "The part of the speed along the ground, 0 to 1, that a full block of it takes in every tick from\nwho and what is in it (API 0.4.193); one with 3 of 8 parts takes three eighths of that. Needs\n`flows`.",
@@ -2734,6 +2770,17 @@
             "number",
             "null"
           ]
+        },
+        "sounds": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SoundsDef2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sounds of a vessel that takes it and gives it away (API 0.4.197): `{ fill =\n\"minecraft:item.bucket.fill_lava\", empty = \"minecraft:item.bucket.empty_lava\" }`. By default\nthose of a bucket of water, or of a bottle for bottles."
         },
         "swim": {
           "default": null,
@@ -7800,6 +7847,28 @@
         }
       ]
     },
+    "ShiftDef": {
+      "additionalProperties": false,
+      "description": "`shift` of a fluid (API 0.4.197).",
+      "properties": {
+        "hint": {
+          "description": "The line under the amount while Shift is not held: a translation key, or the text itself.",
+          "type": "string"
+        },
+        "units": {
+          "description": "The units then, the biggest first.",
+          "items": {
+            "$ref": "#/definitions/UnitDef"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "units",
+        "hint"
+      ],
+      "type": "object"
+    },
     "ShownDef": {
       "additionalProperties": false,
       "description": "The thing of a slot, drawn in or on the block.",
@@ -8432,6 +8501,24 @@
           ]
         }
       },
+      "type": "object"
+    },
+    "SoundsDef2": {
+      "additionalProperties": false,
+      "description": "`sounds` of a fluid (API 0.4.197).",
+      "properties": {
+        "empty": {
+          "type": "string"
+        },
+        "fill": {
+          "description": "A sound event of the game or of any mod, with a namespace.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fill",
+        "empty"
+      ],
       "type": "object"
     },
     "SpanDef": {

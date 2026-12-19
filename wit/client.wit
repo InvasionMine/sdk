@@ -71,6 +71,11 @@ interface keys {
     /// So a tool hides «When in Main Hand» while Shift shows its own stats. What several mods hide
     /// adds up; outside that call, and on the server, it does nothing.
     hide-in-tooltip: func(components: list<string>);
+    /// Called from `tooltip-handler.tooltip-lines` (API 0.4.197): the client asks for the lines of this
+    /// tooltip again after `ticks`, 1 to 20, in place of a second, while it shows it: for lines that
+    /// follow the world, the light or the height where the player is. The soonest of several mods
+    /// counts. Outside that call, and on the server, it does nothing.
+    refresh-tooltip: func(ticks: u32);
 }
 
 /// Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -684,7 +689,7 @@ interface tooltip-handler {
     /// The lines below those of the game, 256 at most (32 before API 0.4.179). The client keeps them
     /// while it shows the tooltip and asks again when the stack, Shift, Control or Alt changes
     /// (Control and Alt since API 0.4.177, `keys.held` says which are down), and otherwise once a
-    /// second.
+    /// second, or as soon as `keys.refresh-tooltip` says.
     tooltip-lines: func(of: tooltip) -> list<text>;
 }
 

@@ -8,9 +8,9 @@
 
 use std::f64::consts::TAU;
 
-use mcr_mod::api::happenings::ProjectileHit;
-use mcr_mod::api::projectiles::{Shot, Tuning};
-use mcr_mod::prelude::*;
+use tachyon_sdk::api::happenings::ProjectileHit;
+use tachyon_sdk::api::projectiles::{Shot, Tuning};
+use tachyon_sdk::prelude::*;
 
 const EMBER: &str = "arsenal:ember";
 const GRENADE: &str = "arsenal:grenade";
@@ -134,4 +134,4 @@ impl Impacts for Arsenal {
     }
 }
 
-mcr_mod::run!(Arsenal, happenings, blows, impacts);
+tachyon_sdk::run!(Arsenal, happenings, blows, impacts);

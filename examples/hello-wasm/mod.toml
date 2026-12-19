@@ -7,4 +7,4 @@ api = "^0.4"
 environment = "both"
 entry = "hello_wasm.wasm"
 description = "Пример мода на Rust без SDK: команда, хранилище и защита алмазной руды"
-authors = ["mc-rust"]
+authors = ["tachyon"]

@@ -9,7 +9,7 @@ version = "0.1.0"
 api = "^0.4.186"
 environment = "server"
 description = "Рубиновая руда, блок, лампа и кирка: настоящие блоки и предметы без кода"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 [[items]]
 id = "ruby"

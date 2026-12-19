@@ -1,5 +1,5 @@
 {
-  "type": "mcr:code",
+  "type": "tachyon:code",
   "feature": "skylands:arch",
   "block": "minecraft:mossy_cobblestone",
   "least": 8,

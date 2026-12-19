@@ -6,8 +6,8 @@
 //! backpack, or with the backpack on a stack, stuffs it, as the bundles of the game (`stacking`, API
 //! next).
 
-use mcr_mod::api::inventory::{Owner, Slot};
-use mcr_mod::prelude::*;
+use tachyon_sdk::api::inventory::{Owner, Slot};
+use tachyon_sdk::prelude::*;
 
 const WAND: &str = "gear:wand";
 const VEST: &str = "gear:vest";
@@ -378,4 +378,4 @@ impl Stacking for Gear {
     }
 }
 
-mcr_mod::run!(Gear, items, happenings, stacking);
+tachyon_sdk::run!(Gear, items, happenings, stacking);

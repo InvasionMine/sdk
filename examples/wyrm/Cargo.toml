@@ -1,6 +1,6 @@
 [package]
 name = "wyrm"
-description = "Example mc-rust mod (wyrm), a WebAssembly component: a mob of several parts"
+description = "Example tachyon mod (wyrm), a WebAssembly component: a mob of several parts"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

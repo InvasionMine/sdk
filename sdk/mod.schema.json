@@ -362,7 +362,7 @@
     },
     "BlockDef": {
       "additionalProperties": false,
-      "description": "A block a mod declares, in one of two ways.\n\nWith `base` the world stores a block state of the game that every client can draw; the server\nremembers which positions hold the mod's block, gives it its own id in events and drops its\nitem when it breaks.\n\nWith `like` the block is an entry of the block registry with an id, states and properties of\nits own. It has the shapes and the behaviour of the game's block unless the other fields say\ndifferently. Only mc-rust's own client can join a server with such entries.",
+      "description": "A block a mod declares, in one of two ways.\n\nWith `base` the world stores a block state of the game that every client can draw; the server\nremembers which positions hold the mod's block, gives it its own id in events and drops its\nitem when it breaks.\n\nWith `like` the block is an entry of the block registry with an id, states and properties of\nits own. It has the shapes and the behaviour of the game's block unless the other fields say\ndifferently. Only tachyon's own client can join a server with such entries.",
       "properties": {
         "aside": {
           "anyOf": [
@@ -580,7 +580,7 @@
         },
         "joins_up": {
           "default": null,
-          "description": "API 0.4.190: what it joins above and below, in place of `joins`; `mcr:sturdy` among them is\nany block whose face towards it is full. Only with `joins`.",
+          "description": "API 0.4.190: what it joins above and below, in place of `joins`; `tachyon:sturdy` among them is\nany block whose face towards it is full. Only with `joins`.",
           "items": {
             "type": "string"
           },
@@ -1332,7 +1332,7 @@
         },
         "tick_marked": {
           "default": null,
-          "description": "Ticks between two turns of the stacks that have `mcr_tick` in their `custom_data` (API 0.4.190):\na mod marks those that need to turn more often than the rest.",
+          "description": "Ticks between two turns of the stacks that have `tachyon_tick` in their `custom_data` (API 0.4.190):\na mod marks those that need to turn more often than the rest.",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -1882,7 +1882,7 @@
     },
     "EntityDef": {
       "additionalProperties": false,
-      "description": "A kind of mob with an id of its own in the registry of entity types.\n\nIt takes after a mob of the game: its body, its behaviour, what it drops and how it looks,\nunless the other fields, a loot table or the mod's assets say differently. Code of the mod\nmay drive it through the interfaces `mobs` and `mob-handler`. Only mc-rust's own client can\njoin a server with such entries.",
+      "description": "A kind of mob with an id of its own in the registry of entity types.\n\nIt takes after a mob of the game: its body, its behaviour, what it drops and how it looks,\nunless the other fields, a loot table or the mod's assets say differently. Code of the mod\nmay drive it through the interfaces `mobs` and `mob-handler`. Only tachyon's own client can\njoin a server with such entries.",
       "properties": {
         "allowed_in_peaceful": {
           "default": null,
@@ -3346,7 +3346,7 @@
         },
         "trees": {
           "default": [],
-          "description": "Features, `data/<mod>/worldgen/feature/<id>.json` or the game's, each as likely as the\nothers; `mcr:code` among them is a tree the code of the mod makes in `tree-handler`\n(API 0.4.178). Without them the sapling grows only in a square of four.",
+          "description": "Features, `data/<mod>/worldgen/feature/<id>.json` or the game's, each as likely as the\nothers; `tachyon:code` among them is a tree the code of the mod makes in `tree-handler`\n(API 0.4.178). Without them the sapling grows only in a square of four.",
           "items": {
             "type": "string"
           },
@@ -3724,7 +3724,7 @@
       "properties": {
         "by_stack": {
           "default": false,
-          "description": "The stacks have the slots, not the item (API 0.4.194): one has as many of them as `mcr_slots` in its\n`custom_data` says, and none without it. A click does not open them, only code\n(`items::open`), and the item may lie in other items with an inventory. For tools that\nget their slots from a modifier.",
+          "description": "The stacks have the slots, not the item (API 0.4.194): one has as many of them as `tachyon_slots` in its\n`custom_data` says, and none without it. A click does not open them, only code\n(`items::open`), and the item may lie in other items with an inventory. For tools that\nget their slots from a modifier.",
           "type": "boolean"
         },
         "menu": {
@@ -3765,7 +3765,7 @@
     },
     "ItemDef": {
       "additionalProperties": false,
-      "description": "An item a mod declares, in one of two ways.\n\nWith `base` players get a stack of a game item that carries the mod's id, its name and its\nmodel (`item_model`), so a client without the mod still shows something sensible and a client\nwith the mod's resource pack shows the real model.\n\nWith `like` the item is an entry of the item registry with an id of its own. It starts with\nthe default components of the game's item and is used as that one is. Only mc-rust's own\nclient can join a server with such entries.",
+      "description": "An item a mod declares, in one of two ways.\n\nWith `base` players get a stack of a game item that carries the mod's id, its name and its\nmodel (`item_model`), so a client without the mod still shows something sensible and a client\nwith the mod's resource pack shows the real model.\n\nWith `like` the item is an entry of the item registry with an id of its own. It starts with\nthe default components of the game's item and is used as that one is. Only tachyon's own\nclient can join a server with such entries.",
       "properties": {
         "base": {
           "default": null,
@@ -4609,7 +4609,7 @@
         },
         "settings": {
           "default": [],
-          "description": "Numbers a card of the tag `mcr:settings_cards` carries to other machines of this id, as\nwell as the modes of the faces and `redstone` (API 0.4.43).",
+          "description": "Numbers a card of the tag `tachyon:settings_cards` carries to other machines of this id, as\nwell as the modes of the faces and `redstone` (API 0.4.43).",
           "items": {
             "type": "string"
           },
@@ -5235,7 +5235,7 @@
           "description": "Where the mod runs: `client`, `server` or `both` (the default)."
         },
         "id": {
-          "description": "The mod's id, the namespace of all it adds: `[a-z][a-z0-9_]`, 2 to 64 characters, not\n`minecraft` or `mcr`.",
+          "description": "The mod's id, the namespace of all it adds: `[a-z][a-z0-9_]`, 2 to 64 characters, not\n`minecraft` or `tachyon`.",
           "type": "string"
         },
         "include": {
@@ -5460,7 +5460,7 @@
     },
     "OfBlockDef": {
       "additionalProperties": false,
-      "description": "One of the item for every block (API 0.4.163): covers, plates, painted things. A stack shows the block\nwhose item its `custom_data` names; the name, the creative tab and recipes of the type\n`mcr:crafting_of_block` follow from that.",
+      "description": "One of the item for every block (API 0.4.163): covers, plates, painted things. A stack shows the block\nwhose item its `custom_data` names; the name, the creative tab and recipes of the type\n`tachyon:crafting_of_block` follow from that.",
       "properties": {
         "also": {
           "default": null,
@@ -6505,7 +6505,7 @@
     },
     "PlayerLayerDef": {
       "additionalProperties": false,
-      "description": "A layer over the player's model: ears, a tail, wings, a costume. Nobody has it until the\nmod's code gives it to a player (`game::show-layer`); then everyone with mc-rust's client sees\nit.",
+      "description": "A layer over the player's model: ears, a tail, wings, a costume. Nobody has it until the\nmod's code gives it to a player (`game::show-layer`); then everyone with tachyon's client sees\nit.",
       "properties": {
         "at": {
           "default": [
@@ -6760,7 +6760,7 @@
     },
     "PortalDef": {
       "additionalProperties": false,
-      "description": "A frame of blocks that, once lit, fills with the mod's portal block and takes who stands in it\nto another dimension. The engine does all of it as it does for the nether portal: the time it\ntakes, the spot on the other side by the coordinate scales of both dimensions, the portal\nfound or built there.\n\nIds without a namespace are the mod's own. Only mc-rust's own client can join a server with\nsuch entries.",
+      "description": "A frame of blocks that, once lit, fills with the mod's portal block and takes who stands in it\nto another dimension. The engine does all of it as it does for the nether portal: the time it\ntakes, the spot on the other side by the coordinate scales of both dimensions, the portal\nfound or built there.\n\nIds without a namespace are the mod's own. Only tachyon's own client can join a server with\nsuch entries.",
       "properties": {
         "block": {
           "description": "The mod's block that fills the frame: one of its `[[blocks]]` with\n`like = \"minecraft:nether_portal\"`.",
@@ -7145,7 +7145,7 @@
     },
     "ProjectileDef": {
       "additionalProperties": false,
-      "description": "Something that flies. The engine flies it and does what is said here when it hits. The mod's\ncode hears of hits through the happening `projectile-hit` if it wants to.\n\nIds without a namespace are the mod's own. Only mc-rust's own client can join a server with\nsuch entries.",
+      "description": "Something that flies. The engine flies it and does what is said here when it hits. The mod's\ncode hears of hits through the happening `projectile-hit` if it wants to.\n\nIds without a namespace are the mod's own. Only tachyon's own client can join a server with\nsuch entries.",
       "properties": {
         "ammo": {
           "default": [],
@@ -10339,7 +10339,7 @@
     },
     "client_data": {
       "default": [],
-      "description": "Folders of the data packs whose JSON files clients of mc-rust get, for `pack-files` of the\nmod's client half (API 0.4.179): paths below `data/<namespace>/`, such as\n`tinkering/materials`. The server sends every copy of every file in them, of every\nnamespace, when a player joins and after `/reload`.",
+      "description": "Folders of the data packs whose JSON files clients of tachyon get, for `pack-files` of the\nmod's client half (API 0.4.179): paths below `data/<namespace>/`, such as\n`tinkering/materials`. The server sends every copy of every file in them, of every\nnamespace, when a player joins and after `/reload`.",
       "items": {
         "type": "string"
       },

@@ -1,6 +1,6 @@
 {
   "name": "wave",
-  "author": "mc-rust",
+  "author": "tachyon",
   "description": "The right hand waves over the head, in the format of Emotecraft",
   "emote": {
     "beginTick": 0,

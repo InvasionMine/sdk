@@ -2,6 +2,6 @@
   "model": {
     "type": "minecraft:special",
     "base": "minecraft:block/block",
-    "model": { "type": "mcr:mob", "spin": 4 }
+    "model": { "type": "tachyon:mob", "spin": 4 }
   }
 }

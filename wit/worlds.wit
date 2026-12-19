@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): the worlds a mod is built for.
+// Part of the package tachyon:api (its description is in api.wit): the worlds a mod is built for.
 
 world game-mod {
     import log;
@@ -57,7 +57,7 @@ world client-mod {
 }
 
 /// A mod that hears when its settings change. Since 0.4.5. A mod that wants several handlers at
-/// once writes a world of its own: `include mcr:api/game-mod@0.4.0;` and an `export` for each.
+/// once writes a world of its own: `include tachyon:api/game-mod@0.4.0;` and an `export` for each.
 world settings-mod {
     include game-mod;
     export settings-handler;

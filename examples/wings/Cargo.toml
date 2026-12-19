@@ -1,6 +1,6 @@
 [package]
 name = "wings"
-description = "Example mc-rust mod (wings), a WebAssembly component for mod API 0.4.80"
+description = "Example tachyon mod (wings), a WebAssembly component for mod API 0.4.80"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,4 +10,4 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod.workspace = true
+tachyon-sdk.workspace = true

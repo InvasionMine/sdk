@@ -5,9 +5,9 @@
 
 use std::collections::BTreeMap;
 
-use mcr_mod::api::inventory::BlockRef;
-use mcr_mod::api::machines::{Ticking, Update, Viewing};
-use mcr_mod::prelude::*;
+use tachyon_sdk::api::inventory::BlockRef;
+use tachyon_sdk::api::machines::{Ticking, Update, Viewing};
+use tachyon_sdk::prelude::*;
 
 /// The slot of a player that is the mouse in an open menu, as `/item` counts them.
 const CURSOR: i32 = 499;
@@ -196,7 +196,7 @@ impl Terminals for Vault {
     }
 }
 
-mcr_mod::run!(Vault, machines, menus, terminals);
+tachyon_sdk::run!(Vault, machines, menus, terminals);
 
 #[cfg(test)]
 mod tests {

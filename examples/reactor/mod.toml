@@ -12,7 +12,7 @@ api = "^0.4.173"
 environment = "server"
 entry = "reactor.wasm"
 description = "Реактор: шар над ядром греется от моба внутри, меняет цвет, гудит всё громче и лопается"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 [[blocks]]
 id = "core"
@@ -21,7 +21,7 @@ name = "Reactor Core"
 hardness = 5.0
 sound = "metal"
 
-# Shown as the mob it stands for: its item model is `mcr:mob` (assets/reactor/items/caged_blaze.json),
+# Shown as the mob it stands for: its item model is `tachyon:mob` (assets/reactor/items/caged_blaze.json),
 # which draws the mob of the component `minecraft:entity_data`, as spawn eggs have it, turning it four
 # degrees a tick (`spin`, API 0.4.177).
 [[items]]

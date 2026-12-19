@@ -15,7 +15,7 @@ api = "^0.4.179"
 environment = "server"
 entry = "wings.wasm"
 description = "Команда /wings даёт полёт в выживании, /glide — планирование без элитр, /climb — лазание по стенам, /fly и /dart управляют полётом, /undying спасает от смерти, /shield отбивает удары, /swift ускоряет в воздухе, /jumps даёт два прыжка в воздухе, /bouncy — отскок от земли, /steady — шаг без замедления с предметом, а слот рядом с бронёй держит элитры"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # Elytra beside the armour: the slot acts as the chest's, so the elytra there glide (and wear) as
 # on the chest, while a chestplate protects.

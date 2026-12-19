@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): commands.
+// Part of the package tachyon:api (its description is in api.wit): commands.
 
 /// Commands built from Brigadier-style nodes: literals and typed arguments.
 interface commands {

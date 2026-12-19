@@ -1,8 +1,8 @@
-# Справочник API модов: `mcr:api@0.4.0`
+# Справочник API модов: `tachyon:api@0.4.0`
 
 Создан из файлов WIT в `wit`; правьте их, а не этот. Описания — из комментариев WIT.
 
-Official mc-rust mod API, version 0.4.  A mod is a WebAssembly component (wasm32-wasip2) that targets the `game-mod` world. The same component may run on the server, on the client or on both; calls that make no sense on one side are ignored there. Components built for older versions of the API do not run.  The package is the folder: this file holds the common interfaces, every other file one topic (`machines.wit`, `mobs.wit`, `client.wit`...), and `worlds.wit` the worlds. A mod with several optional handlers builds its own world from theirs, for example `world my-mod { include mcr:api/machine-mod@0.4.0; include mcr:api/mob-mod@0.4.0; }`; the SDK does that by itself. Bindings take the folder, not one file of it.  Calls into the game act at once: a query sees the world as it is at that moment, with every change this mod made before it, and a change is done (or refused) when the call returns. Other mods get the events a change causes before the call returns; the mod that made the change does not get them. During `init` there is no world yet: queries find nothing and changes are refused. One call into a mod may ask the game 100000 times at most.  Positions come with a dimension (`minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`). NBT and item components cross the API as SNBT text, as in commands (`{Health:20.0f}`); entities and players are named by their UUID.
+Official Tachyon mod API, version 0.4.  A mod is a WebAssembly component (wasm32-wasip2) that targets the `game-mod` world. The same component may run on the server, on the client or on both; calls that make no sense on one side are ignored there. Components built for older versions of the API do not run.  The package is the folder: this file holds the common interfaces, every other file one topic (`machines.wit`, `mobs.wit`, `client.wit`...), and `worlds.wit` the worlds. A mod with several optional handlers builds its own world from theirs, for example `world my-mod { include tachyon:api/machine-mod@0.4.0; include tachyon:api/mob-mod@0.4.0; }`; the SDK does that by itself. Bindings take the folder, not one file of it.  Calls into the game act at once: a query sees the world as it is at that moment, with every change this mod made before it, and a change is done (or refused) when the call returns. Other mods get the events a change causes before the call returns; the mod that made the change does not get them. During `init` there is no world yet: queries find nothing and changes are refused. One call into a mod may ask the game 100000 times at most.  Positions come with a dimension (`minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`). NBT and item components cross the API as SNBT text, as in commands (`{Health:20.0f}`); entities and players are named by their UUID.
 
 ## Интерфейс `types`
 
@@ -149,7 +149,7 @@ Ticks since the server started; on the client, client ticks since the game start
 
 ## Интерфейс `storage`
 
-Mod data kept by the engine instead of the instance's memory. The server saves it with the world (`data/mcr/mods/<mod id>.dat`), so it survives restarts and hot reloads.
+Mod data kept by the engine instead of the instance's memory. The server saves it with the world (`data/tachyon/mods/<mod id>.dat`), so it survives restarts and hot reloads.
 
 ### `get: func(key: string) -> option<list<u8>>`
 
@@ -171,7 +171,7 @@ Values attached to one block position of a dimension. They stay when the block c
 
 ### `saved-data: func(dimension: option<identifier>, id: identifier) -> option<string>`
 
-What somebody else left with the world, as the text of NBT (API 0.4.162): the file `data/<namespace>/<path>.dat` of a dimension, or of the whole world without one. A port reads here once what the mod it was ported from kept there (`SavedData`), and from then on keeps its own with `set`. None without such a file, for one that is no NBT or longer than 32 MiB as text, and for ids of `minecraft` and `mcr`: what those hold the engine has in memory. On the server only.
+What somebody else left with the world, as the text of NBT (API 0.4.162): the file `data/<namespace>/<path>.dat` of a dimension, or of the whole world without one. A port reads here once what the mod it was ported from kept there (`SavedData`), and from then on keeps its own with `set`. None without such a file, for one that is no NBT or longer than 32 MiB as text, and for ids of `minecraft` and `tachyon`: what those hold the engine has in memory. On the server only.
 
 ## Интерфейс `scheduler`
 
@@ -465,7 +465,7 @@ Runs a command; without a source, as the server with permission level 4 at the w
 
 ### `show-layer: func(player: string, layer: identifier, shown: bool) -> result<bool, string>`
 
-Gives a player a layer over its model (`[[player_layers]]` of any mod) or takes it away; whether that changed anything (API 0.4.20). Players keep their layers in their file, and everyone with mc-rust's client sees them. Nothing on a client.
+Gives a player a layer over its model (`[[player_layers]]` of any mod) or takes it away; whether that changed anything (API 0.4.20). Players keep their layers in their file, and everyone with Tachyon's client sees them. Nothing on a client.
 
 ### `player-layers: func(player: string) -> list<identifier>`
 
@@ -504,7 +504,7 @@ An animation a player's body plays now (API 0.4.186).
 
 ### `play-body-animation: func(player: string, animation: body-animation) -> result<_, string>`
 
-Starts an animation of a player's body for everyone with mc-rust's client, the player too (API 0.4.186): the server tells them, and their clients put it on the model of the player, in third person and, with `first-person`, on the arms the player sees. The game's client sees nothing. An animation that does not loop ends by itself; one that loops plays until `stop-body-animation`. Animations end when the player respawns; through other dimensions they go on. Not saved.  On a client (API 0.4.189) it starts an animation of the client's own player at once, on this client only, without waiting for the server, as Better Combat starts an attack: the mod's server half starts the same one for everyone else (the mod tells it over `channel`). When the server then tells of the same start (the same animation, speed and side, started no earlier than this one), this client keeps playing its own, it does not start it again; it waits for that 5 seconds from the start, also when the animation is over. One the server does not tell of plays to its end here, as long as the server says nothing else in its layer. It replaces what played in its layer, as on the server; an animation of another player is refused.
+Starts an animation of a player's body for everyone with Tachyon's client, the player too (API 0.4.186): the server tells them, and their clients put it on the model of the player, in third person and, with `first-person`, on the arms the player sees. The game's client sees nothing. An animation that does not loop ends by itself; one that loops plays until `stop-body-animation`. Animations end when the player respawns; through other dimensions they go on. Not saved.  On a client (API 0.4.189) it starts an animation of the client's own player at once, on this client only, without waiting for the server, as Better Combat starts an attack: the mod's server half starts the same one for everyone else (the mod tells it over `channel`). When the server then tells of the same start (the same animation, speed and side, started no earlier than this one), this client keeps playing its own, it does not start it again; it waits for that 5 seconds from the start, also when the animation is over. One the server does not tell of plays to its end here, as long as the server says nothing else in its layer. It replaces what played in its layer, as on the server; an animation of another player is refused.
 
 ### `stop-body-animation: func(player: string, layer: string, fade: u32) -> bool`
 
@@ -567,19 +567,19 @@ How a player flies otherwise than in creative mode (API 0.4.172).
 
 ### `set-flight-ways: func(player: string, ways: option<flight-ways>) -> result<_, string>`
 
-Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be as in the game (API 0.4.172). Spectators fly as always. Only mc-rust's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
+Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be as in the game (API 0.4.172). Spectators fly as always. Only Tachyon's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
 
 ### `set-air-speed: func(player: string, times: f32) -> result<_, string>`
 
-How many times faster than in the game a player speeds up in the air while it jumps or falls (API 0.4.176): 1 as in the game, 0 to 10, so that a fast one is as fast in a jump as on the ground. Flight, gliding, swimming and the height of jumps stay as they are. Only mc-rust's client moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+How many times faster than in the game a player speeds up in the air while it jumps or falls (API 0.4.176): 1 as in the game, 0 to 10, so that a fast one is as fast in a jump as on the ground. Flight, gliding, swimming and the height of jumps stay as they are. Only Tachyon's client moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
 ### `set-air-jumps: func(player: string, jumps: u32) -> result<_, string>`
 
-Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies, glides or rides. 0 takes it away; at most 16. mc-rust's client jumps at once when the key goes down; the game's own is told the motion by the server and jumps a moment later. `motion-handler.jumped` tells of each jump, for its sound and particles. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies, glides or rides. 0 takes it away; at most 16. Tachyon's client jumps at once when the key goes down; the game's own is told the motion by the server and jumps a moment later. `motion-handler.jumped` tells of each jump, for its sound and particles. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
 ### `set-use-speed: func(player: string, times: f32) -> result<_, string>`
 
-How many times as fast as the item says a player walks while it uses one, eats, draws a bow or holds up a shield (API 0.4.179): 1 as in the game, 0 to 5, never faster than without the item. With 5 an item that slows to a fifth does not slow at all, as the attribute `use_item_speed` of Tinkers' Construct does. Not while it rides. Only mc-rust's client walks so: the game's own walks as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+How many times as fast as the item says a player walks while it uses one, eats, draws a bow or holds up a shield (API 0.4.179): 1 as in the game, 0 to 5, never faster than without the item. With 5 an item that slows to a fifth does not slow at all, as the attribute `use_item_speed` of Tinkers' Construct does. Not while it rides. Only Tachyon's client walks so: the game's own walks as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
 ### record `bounce`
 
@@ -590,11 +590,11 @@ How a player bounces off the ground (API 0.4.179), as on the slime boots of Tink
 
 ### `set-bounce: func(player: string, bounce: option<bounce>) -> result<_, string>`
 
-Lets a player bounce off the ground, or with none lands it as in the game (API 0.4.179): a landing at 0.3 blocks a tick or faster, or after a fall of 3 blocks or more, sends it back up on the next tick, unless it sneaks. The fall still hurts as it would: `motion-handler.landed` spares it. Only mc-rust's client bounces so: the game's own lands as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+Lets a player bounce off the ground, or with none lands it as in the game (API 0.4.179): a landing at 0.3 blocks a tick or faster, or after a fall of 3 blocks or more, sends it back up on the next tick, unless it sneaks. The fall still hurts as it would: `motion-handler.landed` spares it. Only Tachyon's client bounces so: the game's own lands as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
 ### `shake-camera: func(player: string, strength: f32, ticks: u32) -> result<_, string>`
 
-Shakes the player's view, as a blast nearby or the steps of something huge do (API 0.4.173): it turns by up to `strength` degrees (0 to 20) to all sides and comes to rest over `ticks` (1 to 1200). Shakes add up. Only the picture moves: where the player looks and aims stays. The player's option for distortion effects makes it less, down to nothing, and only mc-rust's client shows it. On the server only.
+Shakes the player's view, as a blast nearby or the steps of something huge do (API 0.4.173): it turns by up to `strength` degrees (0 to 20) to all sides and comes to rest over `ticks` (1 to 1200). Shakes add up. Only the picture moves: where the player looks and aims stays. The player's option for distortion effects makes it less, down to nothing, and only Tachyon's client shows it. On the server only.
 
 ### `set-glide: func(player: string, allowed: bool) -> result<_, string>`
 
@@ -624,7 +624,7 @@ Fog that closes in on one player (API 0.4.150).
 
 ### `set-fog: func(player: string, fog: option<fog>) -> result<_, string>`
 
-Closes fog in on a player, or with none lets it go (API 0.4.150). Only the player sees it, and only with mc-rust's client; nothing of the game changes. Under water, in lava and with blindness or darkness their own fog counts. One for all mods: the last call counts. It lasts through dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+Closes fog in on a player, or with none lets it go (API 0.4.150). Only the player sees it, and only with Tachyon's client; nothing of the game changes. Under water, in lava and with blindness or darkness their own fog counts. One for all mods: the last call counts. It lasts through dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
 ### `climb-of: func(player: string) -> option<climb>`
 
@@ -1021,6 +1021,10 @@ What a block state is: written as in `get-block`, properties left out with their
 
 Whether a block state stops what moves and what flows (API 0.4.194), as stone, a slab and a fence do, and a torch, a flower, a rail and cobweb do not (`BlockState.blocksMotion`): water washes the others away. The state and the side as for `block-info`.
 
+### `occludes: func(state: string) -> option<bool>`
+
+Whether a block state hides what is behind it (`BlockState.canOcclude`, API 0.4.199): stone, logs and also slabs and stairs by their shape do; leaves, glass, fences, plants and air do not. The state and the side as for `block-info`.
+
 ### record `block-sounds`
 
 The sounds of a block, its `SoundType` (API 0.4.146).
@@ -1104,7 +1108,7 @@ A sound that goes on (API 0.4.173).
 
 ### `set-sound-loop: func(name: string, dimension: identifier, place: sound-place, sound: sound-loop, ticks: u32) -> result<_, string>`
 
-Starts a sound that goes on until it is stopped, such as the hum of a reactor, or changes the one of this name, each mod having names of its own (API 0.4.173). Place, volume and pitch may change at any time: volume and pitch get there in `ticks`, and a new sound grows from nothing in them. Another `sound` or `category` begins anew. Players who come near later hear it too. It ends with `stop-sound-loop`, with the mod, and when its entity is gone; it is not saved, so start it again when the server starts. At most 256 a mod. Only mc-rust's client plays it. On the server only.
+Starts a sound that goes on until it is stopped, such as the hum of a reactor, or changes the one of this name, each mod having names of its own (API 0.4.173). Place, volume and pitch may change at any time: volume and pitch get there in `ticks`, and a new sound grows from nothing in them. Another `sound` or `category` begins anew. Players who come near later hear it too. It ends with `stop-sound-loop`, with the mod, and when its entity is gone; it is not saved, so start it again when the server starts. At most 256 a mod. Only Tachyon's client plays it. On the server only.
 
 ### `stop-sound-loop: func(name: string, ticks: u32) -> bool`
 
@@ -1340,7 +1344,7 @@ Moves an entity. Players go to another dimension after the current event's work;
 
 ### `set-velocity: func(uuid: string, velocity: vec3) -> bool`
 
-Sets the velocity in blocks per tick. A player's own client moves it, and takes the velocity when the server's message comes, a moment after the call: a jump in the air feels smooth with `game.set-air-jumps`, which mc-rust's client does at once by itself.
+Sets the velocity in blocks per tick. A player's own client moves it, and takes the velocity when the server's message comes, a moment after the call: a jump in the air feels smooth with `game.set-air-jumps`, which Tachyon's client does at once by itself.
 
 ### `damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>`
 
@@ -1910,7 +1914,7 @@ API 0.4.194: says what becomes of a projectile like an arrow where it sticks (a 
 API 0.4.194: how one projectile is drawn.
 
 - `fluid: option<identifier>` — One of `[[projectiles]]`: six small cubes of this fluid, as the splash of a spit, in place of an item or a picture.
-- `picture: option<identifier>` — A bobber: its picture, `tconstruct:entity/hook` for `assets/tconstruct/textures/entity/hook.png`, in place of the game's. API 0.4.195: or a picture the client finds by a look its resource packs describe, `mcr:look;<folder>;<string>;<picture>`, as the textures of `mcr:layer`; 255 letters at most.
+- `picture: option<identifier>` — A bobber: its picture, `tconstruct:entity/hook` for `assets/tconstruct/textures/entity/hook.png`, in place of the game's. API 0.4.195: or a picture the client finds by a look its resource packs describe, `tachyon:look;<folder>;<string>;<picture>`, as the textures of `tachyon:layer`; 255 letters at most.
 - `color: option<u32>` — A bobber: the colour of its picture, `0xRRGGBB`.
 - `light: u8` — The least light it is drawn with, 0 to 15.
 
@@ -1940,7 +1944,7 @@ Who rides it, the one who steers first.
 
 ### `sit: func(player: string, position: vec3, yaw: option<f32>, on-block: bool) -> result<string, string>`
 
-Seats a player at `position`, in its dimension, on an invisible seat: an `item-display` with the tag `mcr_seat`, which any client knows. The point is where the player's seat is, as the top of a chair. `yaw` turns the player that way. With `on-block` the seat goes away with the block it is in, or the block under it when it is on top of one. A seat goes away when its player gets off. An error says why not: no such player online, a player who sneaks or sleeps, a place that is not loaded, a seat taken there. A player who rides something gets off it first.
+Seats a player at `position`, in its dimension, on an invisible seat: an `item-display` with the tag `tachyon_seat`, which any client knows. The point is where the player's seat is, as the top of a chair. `yaw` turns the player that way. With `on-block` the seat goes away with the block it is in, or the block under it when it is on top of one. A seat goes away when its player gets off. An error says why not: no such player online, a player who sneaks or sleeps, a place that is not loaded, a seat taken there. A player who rides something gets off it first.
 
 ## Интерфейс `launch-handler`
 
@@ -2025,15 +2029,15 @@ How much the time of day and the weather take off the light of the sky, 0 to 11 
 
 ### `show-off-hand-cooldown: func(player: string, ticks: u32) -> result<_, string>`
 
-The indicator of the off hand's next blow of a player: it fills in so many ticks, beside the main hand's, at the crosshair or the hotbar as the player's option says. Only mc-rust's client shows it. 0 takes it away.
+The indicator of the off hand's next blow of a player: it fills in so many ticks, beside the main hand's, at the crosshair or the hotbar as the player's option says. Only Tachyon's client shows it. 0 takes it away.
 
 ### `keep-speed: func(player: string, keep: f32) -> result<_, string>`
 
-Keeps the speed sideways a player has now while it is in the air, `keep` of it each tick (0.5 to 1) where the air itself would leave it 0.91, until it has stood on the ground for 7 ticks: the flight after a sling of Tinkers' Construct. Give the speed first. Only mc-rust's client flies so.
+Keeps the speed sideways a player has now while it is in the air, `keep` of it each tick (0.5 to 1) where the air itself would leave it 0.91, until it has stood on the ground for 7 ticks: the flight after a sling of Tinkers' Construct. Give the speed first. Only Tachyon's client flies so.
 
 ### `keep-slots-on-death: func(player: string, slots: list<s32>) -> result<_, string>`
 
-What these slots of a player hold stays with it when it dies, in its place, until the mod gives another list; numbered as in `inventory`: 0 to 35, 99 the off hand, 100 to 103 the armor. A stack with `mcr_keep_on_death` in `minecraft:custom_data` stays from any slot without this. Not saved: give it again when the player joins.
+What these slots of a player hold stays with it when it dies, in its place, until the mod gives another list; numbered as in `inventory`: 0 to 35, 99 the off hand, 100 to 103 the armor. A stack with `tachyon_keep_on_death` in `minecraft:custom_data` stays from any slot without this. Not saved: give it again when the player joins.
 
 ## Интерфейс `step-handler`
 
@@ -2511,7 +2515,7 @@ An optional export, on the client: hears that the resource packs were loaded aga
 
 ## Интерфейс `loot-handler`
 
-Optional, on the server (API 0.4.179): loot by code, as the global loot modifiers, loot functions, conditions and entries of a Forge or NeoForge mod and its `LivingDropsEvent` do. The world `loot-mod`. A table of any pack names code by `<mod>:<name>`: the mod with that id answers, the one of its namespace: an object `{"type": "mcr:code", "code": "<mod>:<name>", ...}` where a table has a function (`modifier`), a condition (`condition`), an entry (with `weight`, `quality`, `condition` and `modifier` as any entry), and as a modifier of `loot_modifiers/` (with its `conditions`). A type of a function, condition, entry or modifier that the game does not know, in the namespace of a mod that runs on the server (`tconstruct:add_tool_data` with a mod `tconstruct`), is the same as `mcr:code` with that type as `code`: the tables of a ported mod run as they are written. Any other unknown type is an error, and the table is not loaded, as in the game. Where the mod has no loot code, a function leaves the stack, a condition fails, an entry and a modifier give nothing more. `function`, `condition`, `entry` and `modify` run in the middle of the roll: calls of the API find nothing and change nothing there, all they need comes with the call; only `registries` answer (API 0.4.191), so that the code can look up tags. `mob-drops` hears the mods one after another in load order, each with what the one before left, and may call the API.
+Optional, on the server (API 0.4.179): loot by code, as the global loot modifiers, loot functions, conditions and entries of a Forge or NeoForge mod and its `LivingDropsEvent` do. The world `loot-mod`. A table of any pack names code by `<mod>:<name>`: the mod with that id answers, the one of its namespace: an object `{"type": "tachyon:code", "code": "<mod>:<name>", ...}` where a table has a function (`modifier`), a condition (`condition`), an entry (with `weight`, `quality`, `condition` and `modifier` as any entry), and as a modifier of `loot_modifiers/` (with its `conditions`). A type of a function, condition, entry or modifier that the game does not know, in the namespace of a mod that runs on the server (`tconstruct:add_tool_data` with a mod `tconstruct`), is the same as `tachyon:code` with that type as `code`: the tables of a ported mod run as they are written. Any other unknown type is an error, and the table is not loaded, as in the game. Where the mod has no loot code, a function leaves the stack, a condition fails, an entry and a modifier give nothing more. `function`, `condition`, `entry` and `modify` run in the middle of the roll: calls of the API find nothing and change nothing there, all they need comes with the call; only `registries` answer (API 0.4.191), so that the code can look up tags. `mob-drops` hears the mods one after another in load order, each with what the one before left, and may call the API.
 
 ### record `loot-entity`
 
@@ -2802,7 +2806,7 @@ The mod's blocks that got a random tick in this game tick, at most 1024 at a tim
 
 ## Интерфейс `tree-handler`
 
-Makes the trees of the mod's saplings: of those with `mcr:code` among the `trees` or `big` of `[blocks.grows]` (API 0.4.178), where a feature in a file cannot say the shape. Optional: a mod that exports it is built for the world `tree-mod`. On the server: a sapling that is to become a tree, by a random tick or by bone meal, is told to its mod at the start of the next tick if it still stands. A mod that is over its time for the tick misses it. The sapling then stays, as it does when the tree does not fit, and asks again when the next random tick or bone meal would make a tree of it.
+Makes the trees of the mod's saplings: of those with `tachyon:code` among the `trees` or `big` of `[blocks.grows]` (API 0.4.178), where a feature in a file cannot say the shape. Optional: a mod that exports it is built for the world `tree-mod`. On the server: a sapling that is to become a tree, by a random tick or by bone meal, is told to its mod at the start of the next tick if it still stands. A mod that is over its time for the tick misses it. The sapling then stays, as it does when the tree does not fit, and asks again when the next random tick or bone meal would make a tree of it.
 
 ### record `tree-growth`
 
@@ -2917,7 +2921,7 @@ How many of them the mod takes, 0 to `item.count`: they leave the ground, and th
 
 ## Интерфейс `dig-speed-handler`
 
-How fast players dig blocks, as `PlayerEvent.BreakSpeed` of Forge: when a player starts to dig a block, the mods say a factor of the speed. On the server; mods are asked in load order and their factors multiply. The engine gives the player a modifier of the attribute `minecraft:block_break_speed` (`mcr:dig_speed`, multiplied total) while the digging lasts, so that every client, a vanilla one too, digs at that speed; it is never saved. Players in creative and blocks that never break are not asked about. A mod that is in the middle of another call, or over its time for the tick, is not asked. Since 0.4.96.
+How fast players dig blocks, as `PlayerEvent.BreakSpeed` of Forge: when a player starts to dig a block, the mods say a factor of the speed. On the server; mods are asked in load order and their factors multiply. The engine gives the player a modifier of the attribute `minecraft:block_break_speed` (`tachyon:dig_speed`, multiplied total) while the digging lasts, so that every client, a vanilla one too, digs at that speed; it is never saved. Players in creative and blocks that never break are not asked about. A mod that is in the middle of another call, or over its time for the tick, is not asked. Since 0.4.96.
 
 ### record `dig-start`
 
@@ -3197,7 +3201,7 @@ What a stack is called, as its tooltip begins (API 0.4.160): the name somebody g
 
 ### `set-tab: func(tab: string, items: list<item-stack>) -> result<_, string>`
 
-What a tab of the mod in the creative inventory (`[[tabs]]`) lists from now on, in place of its `items` (API 0.4.179): stacks with their components, so that one item stands there in every material it is made of, at most 8192. The search of the inventory finds them as well. An empty list goes back to `items`. `tab` is the id of the tab, of this mod; the list lasts while the server runs, and players of mc-rust's client see it at once, players of the game's client the tabs of the game. Refused for a tab the mod does not have and for stacks of items nobody knows. On the client (API 0.4.194) it is the tab of this player alone, and stands before what the server says: a mod that has its data on the client as well lists thousands of stacks there without sending them.
+What a tab of the mod in the creative inventory (`[[tabs]]`) lists from now on, in place of its `items` (API 0.4.179): stacks with their components, so that one item stands there in every material it is made of, at most 8192. The search of the inventory finds them as well. An empty list goes back to `items`. `tab` is the id of the tab, of this mod; the list lasts while the server runs, and players of Tachyon's client see it at once, players of the game's client the tabs of the game. Refused for a tab the mod does not have and for stacks of items nobody knows. On the client (API 0.4.194) it is the tab of this player alone, and stands before what the server says: a mod that has its data on the client as well lists thousands of stacks there without sending them.
 
 ## Интерфейс `item-handler`
 
@@ -3614,7 +3618,7 @@ Sets the stickers of a machine of a mod with `[machines.stickers]`, all of them 
 
 ### `set-tints: func(block: block-ref, colors: list<option<u32>>) -> result<_, string>`
 
-Gives the faces of a machine's block other colours, `0xrrggbb`, as paint does (API 0.4.174): the first those with `tintindex` 0, the second those with 1, and so on, up to 16. Only faces that have a colour `#rrggbb` in `mcr:tints` of their model take another one, and those this list has none for keep it; an empty list takes all colours back. Players near see it at once, and it is saved with the machine, but not in the item of the block. Refused: more than 16, a part on a bus, no machine in a loaded chunk. On the server only.
+Gives the faces of a machine's block other colours, `0xrrggbb`, as paint does (API 0.4.174): the first those with `tintindex` 0, the second those with 1, and so on, up to 16. Only faces that have a colour `#rrggbb` in `tachyon:tints` of their model take another one, and those this list has none for keep it; an empty list takes all colours back. Players near see it at once, and it is saved with the machine, but not in the item of the block. Refused: more than 16, a part on a bus, no machine in a loaded chunk. On the server only.
 
 ### record `slot-bar`
 
@@ -3727,7 +3731,7 @@ How the machine with `[machines.rotation]` at a block turns (API 0.4.185): the s
 
 ### `texture-of: func(block: block-ref) -> option<identifier>`
 
-The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks` (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"` take it for the textures their `retextured` names, and since API 0.4.180 the model of its block in the world too. It comes from `custom_data.texture` of the item that placed the machine and goes back into the items it drops. None for a machine without one, without `retextured`, or where none stands. On the server only. API 0.4.197: in the middle of a roll of loot too (`loot-handler`), and for a block that shows a look of the resource packs the text that names it, `mcr:look;<folder>;<string>`.
+The block whose picture the models of a machine with `retextured = true` take, `minecraft:oak_planks` (API 0.4.179): the models of its `look` and of its item whose JSON has `"loader": "mantle:retextured"` take it for the textures their `retextured` names, and since API 0.4.180 the model of its block in the world too. It comes from `custom_data.texture` of the item that placed the machine and goes back into the items it drops. None for a machine without one, without `retextured`, or where none stands. On the server only. API 0.4.197: in the middle of a roll of loot too (`loot-handler`), and for a block that shows a look of the resource packs the text that names it, `tachyon:look;<folder>;<string>`.
 
 ### `set-texture: func(block: block-ref, texture: option<identifier>) -> bool`
 
@@ -4298,7 +4302,7 @@ What the grid makes, if a recipe of the mod fits it. It runs without the world: 
 
 ## Интерфейс `ingredient-handler`
 
-Ingredients of recipes of the game's types that the code of a mod tests (API 0.4.190), as the `Ingredient`s of Forge and NeoForge mods with their own serializers: an object with a `type` in the namespace of the mod (`{"type": "tconstruct:no_container", "match": [...]}`), or `{"type": "mcr:code", "code": "<mod>:<name>", ...}`, anywhere an ingredient of a crafting table, a furnace, a stonecutter or a smithing table stands, inside the ingredients of NeoForge (`neoforge:compound`, `difference`, `intersection`) too. The engine asks the mod of the namespace; without one the ingredient takes nothing.  `items` is asked once per ingredient each time the data is read: the items the recipe book, the catalogue and `recipes.needs-of` show for it, and those the engine asks `matches` about; a stack of another item does not fit. Both run without the world, as `crafting-handler` does: what the code asks of the game gets nothing back. A mod busy in a call of its own is not asked, and its ingredients take nothing meanwhile. On the client the client half of the mod is asked for the recipes of `recipes` there; the catalogue shows the items the server's half told.
+Ingredients of recipes of the game's types that the code of a mod tests (API 0.4.190), as the `Ingredient`s of Forge and NeoForge mods with their own serializers: an object with a `type` in the namespace of the mod (`{"type": "tconstruct:no_container", "match": [...]}`), or `{"type": "tachyon:code", "code": "<mod>:<name>", ...}`, anywhere an ingredient of a crafting table, a furnace, a stonecutter or a smithing table stands, inside the ingredients of NeoForge (`neoforge:compound`, `difference`, `intersection`) too. The engine asks the mod of the namespace; without one the ingredient takes nothing.  `items` is asked once per ingredient each time the data is read: the items the recipe book, the catalogue and `recipes.needs-of` show for it, and those the engine asks `matches` about; a stack of another item does not fit. Both run without the world, as `crafting-handler` does: what the code asks of the game gets nothing back. A mod busy in a call of its own is not asked, and its ingredients take nothing meanwhile. On the client the client half of the mod is asked for the recipes of `recipes` there; the catalogue shows the items the server's half told.
 
 ### record `ingredient-items`
 
@@ -4728,7 +4732,7 @@ The goals of code that run now; of a mob with a brain, those the mod wants. Sinc
 
 One of a mob's goals, or a behaviour of its brain. Since 0.4.72.
 
-- `name: string` — The game's name, which `remove` of `[[game_mobs]]` takes: `melee_attack`, `nearest_attackable_target`, `count_down_cooldown_ticks`; `mcr:code` for a goal of code.
+- `name: string` — The game's name, which `remove` of `[[game_mobs]]` takes: `melee_attack`, `nearest_attackable_target`, `count_down_cooldown_ticks`; `tachyon:code` for a goal of code.
 - `place: string` — `goals` or `targets` (the two lists of a mob with goals), or the activity of a brain's behaviour: `core`, `idle`, `work`, `fight`...
 - `priority: s32`
 - `running: bool`
@@ -4744,7 +4748,7 @@ Takes a goal or a brain behaviour away from this one mob by its name (as `goals`
 
 ### `play: func(uuid: string, name: string) -> bool`
 
-Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 32 names per mob, of `a-z 0-9 _`. Since API 0.4.108 the UUID may be a player's too: the inputs are then those of the scripts of its layers and the models of what it wears in slots of mods (those without `part`), seen by everyone with mc-rust's client, the player too; a player's are not saved.
+Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 32 names per mob, of `a-z 0-9 _`. Since API 0.4.108 the UUID may be a player's too: the inputs are then those of the scripts of its layers and the models of what it wears in slots of mods (those without `part`), seen by everyone with Tachyon's client, the player too; a player's are not saved.
 
 ### `stop-playing: func(uuid: string, name: string) -> bool`
 
@@ -4938,7 +4942,7 @@ An optional export: hears of the buttons of the mod's `[[entity_menus]]` (API 0.
 
 ## Интерфейс `structure-handler`
 
-Structures and template processors that the mod's code builds (`"type": "mcr:code"` of `worldgen/structure` and `"processor_type": "mcr:code"` of a processor list in its pack). The world is generated on threads that cannot call a mod: the generator notes what is to be built in each chunk, and the server calls these when the chunk comes in, for each chunk the structure reaches. A chunk built while the mod did not run stays without it. Since 0.4.67.
+Structures and template processors that the mod's code builds (`"type": "tachyon:code"` of `worldgen/structure` and `"processor_type": "tachyon:code"` of a processor list in its pack). The world is generated on threads that cannot call a mod: the generator notes what is to be built in each chunk, and the server calls these when the chunk comes in, for each chunk the structure reaches. A chunk built while the mod did not run stays without it. Since 0.4.67.
 
 ### record `structure-build`
 
@@ -4992,7 +4996,7 @@ One answer per block, in order: a block to put instead (before turning, as `worl
 
 ## Интерфейс `generator-handler`
 
-Dimensions whose chunks the mod's code makes: the generator `{"type": "mcr:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its pack. The world is generated on threads of its own, and there each thread has an instance of the mod of its own: `init` is not called in it, and every call of the API traps. `fill` has only what it is given: the same request must give the same chunk, for a chunk may be asked for more than once and by any thread. Since 0.4.69.
+Dimensions whose chunks the mod's code makes: the generator `{"type": "tachyon:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its pack. The world is generated on threads of its own, and there each thread has an instance of the mod of its own: `init` is not called in it, and every call of the API traps. `fill` has only what it is given: the same request must give the same chunk, for a chunk may be asked for more than once and by any thread. Since 0.4.69.
 
 ### record `chunk-request`
 
@@ -5013,7 +5017,7 @@ The blocks of the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Ea
 
 ## Интерфейс `biome-handler`
 
-Biomes whose places the mod's code chooses: the biome source `{"type": "mcr:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a dimension file in its pack, the generator `mcr:code` among them. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same biomes. Since 0.4.70.
+Biomes whose places the mod's code chooses: the biome source `{"type": "tachyon:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a dimension file in its pack, the generator `tachyon:code` among them. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same biomes. Since 0.4.70.
 
 ### record `biome-request`
 
@@ -5034,7 +5038,7 @@ The biomes of a chunk, one per cell of 4×4×4 blocks: x fastest (4), then z (4)
 
 ## Интерфейс `carver-handler`
 
-Caves whose blocks the mod's code chooses: the carver `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod for every chunk and carver, for the far terrain also for chunks nobody has been to, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same blocks. Since 0.4.74.  Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns that are not in the list stay. Without it, it cuts what the game's carvers cut.
+Caves whose blocks the mod's code chooses: the carver `{"type": "tachyon:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod for every chunk and carver, for the far terrain also for chunks nobody has been to, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same blocks. Since 0.4.74.  Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns that are not in the list stay. Without it, it cuts what the game's carvers cut.
 
 ### record `carver-start`
 
@@ -5064,7 +5068,7 @@ The blocks the starts cut into the chunk: 256 columns, x fastest, then z (index 
 
 ## Интерфейс `feature-handler`
 
-Features whose blocks the mod's code puts while the world is made (API 0.4.193): `{"type": "mcr:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or Fabric in a `Feature` of its own.  It runs on threads of the world's own, as `generator-handler` does: each thread has an instance of the mod of its own, without `init`. But while `place` runs there is a world around it to look at: the chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any place in that chunk. These calls work then, for the dimension of the request: `write` of `log`; `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded. Every other call traps, and a call that traps puts nothing.  The server asks for the same place more than once and from any thread (a chunk is decorated again for its neighbours, and land seen from afar is asked for where nobody has been), so the same request with the same blocks around must give the same answer.
+Features whose blocks the mod's code puts while the world is made (API 0.4.193): `{"type": "tachyon:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or Fabric in a `Feature` of its own.  It runs on threads of the world's own, as `generator-handler` does: each thread has an instance of the mod of its own, without `init`. But while `place` runs there is a world around it to look at: the chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any place in that chunk. These calls work then, for the dimension of the request: `write` of `log`; `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded. Every other call traps, and a call that traps puts nothing.  The server asks for the same place more than once and from any thread (a chunk is decorated again for its neighbours, and land seen from afar is asked for where nobody has been), so the same request with the same blocks around must give the same answer.
 
 ### record `feature-place`
 
@@ -5314,7 +5318,7 @@ The land from above, one number per column: rows from the north to the south, ea
 
 ### record `needle-mark`
 
-Where the needle of a mod's compass points (API 0.4.120): a place in the world by its x and z. Item models show such a needle with `"needle": "<mod>:<name>"` in `mcr:needle`.
+Where the needle of a mod's compass points (API 0.4.120): a place in the world by its x and z. Item models show such a needle with `"needle": "<mod>:<name>"` in `tachyon:needle`.
 
 - `dimension: option<identifier>` — Only in this dimension; in the others the needle goes round slowly. `none`: in all.
 - `x: f64`
@@ -5818,7 +5822,7 @@ A file of a book: its path in the book and its JSON.
 
 ### record `made-page`
 
-A page the mod makes: `content` is the JSON of a page file of Mantle of the type `kind` (`mantle:text`, `mantle:showcase`, `mantle:crafting`…), or of `mcr:elements`, whose `elements` stand where the mod says (see «Книги Mantle» in MODS.md).
+A page the mod makes: `content` is the JSON of a page file of Mantle of the type `kind` (`mantle:text`, `mantle:showcase`, `mantle:crafting`…), or of `tachyon:elements`, whose `elements` stand where the mod says (see «Книги Mantle» in MODS.md).
 
 - `name: string`
 - `kind: string`
@@ -5921,9 +5925,9 @@ What a stack can be found by. Texts are in lower case, with `е` for `ё`.
 
 Recipes of every type and what else turns items into items, as numbers.
 
-- `kinds: string` — The kinds of recipes, one line each: `minecraft:crafting`, `minecraft:smelting`, `minecraft:blasting`, `minecraft:smoking`, `minecraft:campfire_cooking`, `minecraft:stonecutting`, `minecraft:smithing`, `minecraft:brewing`, the types mods declare, and what the game has no recipe files for: `mcr:fuel`, `mcr:brewing_fuel`, `mcr:composting`, `mcr:anvil`, `mcr:grindstone`. Since 0.4.7 also where items come from: `mcr:ores`, `mcr:digging`, `mcr:hunting`, `mcr:finding`, `mcr:trading`, and what mods write about them, `mcr:info`; see `recipe-details`.
+- `kinds: string` — The kinds of recipes, one line each: `minecraft:crafting`, `minecraft:smelting`, `minecraft:blasting`, `minecraft:smoking`, `minecraft:campfire_cooking`, `minecraft:stonecutting`, `minecraft:smithing`, `minecraft:brewing`, the types mods declare, and what the game has no recipe files for: `tachyon:fuel`, `tachyon:brewing_fuel`, `tachyon:composting`, `tachyon:anvil`, `tachyon:grindstone`. Since 0.4.7 also where items come from: `tachyon:ores`, `tachyon:digging`, `tachyon:hunting`, `tachyon:finding`, `tachyon:trading`, and what mods write about them, `tachyon:info`; see `recipe-details`.
 - `stations: string` — Where each kind is made, a line per kind: item ids with spaces between them.
-- `ids: string` — The ids, one line per recipe. What has no file has an id of `mcr`.
+- `ids: string` — The ids, one line per recipe. What has no file has an id of `tachyon`.
 - `groups: list<u32>` — The groups of stacks that stand for one another, one after the other: how many stacks there are, then their numbers.
 - `tags: string` — The tag behind each group, one line per group; an empty line when a recipe lists its items itself.
 - `recipes: list<u32>` — One recipe after the other: - how many numbers follow; - the line of its kind, counted from 0; - the width and the height of its pattern, 0 and 0 without one; - the ticks it takes, 0 at once; - the bits of an `f32`: the experience of cooking, the chance of composting; - how many inputs and how many outputs; - for each input, the group and the count. The group counts from 1, 0 is an empty cell of a pattern; - for each output, the same.  Smithing has the template, the base and the addition as inputs, brewing the bottle and the reagent, anvils the two slots in their order. When a group of an input and one of an output have the same length, their stacks go together in pairs.
@@ -5969,7 +5973,7 @@ The number of a stack. Without one like it, that of its item.
 What `recipe-table` has no numbers for. Since 0.4.7.
 
 - `kinds: string` — What each kind is called in the player's language, a line per kind. Empty when neither a machine nor a file of a mod says it, as for the game's own.
-- `notes: string` — A line per recipe, empty for most. Line breaks are written `\n`, as two characters. The text of `mcr:info`; the block or the mob of `mcr:digging` and `mcr:hunting`; the id of the loot table of `mcr:finding`; the villager and their level of `mcr:trading`. `mcr:ores` has the lowest and the highest block and between which heights most of it is, four numbers (two when it is the same everywhere), and after a line break the biomes, when it is only in a few.
+- `notes: string` — A line per recipe, empty for most. Line breaks are written `\n`, as two characters. The text of `tachyon:info`; the block or the mob of `tachyon:digging` and `tachyon:hunting`; the id of the loot table of `tachyon:finding`; the villager and their level of `tachyon:trading`. `tachyon:ores` has the lowest and the highest block and between which heights most of it is, four numbers (two when it is the same everywhere), and after a line break the biomes, when it is only in a few.
 - `outputs: list<u32>` — Four numbers for each output of each recipe, in their order: the bits of an `f32`, how likely it is without enchantments; the least and the most there are then; and what it needs: 1 the player has to kill the mob, 2 silk touch, 4 shears, 8 a block in a certain state (a grown crop), 16 something else.
 
 ### record `view-slot`
@@ -6180,7 +6184,7 @@ What is on the screen.
 
 - `width: s32`
 - `height: s32`
-- `menu: option<string>` — The open menu: `minecraft:inventory`, `minecraft:generic_9x3`, `minecraft:crafting`, ..., or `mcr:creative`.
+- `menu: option<string>` — The open menu: `minecraft:inventory`, `minecraft:generic_9x3`, `minecraft:crafting`, ..., or `tachyon:creative`.
 - `window: option<rect>` — Where its window is.
 - `taken: list<rect>` — What else of the game is next to the window: the recipe book, effects.
 - `language: string` — `en_us`, `ru_ru`, ...
@@ -6329,7 +6333,7 @@ Clicks a slot of the open menu like the player.
 
 ### `arrange: func(wishes: list<wish>, times: u32, clicks: bool) -> result<_, refusal>`
 
-Fills slots of the open menu from the player's inventory, each with the items and the count it wishes for, `times` times as often if the items last and fit; what was in the slots goes back first. Nothing moves when the items are not enough for once. mc-rust servers do it in one go. Other servers get clicks, as many as a player would need, and only with `clicks`: some have rules against that.
+Fills slots of the open menu from the player's inventory, each with the items and the count it wishes for, `times` times as often if the items last and fit; what was in the slots goes back first. Nothing moves when the items are not enough for once. Tachyon servers do it in one go. Other servers get clicks, as many as a player would need, and only with `clicks`: some have rules against that.
 
 ### `can-give: func() -> bool`
 
@@ -6345,7 +6349,7 @@ The slots of the open menu that only hold a picture of a thing, the `config` slo
 
 ### `set-picture: func(slot: u32, stack: u32, count: u32) -> result<_, string>`
 
-Makes such a slot the picture of a stack of `catalog`, as a click with it in the hand would, in any game mode and without the stack: its item without components, `count` of it in a slot that counts (more than the slot takes is as much as it takes), else one. The server decides, as with clicks: a slot that does not take the item stays as it was. Only mc-rust servers have such slots. Since 0.4.60.
+Makes such a slot the picture of a stack of `catalog`, as a click with it in the hand would, in any game mode and without the stack: its item without components, `count` of it in a slot that counts (more than the slot takes is as much as it takes), else one. The server decides, as with clicks: a slot that does not take the item stays as it was. Only Tachyon servers have such slots. Since 0.4.60.
 
 ### record `menu-block`
 
@@ -7639,7 +7643,7 @@ A mod with an interface on the client. Since 0.4.6.
 - export `gui-handler`
 ## Мир `settings-mod`
 
-A mod that hears when its settings change. Since 0.4.5. A mod that wants several handlers at once writes a world of its own: `include mcr:api/game-mod@0.4.0;` and an `export` for each.
+A mod that hears when its settings change. Since 0.4.5. A mod that wants several handlers at once writes a world of its own: `include tachyon:api/game-mod@0.4.0;` and an `export` for each.
 
 - include `game-mod`
 - export `settings-handler`

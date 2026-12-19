@@ -11,4 +11,4 @@ api = "^0.4.75"
 environment = "both"
 entry = "thirst.wasm"
 description = "Жажда: вода тратится и пьётся, своя строка капель над едой и число на F3, а без воды сухая еда сытит вдвое меньше"
-authors = ["mc-rust"]
+authors = ["tachyon"]

@@ -6,7 +6,7 @@
 //! know goes back the way it came.
 //!
 //! ```
-//! use mcr_mod::snbt::{Compound, quote};
+//! use tachyon_sdk::snbt::{Compound, quote};
 //!
 //! let mut own = Compound::read(r#"{count:3,name:"stone"}"#).unwrap();
 //! assert_eq!(own.number("count"), Some(3));

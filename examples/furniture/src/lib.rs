@@ -4,7 +4,7 @@
 //! seats the player where it stands, or stands it up. A seat goes away when its player gets up,
 //! and so does one on a block when the block is broken.
 
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 const EMPTY: &str = "minecraft:air";
 
@@ -89,7 +89,7 @@ impl Mod for Furniture {
     }
 }
 
-mcr_mod::run!(Furniture);
+tachyon_sdk::run!(Furniture);
 
 #[cfg(test)]
 mod tests {

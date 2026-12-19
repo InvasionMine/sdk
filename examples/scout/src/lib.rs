@@ -16,9 +16,9 @@
 //!
 //! Things are drawn when they change and stay until then: the mod does nothing in most ticks.
 
-use mcr_mod::api::view::{Target, get_camera, land_map, looked_at, own_player};
-use mcr_mod::flags::{CONSTANT, GLOWS, LIT, THROUGH, TURNING};
-use mcr_mod::prelude::*;
+use tachyon_sdk::api::view::{Target, get_camera, land_map, looked_at, own_player};
+use tachyon_sdk::flags::{CONSTANT, GLOWS, LIT, THROUGH, TURNING};
+use tachyon_sdk::prelude::*;
 
 const DARK_LAYER: u32 = 0;
 const MARKER_LAYER: u32 = 1;
@@ -349,4 +349,4 @@ impl Tooltips for Scout {
     }
 }
 
-mcr_mod::run!(Scout, settings, tooltips);
+tachyon_sdk::run!(Scout, settings, tooltips);

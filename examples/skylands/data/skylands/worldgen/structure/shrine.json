@@ -1,5 +1,5 @@
 {
-  "type": "mcr:code",
+  "type": "tachyon:code",
   "builder": "skylands:shrine",
   "biomes": "#skylands:has_shrine",
   "step": "surface_structures",

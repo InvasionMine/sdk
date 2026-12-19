@@ -8,7 +8,7 @@ api = "^0.4.179"
 environment = "server"
 entry = "arsenal.wasm"
 description = "Огненный посох, прыгающая граната и морозные стрелы: свои снаряды и частицы"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # The pause between two shots is a component of the game.
 [[items]]

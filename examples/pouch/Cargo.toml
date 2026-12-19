@@ -1,6 +1,6 @@
 [package]
 name = "pouch"
-description = "Example mc-rust mod (pouch), a WebAssembly component for mod API 0.4.83"
+description = "Example tachyon mod (pouch), a WebAssembly component for mod API 0.4.83"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,4 +10,4 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod.workspace = true
+tachyon-sdk.workspace = true

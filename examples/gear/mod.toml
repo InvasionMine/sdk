@@ -10,7 +10,7 @@ api = "^0.4.157"
 environment = "server"
 entry = "gear.wasm"
 description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # The player holds the button until they let go; the code gets `held` every five ticks and `ended`
 # with the release. The engine keeps the charge and draws its bar on the icon.

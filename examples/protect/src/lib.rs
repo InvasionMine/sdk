@@ -17,12 +17,12 @@ wit_bindgen::generate!({
 
 use std::sync::OnceLock;
 
-use exports::mcr::api::handler::Guest;
-use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
-use mcr::api::events::{Event, EventKind, Outcome, subscribe};
-use mcr::api::game::send_action_bar;
-use mcr::api::log::{Level, write};
-use mcr::api::types::{BlockPos, ConfigEntry, ConfigValue, Player, Text};
+use exports::tachyon::api::handler::Guest;
+use tachyon::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
+use tachyon::api::events::{Event, EventKind, Outcome, subscribe};
+use tachyon::api::game::send_action_bar;
+use tachyon::api::log::{Level, write};
+use tachyon::api::types::{BlockPos, ConfigEntry, ConfigValue, Player, Text};
 
 struct Region {
     min: [i32; 3],

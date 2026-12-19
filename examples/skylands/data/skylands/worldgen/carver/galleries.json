@@ -1,5 +1,5 @@
 {
-  "type": "mcr:code",
+  "type": "tachyon:code",
   "carver": "skylands:galleries",
   "probability": 0.03,
   "level": 30,

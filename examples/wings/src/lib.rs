@@ -17,7 +17,7 @@
 //! boots (`game::set_bounce`), with `Motion::landed` sparing the fall unless it sneaks; `/steady`
 //! keeps the player's pace while it eats or draws a bow (`game::set_use_speed`).
 
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 /// Blocks per tick, as in creative mode.
 const SPEED: f32 = 0.05;
@@ -407,4 +407,4 @@ fn climbing(player: &str) -> Result<i32, String> {
     Ok(i32::from(climb.climbing))
 }
 
-mcr_mod::run!(Wings, motion);
+tachyon_sdk::run!(Wings, motion);

@@ -14,13 +14,13 @@ wit_bindgen::generate!({
     world: "game-mod",
 });
 
-use exports::mcr::api::handler::Guest;
-use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
-use mcr::api::events::{Event, EventKind, Outcome, subscribe};
-use mcr::api::game::{give_item, send_message};
-use mcr::api::log::{Level, write};
-use mcr::api::types::{BlockPos, ConfigEntry, ItemStack, Text};
-use mcr::api::{mods, permissions, scheduler, world};
+use exports::tachyon::api::handler::Guest;
+use tachyon::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
+use tachyon::api::events::{Event, EventKind, Outcome, subscribe};
+use tachyon::api::game::{give_item, send_message};
+use tachyon::api::log::{Level, write};
+use tachyon::api::types::{BlockPos, ConfigEntry, ItemStack, Text};
+use tachyon::api::{mods, permissions, scheduler, world};
 
 fn one(item: &str) -> ItemStack {
     ItemStack {

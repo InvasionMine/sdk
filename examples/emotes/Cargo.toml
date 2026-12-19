@@ -1,6 +1,6 @@
 [package]
 name = "emotes"
-description = "Example mc-rust mod (emotes), a WebAssembly component for the mod API 0.4.186"
+description = "Example tachyon mod (emotes), a WebAssembly component for the mod API 0.4.186"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,4 +10,4 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod.workspace = true
+tachyon-sdk.workspace = true

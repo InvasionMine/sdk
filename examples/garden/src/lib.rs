@@ -16,7 +16,7 @@
 //! own and wait until something near them changes (`decays`, API 0.4.193), so those of the big ball stay though
 //! many are farther from the trunk than leaves of the game may be.
 
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 struct Garden {
     /// Random ticks the soil gave what grows on it.
@@ -198,4 +198,4 @@ impl Blocks for Garden {
     }
 }
 
-mcr_mod::run!(Garden, blocks, notes, touches, trees);
+tachyon_sdk::run!(Garden, blocks, notes, touches, trees);

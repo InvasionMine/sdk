@@ -7,4 +7,4 @@ api = "^0.4"
 environment = "server"
 entry = "protect.wasm"
 description = "Защищённая область: внутри неё нельзя ломать и ставить блоки"
-authors = ["mc-rust"]
+authors = ["tachyon"]

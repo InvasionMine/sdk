@@ -9,7 +9,7 @@ api = "^0.4.193"
 environment = "server"
 entry = "snails.wasm"
 description = "Улитки: моб мода со своей моделью, который прячется в раковину и дружит за ягоды, и пустая раковина, которая смотрит на игрока"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # API 0.4.193: "Old Snails", a made-up mod of Forge, saved its entities under these names. In worlds of Minecraft
 # 1.7.10 with it the ones here stand for them: with their place, name, health, attributes and effects, and

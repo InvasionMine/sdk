@@ -1,7 +1,7 @@
 {
   "type": "skylands:skylands",
   "generator": {
-    "type": "mcr:code",
+    "type": "tachyon:code",
     "generator": "skylands:terraces",
     "blocks": [
       "minecraft:bedrock",
@@ -11,7 +11,7 @@
       "minecraft:water"
     ],
     "biome_source": {
-      "type": "mcr:code",
+      "type": "tachyon:code",
       "generator": "skylands:heights",
       "biomes": ["minecraft:river", "minecraft:plains", "skylands:hollows"],
       "step": 4,

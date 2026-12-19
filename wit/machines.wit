@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): machines, networks of pipes and cables, recipes.
+// Part of the package tachyon:api (its description is in api.wit): machines, networks of pipes and cables, recipes.
 
 /// Machines: blocks of mods with a block entity (`[[machines]]` in `mod.toml`). The engine keeps
 /// their slots and values, saves them with the chunk, moves items in and out with hoppers and
@@ -303,7 +303,7 @@ interface machines {
 
     /// Gives the faces of a machine's block other colours, `0xrrggbb`, as paint does (API 0.4.174): the
     /// first those with `tintindex` 0, the second those with 1, and so on, up to 16. Only faces that
-    /// have a colour `#rrggbb` in `mcr:tints` of their model take another one, and those this list
+    /// have a colour `#rrggbb` in `tachyon:tints` of their model take another one, and those this list
     /// has none for keep it; an empty list takes all colours back. Players near see it at once, and it
     /// is saved with the machine, but not in the item of the block. Refused: more than 16, a part on
     /// a bus, no machine in a loaded chunk. On the server only.
@@ -478,7 +478,7 @@ interface machines {
     /// into the items it drops. None for a machine without one, without `retextured`, or where none
     /// stands. On the server only.
     /// API 0.4.197: in the middle of a roll of loot too (`loot-handler`), and for a block that shows a look of
-    /// the resource packs the text that names it, `mcr:look;<folder>;<string>`.
+    /// the resource packs the text that names it, `tachyon:look;<folder>;<string>`.
     texture-of: func(block: block-ref) -> option<identifier>;
     /// Lets a machine with `retextured` look like a block, or with none like its own model (API 0.4.179).
     /// False where no such machine stands. On the server only.
@@ -1284,7 +1284,7 @@ interface crafting-handler {
 /// Ingredients of recipes of the game's types that the code of a mod tests (API 0.4.190), as the
 /// `Ingredient`s of Forge and NeoForge mods with their own serializers: an object with a `type`
 /// in the namespace of the mod (`{"type": "tconstruct:no_container", "match": [...]}`), or
-/// `{"type": "mcr:code", "code": "<mod>:<name>", ...}`, anywhere an ingredient of a crafting
+/// `{"type": "tachyon:code", "code": "<mod>:<name>", ...}`, anywhere an ingredient of a crafting
 /// table, a furnace, a stonecutter or a smithing table stands, inside the ingredients of NeoForge
 /// (`neoforge:compound`, `difference`, `intersection`) too. The engine asks the mod of the
 /// namespace; without one the ingredient takes nothing.

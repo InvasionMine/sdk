@@ -1,9 +1,9 @@
 //! Works: what a generator, a pump, a miner and a masher do in their turns. Cables, pipes, tubes and the
 //! tank are only in mod.toml: the engine moves energy, fluids and items without this code.
 
-use mcr_mod::api::inventory::Slot;
-use mcr_mod::api::machines::{Machine, Ticking, Update};
-use mcr_mod::prelude::*;
+use tachyon_sdk::api::inventory::Slot;
+use tachyon_sdk::api::machines::{Machine, Ticking, Update};
+use tachyon_sdk::prelude::*;
 
 /// Energy a generator holds and makes in a tick.
 const CAPACITY: i32 = 10_000;
@@ -282,4 +282,4 @@ impl FluidOffers for Works {
     }
 }
 
-mcr_mod::run!(Works, machines, fluid_offers);
+tachyon_sdk::run!(Works, machines, fluid_offers);

@@ -10,7 +10,7 @@
 //!   or the block said. For the eight the mod breaks it wears as the game says: a mod does not
 //!   hear what its own calls do.
 
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 const HAMMER: &str = "excavator:hammer";
 
@@ -147,4 +147,4 @@ impl DigSpeed for Excavator {
     }
 }
 
-mcr_mod::run!(Excavator, dig, dig_speed);
+tachyon_sdk::run!(Excavator, dig, dig_speed);

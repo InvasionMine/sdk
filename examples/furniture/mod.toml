@@ -8,7 +8,7 @@ api = "^0.4.166"
 environment = "server"
 entry = "furniture.wasm"
 description = "Стул, на который садятся щелчком, ступени-скамейки и /sit"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # The engine seats a player who clicks it with an empty hand, half a block up, looking where the
 # chair's front is. The front faces the one who placed it.
@@ -22,7 +22,7 @@ shape = [[2, 0, 2, 14, 9, 14]]
 seat = { y = 9 }
 
 # A globe (API 0.4.166). Its foot is the model of the block, out of an OBJ file: assets/furniture/models/
-# block/globe.json names it with "mcr:obj". The ball over it is in models/entity/globe.mdl.
+# block/globe.json names it with "tachyon:obj". The ball over it is in models/entity/globe.mdl.
 [[blocks]]
 id = "globe"
 like = "minecraft:dark_oak_planks"
@@ -35,7 +35,7 @@ id = "globe"
 [machines.look]
 model = "globe"
 
-# A mirror full of stars (API 0.4.166): the glass is a model whose texture is "mcr:end_portal", which is
+# A mirror full of stars (API 0.4.166): the glass is a model whose texture is "tachyon:end_portal", which is
 # no picture but the depth of the end portal.
 [[blocks]]
 id = "star_mirror"

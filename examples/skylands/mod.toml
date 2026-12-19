@@ -16,7 +16,7 @@ api = "^0.4.193"
 environment = "server"
 entry = "skylands.wasm"
 description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает, и арками, которые он ставит"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # The biome of the high terraces stands in the overworld as well, in place of some of its hills
 # (API 0.4.150).

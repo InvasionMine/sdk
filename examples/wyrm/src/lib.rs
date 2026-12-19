@@ -19,16 +19,16 @@ wit_bindgen::generate!({
     generate_all,
 });
 
-use exports::mcr::api::handler::Guest;
-use exports::mcr::api::mob_handler::{
+use exports::tachyon::api::handler::Guest;
+use exports::tachyon::api::mob_handler::{
     Arrival, Click, Death, Guest as MobGuest, Hit, Mob, Reaction,
 };
-use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
-use mcr::api::entities;
-use mcr::api::events::{Event, Outcome};
-use mcr::api::inventory::{self, Owner};
-use mcr::api::mobs::{self, BossBar, MobPart, PartTurn};
-use mcr::api::types::{ConfigEntry, GameMode, Text, Vec3};
+use tachyon::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
+use tachyon::api::entities;
+use tachyon::api::events::{Event, Outcome};
+use tachyon::api::inventory::{self, Owner};
+use tachyon::api::mobs::{self, BossBar, MobPart, PartTurn};
+use tachyon::api::types::{ConfigEntry, GameMode, Text, Vec3};
 
 const KIND: &str = "wyrm:wyrm";
 

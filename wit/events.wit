@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): events and happenings.
+// Part of the package tachyon:api (its description is in api.wit): events and happenings.
 
 interface events {
     use types.{identifier, block-pos, vec3, direction, player, entity, item-stack, hand};
@@ -463,12 +463,12 @@ interface resource-reload-handler {
 /// Optional, on the server (API 0.4.179): loot by code, as the global loot modifiers, loot functions,
 /// conditions and entries of a Forge or NeoForge mod and its `LivingDropsEvent` do. The world
 /// `loot-mod`. A table of any pack names code by `<mod>:<name>`: the mod with that id answers, the
-/// one of its namespace: an object `{"type": "mcr:code", "code": "<mod>:<name>", ...}` where a
+/// one of its namespace: an object `{"type": "tachyon:code", "code": "<mod>:<name>", ...}` where a
 /// table has a function (`modifier`), a condition (`condition`), an entry (with `weight`,
 /// `quality`, `condition` and `modifier` as any entry), and as a modifier of `loot_modifiers/`
 /// (with its `conditions`). A type of a function, condition, entry or modifier that the game does
 /// not know, in the namespace of a mod that runs on the server (`tconstruct:add_tool_data` with a mod
-/// `tconstruct`), is the same as `mcr:code` with that type as `code`: the tables of a ported mod run
+/// `tconstruct`), is the same as `tachyon:code` with that type as `code`: the tables of a ported mod run
 /// as they are written. Any other unknown type is an error, and the table is not loaded, as in the
 /// game. Where the mod has no loot code, a function leaves the stack, a condition fails, an entry
 /// and a modifier give nothing more.

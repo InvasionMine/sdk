@@ -2,11 +2,11 @@
 
 [In English](#in-english)
 
-Invasion (рабочее название — mc-rust) — независимые клиент и сервер на Rust, совместимые с Minecraft: Java Edition 26.3. Мод для них — не Java, а компонент WebAssembly и описание в `mod.toml`. Он работает на сервере, на клиенте или там и там. Здесь лежит всё, что нужно его коду.
+Tachyon — независимые клиент и сервер на Rust, совместимые с Minecraft: Java Edition 26.3; Invasion — надстройка над ним. Мод для них — не Java, а компонент WebAssembly и описание в `mod.toml`. Он работает на сервере, на клиенте или там и там. Здесь лежит всё, что нужно его коду.
 
 | Папка | Что в ней |
 |---|---|
-| [`sdk`](sdk) | крейт `mcr-mod` — слой над API для модов на Rust; обзор — в начале [`sdk/src/lib.rs`](sdk/src/lib.rs); схема `mod.toml` для редакторов — [`sdk/mod.schema.json`](sdk/mod.schema.json) |
+| [`sdk`](sdk) | крейт `tachyon-sdk` — слой над API для модов на Rust; обзор — в начале [`sdk/src/lib.rs`](sdk/src/lib.rs); схема `mod.toml` для редакторов — [`sdk/mod.schema.json`](sdk/mod.schema.json) |
 | [`wit`](wit) | описание API с пояснениями: пакет из файлов по темам, общее и описание пакета — в [`api.wit`](wit/api.wit), миры — в [`worlds.wit`](wit/worlds.wit); привязки берут всю папку. Моды, собранные для прежних версий 0.1–0.3, не запускаются |
 | [`examples`](examples) | примеры модов |
 | [`docs`](docs) | руководства, см. ниже |
@@ -18,7 +18,7 @@ Invasion (рабочее название — mc-rust) — независимы�
 - [`MODDING.md`](docs/MODDING.md) — что появилось в каждой версии API, обещания совместимости и чего пока нет.
 - [`PORTING.md`](docs/PORTING.md) — как перенести мод с Minecraft.
 
-В них часто встречается `cargo mcr` — программа из набора разработчика, которая создаёт мод из шаблона, пакует его и проверяет в игре. Здесь её нет, и, чтобы собрать мод, она не нужна.
+В них часто встречается `cargo tachyon` — программа из набора разработчика, которая создаёт мод из шаблона, пакует его и проверяет в игре. Здесь её нет, и, чтобы собрать мод, она не нужна.
 
 ## Свой мод
 
@@ -40,7 +40,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.197" }
+tachyon-sdk = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.199" }
 
 [profile.release]
 opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
@@ -52,7 +52,7 @@ strip = "debuginfo"      # имена функций остаются: с ним
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.197/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.199/sdk/mod.schema.json
 
 [mod]
 id = "greeter"
@@ -66,7 +66,7 @@ entry = "greeter.wasm"
 `src/lib.rs`:
 
 ```rust
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 struct Greeter {
     greeting: String,
@@ -88,7 +88,7 @@ impl Mod for Greeter {
     }
 }
 
-mcr_mod::run!(Greeter);
+tachyon_sdk::run!(Greeter);
 ```
 
 Сборка:
@@ -97,7 +97,7 @@ mcr_mod::run!(Greeter);
 cargo build --release --target wasm32-wasip2
 ```
 
-Игра выполняет и инструкции SIMD WebAssembly, компилятор сам ставит их в циклы над массивами. Их включает `.cargo/config.toml` рядом с `Cargo.toml`, так делает и шаблон `cargo mcr new`:
+Игра выполняет и инструкции SIMD WebAssembly, компилятор сам ставит их в циклы над массивами. Их включает `.cargo/config.toml` рядом с `Cargo.toml`, так делает и шаблон `cargo tachyon new`:
 
 ```toml
 [target.wasm32-wasip2]
@@ -106,7 +106,7 @@ rustflags = ["-C", "target-feature=+simd128"]
 
 Что ещё влияет на скорость мода — в [`MODS.md`](docs/MODS.md), «Скорость кода».
 
-Положите `mod.toml` и `target/wasm32-wasip2/release/greeter.wasm` в папку `mods/greeter` игры или сервера. Можно и одним файлом: `greeter.mcrmod` — это обычный zip с тем же внутри, `mod.toml` лежит в его корне.
+Положите `mod.toml` и `target/wasm32-wasip2/release/greeter.wasm` в папку `mods/greeter` игры или сервера. Можно и одним файлом: `greeter.tachyonmod` — это обычный zip с тем же внутри, `mod.toml` лежит в его корне.
 
 SDK не обязателен: подойдёт любой язык, который собирается в компонент `wasm32-wasip2` для мира `game-mod` из пакета в `wit/`.
 
@@ -128,21 +128,21 @@ SDK не обязателен: подойдёт любой язык, котор�
 
 ## Лицензия
 
-`sdk`, `wit` и `examples` — под MIT, текст — в [`LICENSE`](LICENSE). Свой мод можно выпускать под любой лицензией, в том числе с закрытыми исходниками. В собранном моде есть код SDK, поэтому положите этот текст рядом с `mod.toml` под именем `LICENSE-mcr-mod`. На руководства в `docs` и на саму игру MIT не распространяется.
+`sdk`, `wit` и `examples` — под MIT, текст — в [`LICENSE`](LICENSE). Свой мод можно выпускать под любой лицензией, в том числе с закрытыми исходниками. В собранном моде есть код SDK, поэтому положите этот текст рядом с `mod.toml` под именем `LICENSE-tachyon-sdk`. На руководства в `docs` и на саму игру MIT не распространяется.
 
 Проект не связан с Mojang AB и Microsoft и не одобрен ими. Minecraft — товарный знак Mojang AB.
 
 ## In English
 
-Invasion (working title: mc-rust) is an independent client and server in Rust, compatible with Minecraft: Java Edition 26.3. A mod for it is not Java but a WebAssembly component and a description in `mod.toml`; it runs on the server, on the client or on both.
+Invasion (working title: Tachyon) is an independent client and server in Rust, compatible with Minecraft: Java Edition 26.3. A mod for it is not Java but a WebAssembly component and a description in `mod.toml`; it runs on the server, on the client or on both.
 
-- [`sdk`](sdk): the crate `mcr-mod`, a layer over the API for mods in Rust. Start with [`sdk/src/lib.rs`](sdk/src/lib.rs). [`sdk/mod.schema.json`](sdk/mod.schema.json) is the JSON Schema of `mod.toml`: editors on taplo (Even Better TOML) read it from the first line `#:schema …` and check keys and types as you type.
+- [`sdk`](sdk): the crate `tachyon-sdk`, a layer over the API for mods in Rust. Start with [`sdk/src/lib.rs`](sdk/src/lib.rs). [`sdk/mod.schema.json`](sdk/mod.schema.json) is the JSON Schema of `mod.toml`: editors on taplo (Even Better TOML) read it from the first line `#:schema …` and check keys and types as you type.
 - [`wit`](wit): the API, with comments: one package in files by topic, the common part and the description in [`wit/api.wit`](wit/api.wit), the worlds in [`wit/worlds.wit`](wit/worlds.wit). Bindings take the whole folder.
 - [`examples`](examples): mods to learn from and to copy. Each says at the top of its `mod.toml` and `src/lib.rs` what it shows.
-- [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The tool `cargo mcr`, which they often mention, is not in this repository; you do not need it to build a mod.
+- [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The tool `cargo tachyon`, which they often mention, is not in this repository; you do not need it to build a mod.
 
-The three files above are a whole mod. Build it with `cargo build --release --target wasm32-wasip2` and put `mod.toml` and the `.wasm` into the folder `mods/greeter` of the game or the server. The profile in `Cargo.toml` is for speed: with `opt-level = "s"` a mod runs 3–10 % slower for 2–9 % less size. A `.cargo/config.toml` beside it with `rustflags = ["-C", "target-feature=+simd128"]` under `[target.wasm32-wasip2]` lets the compiler put the SIMD instructions of WebAssembly, which the game runs, into loops over arrays; `cargo mcr new` writes both.
+The three files above are a whole mod. Build it with `cargo build --release --target wasm32-wasip2` and put `mod.toml` and the `.wasm` into the folder `mods/greeter` of the game or the server. The profile in `Cargo.toml` is for speed: with `opt-level = "s"` a mod runs 3–10 % slower for 2–9 % less size. A `.cargo/config.toml` beside it with `rustflags = ["-C", "target-feature=+simd128"]` under `[target.wasm32-wasip2]` lets the compiler put the SIMD instructions of WebAssembly, which the game runs, into loops over arrays; `cargo tachyon new` writes both.
 
-`sdk`, `wit` and `examples` are under the MIT licence. Your mod may have any licence; keep the text of [`LICENSE`](LICENSE) beside it as `LICENSE-mcr-mod`, because the built mod contains code of the SDK. The guides in `docs` and the game itself are not under MIT.
+`sdk`, `wit` and `examples` are under the MIT licence. Your mod may have any licence; keep the text of [`LICENSE`](LICENSE) beside it as `LICENSE-tachyon-sdk`, because the built mod contains code of the SDK. The guides in `docs` and the game itself are not under MIT.
 
 The project is not affiliated with, endorsed, sponsored or supported by Mojang AB or Microsoft. Minecraft is a trademark of Mojang AB.

@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): the client: catalogue, drawing over menus, menus, files, resource files.
+// Part of the package tachyon:api (its description is in api.wit): the client: catalogue, drawing over menus, menus, files, resource files.
 
 /// Everything the game and its mods have items and recipes for, on the client. Kinds of stacks
 /// are numbered from 0: first the ones the creative inventory lists, in its order, then those
@@ -47,14 +47,14 @@ interface catalog {
         /// The kinds of recipes, one line each: `minecraft:crafting`, `minecraft:smelting`,
         /// `minecraft:blasting`, `minecraft:smoking`, `minecraft:campfire_cooking`,
         /// `minecraft:stonecutting`, `minecraft:smithing`, `minecraft:brewing`, the types mods
-        /// declare, and what the game has no recipe files for: `mcr:fuel`, `mcr:brewing_fuel`,
-        /// `mcr:composting`, `mcr:anvil`, `mcr:grindstone`. Since 0.4.7 also where items come
-        /// from: `mcr:ores`, `mcr:digging`, `mcr:hunting`, `mcr:finding`, `mcr:trading`, and
-        /// what mods write about them, `mcr:info`; see `recipe-details`.
+        /// declare, and what the game has no recipe files for: `tachyon:fuel`, `tachyon:brewing_fuel`,
+        /// `tachyon:composting`, `tachyon:anvil`, `tachyon:grindstone`. Since 0.4.7 also where items come
+        /// from: `tachyon:ores`, `tachyon:digging`, `tachyon:hunting`, `tachyon:finding`, `tachyon:trading`, and
+        /// what mods write about them, `tachyon:info`; see `recipe-details`.
         kinds: string,
         /// Where each kind is made, a line per kind: item ids with spaces between them.
         stations: string,
-        /// The ids, one line per recipe. What has no file has an id of `mcr`.
+        /// The ids, one line per recipe. What has no file has an id of `tachyon`.
         ids: string,
         /// The groups of stacks that stand for one another, one after the other: how many stacks
         /// there are, then their numbers.
@@ -107,9 +107,9 @@ interface catalog {
         /// a machine nor a file of a mod says it, as for the game's own.
         kinds: string,
         /// A line per recipe, empty for most. Line breaks are written `\n`, as two characters.
-        /// The text of `mcr:info`; the block or the mob of `mcr:digging` and `mcr:hunting`; the
-        /// id of the loot table of `mcr:finding`; the villager and their level of `mcr:trading`.
-        /// `mcr:ores` has the lowest and the highest block and between which heights most of it
+        /// The text of `tachyon:info`; the block or the mob of `tachyon:digging` and `tachyon:hunting`; the
+        /// id of the loot table of `tachyon:finding`; the villager and their level of `tachyon:trading`.
+        /// `tachyon:ores` has the lowest and the highest block and between which heights most of it
         /// is, four numbers (two when it is the same everywhere), and after a line break the
         /// biomes, when it is only in a few.
         notes: string,
@@ -371,7 +371,7 @@ interface gui {
         width: s32,
         height: s32,
         /// The open menu: `minecraft:inventory`, `minecraft:generic_9x3`,
-        /// `minecraft:crafting`, ..., or `mcr:creative`.
+        /// `minecraft:crafting`, ..., or `tachyon:creative`.
         menu: option<string>,
         /// Where its window is.
         window: option<rect>,
@@ -605,7 +605,7 @@ interface menus {
     click: func(slot: u32, button: u32, kind: click-kind) -> bool;
     /// Fills slots of the open menu from the player's inventory, each with the items and the
     /// count it wishes for, `times` times as often if the items last and fit; what was in the
-    /// slots goes back first. Nothing moves when the items are not enough for once. mc-rust
+    /// slots goes back first. Nothing moves when the items are not enough for once. Tachyon
     /// servers do it in one go. Other servers get clicks, as many as a player would need, and
     /// only with `clicks`: some have rules against that.
     arrange: func(wishes: list<wish>, times: u32, clicks: bool) -> result<_, refusal>;
@@ -626,7 +626,7 @@ interface menus {
     /// would, in any game mode and without the stack: its item without components, `count` of
     /// it in a slot that counts (more than the slot takes is as much as it takes), else one.
     /// The server decides, as with clicks: a slot that does not take the item stays as it was.
-    /// Only mc-rust servers have such slots. Since 0.4.60.
+    /// Only Tachyon servers have such slots. Since 0.4.60.
     set-picture: func(slot: u32, stack: u32, count: u32) -> result<_, string>;
 
     /// The block whose use opened the menu. Since 0.4.62.

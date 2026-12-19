@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): the client: maps.
+// Part of the package tachyon:api (its description is in api.wit): the client: maps.
 
 /// Maps of the land the player has seen. The client does all the work: it looks at chunks in the
 /// background as they come and change, keeps what it saw in files for each world, paints the maps

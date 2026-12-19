@@ -1,6 +1,6 @@
 {
   "parent": "furniture:block/globe",
-  "mcr:obj": {
+  "tachyon:obj": {
     "file": "furniture:entity/globe",
     "at": [
       8,

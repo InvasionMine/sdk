@@ -1,6 +1,6 @@
 [package]
 name = "gems"
-description = "Example mc-rust mod (gems), a WebAssembly component for mod API 0.3"
+description = "Example tachyon mod (gems), a WebAssembly component for mod API 0.3"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

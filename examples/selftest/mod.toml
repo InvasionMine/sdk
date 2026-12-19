@@ -7,4 +7,4 @@ api = "^0.4.187"
 environment = "server"
 entry = "selftest.wasm"
 description = "Команда /selftest проверяет вызовы API 0.4 на работающем сервере"
-authors = ["mc-rust"]
+authors = ["tachyon"]

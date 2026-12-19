@@ -7,4 +7,4 @@ api = "^0.4.151"
 environment = "server"
 entry = "primes.wasm"
 description = "Команда /primes считает простые числа в своём потоке, а игра идёт дальше"
-authors = ["mc-rust"]
+authors = ["tachyon"]

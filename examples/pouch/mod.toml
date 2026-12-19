@@ -9,4 +9,4 @@ api = "^0.4.83"
 environment = "server"
 entry = "pouch.wasm"
 description = "Мешочек собирает выбранный предмет с земли, даже когда инвентарь полон"
-authors = ["mc-rust"]
+authors = ["tachyon"]

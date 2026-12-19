@@ -7,4 +7,4 @@ api = "^0.4"
 environment = "server"
 entry = "lumber.wasm"
 description = "Сломанное бревно валит дерево: фильтр событий, чтение и изменение мира, ответы другим модам"
-authors = ["mc-rust"]
+authors = ["tachyon"]

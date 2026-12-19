@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): logins and databases of the server.
+// Part of the package tachyon:api (its description is in api.wit): logins and databases of the server.
 
 /// Server logins for a mod that lets players in (`login-handler`): how a player came in, and what
 /// keeps a player who has not signed in yet out of the game. With an offline server (no

@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): players and the server, registries and tags, food.
+// Part of the package tachyon:api (its description is in api.wit): players and the server, registries and tags, food.
 
 /// Players and the server. On the client queries find nothing and changes are ignored, here and
 /// in `world`, `entities`, `inventory` and `registries`.
@@ -89,7 +89,7 @@ interface game {
     run-command: func(command: string, source: option<command-source>) -> command-result;
     /// Gives a player a layer over its model (`[[player_layers]]` of any mod) or takes it away;
     /// whether that changed anything (API 0.4.20). Players keep their layers in their file, and
-    /// everyone with mc-rust's client sees them. Nothing on a client.
+    /// everyone with Tachyon's client sees them. Nothing on a client.
     show-layer: func(player: string, layer: identifier, shown: bool) -> result<bool, string>;
     /// The layers a player has, in the order it got them (API 0.4.20).
     player-layers: func(player: string) -> list<identifier>;
@@ -140,7 +140,7 @@ interface game {
         /// It was stopped and fades away.
         stopping: bool,
     }
-    /// Starts an animation of a player's body for everyone with mc-rust's client, the player too
+    /// Starts an animation of a player's body for everyone with Tachyon's client, the player too
     /// (API 0.4.186): the server tells them, and their clients put it on the model of the player, in
     /// third person and, with `first-person`, on the arms the player sees. The game's client sees
     /// nothing. An animation that does not loop ends by itself; one that loops plays until
@@ -244,14 +244,14 @@ interface game {
         stays: bool,
     }
     /// Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be
-    /// as in the game (API 0.4.172). Spectators fly as always. Only mc-rust's client flies so: the game's own
+    /// as in the game (API 0.4.172). Spectators fly as always. Only Tachyon's client flies so: the game's own
     /// flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the
     /// player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the
     /// player joins. On the server only.
     set-flight-ways: func(player: string, ways: option<flight-ways>) -> result<_, string>;
     /// How many times faster than in the game a player speeds up in the air while it jumps or falls
     /// (API 0.4.176): 1 as in the game, 0 to 10, so that a fast one is as fast in a jump as on the ground.
-    /// Flight, gliding, swimming and the height of jumps stay as they are. Only mc-rust's client moves
+    /// Flight, gliding, swimming and the height of jumps stay as they are. Only Tachyon's client moves
     /// so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod
     /// changes it or the player leaves; it is not saved, so give it again when the player joins. On the
     /// server only.
@@ -259,7 +259,7 @@ interface game {
     /// Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the
     /// double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with
     /// the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies,
-    /// glides or rides. 0 takes it away; at most 16. mc-rust's client jumps at once when the key goes
+    /// glides or rides. 0 takes it away; at most 16. Tachyon's client jumps at once when the key goes
     /// down; the game's own is told the motion by the server and jumps a moment later.
     /// `motion-handler.jumped` tells of each jump, for its sound and particles. One for all mods: the
     /// last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give
@@ -268,7 +268,7 @@ interface game {
     /// How many times as fast as the item says a player walks while it uses one, eats, draws a bow or
     /// holds up a shield (API 0.4.179): 1 as in the game, 0 to 5, never faster than without the item. With
     /// 5 an item that slows to a fifth does not slow at all, as the attribute `use_item_speed` of
-    /// Tinkers' Construct does. Not while it rides. Only mc-rust's client walks so: the game's own walks
+    /// Tinkers' Construct does. Not while it rides. Only Tachyon's client walks so: the game's own walks
     /// as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player
     /// leaves; it is not saved, so give it again when the player joins. On the server only.
     set-use-speed: func(player: string, times: f32) -> result<_, string>;
@@ -285,14 +285,14 @@ interface game {
     /// Lets a player bounce off the ground, or with none lands it as in the game (API 0.4.179): a
     /// landing at 0.3 blocks a tick or faster, or after a fall of 3 blocks or more, sends it back up
     /// on the next tick, unless it sneaks. The fall still hurts as it would: `motion-handler.landed`
-    /// spares it. Only mc-rust's client bounces so: the game's own lands as ever. One for all mods: the
+    /// spares it. Only Tachyon's client bounces so: the game's own lands as ever. One for all mods: the
     /// last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give
     /// it again when the player joins. On the server only.
     set-bounce: func(player: string, bounce: option<bounce>) -> result<_, string>;
     /// Shakes the player's view, as a blast nearby or the steps of something huge do (API 0.4.173): it
     /// turns by up to `strength` degrees (0 to 20) to all sides and comes to rest over `ticks` (1 to
     /// 1200). Shakes add up. Only the picture moves: where the player looks and aims stays. The
-    /// player's option for distortion effects makes it less, down to nothing, and only mc-rust's
+    /// player's option for distortion effects makes it less, down to nothing, and only Tachyon's
     /// client shows it. On the server only.
     shake-camera: func(player: string, strength: f32, ticks: u32) -> result<_, string>;
     /// Lets a player glide as with elytra without wearing any, as Elytrians of Origins do, or
@@ -332,7 +332,7 @@ interface game {
         ticks: u32,
     }
     /// Closes fog in on a player, or with none lets it go (API 0.4.150). Only the player sees it, and only
-    /// with mc-rust's client; nothing of the game changes. Under water, in lava and with blindness
+    /// with Tachyon's client; nothing of the game changes. Under water, in lava and with blindness
     /// or darkness their own fog counts. One for all mods: the last call counts. It lasts through
     /// dimensions until a mod takes it away or the player leaves; it is not saved, so give it
     /// again when the player joins. On the server only.

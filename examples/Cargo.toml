@@ -15,7 +15,7 @@ publish = false
 
 [workspace.dependencies]
 wit-bindgen = "0.63"
-mcr-mod = { path = "../sdk" }
+tachyon-sdk = { path = "../sdk" }
 
 # For speed, as the mods that come with the game: opt-level "s" made mods 3-10 % slower for 2-9 %
 # less size. SIMD is switched on in .cargo/config.toml.

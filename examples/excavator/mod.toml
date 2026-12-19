@@ -11,7 +11,7 @@ api = "^0.4.96"
 environment = "server"
 entry = "excavator.wasm"
 description = "Молот копает три на три и переплавляет руду"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # The hammer is an iron pickaxe to the game: it digs what a pickaxe digs, as fast.
 [[items]]

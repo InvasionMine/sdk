@@ -1,17 +1,17 @@
 //! What the engine reads in the `minecraft:custom_data` of a stack (API 0.4.179): keys of its own
 //! there, which set for one stack what `mod.toml` sets for every stack of an item. They go with
-//! the stack from hand to hand and into the world's files, and mc-rust's clients see them, as
+//! the stack from hand to hand and into the world's files, and tachyon's clients see them, as
 //! they see the rest of the stack.
 //!
 //! ```
-//! use mcr_mod::stack::{self, BAR_WIDTH, USE_HOLD};
+//! use tachyon_sdk::stack::{self, BAR_WIDTH, USE_HOLD};
 //!
 //! let held = stack::set_own("", USE_HOLD, Some("20".into())).unwrap();
-//! assert_eq!(held, r#"{"minecraft:custom_data":{mcr_use_hold:20}}"#);
+//! assert_eq!(held, r#"{"minecraft:custom_data":{tachyon_use_hold:20}}"#);
 //! let barred = stack::set_own(&held, BAR_WIDTH, Some("7".into())).unwrap();
 //! assert_eq!(stack::own(&barred, BAR_WIDTH).as_deref(), Some("7"));
 //! let back = stack::set_own(&barred, USE_HOLD, None).unwrap();
-//! assert_eq!(back, r#"{"minecraft:custom_data":{mcr_bar_width:7}}"#);
+//! assert_eq!(back, r#"{"minecraft:custom_data":{tachyon_bar_width:7}}"#);
 //! ```
 
 use crate::snbt::Compound;
@@ -20,52 +20,52 @@ use crate::snbt::Compound;
 pub const CUSTOM_DATA: &str = "minecraft:custom_data";
 
 /// The charge of a stack of an item with `[items.charge]`; without it the stack has `start`.
-pub const CHARGE: &str = "mcr_charge";
+pub const CHARGE: &str = "tachyon_charge";
 /// The most charge this stack has, in place of `max` of `[items.charge]` (0.4.16).
-pub const CHARGE_MAX: &str = "mcr_charge_max";
+pub const CHARGE_MAX: &str = "tachyon_charge_max";
 /// The id of the fluid in a stack of an item with `[items.fluid]`, as a string (0.4.50).
-pub const FLUID: &str = "mcr_fluid";
+pub const FLUID: &str = "tachyon_fluid";
 /// How much of it, in millibuckets.
-pub const FLUID_AMOUNT: &str = "mcr_fluid_amount";
+pub const FLUID_AMOUNT: &str = "tachyon_fluid_amount";
 /// The most fluid this stack holds, in place of `capacity` of `[items.fluid]`; 0 holds none
 /// (API 0.4.179).
-pub const FLUID_CAPACITY: &str = "mcr_fluid_capacity";
+pub const FLUID_CAPACITY: &str = "tachyon_fluid_capacity";
 /// The data of a fluid with data that lies in the stack: a compound, as `networks::data_of` gives it
 /// (API 0.4.180; the name since API 0.4.194).
-pub const FLUID_DATA: &str = "mcr_fluid_data";
+pub const FLUID_DATA: &str = "tachyon_fluid_data";
 /// How many of the slots of `[items.inventory]` this stack has, the first ones (API 0.4.179): the
 /// others are not shown, and nothing goes into them. Without it, all.
-pub const SLOTS: &str = "mcr_slots";
+pub const SLOTS: &str = "tachyon_slots";
 /// Ticks this stack is held in use, in place of `hold` of `[items.use]`; 0 holds it not at all
 /// (API 0.4.179). An item without `[items.use]` is held too when its stack has it.
-pub const USE_HOLD: &str = "mcr_use_hold";
+pub const USE_HOLD: &str = "tachyon_use_hold";
 /// How the arm holds this stack in use, as `animation` of `[items.use]`, a string (API 0.4.179).
-pub const USE_ANIMATION: &str = "mcr_use_animation";
+pub const USE_ANIMATION: &str = "tachyon_use_animation";
 /// Ticks between two calls of `held` for this stack, as `tick` of `[items.use]` (API 0.4.179).
-pub const USE_TICK: &str = "mcr_use_tick";
+pub const USE_TICK: &str = "tachyon_use_tick";
 /// The length of the durability bar of this stack, 0 to 13 pixels, drawn in place of the one of
 /// its damage, and also when it has none (API 0.4.179). The game's clients draw the one of the
 /// damage.
-pub const BAR_WIDTH: &str = "mcr_bar_width";
+pub const BAR_WIDTH: &str = "tachyon_bar_width";
 /// The colour of that bar, `0xrrggbb`; green without it.
-pub const BAR_COLOR: &str = "mcr_bar_color";
+pub const BAR_COLOR: &str = "tachyon_bar_color";
 /// API 0.4.191: the id of a head or skull item (`minecraft:zombie_head`, a head of a mod) that this
 /// stack shows over the layers of its armour when worn on the head, as Tinkers' Construct's
 /// slimeskull wears the head of its mob. The game's clients show the armour alone.
-pub const WORN_HEAD: &str = "mcr_worn_head";
+pub const WORN_HEAD: &str = "tachyon_worn_head";
 /// API 0.4.191: the colour (`0xrrggbb`, an int) the head of [`WORN_HEAD`] is multiplied by, as the
 /// slimeskull colours its mob's head as the material of its embellishment; without it the head
 /// keeps its own colours.
-pub const WORN_HEAD_COLOR: &str = "mcr_worn_head_color";
+pub const WORN_HEAD_COLOR: &str = "tachyon_worn_head_color";
 /// API 0.4.194: not 0: who wears this stack on the feet walks on powder snow, as in leather boots
 /// (`canWalkOnPowderedSnow` of Forge). The game's clients sink on their own screen.
-pub const SNOW_WALK: &str = "mcr_snow_walk";
+pub const SNOW_WALK: &str = "tachyon_snow_walk";
 /// API 0.4.194: not 0: lying in the world, the stack takes no harm of fire, explosions and the rest (but
 /// the void) and does not vanish with time, as the indestructible things of Forge mods.
-pub const INDESTRUCTIBLE: &str = "mcr_indestructible";
+pub const INDESTRUCTIBLE: &str = "tachyon_indestructible";
 /// API 0.4.194: not 0: the stack stays with the player who dies with it, in its slot, as soulbound things
 /// of mods do; without it, and without `living.keep-slots-on-death`, it falls like any other.
-pub const KEEP_ON_DEATH: &str = "mcr_keep_on_death";
+pub const KEEP_ON_DEATH: &str = "tachyon_keep_on_death";
 
 /// The text of the value under a key of the `custom_data` in the components of a stack, as
 /// `item-stack.components` has them.

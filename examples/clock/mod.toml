@@ -7,4 +7,4 @@ api = "^0.4"
 environment = "client"
 entry = "clock.wasm"
 description = "Часы на HUD: клавиша K прячет их, J открывает экран мода"
-authors = ["mc-rust"]
+authors = ["tachyon"]

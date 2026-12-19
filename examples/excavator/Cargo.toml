@@ -1,6 +1,6 @@
 [package]
 name = "excavator"
-description = "Example mc-rust mod (excavator), a WebAssembly component for mod API 0.4.79"
+description = "Example tachyon mod (excavator), a WebAssembly component for mod API 0.4.79"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,4 +10,4 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-mcr-mod.workspace = true
+tachyon-sdk.workspace = true

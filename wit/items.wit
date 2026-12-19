@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): items that do something.
+// Part of the package tachyon:api (its description is in api.wit): items that do something.
 
 /// Items that mods declared and what is in them: the charge, the inventory inside an item, the
 /// extra equipment slots, and using an item over time. `index` is a slot as in `inventory`; a
@@ -187,7 +187,7 @@ interface items {
     /// its `items` (API 0.4.179): stacks with their components, so that one item stands there in
     /// every material it is made of, at most 8192. The search of the inventory finds them as
     /// well. An empty list goes back to `items`. `tab` is the id of the tab, of this mod; the
-    /// list lasts while the server runs, and players of mc-rust's client see it at once, players
+    /// list lasts while the server runs, and players of Tachyon's client see it at once, players
     /// of the game's client the tabs of the game. Refused for a tab the mod does not have and for
     /// stacks of items nobody knows. On the client (API 0.4.194) it is the tab of this player alone, and
     /// stands before what the server says: a mod that has its data on the client as well lists

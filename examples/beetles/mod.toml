@@ -16,7 +16,7 @@ version = "0.1.0"
 api = "^0.4.183"
 environment = "server"
 description = "Жук: моб, модель и анимации которого — файлы GeckoLib, как в моде для Minecraft, без кода"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # What is not said here is as with a pig.
 [[entities]]

@@ -9,7 +9,7 @@ api = "^0.4.155"
 environment = "server"
 entry = "vault.wasm"
 description = "Хранилище без счёта мест: вещи лежат списком с поиском"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 [[blocks]]
 id = "vault"

@@ -3,11 +3,11 @@
 //! loaded and ticking with nobody near, so a farm on an island goes on while you are away.
 //!
 //! It also builds the shrines that float over cherry groves (API 0.4.67):
-//! `data/skylands/worldgen/structure/shrine.json` is of `"type": "mcr:code"`, so the generator
+//! `data/skylands/worldgen/structure/shrine.json` is of `"type": "tachyon:code"`, so the generator
 //! places its box and the server asks [`Structures::build`] for its blocks, chunk by chunk.
 //!
 //! The dimension `skylands:terraces` is made by the code itself (API 0.4.69): its generator in
-//! `data/skylands/dimension/terraces.json` is of `"type": "mcr:code"`, and the server asks
+//! `data/skylands/dimension/terraces.json` is of `"type": "tachyon:code"`, and the server asks
 //! [`Generators::fill`] for the blocks of every chunk. Its biomes come from the code too (API
 //! 0.4.70): the biome source `skylands:heights` asks [`Biomes::biomes`], and the carvers of those
 //! biomes cut caves into the terraces (`"carvers": true`). Go there with
@@ -19,13 +19,13 @@
 //! Its file lists the blocks it may cut (`replaceable`, API 0.4.99): stone, so dirt and ores stay.
 //!
 //! The same biome has arches of stone over its terraces, a feature of code (API 0.4.193):
-//! `data/skylands/worldgen/feature/arch.json` is of `"type": "mcr:code"`, its `placed_feature` says
+//! `data/skylands/worldgen/feature/arch.json` is of `"type": "tachyon:code"`, its `placed_feature` says
 //! where it is tried, and the server asks [`Features::place`] for its blocks. The code looks at the land
 //! around, up to 16 blocks away, so an arch may stand in two chunks. Try `/place feature skylands:arch`.
 //!
 //! The gas `skylands:aether` thins out: its random ticks come to [`Blocks::random_ticks`] (API 0.4.193).
 
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 /// Chunks one call of `/anchor list` names.
 const LISTED: usize = 16;
@@ -351,6 +351,6 @@ impl Blocks for Skylands {
     }
 }
 
-mcr_mod::run!(
+tachyon_sdk::run!(
     Skylands, structures, generators, biomes, carvers, features, blocks
 );

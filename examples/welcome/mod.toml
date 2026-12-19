@@ -7,4 +7,4 @@ api = "^0.4"
 environment = "server"
 entry = "welcome.wasm"
 description = "Приветствие в чате и титр при входе"
-authors = ["mc-rust"]
+authors = ["tachyon"]

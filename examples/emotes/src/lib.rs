@@ -11,10 +11,10 @@
 //! waiting for the server, and asks the server half over the mod's channel to swing for everyone
 //! else; the server's word of that swing does not start it again on the player's client.
 //!
-//! Everyone with mc-rust's client sees it; the game's client does not.
+//! Everyone with tachyon's client sees it; the game's client does not.
 
-use mcr_mod::api::game::{BodyAnimation, BodyFirstPerson, BodyLean, BodyOptions};
-use mcr_mod::prelude::*;
+use tachyon_sdk::api::game::{BodyAnimation, BodyFirstPerson, BodyLean, BodyOptions};
+use tachyon_sdk::prelude::*;
 
 /// The layer of emotes, under that of blows.
 const EMOTE: &str = "emote";
@@ -177,4 +177,4 @@ impl Mod for Emotes {
     }
 }
 
-mcr_mod::run!(Emotes);
+tachyon_sdk::run!(Emotes);

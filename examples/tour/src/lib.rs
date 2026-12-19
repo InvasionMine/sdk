@@ -16,20 +16,20 @@ wit_bindgen::generate!({
     world: "suggestion-mod",
 });
 
-use exports::mcr::api::handler::Guest;
-use exports::mcr::api::suggestion_handler::{Guest as Suggestions, Suggestion, SuggestionAsk};
-use mcr::api::commands::{
+use exports::tachyon::api::handler::Guest;
+use exports::tachyon::api::suggestion_handler::{Guest as Suggestions, Suggestion, SuggestionAsk};
+use tachyon::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, MoreKind, MoreKindOf,
     ask_suggestions, register_typed, reply, set_suggestions,
 };
-use mcr::api::events::{Event, EventKind, Outcome, subscribe};
-use mcr::api::game::{broadcast, player_by_name, players};
-use mcr::api::host::{Side, current_side};
-use mcr::api::hud::set_text;
-use mcr::api::log::{Level, write};
-use mcr::api::pack_files;
-use mcr::api::scheduler::schedule;
-use mcr::api::types::{ConfigEntry, Text};
+use tachyon::api::events::{Event, EventKind, Outcome, subscribe};
+use tachyon::api::game::{broadcast, player_by_name, players};
+use tachyon::api::host::{Side, current_side};
+use tachyon::api::hud::set_text;
+use tachyon::api::log::{Level, write};
+use tachyon::api::pack_files;
+use tachyon::api::scheduler::schedule;
+use tachyon::api::types::{ConfigEntry, Text};
 
 fn node(
     parent: Option<u32>,

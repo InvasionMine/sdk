@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): entities and their slots, effects, projectiles, riding.
+// Part of the package tachyon:api (its description is in api.wit): entities and their slots, effects, projectiles, riding.
 
 /// Entities by UUID; players are entities too.
 interface entities {
@@ -72,7 +72,7 @@ interface entities {
     teleport: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool;
     /// Sets the velocity in blocks per tick. A player's own client moves it, and takes the velocity
     /// when the server's message comes, a moment after the call: a jump in the air feels smooth
-    /// with `game.set-air-jumps`, which mc-rust's client does at once by itself.
+    /// with `game.set-air-jumps`, which Tachyon's client does at once by itself.
     set-velocity: func(uuid: string, velocity: vec3) -> bool;
     /// Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
     damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>;
@@ -796,7 +796,7 @@ interface projectiles {
         /// A bobber: its picture, `tconstruct:entity/hook` for
         /// `assets/tconstruct/textures/entity/hook.png`, in place of the game's. API 0.4.195: or a picture
         /// the client finds by a look its resource packs describe,
-        /// `mcr:look;<folder>;<string>;<picture>`, as the textures of `mcr:layer`; 255 letters at most.
+        /// `tachyon:look;<folder>;<string>;<picture>`, as the textures of `tachyon:layer`; 255 letters at most.
         picture: option<identifier>,
         /// A bobber: the colour of its picture, `0xRRGGBB`.
         color: option<u32>,
@@ -828,7 +828,7 @@ interface riding {
     /// Who rides it, the one who steers first.
     passengers: func(uuid: string) -> list<string>;
     /// Seats a player at `position`, in its dimension, on an invisible seat: an `item-display`
-    /// with the tag `mcr_seat`, which any client knows. The point is where the player's seat is,
+    /// with the tag `tachyon_seat`, which any client knows. The point is where the player's seat is,
     /// as the top of a chair. `yaw` turns the player that way. With `on-block` the seat goes away
     /// with the block it is in, or the block under it when it is on top of one. A seat goes away
     /// when its player gets off. An error says why not: no such player online, a player who

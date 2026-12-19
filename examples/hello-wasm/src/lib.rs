@@ -10,12 +10,12 @@ wit_bindgen::generate!({
     world: "game-mod",
 });
 
-use exports::mcr::api::handler::Guest;
-use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register};
-use mcr::api::events::{Event, EventKind, Outcome, subscribe};
-use mcr::api::log::{Level, write};
-use mcr::api::storage;
-use mcr::api::types::ConfigEntry;
+use exports::tachyon::api::handler::Guest;
+use tachyon::api::commands::{CommandNode, CommandSpec, Invocation, register};
+use tachyon::api::events::{Event, EventKind, Outcome, subscribe};
+use tachyon::api::log::{Level, write};
+use tachyon::api::storage;
+use tachyon::api::types::ConfigEntry;
 
 /// The block without its properties.
 fn id(block: &str) -> &str {

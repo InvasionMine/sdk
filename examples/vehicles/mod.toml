@@ -9,7 +9,7 @@ version = "0.1.0"
 api = "^0.4.64"
 environment = "server"
 description = "Расписная лодка, быстрая вагонетка, заводная лошадка и игрушечная машина: транспорт со своими id без кода"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # Sails like an oak boat; the texture is cut like the game's boat texture.
 [[entities]]

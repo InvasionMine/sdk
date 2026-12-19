@@ -10,7 +10,7 @@ api = "^0.4.193"
 environment = "server"
 entry = "garden.wasm"
 description = "Плодородная почва: то, что растёт на ней, растёт вдвое быстрее"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # `random_ticks` sends the random ticks of the block to `block-handler` beside what dirt does
 # with them (nothing).
@@ -65,15 +65,15 @@ name = "Blossom Sapling"
 trees = ["blossom_oak"]
 big = ["blossom_giant"]
 
-# A sapling whose tree the code makes (API 0.4.178): `mcr:code` in place of a feature. The blocks of the tree come
+# A sapling whose tree the code makes (API 0.4.178): `tachyon:code` in place of a feature. The blocks of the tree come
 # from `tree-handler`: here a ball of leaves on a trunk, each time of another size.
 [[blocks]]
 id = "topiary_sapling"
 like = "minecraft:oak_sapling"
 name = "Topiary Sapling"
 [blocks.grows]
-trees = ["mcr:code"]
-big = ["mcr:code"]
+trees = ["tachyon:code"]
+big = ["tachyon:code"]
 
 # The leaves of the topiary. The game's own decay when they are farther than six steps from a log; these
 # wait as those of 1.7.10 did (`decays`, API 0.4.193): none goes before something near them changes, so the

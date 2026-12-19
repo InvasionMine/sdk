@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): blocks and places of the world.
+// Part of the package tachyon:api (its description is in api.wit): blocks and places of the world.
 
 /// Blocks and everything else that has a place. Blocks are only read and changed in loaded
 /// chunks.
@@ -308,6 +308,10 @@ interface %world {
     /// a torch, a flower, a rail and cobweb do not (`BlockState.blocksMotion`): water washes the others
     /// away. The state and the side as for `block-info`.
     blocks-motion: func(state: string) -> option<bool>;
+    /// Whether a block state hides what is behind it (`BlockState.canOcclude`, API 0.4.199): stone, logs and also
+    /// slabs and stairs by their shape do; leaves, glass, fences, plants and air do not. The state
+    /// and the side as for `block-info`.
+    occludes: func(state: string) -> option<bool>;
     /// The sounds of a block, its `SoundType` (API 0.4.146).
     record block-sounds {
         volume: f32,
@@ -400,7 +404,7 @@ interface %world {
     /// change at any time: volume and pitch get there in `ticks`, and a new sound grows from nothing
     /// in them. Another `sound` or `category` begins anew. Players who come near later hear it too. It
     /// ends with `stop-sound-loop`, with the mod, and when its entity is gone; it is not saved, so
-    /// start it again when the server starts. At most 256 a mod. Only mc-rust's client plays it. On
+    /// start it again when the server starts. At most 256 a mod. Only Tachyon's client plays it. On
     /// the server only.
     set-sound-loop: func(name: string, dimension: identifier, place: sound-place, sound: sound-loop, ticks: u32) -> result<_, string>;
     /// Ends a sound of this mod that goes on, fading it out in `ticks`; whether there was one

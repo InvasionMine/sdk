@@ -19,45 +19,49 @@ wit_bindgen::generate!({
     inline: "
         package mods:selftest;
         world selftest {
-            include mcr:api/machine-mod@0.4.0;
-            include mcr:api/mob-mod@0.4.0;
-            include mcr:api/happening-mod@0.4.0;
-            include mcr:api/dig-progress-mod@0.4.0;
-            include mcr:api/loot-mod@0.4.0;
-            include mcr:api/shot-mod@0.4.0;
-            include mcr:api/teleport-mod@0.4.0;
-            include mcr:api/portal-mod@0.4.0;
-            import mcr:api/items@0.4.0;
+            include tachyon:api/machine-mod@0.4.0;
+            include tachyon:api/mob-mod@0.4.0;
+            include tachyon:api/happening-mod@0.4.0;
+            include tachyon:api/dig-progress-mod@0.4.0;
+            include tachyon:api/loot-mod@0.4.0;
+            include tachyon:api/shot-mod@0.4.0;
+            include tachyon:api/teleport-mod@0.4.0;
+            include tachyon:api/portal-mod@0.4.0;
+            import tachyon:api/items@0.4.0;
         }
     ",
     world: "mods:selftest/selftest",
     generate_all,
 });
 
-use exports::mcr::api::dig_progress_handler::{self, DigChange};
-use exports::mcr::api::handler::Guest;
-use exports::mcr::api::happening_handler;
-use exports::mcr::api::loot_handler::{self, LootCall, MobLoot};
-use exports::mcr::api::machine_handler::{self, MachineEvent};
-use exports::mcr::api::mob_handler::{self, Arrival, Click, Death, Hit, Reaction};
-use exports::mcr::api::portal_handler::{self, PortalAnswer, PortalExit, PortalKind, PortalTrip};
-use exports::mcr::api::shot_handler::{self, ShotAnswer, ShotHit, ShotTarget};
-use exports::mcr::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
-use mcr::api::commands::{
+use exports::tachyon::api::dig_progress_handler::{self, DigChange};
+use exports::tachyon::api::handler::Guest;
+use exports::tachyon::api::happening_handler;
+use exports::tachyon::api::loot_handler::{self, LootCall, MobLoot};
+use exports::tachyon::api::machine_handler::{self, MachineEvent};
+use exports::tachyon::api::mob_handler::{self, Arrival, Click, Death, Hit, Reaction};
+use exports::tachyon::api::portal_handler::{
+    self, PortalAnswer, PortalExit, PortalKind, PortalTrip,
+};
+use exports::tachyon::api::shot_handler::{self, ShotAnswer, ShotHit, ShotTarget};
+use exports::tachyon::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
+use tachyon::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, register, reply,
 };
-use mcr::api::entities::ModifierOperation;
-use mcr::api::events::{Event, EventKind, Filter, Outcome, subscribe, subscribe_filtered};
-use mcr::api::food::{self, FoodChange};
-use mcr::api::game::{CommandSource, broadcast};
-use mcr::api::happenings::{Happening, HappeningKind, Verdict, watch, watch_filtered};
-use mcr::api::inventory::{BlockFace, BlockRef, Owner};
-use mcr::api::log::{Level, write};
-use mcr::api::machines::{Ticking, Update};
-use mcr::api::mobs::{self, Mob};
-use mcr::api::types::{BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Player, Text, Vec3};
-use mcr::api::world::{BlockChange, Heightmap, Poured};
-use mcr::api::{
+use tachyon::api::entities::ModifierOperation;
+use tachyon::api::events::{Event, EventKind, Filter, Outcome, subscribe, subscribe_filtered};
+use tachyon::api::food::{self, FoodChange};
+use tachyon::api::game::{CommandSource, broadcast};
+use tachyon::api::happenings::{Happening, HappeningKind, Verdict, watch, watch_filtered};
+use tachyon::api::inventory::{BlockFace, BlockRef, Owner};
+use tachyon::api::log::{Level, write};
+use tachyon::api::machines::{Ticking, Update};
+use tachyon::api::mobs::{self, Mob};
+use tachyon::api::types::{
+    BlockPos, ConfigEntry, Direction, GameMode, ItemStack, Player, Text, Vec3,
+};
+use tachyon::api::world::{BlockChange, Heightmap, Poured};
+use tachyon::api::{
     entities, game, inventory, items, machines, mods, networks, recipes, registries, storage, world,
 };
 
@@ -1451,11 +1455,11 @@ fn players(c: &mut Checks, dim: &str, uuid: &str) -> Result<(), String> {
     // API 0.4.123: no click of the player is heard now, so nothing is used up.
     c.is(
         "no click to use up",
-        !game::use_up_click(uuid, mcr::api::types::Hand::MainHand, false),
+        !game::use_up_click(uuid, tachyon::api::types::Hand::MainHand, false),
     )?;
     c.is(
         "not of nobody",
-        !game::use_up_click("nobody", mcr::api::types::Hand::MainHand, false),
+        !game::use_up_click("nobody", tachyon::api::types::Hand::MainHand, false),
     )?;
     c.is(
         "in the list",

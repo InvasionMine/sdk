@@ -10,14 +10,14 @@ wit_bindgen::generate!({
 
 use std::sync::OnceLock;
 
-use exports::mcr::api::handler::Guest;
-use mcr::api::commands::{
+use exports::tachyon::api::handler::Guest;
+use tachyon::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, register, reply,
 };
-use mcr::api::entities::teleport;
-use mcr::api::events::{Event, Outcome};
-use mcr::api::storage;
-use mcr::api::types::{ConfigEntry, ConfigValue, Player, Rotation, Text, Vec3};
+use tachyon::api::entities::teleport;
+use tachyon::api::events::{Event, Outcome};
+use tachyon::api::storage;
+use tachyon::api::types::{ConfigEntry, ConfigValue, Player, Rotation, Text, Vec3};
 
 static MAX_HOMES: OnceLock<usize> = OnceLock::new();
 

@@ -9,13 +9,13 @@ wit_bindgen::generate!({
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use exports::mcr::api::handler::Guest;
-use mcr::api::commands::Invocation;
-use mcr::api::events::{Event, EventKind, Outcome, subscribe};
-use mcr::api::hud::{Anchor, DrawOp, RectOp, TextOp, draw};
-use mcr::api::screens::{Button, Screen, Widget, close, open};
-use mcr::api::types::ConfigEntry;
-use mcr::api::{host, keys};
+use exports::tachyon::api::handler::Guest;
+use tachyon::api::commands::Invocation;
+use tachyon::api::events::{Event, EventKind, Outcome, subscribe};
+use tachyon::api::hud::{Anchor, DrawOp, RectOp, TextOp, draw};
+use tachyon::api::screens::{Button, Screen, Widget, close, open};
+use tachyon::api::types::ConfigEntry;
+use tachyon::api::{host, keys};
 
 static HIDDEN: AtomicBool = AtomicBool::new(false);
 

@@ -10,11 +10,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mcr_mod::api::happenings::{Happening, HappeningKind, Verdict, watch};
-use mcr_mod::api::overlays::{
+use tachyon_sdk::api::happenings::{Happening, HappeningKind, Verdict, watch};
+use tachyon_sdk::api::overlays::{
     Bar, BarLayer, BarSide, DebugLine, Icons, Picture, Shape, Step, TexturePart,
 };
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 /// The mod's amounts: the water and whether the server counts it at all.
 const WATER: &str = "water";
@@ -214,4 +214,4 @@ impl Happenings for Thirst {
     }
 }
 
-mcr_mod::run!(Thirst, happenings);
+tachyon_sdk::run!(Thirst, happenings);

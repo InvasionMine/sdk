@@ -39,16 +39,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mcr_mod::api::catalog::{self, KindLook, LookArea, LookLabel, LookProgress, LookSpot};
-use mcr_mod::api::host::current_side;
-use mcr_mod::api::inventory::{BlockRef, Slot};
-use mcr_mod::api::machines::{Gate, Machine, Picture, Ticking, Update, ValueChange, Viewing};
-use mcr_mod::api::overlays::{self, Toast, ToastIcon};
-use mcr_mod::api::types::Side;
-use mcr_mod::events::{GuiEvent, Settled, ShownTake, ShownTaken};
-use mcr_mod::prelude::*;
-use mcr_mod::snbt::Compound;
-use mcr_mod::{
+use tachyon_sdk::api::catalog::{self, KindLook, LookArea, LookLabel, LookProgress, LookSpot};
+use tachyon_sdk::api::host::current_side;
+use tachyon_sdk::api::inventory::{BlockRef, Slot};
+use tachyon_sdk::api::machines::{Gate, Machine, Picture, Ticking, Update, ValueChange, Viewing};
+use tachyon_sdk::api::overlays::{self, Toast, ToastIcon};
+use tachyon_sdk::api::types::Side;
+use tachyon_sdk::events::{GuiEvent, Settled, ShownTake, ShownTaken};
+use tachyon_sdk::prelude::*;
+use tachyon_sdk::snbt::Compound;
+use tachyon_sdk::{
     BlockHits, DataReload, Dispensers, Gui, Inventories, MachineLife, MachineSettle, MenuSlots,
     Menus, Picks,
 };
@@ -743,7 +743,7 @@ impl Factory {
                 loose: false,
             };
             if let Err(err) = machines::set_gates(&machine.block, &[lid]) {
-                mcr_mod::api::log::write(mcr_mod::api::log::Level::Warn, &err);
+                tachyon_sdk::api::log::write(tachyon_sdk::api::log::Level::Warn, &err);
             }
             // What falls on it, up to a quarter of a block over the lid (API 0.4.149).
             let over = (Vec3::new(0.0, 16.0, 0.0), Vec3::new(16.0, 20.0, 16.0));
@@ -918,7 +918,7 @@ impl Gui for Factory {
         if matches!(event, GuiEvent::CatalogReady)
             && let Err(err) = catalog::set_kind_look(&crushing_look())
         {
-            mcr_mod::api::log::write(mcr_mod::api::log::Level::Warn, &err);
+            tachyon_sdk::api::log::write(tachyon_sdk::api::log::Level::Warn, &err);
         }
         false
     }
@@ -1066,7 +1066,7 @@ impl ItemPredicates for Factory {
     }
 }
 
-mcr_mod::run!(
+tachyon_sdk::run!(
     Factory,
     machines,
     gui,

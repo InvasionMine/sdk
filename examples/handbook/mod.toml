@@ -7,7 +7,7 @@ api = "^0.4.190"
 environment = "both"
 entry = "handbook.wasm"
 description = "Книга в формате Mantle (как у Tinkers' Construct): файлы книги лежат как в jar, а раздел с квадратами чисел делает код мода"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # The item that opens the book: a book of Mantle opens with the item of its own id.
 [[items]]

@@ -13,14 +13,14 @@ wit_bindgen::generate!({
     world: "game-mod",
 });
 
-use exports::mcr::api::handler::Guest;
-use mcr::api::channel::{to_client, to_server};
-use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
-use mcr::api::events::{Event, EventKind, Outcome, subscribe};
-use mcr::api::host::{Side, current_side, current_tick};
-use mcr::api::hud::{Anchor, DrawOp, TextOp, draw, set_text};
-use mcr::api::types::{ConfigEntry, Text};
-use mcr::api::{keys, storage};
+use exports::tachyon::api::handler::Guest;
+use tachyon::api::channel::{to_client, to_server};
+use tachyon::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
+use tachyon::api::events::{Event, EventKind, Outcome, subscribe};
+use tachyon::api::host::{Side, current_side, current_tick};
+use tachyon::api::hud::{Anchor, DrawOp, TextOp, draw, set_text};
+use tachyon::api::types::{ConfigEntry, Text};
+use tachyon::api::{keys, storage};
 
 fn key_of(uuid: &str) -> String {
     format!("wp/{uuid}")

@@ -8,7 +8,7 @@ api = "^0.4.153"
 environment = "server"
 entry = "alchemy.wasm"
 description = "Холод и Возвращение: свои эффекты, зелья, атрибут, тип урона и добавка к луту зимогоров"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # Strays drop it: data/alchemy/loot_modifiers/stray.json.
 [[items]]

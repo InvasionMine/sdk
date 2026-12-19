@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): the client: schematics.
+// Part of the package tachyon:api (its description is in api.wit): the client: schematics.
 
 /// Schematics: builds kept in files, shown in the world as a ghost and compared with it. The
 /// client does all the work: it reads the files, draws the ghost, finds what is missing, counts

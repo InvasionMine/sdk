@@ -8,7 +8,7 @@ api = "^0.4.189"  # API 0.4.190: ingredients and item predicates of code, recipe
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 # API 0.4.162: how the machines are saved. 0 had the `energy` of the generator as `charge`; the code
 # reads it once (`old-data-handler`).
 save_version = 1

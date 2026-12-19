@@ -1,6 +1,6 @@
 [package]
 name = "lumber"
-description = "Example mc-rust mod (lumber), a WebAssembly component for mod API 0.4"
+description = "Example tachyon mod (lumber), a WebAssembly component for mod API 0.4"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

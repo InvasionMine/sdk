@@ -4,10 +4,10 @@
 //! get there smoothly. When the orb bursts, the view of who is near shakes (`game::shake_camera`,
 //! API 0.4.173), less the farther they are.
 
-use mcr_mod::api::inventory::{BlockRef, Slot};
-use mcr_mod::api::machines::{Machine, Ticking, Update};
-use mcr_mod::api::world::{SoundLoop, SoundPlace};
-use mcr_mod::prelude::*;
+use tachyon_sdk::api::inventory::{BlockRef, Slot};
+use tachyon_sdk::api::machines::{Machine, Ticking, Update};
+use tachyon_sdk::api::world::{SoundLoop, SoundPlace};
+use tachyon_sdk::prelude::*;
 
 /// The heat at which it bursts, and what a tick adds or takes.
 const MOST: i32 = 1000;
@@ -154,7 +154,7 @@ impl MachineLife for Reactor {
     }
 }
 
-mcr_mod::run!(Reactor, machines, machine_life);
+tachyon_sdk::run!(Reactor, machines, machine_life);
 
 #[cfg(test)]
 mod tests {

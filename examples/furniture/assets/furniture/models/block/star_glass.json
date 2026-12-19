@@ -1,6 +1,6 @@
 {
   "textures": {
-    "stars": "mcr:end_portal",
+    "stars": "tachyon:end_portal",
     "particle": "minecraft:block/obsidian"
   },
   "elements": [

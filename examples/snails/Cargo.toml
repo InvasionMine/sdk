@@ -1,6 +1,6 @@
 [package]
 name = "snails"
-description = "Example mc-rust mod (snails), a WebAssembly component for mod API 0.4.148"
+description = "Example tachyon mod (snails), a WebAssembly component for mod API 0.4.148"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

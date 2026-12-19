@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): more of living things: effects with all they are shown by, who hurt whom, friends, steps, what stays at death.
+// Part of the package tachyon:api (its description is in api.wit): more of living things: effects with all they are shown by, who hurt whom, friends, steps, what stays at death.
 
 /// What the code of a mod of Forge asks of living things besides `entities` (API 0.4.194), on the
 /// server: effects with their icon and who gave them, who hurt them last, whose friends they are,
@@ -73,17 +73,17 @@ interface living {
     watch-first-outfits: func();
 
     /// The indicator of the off hand's next blow of a player: it fills in so many ticks, beside the
-    /// main hand's, at the crosshair or the hotbar as the player's option says. Only mc-rust's client
+    /// main hand's, at the crosshair or the hotbar as the player's option says. Only Tachyon's client
     /// shows it. 0 takes it away.
     show-off-hand-cooldown: func(player: string, ticks: u32) -> result<_, string>;
     /// Keeps the speed sideways a player has now while it is in the air, `keep` of it each tick (0.5
     /// to 1) where the air itself would leave it 0.91, until it has stood on the ground for 7 ticks:
-    /// the flight after a sling of Tinkers' Construct. Give the speed first. Only mc-rust's client
+    /// the flight after a sling of Tinkers' Construct. Give the speed first. Only Tachyon's client
     /// flies so.
     keep-speed: func(player: string, keep: f32) -> result<_, string>;
     /// What these slots of a player hold stays with it when it dies, in its place, until the mod
     /// gives another list; numbered as in `inventory`: 0 to 35, 99 the off hand, 100 to 103 the armor. A
-    /// stack with `mcr_keep_on_death` in `minecraft:custom_data` stays from any slot without this.
+    /// stack with `tachyon_keep_on_death` in `minecraft:custom_data` stays from any slot without this.
     /// Not saved: give it again when the player joins.
     keep-slots-on-death: func(player: string, slots: list<s32>) -> result<_, string>;
 }

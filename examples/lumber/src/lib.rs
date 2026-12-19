@@ -18,12 +18,12 @@ wit_bindgen::generate!({
 use std::cell::Cell;
 use std::collections::{HashSet, VecDeque};
 
-use exports::mcr::api::handler::Guest;
-use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
-use mcr::api::events::{BlockEvent, Event, EventKind, Filter, Outcome, subscribe_filtered};
-use mcr::api::game::send_action_bar;
-use mcr::api::types::{BlockPos, ConfigEntry, ConfigValue, GameMode, Text, Vec3};
-use mcr::api::{storage, world};
+use exports::tachyon::api::handler::Guest;
+use tachyon::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
+use tachyon::api::events::{BlockEvent, Event, EventKind, Filter, Outcome, subscribe_filtered};
+use tachyon::api::game::send_action_bar;
+use tachyon::api::types::{BlockPos, ConfigEntry, ConfigValue, GameMode, Text, Vec3};
+use tachyon::api::{storage, world};
 
 thread_local! {
     static LIMIT: Cell<usize> = const { Cell::new(128) };

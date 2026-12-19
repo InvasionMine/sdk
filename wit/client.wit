@@ -1,4 +1,4 @@
-// Part of the package mcr:api (its description is in api.wit): the client: HUD, keys, screens, the world seen and drawn, bars, lenses, tooltips, slots, input.
+// Part of the package tachyon:api (its description is in api.wit): the client: HUD, keys, screens, the world seen and drawn, bars, lenses, tooltips, slots, input.
 
 /// The client's heads-up display. Ignored on the server.
 interface hud {
@@ -148,7 +148,7 @@ interface view {
     }
 
     /// Where the needle of a mod's compass points (API 0.4.120): a place in the world by its x and
-    /// z. Item models show such a needle with `"needle": "<mod>:<name>"` in `mcr:needle`.
+    /// z. Item models show such a needle with `"needle": "<mod>:<name>"` in `tachyon:needle`.
     record needle-mark {
         /// Only in this dimension; in the others the needle goes round slowly. `none`: in all.
         dimension: option<identifier>,
@@ -962,7 +962,7 @@ interface book-handler {
     }
 
     /// A page the mod makes: `content` is the JSON of a page file of Mantle of the type `kind`
-    /// (`mantle:text`, `mantle:showcase`, `mantle:crafting`…), or of `mcr:elements`, whose
+    /// (`mantle:text`, `mantle:showcase`, `mantle:crafting`…), or of `tachyon:elements`, whose
     /// `elements` stand where the mod says (see «Книги Mantle» in MODS.md).
     record made-page {
         name: string,

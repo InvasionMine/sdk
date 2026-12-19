@@ -1,6 +1,6 @@
 [package]
 name = "tour"
-description = "Example mc-rust mod: a tour of mod API 0.2, driven by the engine's tests"
+description = "Example tachyon mod: a tour of mod API 0.2, driven by the engine's tests"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

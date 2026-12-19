@@ -8,11 +8,11 @@ wit_bindgen::generate!({
 
 use std::sync::OnceLock;
 
-use exports::mcr::api::handler::Guest;
-use mcr::api::commands::Invocation;
-use mcr::api::events::{Event, EventKind, Outcome, subscribe};
-use mcr::api::game::{Title, send_message, send_title};
-use mcr::api::types::{ConfigEntry, ConfigValue, Text};
+use exports::tachyon::api::handler::Guest;
+use tachyon::api::commands::Invocation;
+use tachyon::api::events::{Event, EventKind, Outcome, subscribe};
+use tachyon::api::game::{Title, send_message, send_title};
+use tachyon::api::types::{ConfigEntry, ConfigValue, Text};
 
 struct Settings {
     message: String,

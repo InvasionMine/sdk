@@ -9,7 +9,7 @@ api = "^0.4.187"
 environment = "server"
 entry = "wyrm.wasm"
 description = "Змей: длинный моб из частей — голова чувствует удар вдвое сильнее, хвост вдвое слабее, а хвост машет"
-authors = ["mc-rust"]
+authors = ["tachyon"]
 
 # The look is in assets/: models/entity/wyrm.mdl and textures/entity/wyrm.png. Its own box is the
 # middle of the body; the head and the three pieces behind it are parts.

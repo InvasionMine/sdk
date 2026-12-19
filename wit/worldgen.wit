@@ -1,7 +1,7 @@
-// Part of the package mcr:api (its description is in api.wit): world generation from code: structures, chunks, biomes, caves, features.
+// Part of the package tachyon:api (its description is in api.wit): world generation from code: structures, chunks, biomes, caves, features.
 
-/// Structures and template processors that the mod's code builds (`"type": "mcr:code"` of
-/// `worldgen/structure` and `"processor_type": "mcr:code"` of a processor list in its pack).
+/// Structures and template processors that the mod's code builds (`"type": "tachyon:code"` of
+/// `worldgen/structure` and `"processor_type": "tachyon:code"` of a processor list in its pack).
 /// The world is generated on threads that cannot call a mod: the generator notes what is to be
 /// built in each chunk, and the server calls these when the chunk comes in, for each chunk the
 /// structure reaches. A chunk built while the mod did not run stays without it. Since 0.4.67.
@@ -75,7 +75,7 @@ interface structure-handler {
 }
 
 /// Dimensions whose chunks the mod's code makes: the generator
-/// `{"type": "mcr:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its
+/// `{"type": "tachyon:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its
 /// pack. The world is generated on threads of its own, and there each thread has an instance of
 /// the mod of its own: `init` is not called in it, and every call of the API traps. `fill` has
 /// only what it is given: the same request must give the same chunk, for a chunk may be asked for
@@ -107,8 +107,8 @@ interface generator-handler {
 }
 
 /// Biomes whose places the mod's code chooses: the biome source
-/// `{"type": "mcr:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a
-/// dimension file in its pack, the generator `mcr:code` among them. It runs as `generator-handler`
+/// `{"type": "tachyon:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a
+/// dimension file in its pack, the generator `tachyon:code` among them. It runs as `generator-handler`
 /// does: on threads of the world's own, without `init`, and every call of the API traps there. The
 /// same request must give the same biomes. Since 0.4.70.
 interface biome-handler {
@@ -138,7 +138,7 @@ interface biome-handler {
 }
 
 /// Caves whose blocks the mod's code chooses: the carver
-/// `{"type": "mcr:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of
+/// `{"type": "tachyon:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of
 /// its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do:
 /// every chunk within eight chunks of the one being carved whose biome lists it starts it with
 /// `probability`. The server then asks the mod for every chunk and carver, for the far terrain also
@@ -193,7 +193,7 @@ interface carver-handler {
 }
 
 /// Features whose blocks the mod's code puts while the world is made (API 0.4.193):
-/// `{"type": "mcr:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed
+/// `{"type": "tachyon:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed
 /// features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any
 /// other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or
 /// Fabric in a `Feature` of its own.

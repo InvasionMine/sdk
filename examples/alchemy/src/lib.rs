@@ -2,7 +2,7 @@
 //! it is in mod.toml and data/; this code brings players back when `recall` ends and lets the
 //! attribute `cold_guard` hold off the cold.
 
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 const RECALL: &str = "alchemy:recall";
 const COLD: &str = "alchemy:chill";
@@ -91,4 +91,4 @@ impl Effects for Alchemy {
     }
 }
 
-mcr_mod::run!(Alchemy, effects);
+tachyon_sdk::run!(Alchemy, effects);

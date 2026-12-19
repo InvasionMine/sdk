@@ -1,6 +1,6 @@
 [package]
 name = "hello-wasm"
-description = "Example mc-rust mod for API 0.1, kept to check that old mods still run"
+description = "Example tachyon mod for API 0.1, kept to check that old mods still run"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

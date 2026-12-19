@@ -26,9 +26,9 @@ wit_bindgen::generate!({
     inline: "
         package mods:snails;
         world snails {
-            include mcr:api/mob-mod@0.4.0;
-            include mcr:api/entity-menu-mod@0.4.0;
-            include mcr:api/old-entity-mod@0.4.0;
+            include tachyon:api/mob-mod@0.4.0;
+            include tachyon:api/entity-menu-mod@0.4.0;
+            include tachyon:api/old-entity-mod@0.4.0;
         }
     ",
     world: "mods:snails/snails",
@@ -37,19 +37,19 @@ wit_bindgen::generate!({
 
 use std::cell::{Cell, RefCell};
 
-use exports::mcr::api::entity_menu_handler::{Guest as MenuGuest, MenuPress};
-use exports::mcr::api::handler::Guest;
-use exports::mcr::api::mob_handler::{
+use exports::tachyon::api::entity_menu_handler::{Guest as MenuGuest, MenuPress};
+use exports::tachyon::api::handler::Guest;
+use exports::tachyon::api::mob_handler::{
     Arrival, Click, Death, Guest as MobGuest, Hit, Mob, Reaction,
 };
-use exports::mcr::api::old_entity_handler::{Guest as OldEntityGuest, OldEntity};
-use mcr::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
-use mcr::api::events::{Event, Outcome};
-use mcr::api::inventory::{self, Owner};
-use mcr::api::types::{
+use exports::tachyon::api::old_entity_handler::{Guest as OldEntityGuest, OldEntity};
+use tachyon::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
+use tachyon::api::events::{Event, Outcome};
+use tachyon::api::inventory::{self, Owner};
+use tachyon::api::types::{
     BlockPos, ConfigEntry, ConfigValue, Direction, GameMode, ItemStack, Text, Vec3,
 };
-use mcr::api::{entities, entity_menus, game, mobs, world};
+use tachyon::api::{entities, entity_menus, game, mobs, world};
 
 const KIND: &str = "snails:snail";
 const SHELL: &str = "snails:shell";
@@ -71,7 +71,7 @@ fn set_number(uuid: &str, key: &str, value: i64) {
 }
 
 /// A whole number in what Forge saved, which comes as the text of NBT: 5 of `{Clicks:5,Color:2b}`. A mod
-/// with more to read takes `mcr_mod::snbt` of the SDK.
+/// with more to read takes `tachyon_sdk::snbt` of the SDK.
 fn old_number(data: &str, key: &str) -> Option<i64> {
     let fields = data.trim_matches(['{', '}']).split(',');
     let mut fields = fields.filter_map(|field| field.split_once(':'));

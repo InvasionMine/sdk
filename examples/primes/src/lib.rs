@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 #[derive(Default)]
 struct Primes {
@@ -76,7 +76,7 @@ impl Background for Primes {
     }
 }
 
-mcr_mod::run!(Primes, background);
+tachyon_sdk::run!(Primes, background);
 
 #[cfg(test)]
 mod tests {

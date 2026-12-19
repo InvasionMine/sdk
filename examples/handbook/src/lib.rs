@@ -6,11 +6,11 @@
 //! (`"data": "no-load"`): its `extraData` says how far to count, and this mod fills it when the
 //! book opens, as the section transformers of Tinkers' Construct fill its sections of materials
 //! and tools. One page is a text of Mantle, the others lay out text and items where the mod says
-//! (`mcr:elements`).
+//! (`tachyon:elements`).
 
-use mcr_mod::Books;
-use mcr_mod::events::{AddedPages, BookChange, BookText, MadePage, MantleBook};
-use mcr_mod::prelude::*;
+use tachyon_sdk::Books;
+use tachyon_sdk::events::{AddedPages, BookChange, BookText, MadePage, MantleBook};
+use tachyon_sdk::prelude::*;
 
 struct Handbook;
 
@@ -102,12 +102,12 @@ fn square_page(n: u32, russian: bool) -> MadePage {
     );
     MadePage {
         name: format!("square{n}"),
-        kind: "mcr:elements".into(),
+        kind: "tachyon:elements".into(),
         content,
     }
 }
 
-mcr_mod::run!(Handbook, books);
+tachyon_sdk::run!(Handbook, books);
 
 #[cfg(test)]
 mod tests {

@@ -3,7 +3,7 @@
 //! backpack. `/pouch` tells what it holds and `/pouch empty` gives it back. The pouch is the mod's
 //! storage: what it takes leaves the ground in `pickup-handler` and is the mod's to keep.
 
-use mcr_mod::prelude::*;
+use tachyon_sdk::prelude::*;
 
 /// What a player's pouch gathers.
 fn item_key(player: &str) -> String {
@@ -105,4 +105,4 @@ impl Pickups for Pouch {
     }
 }
 
-mcr_mod::run!(Pouch, pickups);
+tachyon_sdk::run!(Pouch, pickups);

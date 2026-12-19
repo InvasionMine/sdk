@@ -182,8 +182,8 @@ pub trait Schematics: Mod {
     fn schematic_event(&mut self, event: SchematicEvent);
 }
 
-/// Builds the structures of `"type": "mcr:code"` and runs the processors of
-/// `"processor_type": "mcr:code"` of the mod's pack, on the server: `run!(MyMod, structures)`.
+/// Builds the structures of `"type": "tachyon:code"` and runs the processors of
+/// `"processor_type": "tachyon:code"` of the mod's pack, on the server: `run!(MyMod, structures)`.
 /// The mod's world is `structure-mod` (API 0.4.67).
 pub trait Structures: Mod {
     /// The blocks of one chunk of a structure, at places from 0 to `size` - 1 before turning.
@@ -225,7 +225,7 @@ pub trait Dig: Mod {
 }
 
 /// Loot by code, on the server: `run!(MyMod, loot)`. The mod's world is `loot-mod` (API 0.4.179). A
-/// table of any pack names code by `<mod>:<name>` (`{"type": "mcr:code", "code": ...}`, or a type
+/// table of any pack names code by `<mod>:<name>` (`{"type": "tachyon:code", "code": ...}`, or a type
 /// of the mod's namespace the game does not know, as `tconstruct:add_tool_data`); this mod answers
 /// those of its own namespace. `function`, `condition`, `entry` and `modify` run in the middle of a
 /// roll: calls of the API find nothing there. `mob_drops` hears every mob that dies, after the mods
@@ -492,7 +492,7 @@ pub trait Rails: Mod {
     fn minecarts_passed(&mut self, passes: Vec<RailPass>);
 }
 
-/// Makes the trees of the mod's saplings, those with `mcr:code` in `[blocks.grows]`, on the server:
+/// Makes the trees of the mod's saplings, those with `tachyon:code` in `[blocks.grows]`, on the server:
 /// `run!(MyMod, trees)`. The mod's world is `tree-mod` (API 0.4.178): what a NeoForge or Fabric mod does in a
 /// `Feature` of its own and a mod for 1.7.10 in a `WorldGenAbstractTree`.
 pub trait Trees: Mod {
@@ -593,7 +593,7 @@ pub trait Crafting: Mod {
 /// `run!(MyMod, ingredients)`. The mod's world is `ingredient-mod` (API 0.4.190), as an `Ingredient`
 /// with a serializer of its own of a Forge or NeoForge mod: an object of a crafting, furnace,
 /// stonecutter or smithing recipe with a `type` in the mod's namespace
-/// (`{"type": "mymod:charged", "item": "mymod:battery"}`) or `{"type": "mcr:code", "code":
+/// (`{"type": "mymod:charged", "item": "mymod:battery"}`) or `{"type": "tachyon:code", "code":
 /// "mymod:charged", ...}`. Both functions run without the world, so what they ask of the game gets
 /// nothing back: read what they need beforehand (in `start` and `data_reloaded`).
 pub trait Ingredients: Mod {
@@ -754,7 +754,7 @@ pub trait ResourceReload: Mod {
     fn resources_reloaded(&mut self);
 }
 
-/// Makes the chunks of dimensions whose generator is `{"type": "mcr:code", "generator":
+/// Makes the chunks of dimensions whose generator is `{"type": "tachyon:code", "generator":
 /// "<mod>:<name>", "blocks": [...]}`, on the server: `run!(MyMod, generators)`. The mod's world is
 /// `generator-mod` (API 0.4.69).
 ///
@@ -768,7 +768,7 @@ pub trait Generators: Mod {
     fn fill(request: ChunkRequest) -> Vec<Vec<u32>>;
 }
 
-/// Chooses the biomes of dimensions whose biome source is `{"type": "mcr:code", "generator":
+/// Chooses the biomes of dimensions whose biome source is `{"type": "tachyon:code", "generator":
 /// "<mod>:<name>", "biomes": [...]}`, on the server: `run!(MyMod, biomes)`. The mod exports
 /// `biome-handler` (the world `biome-mod`), with [`Generators`] beside it if it has them
 /// (API 0.4.70).
@@ -781,7 +781,7 @@ pub trait Biomes: Mod {
     fn biomes(request: BiomeRequest) -> Vec<u32>;
 }
 
-/// Cuts the caves of carvers of `{"type": "mcr:code", "carver": "<mod>:<name>", "probability":
+/// Cuts the caves of carvers of `{"type": "tachyon:code", "carver": "<mod>:<name>", "probability":
 /// ...}` in `worldgen/carver` of the mod's pack, on the server: `run!(MyMod, carvers)`. The mod
 /// exports `carver-handler` (the world `carver-mod`), with [`Generators`] and [`Biomes`] beside it
 /// if it has them (API 0.4.74).
@@ -794,7 +794,7 @@ pub trait Carvers: Mod {
     fn carve(request: CarveRequest) -> Vec<Vec<u32>>;
 }
 
-/// Puts the blocks of features of `{"type": "mcr:code", "feature": "<mod>:<name>"}` in
+/// Puts the blocks of features of `{"type": "tachyon:code", "feature": "<mod>:<name>"}` in
 /// `worldgen/feature` of the mod's pack, on the server: `run!(MyMod, features)`. The mod exports
 /// `feature-handler` (the world `feature-mod`), with [`Generators`] and the others beside it if it has
 /// them (API 0.4.193). What a NeoForge or Fabric mod does in a `Feature` of its own and a mod for 1.7.10 in an
@@ -1069,7 +1069,7 @@ macro_rules! run {
 
             struct Component;
 
-            impl $crate::exports::handler::exports::mcr::api::handler::Guest for Component {
+            impl $crate::exports::handler::exports::tachyon::api::handler::Guest for Component {
                 fn init(
                     config: ::std::vec::Vec<$crate::api::types::ConfigEntry>,
                 ) -> ::std::result::Result<(), ::std::string::String> {
@@ -1101,7 +1101,7 @@ macro_rules! run {
 #[macro_export]
 macro_rules! __part {
     (machines, $component:ident, $state:ident) => {
-        impl $crate::exports::machines::exports::mcr::api::machine_handler::Guest for $component {
+        impl $crate::exports::machines::exports::tachyon::api::machine_handler::Guest for $component {
             fn tick(
                 machines: ::std::vec::Vec<$crate::api::machines::Ticking>,
             ) -> ::std::vec::Vec<$crate::api::machines::Update> {
@@ -1119,7 +1119,7 @@ macro_rules! __part {
         );
     };
     (mobs, $component:ident, $state:ident) => {
-        impl $crate::exports::mobs::exports::mcr::api::mob_handler::Guest for $component {
+        impl $crate::exports::mobs::exports::tachyon::api::mob_handler::Guest for $component {
             fn appeared(mobs: ::std::vec::Vec<$crate::events::Arrival>) {
                 $state.with(|m| m.call(|m| $crate::Mobs::mobs_appeared(m, mobs), || ()))
             }
@@ -1146,7 +1146,7 @@ macro_rules! __part {
         $crate::exports::mobs::export_mobs!($component with_types_in $crate::exports::mobs);
     };
     (items, $component:ident, $state:ident) => {
-        impl $crate::exports::items::exports::mcr::api::item_handler::Guest for $component {
+        impl $crate::exports::items::exports::tachyon::api::item_handler::Guest for $component {
             fn used(item: $crate::events::ItemUse) -> $crate::events::ItemReaction {
                 let pass = || $crate::events::ItemReaction::Pass;
                 $state.with(|m| m.call(|m| $crate::Items::item_used(m, item), pass))
@@ -1177,7 +1177,7 @@ macro_rules! __part {
         $crate::exports::items::export_items!($component with_types_in $crate::exports::items);
     };
     (happenings, $component:ident, $state:ident) => {
-        impl $crate::exports::happenings::exports::mcr::api::happening_handler::Guest
+        impl $crate::exports::happenings::exports::tachyon::api::happening_handler::Guest
             for $component
         {
             fn happened(happening: $crate::events::Happening) -> $crate::events::Verdict {
@@ -1191,7 +1191,7 @@ macro_rules! __part {
         );
     };
     (effects, $component:ident, $state:ident) => {
-        impl $crate::exports::effects::exports::mcr::api::effect_handler::Guest for $component {
+        impl $crate::exports::effects::exports::tachyon::api::effect_handler::Guest for $component {
             fn on_effects(moments: ::std::vec::Vec<$crate::events::EffectMoment>) {
                 $state.with(|m| m.call(|m| $crate::Effects::on_effects(m, moments), || ()))
             }
@@ -1202,7 +1202,7 @@ macro_rules! __part {
         );
     };
     (gui, $component:ident, $state:ident) => {
-        impl $crate::exports::gui::exports::mcr::api::gui_handler::Guest for $component {
+        impl $crate::exports::gui::exports::tachyon::api::gui_handler::Guest for $component {
             fn on_gui(event: $crate::events::GuiEvent) -> bool {
                 $state.with(|m| m.call(|m| $crate::Gui::gui_event(m, event), || false))
             }
@@ -1211,7 +1211,7 @@ macro_rules! __part {
         $crate::exports::gui::export_gui!($component with_types_in $crate::exports::gui);
     };
     (settings, $component:ident, $state:ident) => {
-        impl $crate::exports::settings::exports::mcr::api::settings_handler::Guest for $component {
+        impl $crate::exports::settings::exports::tachyon::api::settings_handler::Guest for $component {
             fn settings_changed(changed: ::std::vec::Vec<$crate::api::types::ConfigEntry>) {
                 let changed = $crate::Config::from(changed);
                 $state.with(|m| m.call(|m| $crate::Settings::settings_changed(m, changed), || ()))
@@ -1223,7 +1223,7 @@ macro_rules! __part {
         );
     };
     (tooltips, $component:ident, $state:ident) => {
-        impl $crate::exports::tooltips::exports::mcr::api::tooltip_handler::Guest for $component {
+        impl $crate::exports::tooltips::exports::tachyon::api::tooltip_handler::Guest for $component {
             fn tooltip_lines(
                 of: $crate::events::Tooltip,
             ) -> ::std::vec::Vec<$crate::api::types::Text> {
@@ -1237,7 +1237,7 @@ macro_rules! __part {
         );
     };
     (tooltip_things, $component:ident, $state:ident) => {
-        impl $crate::exports::tooltip_things::exports::mcr::api::tooltip_things_handler::Guest
+        impl $crate::exports::tooltip_things::exports::tachyon::api::tooltip_things_handler::Guest
             for $component
         {
             fn tooltip_things(
@@ -1256,7 +1256,7 @@ macro_rules! __part {
         );
     };
     (aims, $component:ident, $state:ident) => {
-        impl $crate::exports::aims::exports::mcr::api::aim_handler::Guest for $component {
+        impl $crate::exports::aims::exports::tachyon::api::aim_handler::Guest for $component {
             fn aimed(aim: $crate::events::Aim) -> $crate::events::AimedBlocks {
                 let none = || $crate::events::AimedBlocks {
                     outlined: ::std::vec::Vec::new(),
@@ -1269,7 +1269,7 @@ macro_rules! __part {
         $crate::exports::aims::export_aims!($component with_types_in $crate::exports::aims);
     };
     (slots, $component:ident, $state:ident) => {
-        impl $crate::exports::slots::exports::mcr::api::slot_handler::Guest for $component {
+        impl $crate::exports::slots::exports::tachyon::api::slot_handler::Guest for $component {
             fn on_slot(
                 event: $crate::events::SlotEvent,
                 slots: ::std::vec::Vec<u32>,
@@ -1285,7 +1285,7 @@ macro_rules! __part {
         );
     };
     (schematics, $component:ident, $state:ident) => {
-        impl $crate::exports::schematics::exports::mcr::api::schematic_handler::Guest
+        impl $crate::exports::schematics::exports::tachyon::api::schematic_handler::Guest
             for $component
         {
             fn on_schematic(event: $crate::events::SchematicEvent) {
@@ -1298,7 +1298,7 @@ macro_rules! __part {
         );
     };
     (maps, $component:ident, $state:ident) => {
-        impl $crate::exports::maps::exports::mcr::api::map_handler::Guest for $component {
+        impl $crate::exports::maps::exports::tachyon::api::map_handler::Guest for $component {
             fn on_map(event: $crate::events::MapEvent) {
                 $state.with(|m| m.call(|m| $crate::Maps::map_event(m, event), || ()))
             }
@@ -1309,7 +1309,7 @@ macro_rules! __part {
         );
     };
     (logins, $component:ident, $state:ident) => {
-        impl $crate::exports::logins::exports::mcr::api::login_handler::Guest for $component {
+        impl $crate::exports::logins::exports::tachyon::api::login_handler::Guest for $component {
             fn on_login(attempt: $crate::events::LoginAttempt) -> $crate::events::LoginVerdict {
                 let offline = || $crate::events::LoginVerdict::Offline;
                 $state.with(|m| m.call(|m| $crate::Logins::login(m, attempt), offline))
@@ -1329,7 +1329,7 @@ macro_rules! __part {
         );
     };
     (structures, $component:ident, $state:ident) => {
-        impl $crate::exports::structures::exports::mcr::api::structure_handler::Guest
+        impl $crate::exports::structures::exports::tachyon::api::structure_handler::Guest
             for $component
         {
             fn build(
@@ -1350,7 +1350,7 @@ macro_rules! __part {
         );
     };
     (blocks, $component:ident, $state:ident) => {
-        impl $crate::exports::blocks::exports::mcr::api::block_handler::Guest for $component {
+        impl $crate::exports::blocks::exports::tachyon::api::block_handler::Guest for $component {
             fn random_ticks(ticks: ::std::vec::Vec<$crate::events::RandomTick>) {
                 $state.with(|m| m.call(|m| $crate::Blocks::random_ticks(m, ticks), || ()))
             }
@@ -1361,7 +1361,7 @@ macro_rules! __part {
         );
     };
     (dig, $component:ident, $state:ident) => {
-        impl $crate::exports::dig::exports::mcr::api::dig_handler::Guest for $component {
+        impl $crate::exports::dig::exports::tachyon::api::dig_handler::Guest for $component {
             fn drops(
                 block: $crate::events::BrokenBlock,
             ) -> ::std::option::Option<::std::vec::Vec<$crate::api::types::ItemStack>> {
@@ -1379,7 +1379,7 @@ macro_rules! __part {
         );
     };
     (blows, $component:ident, $state:ident) => {
-        impl $crate::exports::damage::exports::mcr::api::damage_handler::Guest for $component {
+        impl $crate::exports::damage::exports::tachyon::api::damage_handler::Guest for $component {
             fn damage(blow: $crate::events::DamageBlow) -> $crate::events::BlowAnswer {
                 let pass = || $crate::events::BlowAnswer::Pass;
                 $state.with(|m| m.call(|m| $crate::Blows::damage(m, blow), pass))
@@ -1391,7 +1391,7 @@ macro_rules! __part {
         );
     };
     (steps, $component:ident, $state:ident) => {
-        impl $crate::exports::steps::exports::mcr::api::step_handler::Guest for $component {
+        impl $crate::exports::steps::exports::tachyon::api::step_handler::Guest for $component {
             fn stepped(steps: ::std::vec::Vec<$crate::events::Step>) {
                 $state.with(|m| m.call(|m| $crate::Steps::stepped(m, steps), || ()))
             }
@@ -1402,7 +1402,7 @@ macro_rules! __part {
         );
     };
     (launches, $component:ident, $state:ident) => {
-        impl $crate::exports::launch::exports::mcr::api::launch_handler::Guest for $component {
+        impl $crate::exports::launch::exports::tachyon::api::launch_handler::Guest for $component {
             fn launched(shot: $crate::events::LaunchedShot) {
                 $state.with(|m| m.call(|m| $crate::Launches::launched(m, shot), || ()))
             }
@@ -1413,7 +1413,7 @@ macro_rules! __part {
         );
     };
     (harvests, $component:ident, $state:ident) => {
-        impl $crate::exports::harvest::exports::mcr::api::harvest_handler::Guest for $component {
+        impl $crate::exports::harvest::exports::tachyon::api::harvest_handler::Guest for $component {
             fn enchantments(harvest: $crate::events::Harvest) -> Vec<(String, u32)> {
                 $state.with(|m| m.call(|m| $crate::Harvests::enchantments(m, harvest), Vec::new))
             }
@@ -1429,7 +1429,7 @@ macro_rules! __part {
         );
     };
     (hurts, $component:ident, $state:ident) => {
-        impl $crate::exports::hurt::exports::mcr::api::hurt_handler::Guest for $component {
+        impl $crate::exports::hurt::exports::tachyon::api::hurt_handler::Guest for $component {
             fn hurt(hit: $crate::events::HurtHit) -> f32 {
                 let amount = hit.amount;
                 $state.with(|m| m.call(|m| $crate::Hurts::hurt(m, hit), || amount))
@@ -1445,7 +1445,7 @@ macro_rules! __part {
         );
     };
     (impacts, $component:ident, $state:ident) => {
-        impl $crate::exports::impact::exports::mcr::api::impact_handler::Guest for $component {
+        impl $crate::exports::impact::exports::tachyon::api::impact_handler::Guest for $component {
             fn impact(impact: $crate::events::ShotImpact) -> $crate::events::ImpactAnswer {
                 let hit = || $crate::events::ImpactAnswer::Hit;
                 $state.with(|m| m.call(|m| $crate::Impacts::impact(m, impact), hit))
@@ -1457,7 +1457,7 @@ macro_rules! __part {
         );
     };
     (shots, $component:ident, $state:ident) => {
-        impl $crate::exports::shot::exports::mcr::api::shot_handler::Guest for $component {
+        impl $crate::exports::shot::exports::tachyon::api::shot_handler::Guest for $component {
             fn hit(hit: $crate::events::ShotHit) -> $crate::events::ShotAnswer {
                 let goes_on = || $crate::events::ShotAnswer::Hit;
                 $state.with(|m| m.call(|m| $crate::Shots::shot(m, hit), goes_on))
@@ -1469,7 +1469,7 @@ macro_rules! __part {
         );
     };
     (teleports, $component:ident, $state:ident) => {
-        impl $crate::exports::teleport::exports::mcr::api::teleport_handler::Guest for $component {
+        impl $crate::exports::teleport::exports::tachyon::api::teleport_handler::Guest for $component {
             fn teleport(
                 teleporting: $crate::events::Teleporting,
             ) -> $crate::events::TeleportAnswer {
@@ -1483,7 +1483,7 @@ macro_rules! __part {
         );
     };
     (portals, $component:ident, $state:ident) => {
-        impl $crate::exports::portal::exports::mcr::api::portal_handler::Guest for $component {
+        impl $crate::exports::portal::exports::tachyon::api::portal_handler::Guest for $component {
             fn portal(trip: $crate::events::PortalTrip) -> $crate::events::PortalAnswer {
                 let pass = || $crate::events::PortalAnswer::Pass;
                 $state.with(|m| m.call(|m| $crate::Portals::portal(m, trip), pass))
@@ -1495,7 +1495,7 @@ macro_rules! __part {
         );
     };
     (dig_progress, $component:ident, $state:ident) => {
-        impl $crate::exports::dig_progress::exports::mcr::api::dig_progress_handler::Guest
+        impl $crate::exports::dig_progress::exports::tachyon::api::dig_progress_handler::Guest
             for $component
         {
             fn dig_changed(change: $crate::events::DigChange) {
@@ -1508,7 +1508,7 @@ macro_rules! __part {
         );
     };
     (loot, $component:ident, $state:ident) => {
-        impl $crate::exports::loot::exports::mcr::api::loot_handler::Guest for $component {
+        impl $crate::exports::loot::exports::tachyon::api::loot_handler::Guest for $component {
             fn function(
                 call: $crate::events::LootCall,
                 stack: $crate::api::types::ItemStack,
@@ -1547,7 +1547,7 @@ macro_rules! __part {
         );
     };
     (pickups, $component:ident, $state:ident) => {
-        impl $crate::exports::pickup::exports::mcr::api::pickup_handler::Guest for $component {
+        impl $crate::exports::pickup::exports::tachyon::api::pickup_handler::Guest for $component {
             fn take(pickup: $crate::events::Pickup) -> u32 {
                 $state.with(|m| m.call(|m| $crate::Pickups::take(m, pickup), || 0))
             }
@@ -1558,7 +1558,7 @@ macro_rules! __part {
         );
     };
     (machine_life, $component:ident, $state:ident) => {
-        impl $crate::exports::machine_life::exports::mcr::api::machine_life_handler::Guest
+        impl $crate::exports::machine_life::exports::tachyon::api::machine_life_handler::Guest
             for $component
         {
             fn loaded(machines: ::std::vec::Vec<$crate::api::machines::Machine>) {
@@ -1577,7 +1577,7 @@ macro_rules! __part {
         );
     };
     (machine_settle, $component:ident, $state:ident) => {
-        impl $crate::exports::machine_settle::exports::mcr::api::machine_settle_handler::Guest
+        impl $crate::exports::machine_settle::exports::tachyon::api::machine_settle_handler::Guest
             for $component
         {
             fn settle(
@@ -1593,7 +1593,7 @@ macro_rules! __part {
         );
     };
     (old_data, $component:ident, $state:ident) => {
-        impl $crate::exports::old_data::exports::mcr::api::old_data_handler::Guest for $component {
+        impl $crate::exports::old_data::exports::tachyon::api::old_data_handler::Guest for $component {
             fn renew(
                 machines: ::std::vec::Vec<$crate::events::OldMachine>,
             ) -> ::std::vec::Vec<::std::option::Option<::std::string::String>> {
@@ -1607,7 +1607,7 @@ macro_rules! __part {
         );
     };
     (old_entities, $component:ident, $state:ident) => {
-        impl $crate::exports::old_entities::exports::mcr::api::old_entity_handler::Guest
+        impl $crate::exports::old_entities::exports::tachyon::api::old_entity_handler::Guest
             for $component
         {
             fn renew(
@@ -1623,7 +1623,7 @@ macro_rules! __part {
         );
     };
     (menus, $component:ident, $state:ident) => {
-        impl $crate::exports::menus::exports::mcr::api::menu_handler::Guest for $component {
+        impl $crate::exports::menus::exports::tachyon::api::menu_handler::Guest for $component {
             fn opened(menus: ::std::vec::Vec<$crate::api::machines::Viewing>) {
                 let heard = |m: &mut _| $crate::Menus::menus_opened(m, menus);
                 $state.with(|m| m.call(heard, || ()))
@@ -1640,7 +1640,7 @@ macro_rules! __part {
         );
     };
     (menu_slots, $component:ident, $state:ident) => {
-        impl $crate::exports::menu_slots::exports::mcr::api::menu_slot_handler::Guest
+        impl $crate::exports::menu_slots::exports::tachyon::api::menu_slot_handler::Guest
             for $component
         {
             fn changed(
@@ -1663,7 +1663,7 @@ macro_rules! __part {
         );
     };
     (menu_text, $component:ident, $state:ident) => {
-        impl $crate::exports::menu_text::exports::mcr::api::menu_text_handler::Guest
+        impl $crate::exports::menu_text::exports::tachyon::api::menu_text_handler::Guest
             for $component
         {
             fn typed(
@@ -1680,7 +1680,7 @@ macro_rules! __part {
         );
     };
     (data_reload, $component:ident, $state:ident) => {
-        impl $crate::exports::data_reload::exports::mcr::api::data_reload_handler::Guest
+        impl $crate::exports::data_reload::exports::tachyon::api::data_reload_handler::Guest
             for $component
         {
             fn data_reloaded() {
@@ -1693,7 +1693,7 @@ macro_rules! __part {
         );
     };
     (resource_reload, $component:ident, $state:ident) => {
-        impl $crate::exports::resource_reload::exports::mcr::api::resource_reload_handler::Guest
+        impl $crate::exports::resource_reload::exports::tachyon::api::resource_reload_handler::Guest
             for $component
         {
             fn resources_reloaded() {
@@ -1706,7 +1706,7 @@ macro_rules! __part {
         );
     };
     (inventories, $component:ident, $state:ident) => {
-        impl $crate::exports::inventories::exports::mcr::api::inventory_handler::Guest
+        impl $crate::exports::inventories::exports::tachyon::api::inventory_handler::Guest
             for $component
         {
             fn slots(
@@ -1749,7 +1749,7 @@ macro_rules! __part {
         );
     };
     (dispensers, $component:ident, $state:ident) => {
-        impl $crate::exports::dispensers::exports::mcr::api::dispense_handler::Guest
+        impl $crate::exports::dispensers::exports::tachyon::api::dispense_handler::Guest
             for $component
         {
             fn dispense(at: $crate::events::Dispensing) -> $crate::events::Dispensed {
@@ -1767,7 +1767,7 @@ macro_rules! __part {
         );
     };
     (crafting, $component:ident, $state:ident) => {
-        impl $crate::exports::crafting::exports::mcr::api::crafting_handler::Guest
+        impl $crate::exports::crafting::exports::tachyon::api::crafting_handler::Guest
             for $component
         {
             fn craft(
@@ -1782,7 +1782,7 @@ macro_rules! __part {
         );
     };
     (ingredients, $component:ident, $state:ident) => {
-        impl $crate::exports::ingredients::exports::mcr::api::ingredient_handler::Guest
+        impl $crate::exports::ingredients::exports::tachyon::api::ingredient_handler::Guest
             for $component
         {
             fn items(kind: String, json: String) -> $crate::events::IngredientItems {
@@ -1812,7 +1812,7 @@ macro_rules! __part {
         );
     };
     (item_predicates, $component:ident, $state:ident) => {
-        impl $crate::exports::item_predicates::exports::mcr::api::item_predicate_handler::Guest
+        impl $crate::exports::item_predicates::exports::tachyon::api::item_predicate_handler::Guest
             for $component
         {
             fn matches(kind: String, json: String, stack: $crate::api::types::ItemStack) -> bool {
@@ -1830,7 +1830,7 @@ macro_rules! __part {
         );
     };
     (background, $component:ident, $state:ident) => {
-        impl $crate::exports::background::exports::mcr::api::background_handler::Guest
+        impl $crate::exports::background::exports::tachyon::api::background_handler::Guest
             for $component
         {
             fn work(
@@ -1853,7 +1853,7 @@ macro_rules! __part {
         );
     };
     (clicks, $component:ident, $state:ident) => {
-        impl $crate::exports::click::exports::mcr::api::click_handler::Guest for $component {
+        impl $crate::exports::click::exports::tachyon::api::click_handler::Guest for $component {
             fn hit_on(click: $crate::events::BlockClick) -> bool {
                 $state.with(|m| m.call(|m| $crate::Clicks::hit_on(m, click), || false))
             }
@@ -1868,7 +1868,7 @@ macro_rules! __part {
         );
     };
     (lootings, $component:ident, $state:ident) => {
-        impl $crate::exports::looting::exports::mcr::api::looting_handler::Guest for $component {
+        impl $crate::exports::looting::exports::tachyon::api::looting_handler::Guest for $component {
             fn looting(kill: $crate::events::Kill) -> u32 {
                 let level = kill.level;
                 $state.with(|m| m.call(|m| $crate::Lootings::looting(m, kill), || level))
@@ -1880,7 +1880,7 @@ macro_rules! __part {
         );
     };
     (block_hits, $component:ident, $state:ident) => {
-        impl $crate::exports::block_hits::exports::mcr::api::block_hit_handler::Guest
+        impl $crate::exports::block_hits::exports::tachyon::api::block_hit_handler::Guest
             for $component
         {
             fn hit(hit: $crate::events::BlockHit) -> bool {
@@ -1893,7 +1893,7 @@ macro_rules! __part {
         );
     };
     (stacking, $component:ident, $state:ident) => {
-        impl $crate::exports::stacking::exports::mcr::api::stacking_handler::Guest for $component {
+        impl $crate::exports::stacking::exports::tachyon::api::stacking_handler::Guest for $component {
             fn clicked(
                 click: $crate::events::StackClick,
             ) -> ::std::option::Option<$crate::events::Stacked> {
@@ -1906,7 +1906,7 @@ macro_rules! __part {
         );
     };
     (use_on, $component:ident, $state:ident) => {
-        impl $crate::exports::use_on::exports::mcr::api::use_on_handler::Guest for $component {
+        impl $crate::exports::use_on::exports::tachyon::api::use_on_handler::Guest for $component {
             fn use_on(click: $crate::events::ItemOnBlock) -> $crate::events::UseResult {
                 let pass = || $crate::events::UseResult::Pass;
                 $state.with(|m| m.call(|m| $crate::UseOn::use_on(m, click), pass))
@@ -1918,7 +1918,7 @@ macro_rules! __part {
         );
     };
     (notes, $component:ident, $state:ident) => {
-        impl $crate::exports::notes::exports::mcr::api::note_handler::Guest for $component {
+        impl $crate::exports::notes::exports::tachyon::api::note_handler::Guest for $component {
             fn played(notes: ::std::vec::Vec<$crate::events::PlayedNote>) {
                 $state.with(|m| m.call(|m| $crate::Notes::notes_played(m, notes), || ()))
             }
@@ -1929,7 +1929,7 @@ macro_rules! __part {
         );
     };
     (crafting_windows, $component:ident, $state:ident) => {
-        impl $crate::exports::crafting_windows::exports::mcr::api::crafting_window_handler::Guest
+        impl $crate::exports::crafting_windows::exports::tachyon::api::crafting_window_handler::Guest
             for $component
         {
             fn asked(viewing: $crate::api::machines::Viewing, ask: $crate::events::Ask) {
@@ -1947,7 +1947,7 @@ macro_rules! __part {
         );
     };
     (lying, $component:ident, $state:ident) => {
-        impl $crate::exports::lying::exports::mcr::api::lying_handler::Guest for $component {
+        impl $crate::exports::lying::exports::tachyon::api::lying_handler::Guest for $component {
             fn soaking(things: ::std::vec::Vec<$crate::events::LyingThing>) {
                 $state.with(|m| m.call(|m| $crate::Lying::things_soak(m, things), || ()))
             }
@@ -1965,7 +1965,7 @@ macro_rules! __part {
         );
     };
     (fluid_offers, $component:ident, $state:ident) => {
-        impl $crate::exports::fluid_offers::exports::mcr::api::fluid_offer_handler::Guest
+        impl $crate::exports::fluid_offers::exports::tachyon::api::fluid_offer_handler::Guest
             for $component
         {
             fn offered(
@@ -1981,7 +1981,7 @@ macro_rules! __part {
         );
     };
     (suggestions, $component:ident, $state:ident) => {
-        impl $crate::exports::suggestions::exports::mcr::api::suggestion_handler::Guest
+        impl $crate::exports::suggestions::exports::tachyon::api::suggestion_handler::Guest
             for $component
         {
             fn suggest(
@@ -1997,7 +1997,7 @@ macro_rules! __part {
         );
     };
     (touches, $component:ident, $state:ident) => {
-        impl $crate::exports::touches::exports::mcr::api::touch_handler::Guest for $component {
+        impl $crate::exports::touches::exports::tachyon::api::touch_handler::Guest for $component {
             fn touched(touches: ::std::vec::Vec<$crate::events::Touch>) {
                 $state.with(|m| m.call(|m| $crate::Touches::blocks_touched(m, touches), || ()))
             }
@@ -2008,7 +2008,7 @@ macro_rules! __part {
         );
     };
     (rails, $component:ident, $state:ident) => {
-        impl $crate::exports::rails::exports::mcr::api::rail_handler::Guest for $component {
+        impl $crate::exports::rails::exports::tachyon::api::rail_handler::Guest for $component {
             fn passed(passes: ::std::vec::Vec<$crate::events::RailPass>) {
                 $state.with(|m| m.call(|m| $crate::Rails::minecarts_passed(m, passes), || ()))
             }
@@ -2019,7 +2019,7 @@ macro_rules! __part {
         );
     };
     (trees, $component:ident, $state:ident) => {
-        impl $crate::exports::trees::exports::mcr::api::tree_handler::Guest for $component {
+        impl $crate::exports::trees::exports::tachyon::api::tree_handler::Guest for $component {
             fn grow(
                 growth: $crate::events::TreeGrowth,
             ) -> ::std::option::Option<::std::vec::Vec<$crate::api::world::BlockChange>> {
@@ -2032,7 +2032,7 @@ macro_rules! __part {
         );
     };
     (tnt, $component:ident, $state:ident) => {
-        impl $crate::exports::tnt::exports::mcr::api::tnt_handler::Guest for $component {
+        impl $crate::exports::tnt::exports::tachyon::api::tnt_handler::Guest for $component {
             fn goes_off(tnt: $crate::events::LitTnt) {
                 $state.with(|m| m.call(|m| $crate::Tnt::tnt_goes_off(m, tnt), || ()))
             }
@@ -2043,7 +2043,7 @@ macro_rules! __part {
         );
     };
     (terminals, $component:ident, $state:ident) => {
-        impl $crate::exports::terminals::exports::mcr::api::terminal_handler::Guest for $component {
+        impl $crate::exports::terminals::exports::tachyon::api::terminal_handler::Guest for $component {
             fn clicked(
                 viewing: $crate::api::machines::Viewing,
                 serial: Option<u32>,
@@ -2077,7 +2077,7 @@ macro_rules! __part {
         );
     };
     (entity_menus, $component:ident, $state:ident) => {
-        impl $crate::exports::entity_menus::exports::mcr::api::entity_menu_handler::Guest
+        impl $crate::exports::entity_menus::exports::tachyon::api::entity_menu_handler::Guest
             for $component
         {
             fn pressed(press: $crate::events::MenuPress) {
@@ -2090,7 +2090,7 @@ macro_rules! __part {
         );
     };
     (picks, $component:ident, $state:ident) => {
-        impl $crate::exports::picks::exports::mcr::api::pick_handler::Guest for $component {
+        impl $crate::exports::picks::exports::tachyon::api::pick_handler::Guest for $component {
             fn picked(pick: $crate::events::BlockPick) -> Option<$crate::api::types::ItemStack> {
                 $state.with(|m| m.call(|m| $crate::Picks::picked(m, pick), || None))
             }
@@ -2101,7 +2101,7 @@ macro_rules! __part {
         );
     };
     (motion, $component:ident, $state:ident) => {
-        impl $crate::exports::motion::exports::mcr::api::motion_handler::Guest for $component {
+        impl $crate::exports::motion::exports::tachyon::api::motion_handler::Guest for $component {
             fn jumped(jump: $crate::events::Jump) {
                 $state.with(|m| m.call(|m| $crate::Motion::jumped(m, jump), || ()))
             }
@@ -2116,7 +2116,7 @@ macro_rules! __part {
         );
     };
     (dig_speed, $component:ident, $state:ident) => {
-        impl $crate::exports::dig_speed::exports::mcr::api::dig_speed_handler::Guest
+        impl $crate::exports::dig_speed::exports::tachyon::api::dig_speed_handler::Guest
             for $component
         {
             fn factor(dig: $crate::events::DigStart) -> f32 {
@@ -2129,7 +2129,7 @@ macro_rules! __part {
         );
     };
     (generators, $component:ident, $state:ident) => {
-        impl $crate::exports::generators::exports::mcr::api::generator_handler::Guest
+        impl $crate::exports::generators::exports::tachyon::api::generator_handler::Guest
             for $component
         {
             fn fill(
@@ -2144,7 +2144,7 @@ macro_rules! __part {
         );
     };
     (biomes, $component:ident, $state:ident) => {
-        impl $crate::exports::biomes::exports::mcr::api::biome_handler::Guest for $component {
+        impl $crate::exports::biomes::exports::tachyon::api::biome_handler::Guest for $component {
             fn biomes(request: $crate::events::BiomeRequest) -> ::std::vec::Vec<u32> {
                 $state.with(|m| m.biomes(request))
             }
@@ -2155,7 +2155,7 @@ macro_rules! __part {
         );
     };
     (carvers, $component:ident, $state:ident) => {
-        impl $crate::exports::carvers::exports::mcr::api::carver_handler::Guest for $component {
+        impl $crate::exports::carvers::exports::tachyon::api::carver_handler::Guest for $component {
             fn carve(
                 request: $crate::events::CarveRequest,
             ) -> ::std::vec::Vec<::std::vec::Vec<u32>> {
@@ -2168,7 +2168,7 @@ macro_rules! __part {
         );
     };
     (features, $component:ident, $state:ident) => {
-        impl $crate::exports::features::exports::mcr::api::feature_handler::Guest for $component {
+        impl $crate::exports::features::exports::tachyon::api::feature_handler::Guest for $component {
             fn place(
                 at: $crate::events::FeaturePlace,
             ) -> ::std::option::Option<::std::vec::Vec<$crate::api::world::BlockChange>> {
@@ -2181,7 +2181,7 @@ macro_rules! __part {
         );
     };
     (books, $component:ident, $state:ident) => {
-        impl $crate::exports::books::exports::mcr::api::book_handler::Guest for $component {
+        impl $crate::exports::books::exports::tachyon::api::book_handler::Guest for $component {
             fn book_changes(
                 book: $crate::events::MantleBook,
             ) -> ::std::vec::Vec<$crate::events::BookChange> {
@@ -2194,7 +2194,7 @@ macro_rules! __part {
         );
     };
     (animations, $component:ident, $state:ident) => {
-        impl $crate::exports::animations::exports::mcr::api::animation_handler::Guest
+        impl $crate::exports::animations::exports::tachyon::api::animation_handler::Guest
             for $component
         {
             fn on_keyframe(keyframe: $crate::events::Keyframe) -> bool {
@@ -2207,7 +2207,7 @@ macro_rules! __part {
         );
     };
     (input, $component:ident, $state:ident) => {
-        impl $crate::exports::input::exports::mcr::api::input_handler::Guest for $component {
+        impl $crate::exports::input::exports::tachyon::api::input_handler::Guest for $component {
             fn on_input(
                 input: $crate::events::WorldInput,
                 held: ::std::vec::Vec<::std::string::String>,

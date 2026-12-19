@@ -1,6 +1,6 @@
 [package]
 name = "clock"
-description = "Example mc-rust client mod (clock), a WebAssembly component for mod API 0.3"
+description = "Example tachyon client mod (clock), a WebAssembly component for mod API 0.3"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

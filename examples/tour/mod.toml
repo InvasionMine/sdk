@@ -8,4 +8,4 @@ api = "^0.4.180"
 environment = "both"
 entry = "tour.wasm"
 description = "Обзор API: чат, урон, смерти, предметы, планировщик, поиск игрока, файлы дата-паков, HUD"
-authors = ["mc-rust"]
+authors = ["tachyon"]

@@ -40,7 +40,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-tachyon-sdk = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.201" }
+tachyon-sdk = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.202" }
 
 [profile.release]
 opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
@@ -52,7 +52,7 @@ strip = "debuginfo"      # имена функций остаются: с ним
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.201/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.202/sdk/mod.schema.json
 
 [mod]
 id = "greeter"

@@ -75,6 +75,12 @@ world tooltip-things-mod {
     export tooltip-things-handler;
 }
 
+/// A mod that shows which blocks a tool takes beside the one looked at (API 0.4.194).
+world aim-mod {
+    include game-mod;
+    export aim-handler;
+}
+
 /// A mod that changes what the mouse does to the slots of menus. Since 0.4.9.
 world slot-mod {
     include game-mod;
@@ -231,6 +237,12 @@ world use-on-mod {
     export use-on-handler;
 }
 
+/// A mod that hears clicks on blocks with its items' left button or with an empty hand (API 0.4.194).
+world click-mod {
+    include game-mod;
+    export click-handler;
+}
+
 /// A mod whose items do something to the stacks they are clicked on in a menu (API 0.4.157).
 world stacking-mod {
     include game-mod;
@@ -266,6 +278,12 @@ world background-mod {
     include game-mod;
     import background;
     export background-handler;
+}
+
+/// A mod that says how much looting counts for what a mob leaves (API 0.4.194).
+world looting-mod {
+    include game-mod;
+    export looting-handler;
 }
 
 /// A mod that hears players hit its blocks (API 0.4.125).
@@ -388,6 +406,18 @@ world loot-mod {
 world damage-mod {
     include game-mod;
     export damage-handler;
+}
+
+/// A mod that asks more of living things (API 0.4.194): `living`.
+world living-mod {
+    include game-mod;
+    import living;
+}
+
+/// A mod that hears when living things it watches come to another block (API 0.4.194).
+world step-mod {
+    include living-mod;
+    export step-handler;
 }
 
 /// A mod that hears the arrows the game's bows, crossbows and dispensers shoot (API 0.4.190).

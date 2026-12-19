@@ -463,6 +463,10 @@ interface gui {
     ///   tooltip.
     /// - 28 tinted part of a texture: x, y, width, height, u, v, texture width, texture height,
     ///   color, text, length (API 0.4.191). As 15, times the color: its alpha makes it see-through.
+    /// - 29 fluid: x, y, width, height, color, text, length (API 0.4.194). The still picture of a fluid, by its id
+    ///   in the text, `minecraft:lava`, over the place in tiles of 16 from its lower left corner, as tanks
+    ///   in menus draw it; times the color, white for the fluid's own. A fluid nobody knows draws
+    ///   nothing.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
@@ -493,6 +497,10 @@ interface gui {
     /// it in their settings: what they put into the field comes as `gui-event.typed`. Of several
     /// mods the last one has it; none gives it up.
     share-search: func(field: option<u32>);
+    /// Says where this mod draws panels of its own beside the window of the open menu (API 0.4.194), in
+    /// place of what it said before: they come to all mods in `layout.taken`, and a recipe viewer
+    /// leaves them free, as `getGuiExtraAreas` of JEI. At most 64. Another menu forgets them.
+    take-areas: func(areas: list<rect>);
 
     /// How wide a text is.
     text-width: func(text: string) -> u32;
@@ -665,6 +673,11 @@ interface menus {
     /// closes. A menu with a list (`[machines.menu.terminal]`) is stretched by its list, so a shape
     /// only moves its slots or covers it (API 0.4.155): `by` and `strips` are refused there.
     reshape: func(shape: option<menu-shape>) -> result<_, string>;
+
+    /// Moves the title of the open menu, counted from the corner of its window (API 0.4.194): for a window that
+    /// grows above its slots. Only with the menu of a machine or an item of this mod, after `reshape`,
+    /// whose next call puts the title back where it is declared.
+    place-title: func(x: s32, y: s32) -> result<_, string>;
 
     /// Where the inputs of recipes go in the open menu (API 0.4.180): for a station whose slots change
     /// with what the player chose, as the Tinker Station of Tinkers' Construct shows other slots for

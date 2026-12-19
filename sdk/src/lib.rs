@@ -56,14 +56,14 @@ pub use draw::{BeamLook, Drawing, Frames, Hook, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Animations, Background, Biomes, BlockHits, Blocks, Blows, Books, Carvers, Column, Crafting,
-    CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects,
+    Aims, Animations, Background, Biomes, BlockHits, Blocks, Blows, Books, Carvers, Clicks, Column,
+    Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects,
     EntityMenus, Features, FluidOffers, Generators, Gui, Happenings, Harvests, Hurts, Impacts,
-    Ingredients, Input, Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lying,
-    MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
-    Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload, Schematics,
-    Settings, Shots, Slots, Stacking, Structures, Suggestions, Teleports, Terminals, Tnt,
-    TooltipThings, Tooltips, Touches, Trees, UseOn,
+    Ingredients, Input, Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lootings,
+    Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod,
+    Motion, Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload,
+    Schematics, Settings, Shots, Slots, Stacking, Steps, Structures, Suggestions, Teleports,
+    Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -103,6 +103,7 @@ pub mod api {
                 import mcr:api/lying@0.4.0;
                 import mcr:api/projectiles@0.4.0;
                 import mcr:api/riding@0.4.0;
+                import mcr:api/living@0.4.0;
                 import mcr:api/entity-menus@0.4.0;
                 import mcr:api/terminals@0.4.0;
                 import mcr:api/crafting-windows@0.4.0;
@@ -267,6 +268,18 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_tooltip_things",
+        });
+    }
+    /// API 0.4.194.
+    pub mod aims {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-aims; world aims { export mcr:api/aim-handler@0.4.0; }",
+            world: "mcr:sdk-aims/aims",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_aims",
         });
     }
     pub mod slots {
@@ -660,6 +673,18 @@ pub mod exports {
             export_macro_name: "export_damage",
         });
     }
+    /// API 0.4.194.
+    pub mod steps {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-steps; world steps { export mcr:api/step-handler@0.4.0; }",
+            world: "mcr:sdk-steps/steps",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_steps",
+        });
+    }
     /// API 0.4.190.
     pub mod launch {
         wit_bindgen::generate!({
@@ -670,6 +695,30 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_launch",
+        });
+    }
+    /// API 0.4.194.
+    pub mod click {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-click; world click { export mcr:api/click-handler@0.4.0; }",
+            world: "mcr:sdk-click/click",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_click",
+        });
+    }
+    /// API 0.4.194.
+    pub mod looting {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package mcr:sdk-looting; world looting { export mcr:api/looting-handler@0.4.0; }",
+            world: "mcr:sdk-looting/looting",
+            with: { "mcr:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_looting",
         });
     }
     /// API 0.4.190.
@@ -949,6 +998,7 @@ pub mod events {
     pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
     pub use crate::api::lying::Thing as LyingThing;
+    pub use crate::exports::aims::exports::mcr::api::aim_handler::{Aim, AimedBlocks};
     pub use crate::exports::animations::exports::mcr::api::animation_handler::{
         Cue as KeyframeCue, Keyframe, ParticleCue,
     };
@@ -962,6 +1012,7 @@ pub mod events {
     pub use crate::exports::carvers::exports::mcr::api::carver_handler::{
         CarveRequest, CarverStart,
     };
+    pub use crate::exports::click::exports::mcr::api::click_handler::BlockClick;
     pub use crate::exports::crafting::exports::mcr::api::crafting_handler::{
         CraftingGrid, GridCraft,
     };
@@ -1003,6 +1054,7 @@ pub mod events {
     pub use crate::exports::loot::exports::mcr::api::loot_handler::{
         LootCall, LootContext, LootEntity, MobLoot,
     };
+    pub use crate::exports::looting::exports::mcr::api::looting_handler::Kill;
     pub use crate::exports::machine_settle::exports::mcr::api::machine_settle_handler::Settled;
     pub use crate::exports::machines::exports::mcr::api::machine_handler::{
         MachineEvent, Placed, Pressed, Used,
@@ -1034,6 +1086,7 @@ pub mod events {
         Gesture, SlotAnswer, SlotClick, SlotEvent,
     };
     pub use crate::exports::stacking::exports::mcr::api::stacking_handler::{StackClick, Stacked};
+    pub use crate::exports::steps::exports::mcr::api::step_handler::Step;
     pub use crate::exports::structures::exports::mcr::api::structure_handler::{
         ProcessedBlock, ProcessorRun, StructureBlock, StructureBuild,
     };
@@ -1067,22 +1120,23 @@ pub mod prelude {
     };
     pub use crate::api::{
         background, catalog, channel, crafting_windows, database, effects, entities, entity_menus,
-        files, food, game, gui, happenings, hud, inventory, items, keys, lenses, logins, lying,
-        machines, maps, menus, mobs, mods, networks, overlays, pack_files, permissions,
+        files, food, game, gui, happenings, hud, inventory, items, keys, lenses, living, logins,
+        lying, machines, maps, menus, mobs, mods, networks, overlays, pack_files, permissions,
         projectiles, recipes, registries, resource_files, riding, scene, scheduler, schematics,
         screens, settings, storage, terminals, textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
-        Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Carvers, Column, Command, Config,
-        Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers,
-        Drawing, Effects, EntityMenus, Features, FluidOffers, Frames, Generators, Gui, Happenings,
-        Harvests, Hook, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items,
-        Launches, Logins, Loot, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlot,
-        MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData, OldEntities, Picks, Pickups,
-        Portals, Rails, ResourceReload, Schematics, Settings, Shots, Slots, Stacking, Structures,
-        Styled, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees,
-        UseOn, argument, flags, identifier, literal, snbt_argument,
+        Aims, Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Carvers, Clicks, Column,
+        Command, Config, Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed,
+        Dispensers, Drawing, Effects, EntityMenus, Features, FluidOffers, Frames, Generators, Gui,
+        Happenings, Harvests, Hook, Hurts, Impacts, Ingredients, Input, Inventories,
+        ItemPredicates, Items, Launches, Logins, Loot, Lootings, Lying, MachineLife, MachineSettle,
+        Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
+        OldEntities, Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, Shots,
+        Slots, Stacking, Steps, Structures, Styled, Suggestions, Teleports, Terminals, Tnt,
+        TooltipThings, Tooltips, Touches, Trees, UseOn, argument, flags, identifier, literal,
+        snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

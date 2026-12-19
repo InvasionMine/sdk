@@ -56,6 +56,11 @@ interface keys {
     /// The key that one of this mod's bindings is on now, named like `default-key`; `none` when the
     /// player took it off every key. Since 0.4.15.
     bound: func(id: string) -> option<string>;
+    /// The key one of the game's own bindings is on now (API 0.4.194), by its name in the options:
+    /// `key.use`, `key.attack`, `key.jump`, named like `default-key`; mouse buttons are
+    /// `key.mouse.left`. For `input-handler`, which hears keys and not what they do. None for a name
+    /// the game has not and for a binding on no key.
+    game-key: func(name: string) -> option<string>;
     /// The keys of the keyboard that are down now, named like `default-key`: `key.keyboard.left.control`
     /// (API 0.4.177). Also while a menu is open: so a tooltip shows more with Control or Alt, as with
     /// Shift; the client asks for the lines of a tooltip again when one of them changes.
@@ -168,6 +173,25 @@ interface view {
     /// needle no mod pointed goes round slowly too. At most 16 needles a mod. Ignored on the
     /// server.
     set-needle: func(name: string, mark: option<needle-mark>) -> result<_, string>;
+
+    /// How a hand of the player shows in the first person (API 0.4.194).
+    enum hand-look {
+        /// As the game shows it.
+        plain,
+        /// Not at all, with what it holds: a weapon in the other hand covers it.
+        hidden,
+        /// An empty hand as an arm, as the game shows the main one: a tool of the off hand does
+        /// something with nothing in it. With something in it as `plain`, and while a map is held in
+        /// both hands too.
+        arm,
+    }
+
+    /// Says how the hands show in the first person (API 0.4.194). It stays until the next call, or until
+    /// the player leaves the world. One for all mods: the last call counts. Ignored on the server.
+    show-hands: func(main: hand-look, off: hand-look);
+    /// Whether this client's player holds the main hand on the left (API 0.4.194), by the game's options:
+    /// what stands beside the hotbar for a hand is mirrored then. False on the server.
+    left-handed: func() -> bool;
 }
 
 /// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`
@@ -689,6 +713,35 @@ interface tooltip-things-handler {
     /// At most 4 rows. It is asked with `tooltip-handler.tooltip-lines`, and as often; `shift` is held
     /// or not.
     tooltip-things: func(item: item-stack, shift: bool) -> list<things-row>;
+}
+
+/// An optional export, on the client (API 0.4.194): the blocks a tool takes beside the one the player
+/// looks at, as a hammer takes nine. The client outlines them with that one, each by its own shape,
+/// and cracks them with it while it is dug. The server takes them by itself, `world.break-as` say;
+/// this only shows it.
+interface aim-handler {
+    use types.{block-pos, direction, item-stack};
+
+    record aim {
+        /// What is in the main hand.
+        item: item-stack,
+        /// The block looked at, `minecraft:oak_log[axis=y]`, and the side of it.
+        pos: block-pos,
+        block: string,
+        face: direction,
+    }
+
+    record aimed-blocks {
+        /// Outlined with the block looked at, while that is.
+        outlined: list<block-pos>,
+        /// Cracked with it while the player digs it.
+        cracked: list<block-pos>,
+    }
+
+    /// At most 256 blocks in a list. It is asked when the block looked at, its side, the stack, a
+    /// quarter of a turn of the player or 15 degrees up or down change, and otherwise twice a second.
+    /// Empty lists for a stack that is none of the mod's.
+    aimed: func(aim: aim) -> aimed-blocks;
 }
 
 /// An optional export, on the client: the mouse over the slots of menus, for mods that move items

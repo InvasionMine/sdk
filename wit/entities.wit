@@ -57,6 +57,14 @@ interface entities {
     /// stands, merchants and animals that only a player tames. Refused for an item nobody knows. On
     /// the server only.
     use-item: func(uuid: string, item: item-stack) -> result<option<item-stack>, string>;
+    /// A right click of a player on an entity (API 0.4.194), as if their client had sent it, at any distance:
+    /// the event `entity-interact` for other mods, then the entity with what is in `hand`, or with an
+    /// empty hand; it costs the player what it costs in the game, and the arm swings. `point` is where
+    /// they click, in world coordinates. The mod that asks is busy and hears nothing of it; when nothing
+    /// else came of it and the item in the hand is its own, the click is done again at the start of the
+    /// next tick, and then it hears it: the answer is true at once. Whether something came of it. On the
+    /// server only.
+    interact-as: func(player: string, target: string, hand: hand, point: vec3) -> bool;
     /// Kills an entity, as `/kill` does.
     kill: func(uuid: string) -> bool;
     /// Moves an entity. Players go to another dimension after the current event's work; other
@@ -158,6 +166,9 @@ interface entities {
     /// API 0.4.179): 20 just after one; while more than 10 are left another hit lands only for what it
     /// has above the last one. None for what is not there or does not live, and on the client.
     hurt-cooldown: func(uuid: string) -> option<u32>;
+    /// Whether entities of a kind do not burn (`fireImmune` of the entity type, API 0.4.194): the blaze, the
+    /// wither, a mob of a mod with `fire_immune`. False for a kind nobody knows.
+    fire-immune: func(kind: identifier) -> bool;
     /// Sets that time (API 0.4.179), 200 at most: 0 lets the next hit land in full at once. False for
     /// what is not there or does not live, and on the client.
     set-hurt-cooldown: func(uuid: string, ticks: u32) -> bool;
@@ -238,6 +249,20 @@ interface entities {
     /// player that rides what carries it, of others their velocity. None for what is not there,
     /// and on the client.
     known-movement: func(uuid: string) -> option<vec3>;
+    /// API 0.4.194: a player spins for `ticks` as with a trident of Riptide (`startAutoSpinAttack` of
+    /// 1.20), and strikes the first living thing it touches as with a click: with what it holds in
+    /// the main hand. It does not move by that: give it a velocity. Every client sees the spin. 0
+    /// ends one. False for nobody online and for more than 1200 ticks; nothing on a client.
+    spin-attack: func(player: string, ticks: u32) -> bool;
+    /// API 0.4.194: moves an entity by `delta` at once, as far as blocks let it (`Entity.move`): a
+    /// player's client hears of it. Gives how far it went; none when it is not there, is further
+    /// than 16 blocks, and on a client.
+    move-by: func(uuid: string, delta: vec3) -> option<vec3>;
+    /// API 0.4.194: knockback pushes the entity only in directions `step` radians apart, counted from
+    /// south, the nearest to the one it would have (`RestrictAngleModule` of Tinkers' Construct);
+    /// none: as ever. Kept while the entity is loaded or the player online, not saved. False when it
+    /// is not there, for a step not above 0, and on a client.
+    snap-knockback: func(uuid: string, step: option<f64>) -> bool;
 }
 
 /// Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a
@@ -358,7 +383,7 @@ interface inventory-handler {
 /// effect of the mod's own is an entry of `[[effects]]` in `mod.toml`: the engine keeps it, shows
 /// it, changes attributes with it, heals and hurts. Code is for what it does besides. Since 0.4.17.
 interface effects {
-    use types.{identifier, entity};
+    use types.{identifier, entity, item-stack};
 
     /// An effect somebody has.
     record status {
@@ -397,7 +422,36 @@ interface effects {
         stage: stage,
     }
 
-    /// The effects an entity has. None on the client.
+    /// One effect of a potion (API 0.4.194).
+    record potion-effect {
+        effect: identifier,
+        /// 0 is level I.
+        amplifier: s32,
+        /// In ticks; -1 has no end.
+        duration: s32,
+        ambient: bool,
+        particles: bool,
+        icon: bool,
+        /// It acts at once and has no time, as healing.
+        instant: bool,
+    }
+
+    /// What is in a potion (API 0.4.194).
+    record potion-facts {
+        /// The name of the potion in translations: `swiftness` for `minecraft:strong_swiftness`; empty for
+        /// one that is only effects of its own.
+        name: string,
+        /// `0xRRGGBB`, as the bottle shows it.
+        color: u32,
+        /// Those of the potion, then those the stack adds.
+        effects: list<potion-effect>,
+    }
+
+    /// What is in the `minecraft:potion_contents` of a stack of any item (API 0.4.194), a bottle, a tipped
+    /// arrow, `{"minecraft:potion_contents":{potion:"minecraft:healing"}}` on a stick. None without it and
+    /// for a potion nobody knows. On the server only.
+    of-potion: func(item: item-stack) -> option<potion-facts>;
+    /// The effects an entity has. On the client those of its own player (since API 0.4.194), none of others.
     of-entity: func(uuid: string) -> list<status>;
     /// Has `effect-handler` hear when these effects of the game or of other mods start and end. The
     /// mod's own need `code = true` in `mod.toml` instead. Valid only during `init`.
@@ -408,6 +462,9 @@ interface effects {
     /// False when there is no such entity or effect, or for 0 when there was no ward. Wards are
     /// kept while the server runs and are not saved with the world. Since 0.4.56.
     ward: func(uuid: string, effect: identifier, ticks: s32) -> bool;
+    /// As `ward`, but an effect the entity has already runs to its end (API 0.4.194), as when Forge mods
+    /// refuse `MobEffectEvent.Applicable`: nobody gives it again while the ward lasts.
+    ward-new: func(uuid: string, effect: identifier, ticks: s32) -> bool;
     /// Makes an effect an entity has last `ticks` from now, -1 with no end, shorter or longer than
     /// before, where `entities.add-effect` takes only a longer one (API 0.4.179): a weaker one that
     /// waits behind it stays as it was. The player who has it sees the new time at once. False when
@@ -418,9 +475,13 @@ interface effects {
     /// leaves `effect` of the player alone for `ticks`, -1 with no end; 0 lifts it (API 0.4.191).
     /// Forge's effects whose curative items are only the armor that gave them, or none at all,
     /// port so. It is about the entity, not the effect it has now: give the time the effect lasts.
-    /// Kept while the server runs, not saved. False when there is no such entity or effect, or
-    /// for 0 when nothing was spared. Nothing on a client.
+    /// Mobs keep it from milk too and it is saved with the entity since API 0.4.194. False when there is
+    /// no such entity or effect, or for 0 when nothing was spared. Nothing on a client.
     spare-from-milk: func(uuid: string, effect: identifier, ticks: s32) -> bool;
+    /// API 0.4.194: whether milk would take `effect` from the entity if it has it: not one with `milk =
+    /// false`, nor one spared by `spare-from-milk`. For food of a mod that cures as milk does. False
+    /// when there is no such entity or effect, and on a client.
+    milk-takes: func(uuid: string, effect: identifier) -> bool;
 }
 
 /// An optional export: hears what happens to effects. Since 0.4.17.
@@ -683,6 +744,68 @@ interface projectiles {
     /// API 0.4.191: stacks fly from `origin` to a player as a catch of the game does, each with an orb
     /// of 1 to 6 experience; fishes count as caught. False for no such player and on the client.
     land-catch: func(player: string, origin: vec3, stacks: list<item-stack>) -> bool;
+    /// API 0.4.194: `reel-in` whose advancement waits for the mod: with `keep-catch` and a catch
+    /// `fishing_rod_hooked` triggers at the next `land-catch` of that player, with what it lands, so
+    /// that it sees the catch as the mod changed it. Without a catch it is `reel-in`.
+    reel-in-first: func(bobber: string, reel: reel) -> option<reeled>;
+
+    /// API 0.4.194: the UUID of who shot or threw a projectile, or cast a bobber, when they are in its
+    /// dimension or online; `entities.owner-of` names the owners of tamed mobs. None for no
+    /// projectile, for one of nobody, and on the client.
+    shooter-of: func(projectile: string) -> option<string>;
+    /// API 0.4.194: gives a flying projectile to somebody else, as a shield that sends it back does
+    /// (`Projectile.setOwner`): they are to blame for what it does from now on. Who may pick an
+    /// arrow up stays. It may hit anybody at once, its new owner too; `none` leaves it without
+    /// one. False when one of the two is not there, for no projectile, and on the client.
+    set-shooter: func(projectile: string, shooter: option<string>) -> bool;
+    /// API 0.4.194: with `again`, whom `shot-handler` lets this projectile fly through (`through`) it may
+    /// strike again when it comes into them on a later tick, and the tick of such a hit carries it
+    /// its whole way: a spit of fluid that goes on through a body as long as it has some left.
+    /// Without it, as before, it never strikes the one it went through last. Not saved. False for
+    /// no projectile and on the client.
+    strikes-again: func(projectile: string, again: bool) -> bool;
+
+    /// API 0.4.194: how a projectile pulls dropped items to itself (`rest.pull`).
+    record pull {
+        /// Half the side of the box around it that it reaches in, up to 32 blocks.
+        range: f32,
+        /// Blocks a tick it adds to the speed of each.
+        speed: f32,
+        /// How many of them a tick, at most 256.
+        most: u32,
+    }
+    /// API 0.4.194: what becomes of a projectile like an arrow that sticks in a block.
+    record rest {
+        /// The ticks it lies there until it is gone, 1200 of the game's arrows; none: it stays.
+        lasts: option<u32>,
+        /// The slot of the inventory, 0 to 40 (40 is the off hand), that it goes into when a player
+        /// picks it up, if that slot is empty or holds the same; else anywhere, as ever.
+        slot: option<u32>,
+        /// It pulls dropped items every tick, in flight and where it lies; the engine does it.
+        pull: option<pull>,
+    }
+    /// API 0.4.194: says what becomes of a projectile like an arrow where it sticks (a thrown tool that
+    /// waits for its owner and goes back to the slot it left). Saved with it. False for what is
+    /// not like an arrow or is gone, for numbers out of range, and on the client.
+    set-rest: func(projectile: string, rest: rest) -> bool;
+
+    /// API 0.4.194: how one projectile is drawn.
+    record shot-look {
+        /// One of `[[projectiles]]`: six small cubes of this fluid, as the splash of a spit, in place
+        /// of an item or a picture.
+        fluid: option<identifier>,
+        /// A bobber: its picture, `tconstruct:entity/hook` for
+        /// `assets/tconstruct/textures/entity/hook.png`, in place of the game's.
+        picture: option<identifier>,
+        /// A bobber: the colour of its picture, `0xRRGGBB`.
+        color: option<u32>,
+        /// The least light it is drawn with, 0 to 15.
+        light: u8,
+    }
+    /// API 0.4.194: gives a projectile in flight a look of its own; clients with this engine see it, the
+    /// game's see the usual one. Saved with it. False for no projectile, an id that is none, a
+    /// light over 15, and on the client.
+    set-look: func(projectile: string, look: shot-look) -> bool;
 }
 
 /// Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its

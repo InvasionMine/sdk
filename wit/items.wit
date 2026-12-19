@@ -89,6 +89,10 @@ interface items {
     using: func(player: string) -> option<holding>;
     /// Ends that without an effect.
     stop-using: func(player: string);
+    /// The player uses what is in a hand, as with a right click in the air (API 0.4.194): eats, throws, draws.
+    /// The event `item-use` goes to other mods; the mod that asks and its own items hear nothing. What
+    /// becomes of the stack is in the hand afterwards. Whether something came of it. On the server only.
+    use-as: func(player: string, hand: hand) -> bool;
     /// API 0.4.191: called while the mod answers `item-handler.used` of its item in a player's main
     /// hand, the click goes on to the off hand when the answer is `refuse`, as when the main hand
     /// holds nothing that reacts: `InteractionResultHolder.pass` of Forge, without the item doing
@@ -146,7 +150,9 @@ interface items {
     /// well. An empty list goes back to `items`. `tab` is the id of the tab, of this mod; the
     /// list lasts while the server runs, and players of mc-rust's client see it at once, players
     /// of the game's client the tabs of the game. Refused for a tab the mod does not have and for
-    /// stacks of items nobody knows. On the server only.
+    /// stacks of items nobody knows. On the client (API 0.4.194) it is the tab of this player alone, and
+    /// stands before what the server says: a mod that has its data on the client as well lists
+    /// thousands of stacks there without sending them.
     set-tab: func(tab: string, items: list<item-stack>) -> result<_, string>;
 }
 
@@ -282,6 +288,36 @@ interface use-on-handler {
     }
 
     use-on: func(click: item-on-block) -> use-result;
+}
+
+/// Optional, on the server (API 0.4.194): clicks on blocks that no other handler hears: the left button with
+/// an item of this mod, and the right one with nothing in the hand, as `PlayerInteractEvent.LeftClickBlock`
+/// and `RightClickBlock` of Forge. The world `click-mod`.
+interface click-handler {
+    use types.{identifier, block-pos, direction, vec3, player, hand, item-stack};
+
+    record block-click {
+        player: player,
+        hand: hand,
+        /// What is in that hand.
+        item: item-stack,
+        dimension: identifier,
+        pos: block-pos,
+        /// The state of the block, `minecraft:oak_log[axis=y]`, or a mod's block id.
+        block: string,
+        /// The face the player clicks.
+        face: direction,
+        /// Where exactly, in world coordinates.
+        point: vec3,
+    }
+
+    /// A player starts to dig a block with an item of this mod in the main hand, in creative mode too.
+    /// True takes the click: nothing is dug.
+    hit-on: func(click: block-click) -> bool;
+    /// A player clicks a block with an empty hand, and neither the block nor anything else did something:
+    /// what they wear may (a chestplate that takes fluid). Every mod with this handler is asked, in
+    /// load order, until one says true: the click is used up and the arm swings.
+    bare-use-on: func(click: block-click) -> bool;
 }
 
 /// Optional, on the server (API 0.4.157): a player clicks in a menu with an item of this mod on a stack,

@@ -11,18 +11,18 @@ use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::api::world::BlockChange;
 use crate::events::{
-    Arrival, Ask, BiomeRequest, BlockHit, BlockPick, BlowAnswer, BookChange, BrokenBlock, Carried,
-    CarveRequest, ChunkRequest, Click, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange,
-    DigStart, Dispensed, Dispensing, EffectMoment, Ending, ExperienceDrop, FeaturePlace,
-    FluidOffer, GridCraft, GuiEvent, Happening, Harvest, Hit, Holder, HurtHit, ImpactAnswer,
-    IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Keyframe, Landing,
-    LaunchedShot, LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent,
-    MantleBook, MapEvent, MenuPress, MobLoot, OldEntity, OldMachine, Pickup, PlayedNote,
-    PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent,
-    Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent,
-    StackClick, Stacked, Strike, StructureBlock, StructureBuild, Suggestion, SuggestionAsk,
-    TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult, Verdict,
-    Wearing, WorldInput,
+    Aim, AimedBlocks, Arrival, Ask, BiomeRequest, BlockClick, BlockHit, BlockPick, BlowAnswer,
+    BookChange, BrokenBlock, Carried, CarveRequest, ChunkRequest, Click, CraftingGrid, DamageBlow,
+    DealtHit, Death, Deed, DigChange, DigStart, Dispensed, Dispensing, EffectMoment, Ending,
+    ExperienceDrop, FeaturePlace, FluidOffer, GridCraft, GuiEvent, Happening, Harvest, Hit, Holder,
+    HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump,
+    Keyframe, Kill, Landing, LaunchedShot, LitTnt, LoginAttempt, LoginVerdict, LootCall,
+    LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, OldEntity, OldMachine,
+    Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick, Reaction,
+    SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken, SlotAnswer,
+    SlotEvent, StackClick, Stacked, Step, Strike, StructureBlock, StructureBuild, Suggestion,
+    SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult,
+    Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -163,6 +163,13 @@ pub trait TooltipThings: Mod {
     fn things(&mut self, item: ItemStack, shift: bool) -> Vec<ThingsRow>;
 }
 
+/// Says which blocks a tool takes beside the one looked at, on the client: `run!(MyMod, aims)`
+/// (API 0.4.194).
+pub trait Aims: Mod {
+    /// The blocks outlined with the one looked at, and those cracked with it while it is dug.
+    fn aimed(&mut self, aim: Aim) -> AimedBlocks;
+}
+
 /// The mouse over the slots of menus, on the client: `run!(MyMod, slots)`.
 pub trait Slots: Mod {
     /// What a gesture comes to, with all the slots on the screen. [`SlotAnswer::pass`] leaves it
@@ -264,6 +271,13 @@ pub trait Blows: Mod {
     /// `BlowAnswer::Pass` leaves the hit, `Cancel` stops it, `Change` gives it another damage,
     /// push or critical look.
     fn damage(&mut self, blow: DamageBlow) -> BlowAnswer;
+}
+
+/// Hears when living things it watches (`living::watch_steps`) came to another block, on the server:
+/// `run!(MyMod, steps)`. The mod's world is `step-mod` (API 0.4.194).
+pub trait Steps: Mod {
+    /// Those of the last tick, all at once.
+    fn stepped(&mut self, steps: Vec<Step>);
 }
 
 /// Hears the arrows the bows, crossbows and dispensers of the game shoot, on the server:
@@ -387,6 +401,30 @@ pub trait Picks: Mod {
 pub trait BlockHits: Mod {
     /// True takes the hit: nothing is dug. False lets the digging begin as for any block.
     fn hit(&mut self, hit: BlockHit) -> bool;
+}
+
+/// Hears clicks on blocks nothing else hears, on the server: `run!(MyMod, clicks)`. The mod's world is
+/// `click-mod` (API 0.4.194), as `PlayerInteractEvent.LeftClickBlock` and `RightClickBlock` of Forge.
+pub trait Clicks: Mod {
+    /// A player starts to dig a block with an item of the mod; true takes the click, and nothing is
+    /// dug.
+    fn hit_on(&mut self, click: BlockClick) -> bool {
+        let _ = click;
+        false
+    }
+
+    /// A player clicks a block with an empty hand and nothing answered; true uses the click up.
+    fn bare_use_on(&mut self, click: BlockClick) -> bool {
+        let _ = click;
+        false
+    }
+}
+
+/// Says how much Looting counts for what a mob leaves, on the server: `run!(MyMod, lootings)`. The
+/// mod's world is `looting-mod` (API 0.4.194), as `LootingLevelEvent` of Forge.
+pub trait Lootings: Mod {
+    /// The level that counts; `kill.level` changes nothing.
+    fn looting(&mut self, kill: Kill) -> u32;
 }
 
 /// Says what the mod's items do to the blocks players use them on, on the server:
@@ -1007,13 +1045,14 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `tooltip_things`, `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
+/// `tooltip_things`, `aims` (API 0.4.194, `aim-mod`), `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `features`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
+/// `clicks` and `lootings` (API 0.4.194),
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
 /// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
-/// `item_predicates` (API 0.4.190).
+/// `item_predicates` (API 0.4.190), `steps` (API 0.4.194).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1216,6 +1255,19 @@ macro_rules! __part {
             $component with_types_in $crate::exports::tooltip_things
         );
     };
+    (aims, $component:ident, $state:ident) => {
+        impl $crate::exports::aims::exports::mcr::api::aim_handler::Guest for $component {
+            fn aimed(aim: $crate::events::Aim) -> $crate::events::AimedBlocks {
+                let none = || $crate::events::AimedBlocks {
+                    outlined: ::std::vec::Vec::new(),
+                    cracked: ::std::vec::Vec::new(),
+                };
+                $state.with(|m| m.call(|m| $crate::Aims::aimed(m, aim), none))
+            }
+        }
+
+        $crate::exports::aims::export_aims!($component with_types_in $crate::exports::aims);
+    };
     (slots, $component:ident, $state:ident) => {
         impl $crate::exports::slots::exports::mcr::api::slot_handler::Guest for $component {
             fn on_slot(
@@ -1336,6 +1388,17 @@ macro_rules! __part {
 
         $crate::exports::damage::export_damage!(
             $component with_types_in $crate::exports::damage
+        );
+    };
+    (steps, $component:ident, $state:ident) => {
+        impl $crate::exports::steps::exports::mcr::api::step_handler::Guest for $component {
+            fn stepped(steps: ::std::vec::Vec<$crate::events::Step>) {
+                $state.with(|m| m.call(|m| $crate::Steps::stepped(m, steps), || ()))
+            }
+        }
+
+        $crate::exports::steps::export_steps!(
+            $component with_types_in $crate::exports::steps
         );
     };
     (launches, $component:ident, $state:ident) => {
@@ -1787,6 +1850,33 @@ macro_rules! __part {
 
         $crate::exports::background::export_background!(
             $component with_types_in $crate::exports::background
+        );
+    };
+    (clicks, $component:ident, $state:ident) => {
+        impl $crate::exports::click::exports::mcr::api::click_handler::Guest for $component {
+            fn hit_on(click: $crate::events::BlockClick) -> bool {
+                $state.with(|m| m.call(|m| $crate::Clicks::hit_on(m, click), || false))
+            }
+
+            fn bare_use_on(click: $crate::events::BlockClick) -> bool {
+                $state.with(|m| m.call(|m| $crate::Clicks::bare_use_on(m, click), || false))
+            }
+        }
+
+        $crate::exports::click::export_click!(
+            $component with_types_in $crate::exports::click
+        );
+    };
+    (lootings, $component:ident, $state:ident) => {
+        impl $crate::exports::looting::exports::mcr::api::looting_handler::Guest for $component {
+            fn looting(kill: $crate::events::Kill) -> u32 {
+                let level = kill.level;
+                $state.with(|m| m.call(|m| $crate::Lootings::looting(m, kill), || level))
+            }
+        }
+
+        $crate::exports::looting::export_looting!(
+            $component with_types_in $crate::exports::looting
         );
     };
     (block_hits, $component:ident, $state:ident) => {

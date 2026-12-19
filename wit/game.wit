@@ -398,6 +398,21 @@ interface game {
     /// an unknown type and, but for `minecraft:custom`, what is no item, block or entity of the
     /// type's registry. On the server only.
     award-stat: func(player: string, kind: identifier, stat: identifier, amount: s32) -> result<_, string>;
+
+    /// API 0.4.194: a moment by the clock and the time zone of the machine the mod runs on.
+    record clock-time {
+        year: s32,
+        /// 1 to 12.
+        month: u8,
+        /// 1 to 31.
+        day: u8,
+        hour: u8,
+        minute: u8,
+        second: u8,
+    }
+    /// API 0.4.194: what the clock of the server says, or of the player's machine on a client: as
+    /// `LocalDate.now` of Java, for what happens on a day of the year.
+    local-time: func() -> clock-time;
 }
 
 /// The game's registries and tags, data packs included; items and blocks that mods declared are

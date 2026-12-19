@@ -83,6 +83,42 @@
       ],
       "description": "A number, or the name of one of the machine's."
     },
+    "AreaPictureDef": {
+      "additionalProperties": false,
+      "description": "A part of a picture at its own place in the menu: the frame of the field for a name\n(`name_frame`, API 0.4.194).",
+      "properties": {
+        "area": {
+          "description": "Where it is drawn from the menu's corner: x, y, width, height.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "at": {
+          "description": "Its upper left corner in the texture, which is 256 by 256.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "texture": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "texture",
+        "at",
+        "area"
+      ],
+      "type": "object"
+    },
     "AsideDef": {
       "additionalProperties": false,
       "description": "`[blocks.aside]` (API 0.4.191): who comes into the block from a side, below its top, is thrown back\nout the way it came, as the congealed slime of Tinkers' Construct throws (`entityInside`): at\n`keep` times the speed it came with, along the side it is nearest to, unless it is near a corner.\nPlayers who sneak are not thrown. For a block whose collision box leaves room at its sides.",
@@ -108,6 +144,19 @@
       "additionalProperties": false,
       "description": "An attribute of the mod, which every living entity has. Items, effects, enchantments and\ncommands change it as they do the game's; what it does is up to the mod's code.",
       "properties": {
+        "bounces": {
+          "default": null,
+          "description": "API 0.4.194: mobs with 1 or more of it bounce off the ground after a fall and take no harm of it, as\nwith the bouncing of Tinkers' Construct: the id of the sound of it. Players bounce by\n`game.set-bounce`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cuts_endless": {
+          "default": false,
+          "description": "API 0.4.194: effects without an end are not spared by `lengthens` either: with a value other than 1\nthey end at once, as by the attributes of Tinkers' Construct, which multiply the time of -1.",
+          "type": "boolean"
+        },
         "default": {
           "format": "double",
           "type": "number"
@@ -524,6 +573,11 @@
             "null"
           ]
         },
+        "joins_turned": {
+          "default": false,
+          "description": "API 0.4.194: of the blocks `joins` names beside it, it joins only those that look its way: one\nwith a property of the side towards it (`north`…) when that is `true`, one on a wall\n(`face`) whose `facing` looks away from it, and all that have neither.",
+          "type": "boolean"
+        },
         "joins_up": {
           "default": null,
           "description": "API 0.4.190: what it joins above and below, in place of `joins`; `mcr:sturdy` among them is\nany block whose face towards it is full. Only with `joins`.",
@@ -762,6 +816,14 @@
           ],
           "description": "Where it can stand (API 0.4.82): `[blocks.stands]`."
         },
+        "sticks": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/SticksDef"
+            }
+          ],
+          "description": "API 0.4.194: what it sticks to when a piston moves it, a block `like` slime or honey."
+        },
         "stops": {
           "anyOf": [
             {
@@ -864,6 +926,14 @@
             "null"
           ]
         },
+        "chime": {
+          "default": null,
+          "description": "API 0.4.194: a projectile strikes it, a block `like` amethyst; without it the chime of amethyst.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "fall": {
           "default": null,
           "description": "Somebody falls on it and is hurt.",
@@ -879,6 +949,20 @@
             "string",
             "null"
           ]
+        },
+        "jump": {
+          "default": null,
+          "description": "API 0.4.194: a mob or a player jumps off it; nothing without it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jump_volume": {
+          "default": 1.0,
+          "description": "API 0.4.194: of `jump` beside `volume`, 0 to 10.",
+          "format": "float",
+          "type": "number"
         },
         "pitch": {
           "default": 1.0,
@@ -1633,6 +1717,11 @@
         "category": {
           "$ref": "#/definitions/EffectCategory"
         },
+        "ceiling": {
+          "default": false,
+          "description": "API 0.4.194: whoever has it stands on ceilings while its `minecraft:gravity` is below 0 (a modifier of\nthe effect does that): it jumps off them, slows down on them as on the ground, is hurt by a\nhard landing on them and climbs ladders downwards, as with Antigravity of Tinkers' Construct.",
+          "type": "boolean"
+        },
         "code": {
           "default": false,
           "description": "The mod's code hears when it starts, acts and ends.",
@@ -1646,6 +1735,22 @@
           "default": true,
           "description": "Its icon shows in the HUD and its line beside the inventory (API 0.4.179); `false` hides both,\nfor timers and cooldowns of the mod's code.",
           "type": "boolean"
+        },
+        "icon_shift": {
+          "default": [
+            0,
+            0
+          ],
+          "description": "API 0.4.194: pixels its icon over the interface is moved right and down from where the game has it\nin its frame, -24 to 24 each.",
+          "items": {
+            "format": "int8",
+            "maximum": 127,
+            "minimum": -128,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
         },
         "icons": {
           "default": 0,
@@ -2298,6 +2403,14 @@
       "additionalProperties": false,
       "description": "How much a thing or a box of fluid shows through (API 0.4.191), as the casting table of Tinkers'\nConstruct lets its result appear and its fluid melt away while it cools: the part `value` is of\n`max` (with `since`, the ticks since `value` last changed), taken between `from` and `to` (0 to 1),\nis how opaque it is; with `out` the other way round. Fully clear it is not drawn; while `max` is 0\nor less it is not see-through at all.",
       "properties": {
+        "at": {
+          "default": null,
+          "description": "With `since`: the value that says when `value` changed (API 0.4.194), the lower 32 bits of the\ntime of the world (`world::game_time() as i32`). Without it a client counts from when it heard\nof the change, so who comes later sees the beginning again.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "from": {
           "default": 0.0,
           "format": "float",
@@ -2359,6 +2472,11 @@
             "number",
             "null"
           ]
+        },
+        "things": {
+          "default": true,
+          "description": "API 0.4.194: false: only the living and dropped items bounce, not carts, boats, lit TNT and other\nthings. True by default, as of slime.",
+          "type": "boolean"
         }
       },
       "type": "object"
@@ -2503,6 +2621,13 @@
             "boolean",
             "null"
           ]
+        },
+        "effects": {
+          "description": "API 0.4.194: effects the living in it have: the engine gives each anew every tick, so that whoever\ngets out has exactly its `duration` left (5 seconds by default). Needs `flows`.",
+          "items": {
+            "$ref": "#/definitions/InFluidDef"
+          },
+          "type": "array"
         },
         "extinguish": {
           "default": null,
@@ -3465,6 +3590,43 @@
       ],
       "type": "object"
     },
+    "InFluidDef": {
+      "additionalProperties": false,
+      "description": "An effect the living have in a fluid (`effects` of `[[fluids]]`, API 0.4.194).",
+      "properties": {
+        "amplifier": {
+          "default": 0,
+          "description": "0 is level I.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "duration": {
+          "default": null,
+          "description": "Ticks; 100 by default.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "`minecraft:poison`, or one of the mod's own without a namespace.",
+          "type": "string"
+        },
+        "milk": {
+          "default": true,
+          "description": "False: milk does not take it away, as of an effect of Forge without curative items.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "InsideDef": {
       "additionalProperties": false,
       "description": "The inside of a whole box as clients see it (API 0.4.179): the fluids of a pool in layers over its\nwhole floor, and the things of slots one in each of its blocks, as in the smeltery of Tinkers'\nConstruct.",
@@ -3513,6 +3675,11 @@
       "additionalProperties": false,
       "description": "Slots inside the item. A click opens them unless the mod uses it up.",
       "properties": {
+        "by_stack": {
+          "default": false,
+          "description": "The stacks have the slots, not the item (API 0.4.194): one has as many of them as `mcr_slots` in its\n`custom_data` says, and none without it. A click does not open them, only code\n(`items::open`), and the item may lie in other items with an inventory. For tools that\nget their slots from a modifier.",
+          "type": "boolean"
+        },
         "menu": {
           "anyOf": [
             {
@@ -3733,6 +3900,16 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "line": {
+          "default": true,
+          "description": "False leaves its line out of the tooltip, for a mod that writes one of its own (API 0.4.194).",
+          "type": "boolean"
+        },
+        "whole": {
+          "default": false,
+          "description": "It is full or empty and nothing between, as a bucket (API 0.4.194): the copper can of Tinkers'\nConstruct holds one ingot. Such items stack as their `max_stack_size` says.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -4556,6 +4733,12 @@
             "null"
           ]
         },
+        "lower": {
+          "default": 0,
+          "description": "How many pixels lower than the middle of the screen the window stands (API 0.4.194), where a mod\ndraws something above it: 4 at the station of Tinkers' Construct with its tabs.",
+          "format": "int32",
+          "type": "integer"
+        },
         "name": {
           "default": null,
           "description": "A field for a name: its place and size (API 0.4.16). In the menus of items, and since API 0.4.158\nof machines without `runs`: the code of the mod hears what players type into it\n(`menu-text-handler`).",
@@ -4569,6 +4752,18 @@
             "array",
             "null"
           ]
+        },
+        "name_frame": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AreaPictureDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the field for a name looks like (API 0.4.194): a part of a texture of any width in place of\nthe picture `field` of `[terminals.pictures]`, which is cut to the field. The letters stand 2\npixels into `name`, as without it."
         },
         "name_on_click": {
           "default": false,
@@ -4605,6 +4800,14 @@
             "null"
           ]
         },
+        "own": {
+          "default": [],
+          "description": "Numbers of the machine that everybody who looks turns for themselves (API 0.4.194), as the mode of\nthe bucket slot in the menu of Tinkers' Construct's smeltery: a button with `value` changes\nonly what its player sees and what their `own` slots do (`bucket_way`), from what the machine\nhas when the menu opens, until it closes. Only in the menus of `[[machines]]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "pages": {
           "default": [],
           "description": "Other windows of the same menu (API 0.4.16): `[[machines.menu.pages]]`.",
@@ -4612,6 +4815,18 @@
             "$ref": "#/definitions/PageDef"
           },
           "type": "array"
+        },
+        "panel": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PanelDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Slots of the machine in a panel beside the window that scrolls (API 0.4.194):\n`[machines.menu.panel]`."
         },
         "pictures": {
           "default": [],
@@ -4660,6 +4875,18 @@
           ],
           "default": null,
           "description": "Bars beside slots that the code fills (API 0.4.190): `[machines.menu.slot_bars]`."
+        },
+        "stand": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StandDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An armour stand that shows what lies in a slot (API 0.4.194): `[machines.menu.stand]`."
         },
         "status": {
           "anyOf": [
@@ -5410,6 +5637,128 @@
       },
       "required": [
         "id"
+      ],
+      "type": "object"
+    },
+    "PanelDef": {
+      "additionalProperties": false,
+      "description": "Slots of the machine itself in a panel left of the window that scrolls (API 0.4.194):\n`[machines.menu.panel]`, as the smeltery of Tinkers' Construct shows the things it melts\n(`HeatingStructureSideInventoryScreen`). As many of them are there as the number `count` says, from\nthe first on; when their rows do not fit beside the window, a slider and the wheel move them. The\n`x`, `y` and `frame` of these slots in `[[machines.slots]]` do not count.",
+      "properties": {
+        "columns": {
+          "default": 3,
+          "description": "The most columns, 1 to 9.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "count": {
+          "default": null,
+          "description": "The number of the machine that says how many there are; all of them without one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "down": {
+          "default": 0,
+          "description": "How far below the window's top it begins.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "fill": {
+          "default": 1,
+          "description": "How many rows there are before another column comes: 7 in the smeltery, whose box of nine\nblocks has two columns. 1 fills every column at once.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "joined": {
+          "default": false,
+          "description": "It goes 6 pixels under the window, as if it were one with it: `generic.png` has the corners for\nthis at (14, 40) and (14, 47) and the edge at (21, 45), 7 by 14.",
+          "type": "boolean"
+        },
+        "slot": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PanelSlotDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A place for a slot wider than 18 pixels: the bars of the smeltery stand left of each."
+        },
+        "slots": {
+          "description": "The first slot and how many there can be.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "texture": {
+          "default": null,
+          "description": "The picture of the panel, laid out as `texture` of `[machines.menu.side]`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "slots"
+      ],
+      "type": "object"
+    },
+    "PanelSlotDef": {
+      "additionalProperties": false,
+      "description": "The place of one slot of a [`PanelDef`], 18 pixels high.",
+      "properties": {
+        "at": {
+          "description": "The upper left corners in the texture, which is 256 by 256: of a slot, and of a place in the\nlast row without one.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "empty": {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "inset": {
+          "default": 0,
+          "description": "How far from its left side the slot of 18 pixels begins.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "texture": {
+          "type": "string"
+        },
+        "width": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "texture",
+        "at",
+        "empty",
+        "width"
       ],
       "type": "object"
     },
@@ -7563,6 +7912,22 @@
       "additionalProperties": false,
       "description": "The slots of a block beside the machine in its menu (API 0.4.191): `[machines.menu.side]`, as the\ntables of Tinkers' Construct show a chest next to them (`SideInventoryContainer`). When the menu\nopens, the server looks north, east, south and west of the machine for the first block with slots\nit may show: a chest (both halves of a double one), a barrel, a shulker box, a hopper, a\ndispenser, a dropper, or a machine of a mod whose slots have no `when`, `most` and `unique`.\nIts slots come after the machine's and the player's worn ones, before the player's inventory, in\na panel left of the window with its name, three to six columns and a slider when they do not\nfit. Shift moves things from the machine into the inventory and then beside, from beside into the\nmachine and then the inventory, from the inventory into the machine and then beside.",
       "properties": {
+        "any_setting": {
+          "default": null,
+          "description": "A yes-or-no setting of the mod (`[[settings]]`, API 0.4.194): while it is on, `tag` does not count,\nas `disableSideInventoryWhitelist` of Tinkers' Construct.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skip": {
+          "default": [],
+          "description": "Blocks that are never shown, by id or `#tag` (API 0.4.194): the other tables of the mod, which\nTinkers' Construct leaves out of its side inventory (`stationBlocks`).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "tag": {
           "default": null,
           "description": "Only blocks whose block entity type is in this tag (`tconstruct:side_inventories`; the mod's\nown namespace without one), as the list of Tinkers' Construct. Without it every block above.",
@@ -7855,6 +8220,11 @@
             "integer",
             "null"
           ]
+        },
+        "own": {
+          "default": false,
+          "description": "Everybody who looks into the menu has slots of their own here (API 0.4.194), as the cells of a\ncrafting table: nobody else sees what lies in them, hoppers and pipes do not reach them, the\ncode of the mod does not see them, and what is left goes back to the player when the menu\ncloses. For slots with `bucket`, as the bucket slots of Tinkers' Construct's smeltery.",
+          "type": "boolean"
         },
         "page": {
           "default": null,
@@ -8245,6 +8615,43 @@
       },
       "type": "object"
     },
+    "StandDef": {
+      "additionalProperties": false,
+      "description": "An armour stand in the menu that wears or holds what lies in a slot (API 0.4.194):\n`[machines.menu.stand]`, as the tinker station of Tinkers' Construct shows the tool it makes\n(`ToolTableScreen.renderArmorStand`) and the game's smithing table its result. Armour is on the\nstand, everything else in its left hand. The player turns it with the mouse.",
+      "properties": {
+        "at": {
+          "description": "Where it is drawn from the menu's corner: x, y, width, height. The middle of the stand is in\nthe middle of it.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "size": {
+          "default": 25,
+          "description": "Pixels a block.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "slots": {
+          "description": "Slots of the machine: the stand shows the first of them that holds something.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "slots",
+        "at"
+      ],
+      "type": "object"
+    },
     "StandsDef": {
       "additionalProperties": false,
       "description": "`[blocks.stands]` (API 0.4.82): where the block can stand, in place of what the block it is\nlike needs. It is placed only there and breaks when that goes.",
@@ -8350,6 +8757,31 @@
         "textures"
       ],
       "type": "object"
+    },
+    "SticksDef": {
+      "description": "What a block like slime or honey sticks to when a piston moves it (API 0.4.194).",
+      "oneOf": [
+        {
+          "const": "own",
+          "description": "Its own kind and what is not sticky, as slime and honey do.",
+          "type": "string"
+        },
+        {
+          "const": "all",
+          "description": "Everything, slime, honey and other sticky blocks too.",
+          "type": "string"
+        },
+        {
+          "const": "same",
+          "description": "Its own kind only.",
+          "type": "string"
+        },
+        {
+          "const": "others",
+          "description": "Everything but its own kind.",
+          "type": "string"
+        }
+      ]
     },
     "StopsDef": {
       "description": "Whom a block stops (API 0.4.150).",
@@ -9218,6 +9650,11 @@
           "const": "onto",
           "description": "`facing` (six sides) points at the block it is put against, which holds it by a full face\n(API 0.4.180); it breaks without it.",
           "type": "string"
+        },
+        {
+          "const": "look",
+          "description": "`facing` (six sides) is towards the player, up or down when they look steeply, as a dispenser\nstands (API 0.4.194); unlike `full` it does not turn about its front.",
+          "type": "string"
         }
       ]
     },
@@ -9424,6 +9861,20 @@
       "additionalProperties": false,
       "description": "What differs in the states of a block with some property values.",
       "properties": {
+        "adds": {
+          "default": [],
+          "description": "API 0.4.194: boxes put beside those of `shape`, of the block or of an entry before this one, for a\nblock whose shape grows with each of its properties.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": "array"
+        },
         "collision": {
           "anyOf": [
             {

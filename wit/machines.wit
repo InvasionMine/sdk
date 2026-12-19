@@ -158,12 +158,34 @@ interface machines {
     /// before, and an empty list lets all go. False when no menu of a mod is open. On the server
     /// only.
     hold-slots: func(player: string, slots: list<s32>) -> bool;
+    /// What the mouse of a player with an open menu carries (API 0.4.194); none when no menu is open or there
+    /// is no such player, air when it carries nothing. On the server only.
+    carried-stack: func(player: string) -> option<item-stack>;
+    /// Puts something else on the mouse of a player with an open menu, or nothing with air (API 0.4.194): what
+    /// it carried is gone. For windows that do with it what no slot does, as a tank a bucket is
+    /// emptied into. False without an open menu. Refused for an item nobody knows. On the server only.
+    set-carried-stack: func(player: string, item: item-stack) -> result<bool, string>;
     /// Takes back the click that `changed` of `menu-slot-handler` is told of (API 0.4.174): the slots of
     /// the machine or the item, the player's inventory and what the mouse carries are as they were
     /// before it, and the answer of `changed` counts for nothing. For slots whose rules only the code
     /// knows, what `accepts`, `most` and `when` cannot say. False outside of `changed`, and for a click
     /// that threw something out of the menu: that stays done. On the server only.
     refuse-click: func(player: string) -> bool;
+
+    /// What one slot of a menu takes from one player (API 0.4.194).
+    record slot-limit {
+        slot: u32,
+        /// The items it takes of those its rules in `mod.toml` let in; with none nothing goes in.
+        items: list<identifier>,
+    }
+
+    /// Slots of the machine whose menu a player has open take only these items from that player, as
+    /// long as the menu stays open (API 0.4.194): for a menu in which each player chooses what they
+    /// make, as a layout of the tinker station of Tinkers' Construct has a slot for each part
+    /// (`TinkerStationSlot.mayPlace`). Clicks, drags and Shift keep to it; what lies there already
+    /// stays. Each call takes the place of the one before, an empty list lets all go. False when no
+    /// menu of a machine is open. On the server only.
+    limit-slots: func(player: string, limits: list<slot-limit>) -> bool;
 
     /// Machines of one kind in a network, for its status window (API 0.4.117).
     record status-group {
@@ -401,6 +423,10 @@ interface machines {
     /// behind the machine. None while it is whole, where it is not known (no box behind the machine
     /// at all, a part not loaded) and where no machine with a structure stands. On the server only.
     structure-fault: func(block: block-ref) -> option<fault>;
+    /// The size of the box `structure-fault` finds too small or too large (its part is `size`), walls
+    /// and all, along x, y and z (API 0.4.194), for a message that says how large it is; none for other
+    /// faults. On the server only.
+    structure-fault-size: func(block: block-ref) -> option<tuple<u32, u32, u32>>;
 
     /// How a block of a network of rotation turns (API 0.4.185), as the engine last worked it out.
     record rotation-view {

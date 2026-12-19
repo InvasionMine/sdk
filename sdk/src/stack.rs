@@ -30,6 +30,9 @@ pub const FLUID_AMOUNT: &str = "mcr_fluid_amount";
 /// The most fluid this stack holds, in place of `capacity` of `[items.fluid]`; 0 holds none
 /// (API 0.4.179).
 pub const FLUID_CAPACITY: &str = "mcr_fluid_capacity";
+/// The data of a fluid with data that lies in the stack: a compound, as `networks::data_of` gives it
+/// (API 0.4.180; the name since API 0.4.194).
+pub const FLUID_DATA: &str = "mcr_fluid_data";
 /// How many of the slots of `[items.inventory]` this stack has, the first ones (API 0.4.179): the
 /// others are not shown, and nothing goes into them. Without it, all.
 pub const SLOTS: &str = "mcr_slots";
@@ -54,6 +57,15 @@ pub const WORN_HEAD: &str = "mcr_worn_head";
 /// slimeskull colours its mob's head as the material of its embellishment; without it the head
 /// keeps its own colours.
 pub const WORN_HEAD_COLOR: &str = "mcr_worn_head_color";
+/// API 0.4.194: not 0: who wears this stack on the feet walks on powder snow, as in leather boots
+/// (`canWalkOnPowderedSnow` of Forge). The game's clients sink on their own screen.
+pub const SNOW_WALK: &str = "mcr_snow_walk";
+/// API 0.4.194: not 0: lying in the world, the stack takes no harm of fire, explosions and the rest (but
+/// the void) and does not vanish with time, as the indestructible things of Forge mods.
+pub const INDESTRUCTIBLE: &str = "mcr_indestructible";
+/// API 0.4.194: not 0: the stack stays with the player who dies with it, in its slot, as soulbound things
+/// of mods do; without it, and without `living.keep-slots-on-death`, it falls like any other.
+pub const KEEP_ON_DEATH: &str = "mcr_keep_on_death";
 
 /// The text of the value under a key of the `custom_data` in the components of a stack, as
 /// `item-stack.components` has them.

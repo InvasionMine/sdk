@@ -139,6 +139,31 @@ interface harvest-handler {
     experience: func(drop: experience-drop) -> u32;
 }
 
+/// Optional, on the server (API 0.4.194): how much the enchantment Looting counts for what a mob leaves, as
+/// `LootingLevelEvent` of Forge: for the counts and chances of its loot table and for what it wore. The
+/// world `looting-mod`. Asked once a death that a living thing caused, before anything is rolled; mods
+/// hear it one after another in load order.
+interface looting-handler {
+    use types.{identifier, entity, item-stack};
+
+    record kill {
+        /// Who caused the death, a player or a mob.
+        killer: entity,
+        victim: entity,
+        /// The damage type, `minecraft:player_attack`.
+        cause: identifier,
+        /// What dealt it, when it is not the killer: an arrow.
+        direct: option<entity>,
+        /// What the killer has in the main hand.
+        weapon: item-stack,
+        /// The level of Looting it has by its enchantments, or what the mod before said.
+        level: u32,
+    }
+
+    /// The level that counts; the same `level` changes nothing.
+    looting: func(kill: kill) -> u32;
+}
+
 /// Hears what players pick up, before it goes into the inventory: the mod takes what it wants of
 /// a stack and keeps it itself, as a backpack does. On the server; mods are asked one after the
 /// other in load order, each about what the one before left, and also when the inventory has no

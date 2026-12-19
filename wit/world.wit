@@ -3,7 +3,7 @@
 /// Blocks and everything else that has a place. Blocks are only read and changed in loaded
 /// chunks.
 interface %world {
-    use types.{identifier, block-pos, vec3, direction, item-stack};
+    use types.{identifier, block-pos, vec3, direction, item-stack, hand};
 
     enum heightmap {
         /// The highest block that is not air.
@@ -64,6 +64,11 @@ interface %world {
     /// `/setblock` (`minecraft:chest{...}`) or a block a mod declared. Whether the world
     /// changed.
     set-block: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
+    /// Changes a block as the code of the game does (`setBlockAndUpdate`, API 0.4.194): `set-block` is the
+    /// command `/setblock`, after which the neighbours hear that the new block changed, here they hear
+    /// of the one that was there. Frosted ice melts of a change of frosted ice beside it, so a walker
+    /// that freezes water block by block needs this one. Whether the world changed; on the server only.
+    change-block: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
     /// Sets many blocks in order, at most 32768; how many changed. Stops at the first one that
     /// fails; the ones before it stay.
     set-blocks: func(dimension: identifier, changes: list<block-change>) -> result<u32, string>;
@@ -127,6 +132,21 @@ interface %world {
     /// is used up. Whether a block was placed; refused for an item nobody knows. On the server
     /// only.
     place-item: func(dimension: identifier, pos: block-pos, toward: direction, item: item-stack, simulate: bool) -> result<bool, string>;
+    /// A right click of a player on a block (API 0.4.194), as if their client had sent it, at any distance
+    /// and in the player's dimension: the event `block-interact` for other mods, the block, then the
+    /// item in `hand`; what comes of it costs the player what it costs in the game, and the arm
+    /// swings. `face` and `point`, in world coordinates, are where they click. With `only-block` only the block
+    /// itself answers, as a chest that opens or a bush that gives its berries: neither the event nor
+    /// the item, and the arm rests. The mod that asks is busy and hears nothing of it; when nothing
+    /// else came of the click and the item or the block is its own, the click is done again at the
+    /// start of the next tick, and then it hears it: the answer is true at once. Whether something
+    /// came of it. On the server only.
+    click-as: func(player: string, hand: hand, pos: block-pos, face: direction, point: vec3, only-block: bool) -> bool;
+    /// What shears do to a block (API 0.4.194), as if the player clicked the side `face` of it with them,
+    /// whatever it holds: a pumpkin is carved and gives its seeds, a full hive or nest its honeycombs,
+    /// and its bees come out angry unless a campfire smokes below. No item wears and no statistic counts;
+    /// the tool is the asking mod's. Whether there was something to shear. On the server only.
+    shear-block: func(player: string, pos: block-pos, face: direction) -> bool;
     /// Uses an item on a block with nobody behind it (API 0.4.166), for a mob that works with what it
     /// holds and for anything else without slots: what `machines.use-on` does with the item of a
     /// slot. A hoe, an axe or a shovel changes the block and wears, a bucket pours or fills, flint
@@ -222,6 +242,28 @@ interface %world {
     /// do (API 0.4.158): it goes through grass, torches and signs, and over the bottom slab of a block.
     raycast-solid: func(dimension: identifier, %from: vec3, to: vec3) -> option<ray-hit>;
 
+    /// Whether a block, a state as in `set-block`, could stay at a place (API 0.4.194): a torch needs a
+    /// wall, a flower earth. It says nothing of what is there now. Refused for a block nobody knows;
+    /// false where nothing is loaded. On the server only.
+    can-stay: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
+    /// The fire flint and steel would light at a place (API 0.4.194): soul fire on soul sand, fire that
+    /// holds on to what burns beside it. None where none can burn, the place is not air or nothing is
+    /// loaded. Set it with `set-block`. On the server only.
+    fire-at: func(dimension: identifier, pos: block-pos) -> option<string>;
+    /// Lights the TNT at a place, the game's or a mod's (API 0.4.194): the block goes, lit TNT that belongs
+    /// to `by`, a UUID, stands there. False where no TNT is, and when the game rule
+    /// `tnt_explodes` is off. On the server only.
+    light-tnt: func(dimension: identifier, pos: block-pos, by: option<string>) -> bool;
+    /// Copper without wax, the game's or a mod's with `[blocks.weathers]`, ages as by a random tick that
+    /// comes to it (API 0.4.194): whether it becomes older depends on the copper around. Whether such
+    /// copper is there; with `simulate` nothing changes. On the server only.
+    age-copper: func(dimension: identifier, pos: block-pos, simulate: bool) -> bool;
+    /// Moves a row of blocks by one as a piston does (API 0.4.194), without one: the block at `pos` and
+    /// up to 11 behind it toward `toward`, with the things on them, unless something that does not
+    /// move is in the way; what breaks under a piston at the end breaks. Slime and honey pull
+    /// nothing along. `pull` only says from which side it is seen to be moved: glazed terracotta is
+    /// pushed, not pulled. Whether it moves; with `simulate` nothing changes. No sound. On the server only.
+    push-row: func(dimension: identifier, pos: block-pos, toward: direction, pull: bool, simulate: bool) -> bool;
     /// Whether a face of the block at a place is whole, so that a torch, a lever or a painting holds on
     /// to it (API 0.4.158): that of stone, of the lower side of a bottom slab, not that of a fence. None where
     /// nothing is loaded. On the server only.
@@ -256,8 +298,13 @@ interface %world {
 
     /// What a block state is: written as in `get-block`, properties left out with their
     /// defaults, or the id of a block a mod declared. None for a block nobody knows. On the
-    /// server only. Since API 0.4.109.
+    /// server; on the client as well (API 0.4.194), for states written out with all properties, as
+    /// `get-block` gives them. Since API 0.4.109.
     block-info: func(state: string) -> option<block-facts>;
+    /// Whether a block state stops what moves and what flows (API 0.4.194), as stone, a slab and a fence do, and
+    /// a torch, a flower, a rail and cobweb do not (`BlockState.blocksMotion`): water washes the others
+    /// away. The state and the side as for `block-info`.
+    blocks-motion: func(state: string) -> option<bool>;
     /// The sounds of a block, its `SoundType` (API 0.4.146).
     record block-sounds {
         volume: f32,
@@ -282,6 +329,11 @@ interface %world {
     /// Where the blocks of a dimension can be; none for a dimension that is not loaded. On the
     /// server only. Since API 0.4.109.
     bounds: func(dimension: identifier) -> option<dimension-bounds>;
+    /// The sea level of a dimension (API 0.4.194), 63 in the overworld; none for one that is not loaded. On
+    /// the server only.
+    sea-level: func(dimension: identifier) -> option<s32>;
+    /// Whether a block is inside the world border (API 0.4.194). On the server only.
+    inside-border: func(dimension: identifier, pos: block-pos) -> bool;
     /// Whether a player may change the block at `pos` as when building: not in adventure or
     /// spectator mode, not near the world's spawn while that is protected (`spawn-protection`,
     /// not for operators) and inside the world border. False for a player who is not on the
@@ -305,6 +357,14 @@ interface %world {
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
     play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
+    /// What clients show and play at a block by one of the game's own numbers (API 0.4.194), as
+    /// `Level.levelEvent`: 2001 a broken block, 3003 wax, 3005 an axe that scrapes. `data` is what the
+    /// number takes, 0 for most. Players within 64 blocks get it. False where nothing is loaded. On
+    /// the server only.
+    level-event: func(dimension: identifier, pos: block-pos, event: s32, data: s32) -> bool;
+    /// The particles and the sound of a block that breaks, a state as in `set-block`, at a place, though
+    /// nothing breaks (API 0.4.194). Refused for a block nobody knows. On the server only.
+    show-broken: func(dimension: identifier, pos: block-pos, block: string) -> result<_, string>;
     /// Where a sound that goes on is heard from (API 0.4.173).
     variant sound-place {
         at(vec3),
@@ -536,6 +596,10 @@ interface %world {
     /// It is saved with the world's maps. Fails on the client and for a dimension that is not
     /// there. Since 0.4.90.
     create-map: func(dimension: identifier, x: s32, z: s32, scale: u8, locked: bool) -> result<s32, string>;
+    /// The player has a map as if it were in the off hand, for `ticks` from now (API 0.4.194), wherever it is:
+    /// the land around is drawn on it and their client gets what changes, as of a map in a helmet.
+    /// Ask again before the time is over. False for no such map and no such player.
+    hold-map: func(player: string, map-id: s32, ticks: u32) -> bool;
     /// Paints colours on a map, row after row from `x`, `y`, `width` to a row: map colours of the
     /// game, the base colour times four and the shade (0 to 3); 0 is see-through. Players who
     /// hold it or see it in a frame get the change. False for no such map or a rectangle that

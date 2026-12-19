@@ -214,7 +214,8 @@ interface events {
     record filter {
         /// `block-break`, `block-place`, `block-interact`: the block, whatever its properties.
         blocks: list<string>,
-        /// `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item.
+        /// `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item. For
+        /// `block-break` what the player has in the main hand (API 0.4.194).
         items: list<string>,
         /// `entity-damage`, `entity-death`, `entity-spawn`, `entity-interact`: the kind of the
         /// victim, the new entity or the target.
@@ -247,6 +248,11 @@ interface events {
     /// for the others. Several filters of one kind add up, and `subscribe` beats them. A filter
     /// on something the kind does not have never matches. Valid only during `init`. Since 0.4.
     subscribe-filtered: func(kind: event-kind, filter: filter);
+    /// API 0.4.194: puts these filters in place of those this mod has for a kind, at any time: one it
+    /// asked for with `subscribe-filtered` during `init`, whose filter depends on what data packs
+    /// say (the kinds of mobs a file names). It counts from the next event on. False for a kind it
+    /// asked for no filter of, or has all of by `subscribe`, and for more filters than a mod may have.
+    refilter: func(kind: event-kind, filters: list<filter>) -> bool;
 }
 
 /// More that happens in the world, for a handler of its own (`happening-handler`). The kinds are

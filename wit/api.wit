@@ -205,6 +205,18 @@ interface scheduler {
     /// Drops this mod's pending tasks with the tag, repeating ones too, and returns how many
     /// there were.
     cancel: func(tag: string) -> u32;
+    /// API 0.4.194: sends `event.scheduled(tag)` to this mod once an entity (not a player) has ticked
+    /// `age` times since it appeared or was loaded, right after that tick; an age it has reached
+    /// already counts as its next tick. Unlike `schedule` the task is saved with the entity and waits
+    /// while its chunk does not tick: the fuse of a projectile that flies through a restart. The age
+    /// begins anew when the entity is loaded or comes to another dimension, and the task then comes
+    /// after the ticks that were left. At
+    /// most 64 for one entity, and it is gone with the entity. False when it is not there, when
+    /// there are too many, and on a client.
+    at-age: func(entity: string, age: u32, tag: string) -> bool;
+    /// API 0.4.194: how many ticks an entity has lived since it appeared or was loaded (`tickCount`).
+    /// None when it is not there.
+    age-of: func(entity: string) -> option<u32>;
 }
 
 /// Work that takes too long for a tick: a search, a plan, a big table (API 0.4.151). A second copy of
@@ -342,7 +354,8 @@ interface handler {
     /// An event the mod subscribed to.
     handle: func(event: event) -> outcome;
     /// One of the mod's commands. `ok` carries the result (as `execute store result` sees it),
-    /// `err` is shown to whoever ran it as a failure.
+    /// `err` is shown to whoever ran it as a failure: plain text, or since API 0.4.194 a text component
+    /// as JSON (`{"translate": "command.arms.no_tool"}`).
     command: func(invocation: invocation) -> result<s32, string>;
 }
 

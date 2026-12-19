@@ -1,0 +1,106 @@
+// Part of the package mcr:api (its description is in api.wit): more of living things: effects with all they are shown by, who hurt whom, friends, steps, what stays at death.
+
+/// What the code of a mod of Forge asks of living things besides `entities` (API 0.4.194), on the
+/// server: effects with their icon and who gave them, who hurt them last, whose friends they are,
+/// an attribute as it would be with another thing in hand, when they step onto another block, what a
+/// player keeps when it dies. On the client these find nothing and change nothing.
+interface living {
+    use types.{identifier, vec3, hand, item-stack};
+    use entities.{attribute-value, blow};
+
+    /// An effect to give, with all that `MobEffectInstance` has.
+    record gift {
+        effect: identifier,
+        /// -1 has no end.
+        ticks: s32,
+        /// 0 is level I.
+        amplifier: u8,
+        /// As from a beacon: its particles are faint.
+        ambient: bool,
+        particles: bool,
+        /// The player sees its icon over the game; beside the inventory it is listed all the same.
+        icon: bool,
+    }
+
+    /// Gives an effect as `entities.add-effect`, with its looks and the UUID of who gives it
+    /// (advancements hear of them). Whether it took.
+    give-effect: func(uuid: string, gift: gift, source: option<string>) -> bool;
+    /// Whether an effect would take on an entity or a player at all (`canBeAffected`): not on what is
+    /// immune by its kind, warded (`effects.ward`), dead or does not live. Whether it already has a
+    /// stronger one does not count.
+    takes-effect: func(uuid: string, effect: identifier) -> bool;
+
+    /// The UUID of the living thing that hurt an entity or a player last (`getLastHurtByMob`); the
+    /// game forgets it after 100 ticks or with its death.
+    last-hurt-by: func(uuid: string) -> option<string>;
+    /// Sets it (`setLastHurtByMob`), as after a blow of `by`: wolves, golems and mobs that strike back
+    /// go after it. With a player as `by` a death within 100 ticks counts as its kill too. With none
+    /// it is forgotten. False when one of them is not there or does not live.
+    set-last-hurt-by: func(uuid: string, by: option<string>) -> bool;
+    /// What the health of an entity or a player would lose by `blow` now: after the time it is spared,
+    /// a raised shield, armor, enchantments, resistance and absorption, as `hurt-handler` is told; 0
+    /// when it would not land. Nothing happens. A mod hears nothing of the hits its own code deals, so
+    /// one that changes what is lost (`LivingDamageEvent`) asks this first and then `strike-for`.
+    would-take: func(uuid: string, blow: blow) -> result<f32, string>;
+    /// As `entities.strike`, but the health loses `taken` instead of what the blow would take now
+    /// (`would-take`); 0 leaves it whole, and the blow still lands and pushes. Other mods have their say
+    /// about it as about any hit.
+    strike-for: func(uuid: string, blow: blow, taken: f32) -> result<bool, string>;
+    /// Whether one of the two counts the other as a friend (`isAlliedTo`): a team of the scoreboard,
+    /// a pet and its owner, illagers among themselves. Sweeps of the game pass friends by.
+    allied: func(uuid: string, other: string) -> bool;
+    /// Swings an arm for everyone who sees it, and with `to-self` on the player's own screen as well.
+    /// With `keep-strength` the strength of the player's next blow stays, as TC's `swingHand` has it.
+    swing: func(uuid: string, hand: hand, to-self: bool, keep-strength: bool) -> bool;
+    /// The value an attribute of an online player would have with `item` in the main hand in place of
+    /// what is there: its `attribute_modifiers` and enchantments for the main hand count, those of the
+    /// thing there do not. So code knows how hard a thing in the other hand would hit; with air, how
+    /// hard the bare hand.
+    attribute-with: func(player: string, attribute: identifier, item: item-stack) -> option<attribute-value>;
+    /// Whether the collision shape of a block reaches into a box.
+    hits-blocks: func(dimension: identifier, min: vec3, max: vec3) -> bool;
+    /// How much the time of day and the weather take off the light of the sky, 0 to 11
+    /// (`getSkyDarken`). None for a dimension that is not loaded.
+    sky-darken: func(dimension: identifier) -> option<u8>;
+
+    /// `step-handler` hears from now on when this entity or player comes to another block, or with
+    /// `on` false no more. Who is gone from the world is forgotten; a player that comes back is not
+    /// watched. False when there is no such entity.
+    watch-steps: func(uuid: string, on: bool) -> bool;
+    /// `happenings` `equipment-changed`, where the mod watches it, also comes for what a mob holds and
+    /// wears when the game sees it first: spawned with it, loaded with its chunk, come from another
+    /// dimension. `before` is air then. Valid only during `init`.
+    watch-first-outfits: func();
+
+    /// The indicator of the off hand's next blow of a player: it fills in so many ticks, beside the
+    /// main hand's, at the crosshair or the hotbar as the player's option says. Only mc-rust's client
+    /// shows it. 0 takes it away.
+    show-off-hand-cooldown: func(player: string, ticks: u32) -> result<_, string>;
+    /// Keeps the speed sideways a player has now while it is in the air, `keep` of it each tick (0.5
+    /// to 1) where the air itself would leave it 0.91, until it has stood on the ground for 7 ticks:
+    /// the flight after a sling of Tinkers' Construct. Give the speed first. Only mc-rust's client
+    /// flies so.
+    keep-speed: func(player: string, keep: f32) -> result<_, string>;
+    /// What these slots of a player hold stays with it when it dies, in its place, until the mod
+    /// gives another list; numbered as in `inventory`: 0 to 35, 99 the off hand, 100 to 103 the armor. A
+    /// stack with `mcr_keep_on_death` in `minecraft:custom_data` stays from any slot without this.
+    /// Not saved: give it again when the player joins.
+    keep-slots-on-death: func(player: string, slots: list<s32>) -> result<_, string>;
+}
+
+/// Optional, on the server (API 0.4.194): hears when the living things of `living.watch-steps` came to
+/// another block, as Forge mods compare `lastPos` in `LivingTickEvent` for boots that change the ground.
+/// The world `step-mod`.
+interface step-handler {
+    use types.{block-pos, entity};
+
+    record step {
+        entity: entity,
+        /// The block it was in, and the one it is in now.
+        before: block-pos,
+        after: block-pos,
+    }
+
+    /// Those of the last tick, all in one call, at most 1024; no call without any.
+    stepped: func(steps: list<step>);
+}

@@ -1513,6 +1513,21 @@
           "const": "shelf",
           "description": "As on a shelf.",
           "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "API 0.4.200: with no transform of its model: a block as big as `scale` says, a flat thing upright.",
+          "type": "string"
+        },
+        {
+          "const": "small",
+          "description": "API 0.4.200: as `none`, and a model that has another kind for menus (a `select` by `display_context` with\nthe case `tachyon:small`) shows that one, as big tools of Tinkers' do in a melter.",
+          "type": "string"
+        },
+        {
+          "const": "small_fixed",
+          "description": "API 0.4.200: small as in an item frame (`tachyon:small_fixed`).",
+          "type": "string"
         }
       ]
     },
@@ -3714,6 +3729,11 @@
             "array",
             "null"
           ]
+        },
+        "turns": {
+          "default": false,
+          "description": "API 0.4.200: they look where the machine's block does, not north.",
+          "type": "boolean"
         }
       },
       "type": "object"
@@ -4316,6 +4336,11 @@
             "string",
             "null"
           ]
+        },
+        "upright": {
+          "default": false,
+          "description": "API 0.4.200: while the block faces up or down the look stands as for a block that faces north, whatever the\nblock's `turns` is; what is else then has its own `state`.",
+          "type": "boolean"
         },
         "values": {
           "default": [],
@@ -5936,6 +5961,11 @@
       "additionalProperties": false,
       "description": "A type of particles. Clients make, move and draw them; the mod's code does not run for them.\n\nThe pictures are those `assets/<mod>/particles/<id>.json` lists, as in the game, or\n`textures/particle/<id>.png`, or `<id>_0.png`, `<id>_1.png` and so on. With `like` and without\npictures it has those of the game's type.",
       "properties": {
+        "adds": {
+          "default": false,
+          "description": "API 0.4.201: its colour is added to what is behind it, times its opacity, and it hides nothing\n(it writes no depth), as particles of 1.7.10 mods drawn with `GL_SRC_ALPHA, GL_ONE` (the\nsparkles and wisps of Thaumcraft). Dark parts of its picture add nothing.",
+          "type": "boolean"
+        },
         "alpha": {
           "default": [],
           "description": "Opacity over its life, from the first to the last: `[0, 1, 1, 0]`.",
@@ -7966,6 +7996,14 @@
           "format": "float",
           "type": "number"
         },
+        "state": {
+          "default": null,
+          "description": "API 0.4.200: shown only while the block has these properties, `facing=down`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "sway": {
           "default": null,
           "description": "Goes up and down by so many blocks, once in so many ticks (API 0.4.16).",
@@ -9254,6 +9292,11 @@
       "additionalProperties": false,
       "description": "A box that is filled from below with the fluid of a port.",
       "properties": {
+        "behind": {
+          "default": false,
+          "description": "API 0.4.200: without `value`: the fluid the look of the machine behind the block shows first (`facing`\npoints away from it), and the whole box of it, as the window of a gauge on a tank does.",
+          "type": "boolean"
+        },
         "box": {
           "description": "The box when it is full, in pixels as `shape` of a block. With `faces` it may be flat.",
           "items": {
@@ -9282,6 +9325,11 @@
           ],
           "description": "How much it shows through (API 0.4.191)."
         },
+        "hangs": {
+          "default": false,
+          "description": "API 0.4.200: a fluid lighter than air (`density` below 0) hangs from the top of the box, as in tanks of\nForge mods.",
+          "type": "boolean"
+        },
         "kind": {
           "default": null,
           "description": "The value that is the number of the fluid (`networks::fluids`), for a box without a port\n(API 0.4.179).",
@@ -9302,6 +9350,24 @@
           "default": null,
           "description": "What is full, for a box without a port (API 0.4.179): a number or a value."
         },
+        "state": {
+          "default": null,
+          "description": "API 0.4.200: shown only while the block has these properties, `facing=down` or `facing=up,lit=true`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "steps": {
+          "default": null,
+          "description": "API 0.4.200: it fills in so many steps, one at least however little there is; 1 to 256.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "turn": {
           "default": 0.0,
           "description": "Degrees the box turns about the middle of the block, about y (API 0.4.191), as Mantle's\n`RenderingHelper.applyRotation`: -90 is a box on the south side moved to the west.",
@@ -9309,7 +9375,8 @@
           "type": "number"
         },
         "value": {
-          "description": "The value of a port with `carries = \"fluid\"`, or with `kind` and `max` any value of the machine\n(API 0.4.179): the code then sets which fluid shows and how much, as the window of a drain shows\nthe lowest fluid of its smeltery.",
+          "default": "",
+          "description": "The value of a port with `carries = \"fluid\"` (not with `behind`), or with `kind` and `max` any value of\nthe machine (API 0.4.179): the code then sets which fluid shows and how much, as the window of a drain shows\nthe lowest fluid of its smeltery.",
           "type": "string"
         },
         "when": {
@@ -9325,7 +9392,6 @@
         }
       },
       "required": [
-        "value",
         "box"
       ],
       "type": "object"

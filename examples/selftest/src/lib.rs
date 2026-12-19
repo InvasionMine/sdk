@@ -1338,6 +1338,20 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
         game::set_air_speed(uuid, 11.0).is_err() && game::set_air_speed(uuid, f32::NAN).is_err(),
     )?;
     game::set_air_speed(uuid, 1.0)?;
+    // The push of the walk (API 0.4.201).
+    let boots = game::WalkPush {
+        ground: 0.055,
+        water: 0.01375,
+        air: 0.05,
+        step: 1.0,
+    };
+    game::set_walk_push(uuid, Some(boots))?;
+    c.is(
+        "no push past 10",
+        game::set_walk_push(uuid, Some(game::WalkPush { step: 11.0, ..boots })).is_err()
+            && game::set_walk_push(uuid, Some(game::WalkPush { air: f32::NAN, ..boots })).is_err(),
+    )?;
+    game::set_walk_push(uuid, None)?;
     // Jumps in the air, the walk with an item, bounces (API 0.4.179).
     game::set_air_jumps(uuid, 3)?;
     game::set_use_speed(uuid, 2.5)?;

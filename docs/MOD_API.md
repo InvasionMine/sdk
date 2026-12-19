@@ -573,6 +573,19 @@ Changes how a player flies, by the flight of mods and in creative mode, or with 
 
 How many times faster than in the game a player speeds up in the air while it jumps or falls (API 0.4.176): 1 as in the game, 0 to 10, so that a fast one is as fast in a jump as on the ground. Flight, gliding, swimming and the height of jumps stay as they are. Only Tachyon's client moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
+### record `walk-push`
+
+What a player gets while it walks forward, as the Boots of the Traveller of Thaumcraft 4 give it in Minecraft 1.7.10 (API 0.4.201). Like the boots, it goes by the forward key of the tick before.
+
+- `ground: f32` — Added to its speed along its look, in blocks a tick, in each tick on the ground out of water; the boots: 0.055. The speed attribute and the field of view stay as they are.
+- `water: f32` — The same in water; the boots: a quarter of `ground`.
+- `air: f32` — How fast it speeds up in the air, in place of the game's 0.02 (0.026 sprinting); the boots: 0.05. 0 leaves the game's.
+- `step: f32` — How high it steps from the tick it walks forward without the sneak key until it holds the sneak key, never lower than its step height attribute; the boots: 1. 0 leaves the attribute.
+
+### `set-walk-push: func(player: string, push: option<walk-push>) -> result<_, string>`
+
+Gives a player a push while it walks forward (`walk-push`), or with none takes it away (API 0.4.201). Each number is 0 to 10. Not while it flies or rides. Only Tachyon's client walks so: the game's own walks as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+
 ### `set-air-jumps: func(player: string, jumps: u32) -> result<_, string>`
 
 Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies, glides or rides. 0 takes it away; at most 16. Tachyon's client jumps at once when the key goes down; the game's own is told the motion by the server and jumps a moment later. `motion-handler.jumped` tells of each jump, for its sound and particles. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
@@ -1345,6 +1358,10 @@ Moves an entity. Players go to another dimension after the current event's work;
 ### `set-velocity: func(uuid: string, velocity: vec3) -> bool`
 
 Sets the velocity in blocks per tick. A player's own client moves it, and takes the velocity when the server's message comes, a moment after the call: a jump in the air feels smooth with `game.set-air-jumps`, which Tachyon's client does at once by itself.
+
+### `add-velocity: func(uuid: string, delta: vec3) -> bool`
+
+Adds `delta` to the velocity, in blocks per tick (API 0.4.201), as the game's `push` does: a pull or a push of every tick that leaves the entity's own motion be. A player's own client adds it to the velocity it has when the server's message comes (the knockback of an `explode` packet without a sound, so the game's clients take it too), and its jumps and falls go on as they were; `set-velocity` would put back the velocity of a moment ago. On the server only.
 
 ### `damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>`
 
@@ -2602,7 +2619,7 @@ A hit about to be dealt.
 
 What a hit becomes.
 
-- `amount: f32` — The damage instead.
+- `amount: f32` — The damage instead. 0 for a hit with damage on a player still lands (API 0.4.201), as one whose `LivingHurtEvent` a Forge mod set to 0: red, with its sound, its push and the time it is spared after it, without damage or wear; `cancel` takes it away.
 - `knockback: f32` — The push of the hit times the game's, 0 to 16: 0 none, 2 twice as far. Both the push every hit gives and that of a blow by hand (its knockback and sprinting); of a hit that waited for the mods (of a mob, a projectile) the push of the hit itself.
 - `critical: bool` — A player's blow by hand shows as critical, with its particles and sound, and does not sweep; the damage is `amount` all the same. Other hits keep what they were.
 

@@ -74,6 +74,12 @@ interface entities {
     /// when the server's message comes, a moment after the call: a jump in the air feels smooth
     /// with `game.set-air-jumps`, which Tachyon's client does at once by itself.
     set-velocity: func(uuid: string, velocity: vec3) -> bool;
+    /// Adds `delta` to the velocity, in blocks per tick (API 0.4.201), as the game's `push` does: a pull
+    /// or a push of every tick that leaves the entity's own motion be. A player's own client adds it
+    /// to the velocity it has when the server's message comes (the knockback of an `explode` packet
+    /// without a sound, so the game's clients take it too), and its jumps and falls go on as they
+    /// were; `set-velocity` would put back the velocity of a moment ago. On the server only.
+    add-velocity: func(uuid: string, delta: vec3) -> bool;
     /// Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
     damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>;
     /// The entity's data as SNBT: all of it with an empty path, or what an NBT path

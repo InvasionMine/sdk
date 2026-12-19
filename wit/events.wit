@@ -583,7 +583,9 @@ interface damage-handler {
 
     /// What a hit becomes.
     record blow-change {
-        /// The damage instead.
+        /// The damage instead. 0 for a hit with damage on a player still lands (API 0.4.201), as one whose
+        /// `LivingHurtEvent` a Forge mod set to 0: red, with its sound, its push and the time it is
+        /// spared after it, without damage or wear; `cancel` takes it away.
         amount: f32,
         /// The push of the hit times the game's, 0 to 16: 0 none, 2 twice as far. Both the push every
         /// hit gives and that of a blow by hand (its knockback and sprinting); of a hit that waited

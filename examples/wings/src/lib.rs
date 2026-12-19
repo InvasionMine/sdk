@@ -15,7 +15,9 @@
 //! (`game::set_air_jumps`, API 0.4.179), which `Motion::jumped` hears for their sound and slime, as the
 //! double jump of Tinkers' Construct; `/bouncy` makes the player bounce off the ground as on slime
 //! boots (`game::set_bounce`), with `Motion::landed` sparing the fall unless it sneaks; `/steady`
-//! keeps the player's pace while it eats or draws a bow (`game::set_use_speed`).
+//! keeps the player's pace while it eats or draws a bow (`game::set_use_speed`). `/stride` pushes the
+//! player while it walks forward, lets it step a block high and steer in the air, as the Boots of the
+//! Traveller of Thaumcraft (`game::set_walk_push`, API 0.4.201).
 
 use tachyon_sdk::prelude::*;
 
@@ -86,6 +88,9 @@ impl Mod for Wings {
         Command::new("swift", "Makes you fast in the air, or as you were")
             .runs()
             .register()?;
+        Command::new("stride", "Pushes you while you walk forward, or no more")
+            .runs()
+            .register()?;
         Command::new("jumps", "Lets you jump twice in the air, or no more")
             .runs()
             .register()?;
@@ -144,6 +149,7 @@ impl Mod for Wings {
             "undying" => return undying(&player.uuid),
             "shield" => return shield(&player.uuid),
             "swift" => return swift(&player.uuid),
+            "stride" => return stride(&player.uuid),
             "jumps" => return jumps(&player.uuid),
             "bouncy" => return bouncy(&player.uuid),
             "steady" => return steady(&player.uuid),
@@ -226,6 +232,27 @@ fn stop(player: &str, amount: f32, cause: &str) -> Outcome {
     let said = format!("Your shield stops {amount} of {cause}");
     game::send_message(player, &said.as_str().into());
     Outcome::Cancel
+}
+
+/// Pushes the player while it walks forward, as the Boots of the Traveller do, or no more.
+fn stride(player: &str) -> Result<i32, String> {
+    let key = format!("stride:{player}");
+    let has = storage::get(&key).is_some();
+    let boots = game::WalkPush {
+        ground: 0.055,
+        water: 0.055 / 4.0,
+        air: 0.05,
+        step: 1.0,
+    };
+    game::set_walk_push(player, (!has).then_some(boots))?;
+    if has {
+        storage::remove(&key);
+        reply(&Styled::new("You walk as before").into());
+    } else {
+        storage::set(&key, &[1]);
+        reply(&Styled::new("You stride").into());
+    }
+    Ok(i32::from(!has))
 }
 
 /// Makes the player fast in the air, or as before.

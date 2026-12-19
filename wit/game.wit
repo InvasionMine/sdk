@@ -256,6 +256,26 @@ interface game {
     /// changes it or the player leaves; it is not saved, so give it again when the player joins. On the
     /// server only.
     set-air-speed: func(player: string, times: f32) -> result<_, string>;
+    /// What a player gets while it walks forward, as the Boots of the Traveller of Thaumcraft 4 give it in
+    /// Minecraft 1.7.10 (API 0.4.201). Like the boots, it goes by the forward key of the tick before.
+    record walk-push {
+        /// Added to its speed along its look, in blocks a tick, in each tick on the ground out of water;
+        /// the boots: 0.055. The speed attribute and the field of view stay as they are.
+        ground: f32,
+        /// The same in water; the boots: a quarter of `ground`.
+        water: f32,
+        /// How fast it speeds up in the air, in place of the game's 0.02 (0.026 sprinting); the boots:
+        /// 0.05. 0 leaves the game's.
+        air: f32,
+        /// How high it steps from the tick it walks forward without the sneak key until it holds the
+        /// sneak key, never lower than its step height attribute; the boots: 1. 0 leaves the attribute.
+        step: f32,
+    }
+    /// Gives a player a push while it walks forward (`walk-push`), or with none takes it away (API 0.4.201).
+    /// Each number is 0 to 10. Not while it flies or rides. Only Tachyon's client walks so: the game's
+    /// own walks as ever. One for all mods: the last call counts. It lasts until a mod changes it or
+    /// the player leaves; it is not saved, so give it again when the player joins. On the server only.
+    set-walk-push: func(player: string, push: option<walk-push>) -> result<_, string>;
     /// Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the
     /// double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with
     /// the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies,

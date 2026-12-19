@@ -1918,7 +1918,7 @@ tachyon_sdk::run!(Pouch, pickups);
 - Предмет: `items/<id>.json`; иначе `models/item/<id>.json`; иначе плоская иконка из `textures/item/<id>.png` (инструмент держится как инструмент); иначе модель блока; иначе вид `like`.
 - Имя: переводы `lang/*.json` мода по ключам `block.<мод>.<id>` и `item.<мод>.<id>`, иначе `name`.
 
-**Предмет из деталей** (API 0.4.179). Определение в `items/<id>.json` знает три узла движка, кроме узлов игры. Их понимает только клиент Tachyon; клиент игры показывает `like`.
+**Предмет из деталей** (API 0.4.179). Определение в `items/<id>.json` знает четыре узла движка, кроме узлов игры. Их понимает только клиент Tachyon; клиент игры показывает `like`.
 
 ```json
 {"model": {"type": "minecraft:composite", "models": [
@@ -1943,6 +1943,17 @@ tachyon_sdk::run!(Pouch, pickups);
 - `"repeat": true` у `tachyon:layer` (API 0.4.191) — тот же слой ещё раз для каждой следующей строки стопки, пока они есть (до 64 слоёв): каждое `{n}` в `textures` и номер `{"index": n}` у `emission` сдвигаются на единицу за раз, начиная с самого малого `{n}` узла. Так инструмент Tinkers' Construct показывает картинку каждого модификатора, сколько бы их ни было: `["tc:item/pick/modifiers/{4}", "tc:item/empty"]` — четвёртая строка, пятая, шестая и дальше.
 - `tachyon:layer` с текстурой `tachyon:trim_item|<картинка>|<палитра>` (API 0.4.190) — отделка, как её делает атлас игры (`paletted_permutations`): пиксели картинки цвета n-го пикселя ключа `palettes/trim_base` берут n-й цвет `palettes/<палитра>`. `tachyon:trim_item|minecraft:trims/items/helmet_trim|tconstruct:trim/cobalt` — отделка шлема кобальтом; материал стопки выбирает `select` по `minecraft:trim_material`. API 0.4.191: `{trim}` в любой текстуре `tachyon:layer` — палитра материала отделки стопки (компонент `minecraft:trim`), `palette_id` из `data/<ns>/trim_material/<путь>.json`: один слой `tachyon:trim_item|minecraft:trims/items/helmet_trim|{trim}` рисует отделку любым материалом — игры, своим и других модов. У стопки без отделки или с материалом без файла такая текстура пропускается.
 - `tachyon:charged` — стопка номер `index` из `charged_projectiles` (первые три) своей моделью со всеми её компонентами: арбалет показывает свою стрелу с её материалами. `transformation` ставит её в пространстве модели `model` (блок от 0 до 1), положение в руке и слоте — от `model`.
+- `tachyon:turn` (API 0.4.203) — модель `model`, повёрнутая по часам с долей тика: так предмет плавно поднимается и качается, пока его используют, или его часть крутится, как это делал в коде `IItemRenderer` модов для 1.7.10 (`glRotatef` по `getItemInUseDuration` или `ticksExisted`). `turns` — повороты по очереди, первый внешний (как вызовы `glRotatef` по порядку). У поворота: `axis` — `"x"`, `"y"`, `"z"` или `[x, y, z]`; `origin` — точка оси в пространстве модели (блок от 0 до 1, как у `transformation`), по умолчанию `[0.5, 0.5, 0.5]`; `clock` — `"use"` (тики, что стопку держат в использовании, с долей тика; 0, пока её не используют) или `"world"` (время мира с долей тика, по умолчанию). Угол в градусах при времени `t` — `degrees + per_tick · t` (с `limit` — не дальше ±`limit`) `+ swing · sin(2π (t + phase) / period)`; всё, кроме `axis`, можно не писать. `transformation` узла — до поворотов. Подъём жезла за 3 тика на 60° и качание:
+
+  ```json
+  {"type": "minecraft:condition", "property": "minecraft:using_item",
+   "on_false": {"type": "minecraft:model", "model": "tc:item/wand"},
+   "on_true": {"type": "tachyon:turn", "model": {"type": "minecraft:model", "model": "tc:item/wand"},
+    "turns": [{"axis": "x", "origin": [0.5, 0.125, 0.5], "clock": "use", "per_tick": -20, "limit": 60},
+              {"axis": "z", "origin": [0.5, 0.125, 0.5], "clock": "use", "swing": -10, "period": 62.83}]}}
+  ```
+
+  Кольцо, которое крутится на градус за тик: `{"type": "tachyon:turn", "turns": [{"axis": "y", "per_tick": 1}], "model": …}`.
 
 Свойства `range_dispatch` для таких предметов (API 0.4.190):
 

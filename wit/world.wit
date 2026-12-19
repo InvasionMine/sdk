@@ -137,10 +137,9 @@ interface %world {
     /// item in `hand`; what comes of it costs the player what it costs in the game, and the arm
     /// swings. `face` and `point`, in world coordinates, are where they click. With `only-block` only the block
     /// itself answers, as a chest that opens or a bush that gives its berries: neither the event nor
-    /// the item, and the arm rests. The mod that asks is busy and hears nothing of it; when nothing
-    /// else came of the click and the item or the block is its own, the click is done again at the
-    /// start of the next tick, and then it hears it: the answer is true at once. Whether something
-    /// came of it. On the server only.
+    /// the item, and the arm rests. The mod that asks is busy and hears nothing of it: what its own
+    /// items and blocks do with the click it does itself, before or after it asks (before API 0.4.195 such a
+    /// click was done again in the next tick). Whether something came of it. On the server only.
     click-as: func(player: string, hand: hand, pos: block-pos, face: direction, point: vec3, only-block: bool) -> bool;
     /// What shears do to a block (API 0.4.194), as if the player clicked the side `face` of it with them,
     /// whatever it holds: a pumpkin is carved and gives its seeds, a full hive or nest its honeycombs,
@@ -211,6 +210,10 @@ interface %world {
     /// 0 to 16, as in `machines.set-part-boxes`. For blocks whose shape the mod makes: ask before
     /// you place or change one. False where nothing is loaded. On the server only.
     is-free: func(dimension: identifier, pos: block-pos, boxes: list<tuple<vec3, vec3>>) -> bool;
+    /// The boxes of the outline of the block at `pos` (API 0.4.195), which the crosshair finds: each the
+    /// corners of the least and the most pixels, 0 to 16. None for air, for fluids, for blocks
+    /// without an outline and where nothing is loaded. On the server only.
+    outline: func(dimension: identifier, pos: block-pos) -> list<tuple<vec3, vec3>>;
     /// Data of the block entity as SNBT: all of it with an empty path, or what an NBT path
     /// (`Items[0].id`) finds first.
     block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>;

@@ -362,6 +362,17 @@ Every file of a folder, each from the highest pack that has it, by id. At most 6
 
 Every copy of every file of a folder: by id, the copies of one id from the lowest pack to the highest. The same limit as for `files`.
 
+### record `made-text`
+
+API 0.4.195: a file of a pack the mod makes.
+
+- `path: string` — `data/<namespace>/...` with the ending of its name, in small letters, digits and `_-.`.
+- `text: string`
+
+### `make-pack: func(name: string, description: string, files: list<made-text>) -> result<string, string>`
+
+API 0.4.195: writes files into a data pack of the mod's own, a folder `name` (64 letters, digits, `_` and `-`) of `datapacks` of the world, with its `pack.mcmeta`: the folder it lies in. More files come to those of earlier calls; `/reload` reads them. Refused for a folder the mod did not make, a path that is none, more than 4096 files or 64 MiB in one call, a world that is not saved, and on the client.
+
 ## Интерфейс `game`
 
 Players and the server. On the client queries find nothing and changes are ignored, here and in `world`, `entities`, `inventory` and `registries`.
@@ -696,6 +707,10 @@ Members of a tag, written with or without `#`.
 
 ### `in-tag: func(registry: identifier, tag: identifier, id: identifier) -> bool`
 
+### `max-level: func(enchantment: identifier) -> option<u32>`
+
+The highest level an enchantment has by itself, its `max_level` (API 0.4.195); none for one nobody knows.
+
 ## Интерфейс `food`
 
 What food does and how hungry players are. Since 0.4.10.
@@ -860,7 +875,7 @@ Places the block of an item with nobody behind it (API 0.4.149), as the formatio
 
 ### `click-as: func(player: string, hand: hand, pos: block-pos, face: direction, point: vec3, only-block: bool) -> bool`
 
-A right click of a player on a block (API 0.4.194), as if their client had sent it, at any distance and in the player's dimension: the event `block-interact` for other mods, the block, then the item in `hand`; what comes of it costs the player what it costs in the game, and the arm swings. `face` and `point`, in world coordinates, are where they click. With `only-block` only the block itself answers, as a chest that opens or a bush that gives its berries: neither the event nor the item, and the arm rests. The mod that asks is busy and hears nothing of it; when nothing else came of the click and the item or the block is its own, the click is done again at the start of the next tick, and then it hears it: the answer is true at once. Whether something came of it. On the server only.
+A right click of a player on a block (API 0.4.194), as if their client had sent it, at any distance and in the player's dimension: the event `block-interact` for other mods, the block, then the item in `hand`; what comes of it costs the player what it costs in the game, and the arm swings. `face` and `point`, in world coordinates, are where they click. With `only-block` only the block itself answers, as a chest that opens or a bush that gives its berries: neither the event nor the item, and the arm rests. The mod that asks is busy and hears nothing of it: what its own items and blocks do with the click it does itself, before or after it asks (before API 0.4.195 such a click was done again in the next tick). Whether something came of it. On the server only.
 
 ### `shear-block: func(player: string, pos: block-pos, face: direction) -> bool`
 
@@ -916,6 +931,10 @@ As `put-source`, but the fluid by its number (API 0.4.182): a fluid with data li
 ### `is-free: func(dimension: identifier, pos: block-pos, boxes: list<tuple<vec3, vec3>>) -> bool`
 
 Whether nobody who keeps blocks from being built, a player, a mob, a boat, stands in these boxes of the block at `pos` (API 0.4.146): each the corners of the least and the most pixels, 0 to 16, as in `machines.set-part-boxes`. For blocks whose shape the mod makes: ask before you place or change one. False where nothing is loaded. On the server only.
+
+### `outline: func(dimension: identifier, pos: block-pos) -> list<tuple<vec3, vec3>>`
+
+The boxes of the outline of the block at `pos` (API 0.4.195), which the crosshair finds: each the corners of the least and the most pixels, 0 to 16. None for air, for fluids, for blocks without an outline and where nothing is loaded. On the server only.
 
 ### `block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>`
 
@@ -1301,7 +1320,7 @@ Uses an item on an entity with nobody behind it (API 0.4.166), for a mob that wo
 
 ### `interact-as: func(player: string, target: string, hand: hand, point: vec3) -> bool`
 
-A right click of a player on an entity (API 0.4.194), as if their client had sent it, at any distance: the event `entity-interact` for other mods, then the entity with what is in `hand`, or with an empty hand; it costs the player what it costs in the game, and the arm swings. `point` is where they click, in world coordinates. The mod that asks is busy and hears nothing of it; when nothing else came of it and the item in the hand is its own, the click is done again at the start of the next tick, and then it hears it: the answer is true at once. Whether something came of it. On the server only.
+A right click of a player on an entity (API 0.4.194), as if their client had sent it, at any distance: the event `entity-interact` for other mods, then the entity with what is in `hand`, or with an empty hand; it costs the player what it costs in the game, and the arm swings. `point` is where they click, in world coordinates. The mod that asks is busy and hears nothing of it: what its own item does with the click it does itself (before API 0.4.195 such a click was done again in the next tick). Whether something came of it. On the server only.
 
 ### `kill: func(uuid: string) -> bool`
 
@@ -1883,7 +1902,7 @@ API 0.4.194: says what becomes of a projectile like an arrow where it sticks (a 
 API 0.4.194: how one projectile is drawn.
 
 - `fluid: option<identifier>` — One of `[[projectiles]]`: six small cubes of this fluid, as the splash of a spit, in place of an item or a picture.
-- `picture: option<identifier>` — A bobber: its picture, `tconstruct:entity/hook` for `assets/tconstruct/textures/entity/hook.png`, in place of the game's.
+- `picture: option<identifier>` — A bobber: its picture, `tconstruct:entity/hook` for `assets/tconstruct/textures/entity/hook.png`, in place of the game's. API 0.4.195: or a picture the client finds by a look its resource packs describe, `mcr:look;<folder>;<string>;<picture>`, as the textures of `mcr:layer`; 255 letters at most.
 - `color: option<u32>` — A bobber: the colour of its picture, `0xRRGGBB`.
 - `light: u8` — The least light it is drawn with, 0 to 15.
 
@@ -3060,6 +3079,37 @@ The full bucket (`empty` is `minecraft:bucket`) or bottle (`minecraft:glass_bott
 
 How much of its fluid a full bucket or bottle holds, in thousandths of a bucket (API 0.4.191): a bucket 1000, a bottle a third of a bucket (333), or what `bottle_amount` of its fluid says. None for any other stack, and on the client.
 
+### record `stack-fluid`
+
+What one item of a stack holds (API 0.4.195).
+
+- `fluid: s32` — The number of the fluid, with its data (`networks.number-of`); 0 for none.
+- `amount: u32`
+- `capacity: u32` — The most it holds.
+- `whole: bool` — It is full or empty and nothing between, as a bucket.
+
+### `fluid-of: func(stack: item-stack, fluid: s32) -> option<stack-fluid>`
+
+The fluid in one item of a stack that lies in no slot, as the one under the mouse (API 0.4.195): in a full bucket or bottle, in an item of any mod with `[items.fluid]`, in the item of a machine with `keep`, in a vessel of `set-fluid-transfers`. An empty bucket, bottle or such vessel holds what it takes of `fluid`, a number; with 0 it is none. None for what holds no fluid, and on the client.
+
+### `with-fluid: func(stack: item-stack, fluid: s32, amount: u32) -> option<item-stack>`
+
+One item of a stack with so much of a fluid in it, by its number, 0 to empty it (API 0.4.195): a bucket becomes the bucket of the fluid or the empty one, a tank keeps its other components. None when it does not take the fluid or holds no such amount, and on the client.
+
+### record `fluid-transfer`
+
+An item that turns into another when it takes a fluid or gives it away (API 0.4.195).
+
+- `item: identifier`
+- `fluid: identifier`
+- `amount: u32` — Thousandths of a bucket; all of it goes or nothing.
+- `becomes: identifier` — What the item becomes; empty for nothing.
+- `fills: bool` — The item takes the fluid; else it gives it away.
+
+### `set-fluid-transfers: func(transfers: list<fluid-transfer>) -> u32`
+
+The vessels this mod knows beside those of `[[fluids]]` and `[items.fluid]` (API 0.4.195), in place of those it gave before: a bowl that a soup fills, as `mantle/fluid_transfer` of data packs names them. Everything that takes buckets takes them: hands, slots with `bucket`, dispensers. Entries with an item or a fluid nobody knows are left out; how many stay. On the server only; say it again after `/reload` when the data says it.
+
 ### `contents: func(owner: owner, index: s32) -> option<list<slot>>`
 
 What lies in the inventory inside an item (`[items.inventory]`), the slots that hold something; none when the slot holds no such item.
@@ -3475,6 +3525,18 @@ What one slot of a menu takes from one player (API 0.4.194).
 ### `limit-slots: func(player: string, limits: list<slot-limit>) -> bool`
 
 Slots of the machine whose menu a player has open take only these items from that player, as long as the menu stays open (API 0.4.194): for a menu in which each player chooses what they make, as a layout of the tinker station of Tinkers' Construct has a slot for each part (`TinkerStationSlot.mayPlace`). Clicks, drags and Shift keep to it; what lies there already stays. Each call takes the place of the one before, an empty list lets all go. False when no menu of a machine is open. On the server only.
+
+### record `slot-rule`
+
+What one slot of a menu refuses one player, and how much it holds (API 0.4.195).
+
+- `slot: u32`
+- `refuses: list<identifier>` — The items that do not go in though its rules in `mod.toml` let them; what is not named here goes in.
+- `most: u32` — The most of a stack it holds, if that is less than `mod.toml` says.
+
+### `rule-slots: func(player: string, rules: list<slot-rule>) -> bool`
+
+As `limit-slots`, but by what slots refuse (API 0.4.195): for a menu inside an item or of a machine whose slots have rules only the code knows, as those of the modifiers in a tool of Tinkers' Construct. Name the items among those the player has that a slot does not take: Shift then goes past it to one that does, and leaves in the hand what is over `most`. A thing that came since goes in: `changed` hears of it, says its new rules and refuses the click (`refuse-click`), and the click is done once more by them. Holds together with `limit-slots`. Each call takes the place of the one before. False when no such menu is open. On the server only.
 
 ### record `status-group`
 
@@ -6140,6 +6202,10 @@ Says that a field is the search of a list of all things beside the menus, as a c
 
 Says where this mod draws panels of its own beside the window of the open menu (API 0.4.194), in place of what it said before: they come to all mods in `layout.taken`, and a recipe viewer leaves them free, as `getGuiExtraAreas` of JEI. At most 64. Another menu forgets them.
 
+### `fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>`
+
+An amount of a fluid in the units its mod gives it (`units` of `[[fluids]]`, API 0.4.195), as the tooltips of tanks tell it: the key of each text, or the text itself, with how many stands for its `%s`; what is left over, and all of it for a fluid without units, in millibuckets. Empty for a fluid nobody knows.
+
 ### `text-width: func(text: string) -> u32`
 
 How wide a text is.
@@ -6351,6 +6417,37 @@ Every copy of a file, from the lowest pack to the highest.
 ### `files: func(folder: string) -> list<pack-file>`
 
 Every file of a folder, each from the highest pack that has it, by id; at most 64 MiB of text in one answer.
+
+### record `picture`
+
+API 0.4.195: a picture of the packs.
+
+- `width: u32`
+- `height: u32` — Of all the frames of an animated one, as the file has them.
+- `pixels: list<u32>` — `0xAARRGGBB`, row by row from the top.
+- `animation: option<string>` — The text of the `.png.mcmeta` beside it.
+
+### `read-picture: func(id: identifier) -> option<picture>`
+
+API 0.4.195: the picture of a texture, `a:item/b` for `assets/a/textures/item/b.png`, from the highest pack that has it. None for no texture, a broken one and one of more than 4096 by 4096 pixels.
+
+### variant `made-content`
+
+API 0.4.195: what a file of a pack holds.
+
+- `text(string)`
+- `picture(picture)` — A PNG; its `animation` is written beside it.
+
+### record `made-file`
+
+API 0.4.195: a file of a pack the mod makes.
+
+- `path: string` — `assets/<namespace>/...` with the ending of its name, in small letters, digits and `_-.`.
+- `content: made-content`
+
+### `make-pack: func(name: string, description: string, files: list<made-file>) -> result<string, string>`
+
+API 0.4.195: writes files into a resource pack of the mod's own, a folder `name` (64 letters, digits, `_` and `-`) of the player's `resourcepacks`, with its `pack.mcmeta`: the folder it lies in. More files come to those of earlier calls. The player has to choose the pack. Refused for a folder the mod did not make, a path that is none, more than 4096 files or 64 MiB in one call, and on the server.
 
 ## Интерфейс `gui-handler`
 

@@ -66,6 +66,45 @@ interface items {
     /// a bucket 1000, a bottle a third of a bucket (333), or what `bottle_amount` of its fluid
     /// says. None for any other stack, and on the client.
     vessel-amount: func(stack: item-stack) -> option<u32>;
+
+    /// What one item of a stack holds (API 0.4.195).
+    record stack-fluid {
+        /// The number of the fluid, with its data (`networks.number-of`); 0 for none.
+        fluid: s32,
+        amount: u32,
+        /// The most it holds.
+        capacity: u32,
+        /// It is full or empty and nothing between, as a bucket.
+        whole: bool,
+    }
+    /// The fluid in one item of a stack that lies in no slot, as the one under the mouse (API 0.4.195): in a
+    /// full bucket or bottle, in an item of any mod with `[items.fluid]`, in the item of a machine
+    /// with `keep`, in a vessel of `set-fluid-transfers`. An empty bucket, bottle or such vessel
+    /// holds what it takes of `fluid`, a number; with 0 it is none. None for what holds no fluid,
+    /// and on the client.
+    fluid-of: func(stack: item-stack, fluid: s32) -> option<stack-fluid>;
+    /// One item of a stack with so much of a fluid in it, by its number, 0 to empty it (API 0.4.195): a
+    /// bucket becomes the bucket of the fluid or the empty one, a tank keeps its other components.
+    /// None when it does not take the fluid or holds no such amount, and on the client.
+    with-fluid: func(stack: item-stack, fluid: s32, amount: u32) -> option<item-stack>;
+
+    /// An item that turns into another when it takes a fluid or gives it away (API 0.4.195).
+    record fluid-transfer {
+        item: identifier,
+        fluid: identifier,
+        /// Thousandths of a bucket; all of it goes or nothing.
+        amount: u32,
+        /// What the item becomes; empty for nothing.
+        becomes: identifier,
+        /// The item takes the fluid; else it gives it away.
+        fills: bool,
+    }
+    /// The vessels this mod knows beside those of `[[fluids]]` and `[items.fluid]` (API 0.4.195), in place of
+    /// those it gave before: a bowl that a soup fills, as `mantle/fluid_transfer` of data packs names
+    /// them. Everything that takes buckets takes them: hands, slots with `bucket`, dispensers.
+    /// Entries with an item or a fluid nobody knows are left out; how many stay. On the server only;
+    /// say it again after `/reload` when the data says it.
+    set-fluid-transfers: func(transfers: list<fluid-transfer>) -> u32;
     /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
     /// something; none when the slot holds no such item.
     contents: func(owner: owner, index: s32) -> option<list<slot>>;

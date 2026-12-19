@@ -502,6 +502,12 @@ interface gui {
     /// leaves them free, as `getGuiExtraAreas` of JEI. At most 64. Another menu forgets them.
     take-areas: func(areas: list<rect>);
 
+    /// An amount of a fluid in the units its mod gives it (`units` of `[[fluids]]`, API 0.4.195), as the
+    /// tooltips of tanks tell it: the key of each text, or the text itself, with how many stands for
+    /// its `%s`; what is left over, and all of it for a fluid without units, in millibuckets. Empty
+    /// for a fluid nobody knows.
+    fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>;
+
     /// How wide a text is.
     text-width: func(text: string) -> u32;
     /// A text broken into lines. Each starts without formatting codes.
@@ -739,6 +745,40 @@ interface resource-files {
     /// Every file of a folder, each from the highest pack that has it, by id; at most 64 MiB of
     /// text in one answer.
     files: func(folder: string) -> list<pack-file>;
+
+    /// API 0.4.195: a picture of the packs.
+    record picture {
+        width: u32,
+        /// Of all the frames of an animated one, as the file has them.
+        height: u32,
+        /// `0xAARRGGBB`, row by row from the top.
+        pixels: list<u32>,
+        /// The text of the `.png.mcmeta` beside it.
+        animation: option<string>,
+    }
+    /// API 0.4.195: the picture of a texture, `a:item/b` for `assets/a/textures/item/b.png`, from the
+    /// highest pack that has it. None for no texture, a broken one and one of more than 4096 by 4096
+    /// pixels.
+    read-picture: func(id: identifier) -> option<picture>;
+
+    /// API 0.4.195: what a file of a pack holds.
+    variant made-content {
+        text(string),
+        /// A PNG; its `animation` is written beside it.
+        picture(picture),
+    }
+    /// API 0.4.195: a file of a pack the mod makes.
+    record made-file {
+        /// `assets/<namespace>/...` with the ending of its name, in small letters, digits and `_-.`.
+        path: string,
+        content: made-content,
+    }
+    /// API 0.4.195: writes files into a resource pack of the mod's own, a folder `name` (64 letters, digits,
+    /// `_` and `-`) of the player's `resourcepacks`, with its `pack.mcmeta`: the folder it lies in. More
+    /// files come to those of earlier calls. The player has to choose the pack. Refused for a folder the
+    /// mod did not make, a path that is none, more than 4096 files or 64 MiB in one call, and on the
+    /// server.
+    make-pack: func(name: string, description: string, files: list<made-file>) -> result<string, string>;
 }
 
 /// What happens around the menus (interface `gui`). Optional: a mod that exports it is built for

@@ -187,6 +187,26 @@ interface machines {
     /// menu of a machine is open. On the server only.
     limit-slots: func(player: string, limits: list<slot-limit>) -> bool;
 
+    /// What one slot of a menu refuses one player, and how much it holds (API 0.4.195).
+    record slot-rule {
+        slot: u32,
+        /// The items that do not go in though its rules in `mod.toml` let them; what is not named
+        /// here goes in.
+        refuses: list<identifier>,
+        /// The most of a stack it holds, if that is less than `mod.toml` says.
+        most: u32,
+    }
+
+    /// As `limit-slots`, but by what slots refuse (API 0.4.195): for a menu inside an item or of a machine
+    /// whose slots have rules only the code knows, as those of the modifiers in a tool of Tinkers'
+    /// Construct. Name the items among those the player has that a slot does not take: Shift then
+    /// goes past it to one that does, and leaves in the hand what is over `most`. A thing that came
+    /// since goes in: `changed` hears of it, says its new rules and refuses the click
+    /// (`refuse-click`), and the click is done once more by them. Holds together with
+    /// `limit-slots`. Each call takes the place of the one before. False when no such menu is open.
+    /// On the server only.
+    rule-slots: func(player: string, rules: list<slot-rule>) -> bool;
+
     /// Machines of one kind in a network, for its status window (API 0.4.117).
     record status-group {
         /// What they are; its count does not matter.

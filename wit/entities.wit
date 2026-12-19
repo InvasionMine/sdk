@@ -60,10 +60,9 @@ interface entities {
     /// A right click of a player on an entity (API 0.4.194), as if their client had sent it, at any distance:
     /// the event `entity-interact` for other mods, then the entity with what is in `hand`, or with an
     /// empty hand; it costs the player what it costs in the game, and the arm swings. `point` is where
-    /// they click, in world coordinates. The mod that asks is busy and hears nothing of it; when nothing
-    /// else came of it and the item in the hand is its own, the click is done again at the start of the
-    /// next tick, and then it hears it: the answer is true at once. Whether something came of it. On the
-    /// server only.
+    /// they click, in world coordinates. The mod that asks is busy and hears nothing of it: what its own
+    /// item does with the click it does itself (before API 0.4.195 such a click was done again in the next
+    /// tick). Whether something came of it. On the server only.
     interact-as: func(player: string, target: string, hand: hand, point: vec3) -> bool;
     /// Kills an entity, as `/kill` does.
     kill: func(uuid: string) -> bool;
@@ -795,7 +794,9 @@ interface projectiles {
         /// of an item or a picture.
         fluid: option<identifier>,
         /// A bobber: its picture, `tconstruct:entity/hook` for
-        /// `assets/tconstruct/textures/entity/hook.png`, in place of the game's.
+        /// `assets/tconstruct/textures/entity/hook.png`, in place of the game's. API 0.4.195: or a picture
+        /// the client finds by a look its resource packs describe,
+        /// `mcr:look;<folder>;<string>;<picture>`, as the textures of `mcr:layer`; 255 letters at most.
         picture: option<identifier>,
         /// A bobber: the colour of its picture, `0xRRGGBB`.
         color: option<u32>,

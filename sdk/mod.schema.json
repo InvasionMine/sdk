@@ -3893,6 +3893,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "emptied": {
+          "default": false,
+          "description": "With fluid in it, it stays in a crafting grid, emptied (API 0.4.195), as a bucket of milk leaves\na bucket.",
+          "type": "boolean"
+        },
         "fluids": {
           "default": [],
           "description": "The fluids it takes, ids or paths of the mod's own; all when empty.",
@@ -4333,6 +4338,11 @@
           "description": "The colour of a dyed item (`minecraft:dyed_color`) that places the machine paints the faces\nof its block with `tintindex` 0, as `machines.set-tints` does, and goes back into the item\nit drops and that a pick gives (API 0.4.191): the chest of Tinkers' Construct.",
           "type": "boolean"
         },
+        "emptied": {
+          "default": false,
+          "description": "An item with something kept in it stays in a crafting grid, emptied (API 0.4.195), as a bucket\nof milk leaves a bucket. Goes with `keep`.",
+          "type": "boolean"
+        },
         "faces": {
           "anyOf": [
             {
@@ -4373,6 +4383,16 @@
           "default": false,
           "description": "Slots, numbers and the mod's data stay in the block's item when the block is broken, as\nin a shulker box, and come back when it is placed (API 0.4.24).",
           "type": "boolean"
+        },
+        "keep_stack": {
+          "default": null,
+          "description": "How many items with something kept in them stack (API 0.4.195): the item gets\n`max_stack_size` with what it keeps and loses it when it is empty again. Goes with `keep`. The\nfull tanks of Tinkers' Construct stack to 16.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "keeps_owner": {
           "default": false,
@@ -4799,6 +4819,15 @@
             "array",
             "null"
           ]
+        },
+        "offhand_takes": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/OffhandTakes"
+            }
+          ],
+          "default": false,
+          "description": "Shift puts into the second hand what the slots of the menu do not take (API 0.4.195), and no\nlonger moves things between the inventory and the hotbar, as in the menu of a tool of Tinkers' Construct.\nNeeds `offhand`. `true`, or a condition as `when` of a slot: while it does not hold, Shift passes\nthe hand over, for a menu that shows it now and then."
         },
         "own": {
           "default": [],
@@ -5411,6 +5440,17 @@
         "key"
       ],
       "type": "object"
+    },
+    "OffhandTakes": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/definitions/MenuWhenDef"
+        }
+      ],
+      "description": "Whether Shift puts things into the second hand in a menu (API 0.4.195)."
     },
     "OnBusDef": {
       "additionalProperties": false,
@@ -8120,6 +8160,14 @@
             "null"
           ]
         },
+        "counted": {
+          "default": null,
+          "description": "The value that says how many slots of the grid are there, row by row (API 0.4.195): the others\nare as with a `when` that does not hold. For grids as large as a room, as the items of a\nsmeltery. Goes without `when`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "drains": {
           "default": null,
           "description": "The value of a port that the charge of such an item goes into: a battery that feeds a\nmachine (API 0.4.31). The fluid of an item, for a port of fluid (API 0.4.50).",
@@ -8243,6 +8291,11 @@
             "integer",
             "null"
           ]
+        },
+        "shift": {
+          "default": true,
+          "description": "Shift puts things of the player into the slot (API 0.4.195): `false` passes it over, for the grid\nof a menu whose other slots Shift fills.",
+          "type": "boolean"
         },
         "shows": {
           "default": false,

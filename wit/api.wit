@@ -394,4 +394,17 @@ interface pack-files {
     /// Every copy of every file of a folder: by id, the copies of one id from the lowest pack to
     /// the highest. The same limit as for `files`.
     stacked: func(folder: string) -> list<pack-file>;
+
+    /// API 0.4.195: a file of a pack the mod makes.
+    record made-text {
+        /// `data/<namespace>/...` with the ending of its name, in small letters, digits and `_-.`.
+        path: string,
+        text: string,
+    }
+    /// API 0.4.195: writes files into a data pack of the mod's own, a folder `name` (64 letters, digits, `_`
+    /// and `-`) of `datapacks` of the world, with its `pack.mcmeta`: the folder it lies in. More files
+    /// come to those of earlier calls; `/reload` reads them. Refused for a folder the mod did not
+    /// make, a path that is none, more than 4096 files or 64 MiB in one call, a world that is not
+    /// saved, and on the client.
+    make-pack: func(name: string, description: string, files: list<made-text>) -> result<string, string>;
 }

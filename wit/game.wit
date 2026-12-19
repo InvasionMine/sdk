@@ -426,6 +426,9 @@ interface registries {
     /// Members of a tag, written with or without `#`.
     tag: func(registry: identifier, tag: identifier) -> list<identifier>;
     in-tag: func(registry: identifier, tag: identifier, id: identifier) -> bool;
+    /// The highest level an enchantment has by itself, its `max_level` (API 0.4.195); none for one nobody
+    /// knows.
+    max-level: func(enchantment: identifier) -> option<u32>;
 }
 
 /// What food does and how hungry players are. Since 0.4.10.

@@ -467,6 +467,13 @@ interface gui {
     ///   in the text, `minecraft:lava`, over the place in tiles of 16 from its lower left corner, as tanks
     ///   in menus draw it; times the color, white for the fluid's own. A fluid nobody knows draws
     ///   nothing.
+    /// - 30 fine fill: x, y of one corner, x, y of the other, color (API 0.4.215). The places are the bits of
+    ///   `f32`, in parts of GUI pixels: the lines half a pixel thick of Jade.
+    /// - 31 fine sprite: x, y, width, height, sprite width, sprite height, u, v, part width, part height,
+    ///   color, text, length (API 0.4.215). The part `u, v` to `u + part width, v + part height` of a GUI
+    ///   sprite, seen as `sprite width × sprite height` units, over the place, times the color; all
+    ///   numbers but the color are the bits of `f32`. A sprite with `tile` or `nine_slice` scaling is
+    ///   drawn whole at its size and cut to the place. Jade's progress bars.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
@@ -501,6 +508,94 @@ interface gui {
     /// place of what it said before: they come to all mods in `layout.taken`, and a recipe viewer
     /// leaves them free, as `getGuiExtraAreas` of JEI. At most 64. Another menu forgets them.
     take-areas: func(areas: list<rect>);
+
+    /// A picture under a `hud-panel` (API 0.4.215): a GUI sprite over the whole box as it moves, grown by
+    /// `outset` pixels on every side. Sprites with `nine_slice` in their `.png.mcmeta` stretch so.
+    record panel-sprite {
+        id: string,
+        outset: s32,
+    }
+
+    /// A thin bar along the lower edge of a `hud-panel` (API 0.4.215), as Jade shows how far a block is broken.
+    record panel-bar {
+        /// 0 to 1 of the width.
+        fill: f32,
+        /// How much it grows in a tick: the client moves it on by itself between two calls of the
+        /// mod, as the game's cracks grow between ticks, up to one tick ahead.
+        per-tick: f32,
+        /// `0xAARRGGBB`.
+        color: u32,
+        /// How far its edges lie from those of the box: up, right, down and left, in pixels of the panel.
+        offsets: tuple<f32, f32, f32, f32>,
+    }
+
+    /// A small picture that breathes at the middle of the lower edge of a `hud-panel` (API 0.4.215): Jade's
+    /// sign that a key shows more, as its `SneakyDetails` with `breath`. With b the time into the
+    /// period, in fifths of a tick, less 2: while b is at most 4 it shows `distance` times b pixels
+    /// lower, with an alpha of 1 less half of |b|; else it is not there.
+    record panel-hint {
+        id: string,
+        width: s32,
+        height: s32,
+        offset-x: f32,
+        offset-y: f32,
+        distance: f32,
+        /// In fifths of a tick, at least 6.
+        period: f32,
+    }
+
+    /// What a `hud-panel` does where the bars of bosses are (API 0.4.215).
+    enum boss-bar-room {
+        /// Nothing.
+        overlap,
+        /// It moves down under them when they meet.
+        push-down,
+        /// It does not show while there are any.
+        hide,
+    }
+
+    /// A box of the HUD that the client moves, grows and fades by itself in every frame (API 0.4.215), so a
+    /// mod says only now and then where it is to be: the box of Jade. While a mod has one, what it draws
+    /// on the layer `hud` is drawn in it: moved to the box's corner, made `scale` times as large, cut
+    /// to the box as it grows and faded with it; items do not show while it is less than half there.
+    record hud-panel {
+        /// Where it stands, as Jade places its box: the point `x` of the screen's width from the left
+        /// and `y` of its height from the top (0 to 1) is the point `anchor-x` of the box's width and
+        /// `anchor-y` of its height. A new place or size starts a move of 75 milliseconds from where
+        /// the box is now; the client follows the size of the screen by itself.
+        x: f32,
+        y: f32,
+        anchor-x: f32,
+        anchor-y: f32,
+        /// Its size in pixels of the layer, before `scale`.
+        width: f32,
+        height: f32,
+        /// 1 draws the layer as it is.
+        scale: f32,
+        /// When the box would be higher than this part of the screen (0 to 1), it is made smaller:
+        /// to half its scale, or to just that height if that is larger. 0 never.
+        auto-scale: f32,
+        /// Drawn first, in this order, at the size the box has in each frame.
+        backgrounds: list<panel-sprite>,
+        /// 0 to 1: of the backgrounds and the bar.
+        background-alpha: f32,
+        bar: option<panel-bar>,
+        hint: option<panel-hint>,
+        /// Whether it is there. It shows on for `linger` ticks after this turns false.
+        shown: bool,
+        linger: f32,
+        /// Moves, grows and fades in about four frames; without it the box jumps and shows at once.
+        animated: bool,
+        boss-bars: boss-bar-room,
+        /// It goes while a screen of the game is open: a menu, the chat, the pause screen.
+        hide-in-screens: bool,
+        /// It goes while the list of players (Tab) shows.
+        hide-with-tab-list: bool,
+    }
+
+    /// Puts this mod's HUD panel in place of the one before (API 0.4.215); `none` takes it away at once. Only
+    /// one panel a mod.
+    set-hud-panel: func(panel: option<hud-panel>);
 
     /// An amount of a fluid in the units its mod gives it (`units` of `[[fluids]]`, API 0.4.195), as the
     /// tooltips of tanks tell it: the key of each text, or the text itself, with how many stands for

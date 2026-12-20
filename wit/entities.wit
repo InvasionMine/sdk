@@ -85,12 +85,18 @@ interface entities {
     /// Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
     damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>;
     /// The entity's data as SNBT: all of it with an empty path, or what an NBT path
-    /// (`active_effects[0].id`) finds first.
+    /// (`active_effects[0].id`) finds first. On the client (API 0.4.215) what the client knows of it,
+    /// under the names of its save data: the fields its look reads from the synced data (variants,
+    /// `VillagerData`, `Age` of a baby, `Sheared`...), `Health`, `CustomName` as plain text,
+    /// `TicksFrozen`, the ids of what it holds and wears in `equipment`, the `Item` of an item or a frame,
+    /// and the synced `attributes` with their base; not what only the server keeps.
     data: func(uuid: string, path: string) -> option<string>;
     /// Merges an SNBT compound into the entity's data, as `/data merge entity` does. Players
     /// refuse.
     merge-data: func(uuid: string, data: string) -> result<_, string>;
 
+    /// On the client (API 0.4.215) the attributes the server syncs to clients: `max_health`, `armor`,
+    /// `movement_speed`, `jump_strength`, `scale`... of every entity the client sees.
     attribute: func(uuid: string, attribute: identifier) -> option<attribute-value>;
     set-attribute-base: func(uuid: string, attribute: identifier, value: f64) -> bool;
     /// Adds a modifier under its own id; false when the entity has one with this id.
@@ -205,7 +211,8 @@ interface entities {
     }
 
     /// What a player digs now, on the server (API 0.4.179): none while it digs nothing, and in
-    /// creative mode, which breaks at once. With `world.set-cracks` a mod shows the cracks of an
+    /// creative mode, which breaks at once. On the client (API 0.4.215) what its own player digs, as the
+    /// client counts it; `ticks` is 0 there. With `world.set-cracks` a mod shows the cracks of an
     /// area tool on the blocks around; `happenings.digging` says when digging starts and stops.
     digging: func(player: string) -> option<dig-state>;
     /// How long an entity or a player has been freezing, in ticks (`TicksFrozen`, API 0.4.179): 140

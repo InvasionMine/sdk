@@ -197,6 +197,10 @@ interface view {
     /// Whether this client's player holds the main hand on the left (API 0.4.194), by the game's options:
     /// what stands beside the hotbar for a hand is mirrored then. False on the server.
     left-handed: func() -> bool;
+    /// The item a block is picked as with the middle button (API 0.4.215), `minecraft:wheat_seeds` for
+    /// `minecraft:wheat[age=3]`, or none for one that is picked as nothing (air, fire). Without the
+    /// block entity's data. None on the server.
+    picked-item: func(block: string) -> option<identifier>;
 }
 
 /// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`
@@ -308,7 +312,7 @@ interface scene {
 /// them once, in `init` or when its settings change. The engine fills in the numbers and draws them
 /// every frame without a call into the mod. Each function that sets a list replaces all that this
 /// mod set with it; an empty list takes it away. A list with a name the engine does not know is
-/// refused as a whole. Ignored on the server, but for `set-amount`. Since 0.4.10.
+/// refused as a whole. Ignored on the server, but for `set-amount` and `share-ender-chests`. Since 0.4.10.
 ///
 /// Amounts of mods (0.4.21) are numbers of a player that a mod gives with `set-amount` and calls
 /// `<mod>:<id>`: what a bar shows, what its conditions ask and what F3 lines print. One that was
@@ -545,6 +549,196 @@ interface overlays {
     /// in its dimension. A compass in other hands, in a frame or on the ground points to the one closest
     /// to it. Without any the needle goes round slowly.
     point-needle-among: func(player: string, name: string, marks: list<needle-mark>) -> result<_, string>;
+
+    // Previews of what is inside items, in their tooltips (API 0.4.214), as the mod Shulker Box Tooltip
+    // shows a shulker box: the mod describes them once, the engine reads the stacks, merges, counts
+    // and draws every frame without a call into the mod.
+
+    /// Where the things of a preview come from (API 0.4.214).
+    variant preview-source {
+        /// `minecraft:container` of the stack, slot by slot.
+        container,
+        /// `minecraft:bundle_contents`: one slot for each stack inside, the oldest first, and only as
+        /// many slots as stacks are inside; the item picked with the wheel is marked.
+        bundle,
+        /// The ender chest of the client's own player: what the server sends (`share-ender-chests`)
+        /// or, without that, what the client saw in it when the player closed it last, kept on disk
+        /// for each world and server.
+        ender-chest,
+        /// One stack under this key of `minecraft:block_entity_data`, as a lectern keeps its book
+        /// under `Book`.
+        block-entity(string),
+    }
+
+    /// How a preview looks (API 0.4.214).
+    enum preview-theme {
+        /// The nine-slice sprite `preview-options.texture` in the preview's `color`, slots of 18
+        /// pixels; the free slots of a full preview are darkened.
+        framed,
+        /// As the game shows a bundle: cells of 24 pixels on the game's bundle slot backgrounds,
+        /// as many as hold something.
+        bundle,
+    }
+
+    /// What a stack with `minecraft:container_loot` shows (API 0.4.214).
+    enum preview-loot {
+        /// The loot table is not looked at: such stacks are previewed as others.
+        ignored,
+        /// No preview; the lines `preview-options.loot-info` says.
+        told,
+        /// No preview; with `loot-info` `hide` the line `loot-mask` instead, as a shulker box with
+        /// loot writes `???????`.
+        masked,
+    }
+
+    /// When a stack gets the lines and the key hints of its preview (API 0.4.214).
+    enum preview-hints {
+        always,
+        /// When it has the component of its source (`container`, `bundle_contents`,
+        /// `block_entity_data`).
+        with-component,
+        /// When there is something to preview.
+        with-preview,
+    }
+
+    /// The previews of some items (API 0.4.214).
+    record preview {
+        /// Item ids or `#tags`, at most 256. A stack takes the first preview that names it. One with
+        /// none is for every stack with `minecraft:container` that no preview names.
+        items: list<string>,
+        source: preview-source,
+        /// Slots of the full preview, 1 to 256.
+        slots: u32,
+        /// Columns of the full and of the compact preview, 0 for `preview-options.columns`.
+        columns: u32,
+        compact-columns: u32,
+        /// `0xRRGGBB` of the frame while `preview-options.colored`.
+        color: u32,
+        /// None for `preview-options.theme`.
+        theme: option<preview-theme>,
+        loot: preview-loot,
+        hints: preview-hints,
+        /// The count line (`preview-texts.contains` or `empty`) while the full preview is not shown.
+        count-line: bool,
+        /// Translation keys of the hints: what the preview key shows, what the full preview key
+        /// shows, and what the lock key does.
+        compact-hint: string,
+        full-hint: string,
+        lock-hint: string,
+    }
+
+    /// Where a preview stands (API 0.4.214).
+    enum preview-place {
+        /// In the tooltip, right under the name.
+        inside,
+        /// Above the tooltip, or below it when there is no room above.
+        outside,
+        outside-top,
+        outside-bottom,
+    }
+
+    /// How a compact preview merges stacks of the same item that differ in components (API 0.4.214).
+    enum preview-merge {
+        /// One stack without the components.
+        ignore,
+        /// One stack with the components of the first.
+        first-item,
+        /// Apart.
+        separate,
+    }
+
+    /// The order of a compact preview (API 0.4.214).
+    enum preview-order {
+        /// The most first; the same counts in slot order.
+        stack-size,
+        /// As the stacks first stand in the slots.
+        slot-order,
+    }
+
+    /// Which lines tell what is inside (API 0.4.214).
+    enum preview-lines {
+        /// Those of the game (`minecraft:container` names five stacks).
+        game,
+        /// The preview's count line and loot lines instead of them.
+        instead,
+        /// Neither.
+        none,
+    }
+
+    /// What the lines of a stack with `minecraft:container_loot` tell (API 0.4.214).
+    enum preview-loot-info {
+        hide,
+        /// `preview-texts.loot-simple`.
+        simple,
+        /// `loot-advanced` and the id of the table under it.
+        advanced,
+    }
+
+    /// Translation keys of the lines of previews (API 0.4.214).
+    record preview-texts {
+        /// With `%s` for the number of stacks.
+        contains: string,
+        empty: string,
+        loot-simple: string,
+        loot-advanced: string,
+        /// The literal text instead of a masked loot table.
+        loot-mask: string,
+        /// Of an ender chest the client never saw.
+        no-ender-chest: string,
+    }
+
+    /// What holds for all previews of a mod (API 0.4.214).
+    record preview-options {
+        /// Bindings of this mod (`keys.register`): the key that shows the preview, the one that
+        /// shows the full preview with it, and the one that holds the tooltip in place.
+        key: string,
+        full-key: string,
+        lock-key: string,
+        /// The preview shows without the key.
+        always-on: bool,
+        /// The key shows the full preview and the key with the full preview key the compact one.
+        swap-modes: bool,
+        merge: preview-merge,
+        order: preview-order,
+        /// Columns, 1 to 64.
+        columns: u32,
+        /// Counts of 1000 and more as `1.2k`.
+        short-counts: bool,
+        /// Frames in the colour of their preview; white otherwise.
+        colored: bool,
+        place: preview-place,
+        theme: preview-theme,
+        lines: preview-lines,
+        /// The hints of the keys in the tooltips.
+        key-hints: bool,
+        loot-info: preview-loot-info,
+        /// Items whose `minecraft:lore` the tooltip leaves out, ids or `#tags`.
+        hide-lore: list<string>,
+        /// The sprite of the `framed` theme, `<mod>:<path>` under `textures/gui/sprites`.
+        texture: string,
+        /// The client asks a server that shares ender chests for its player's.
+        ask-server: bool,
+        texts: preview-texts,
+    }
+
+    /// Client (API 0.4.214): the previews of this mod; an empty list takes them away. At most 64
+    /// previews. Ignored on the server.
+    set-previews: func(previews: list<preview>, options: preview-options) -> result<_, string>;
+
+    /// How a server shares the ender chests of players with their clients (API 0.4.214).
+    enum ender-sharing {
+        none,
+        /// When they change, at most once a second.
+        active,
+        /// When the client asks, as a preview of it shows.
+        passive,
+    }
+
+    /// Server (API 0.4.214): shares each player's ender chest with their client for its previews,
+    /// over the channels of the mod Shulker Box Tooltip (`shulkerboxtooltip:*`), so clients with
+    /// that mod see them too. Only clients that ask get them. The last call of any mod counts.
+    /// Ignored on the client.
+    share-ender-chests: func(sharing: ender-sharing);
 }
 
 /// Lenses bring the world closer, as a spyglass does, while the player plays. A mod describes them

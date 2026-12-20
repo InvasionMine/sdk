@@ -216,6 +216,8 @@ interface events {
         blocks: list<string>,
         /// `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item. For
         /// `block-break` what the player has in the main hand (API 0.4.194).
+        /// For `entity-damage` what the victim wears on its head, chest, legs and feet, any of
+        /// them (API 0.4.214).
         items: list<string>,
         /// `entity-damage`, `entity-death`, `entity-spawn`, `entity-interact`: the kind of the
         /// victim, the new entity or the target.

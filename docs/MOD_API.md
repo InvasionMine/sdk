@@ -1388,13 +1388,15 @@ Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
 
 ### `data: func(uuid: string, path: string) -> option<string>`
 
-The entity's data as SNBT: all of it with an empty path, or what an NBT path (`active_effects[0].id`) finds first.
+The entity's data as SNBT: all of it with an empty path, or what an NBT path (`active_effects[0].id`) finds first. On the client (API 0.4.215) what the client knows of it, under the names of its save data: the fields its look reads from the synced data (variants, `VillagerData`, `Age` of a baby, `Sheared`...), `Health`, `CustomName` as plain text, `TicksFrozen`, the ids of what it holds and wears in `equipment`, the `Item` of an item or a frame, and the synced `attributes` with their base; not what only the server keeps.
 
 ### `merge-data: func(uuid: string, data: string) -> result<_, string>`
 
 Merges an SNBT compound into the entity's data, as `/data merge entity` does. Players refuse.
 
 ### `attribute: func(uuid: string, attribute: identifier) -> option<attribute-value>`
+
+On the client (API 0.4.215) the attributes the server syncs to clients: `max_health`, `armor`, `movement_speed`, `jump_strength`, `scale`... of every entity the client sees.
 
 ### `set-attribute-base: func(uuid: string, attribute: identifier, value: f64) -> bool`
 
@@ -1492,7 +1494,7 @@ The block a player digs (API 0.4.179).
 
 ### `digging: func(player: string) -> option<dig-state>`
 
-What a player digs now, on the server (API 0.4.179): none while it digs nothing, and in creative mode, which breaks at once. With `world.set-cracks` a mod shows the cracks of an area tool on the blocks around; `happenings.digging` says when digging starts and stops.
+What a player digs now, on the server (API 0.4.179): none while it digs nothing, and in creative mode, which breaks at once. On the client (API 0.4.215) what its own player digs, as the client counts it; `ticks` is 0 there. With `world.set-cracks` a mod shows the cracks of an area tool on the blocks around; `happenings.digging` says when digging starts and stops.
 
 ### `frozen: func(uuid: string) -> option<u32>`
 
@@ -2378,7 +2380,7 @@ Bytes from this mod's other half over the network (`channel`).
 Which events of a kind a mod wants. Every list that is not empty must match; a list holds ids and `#tags`. Blocks and items that mods declared match by their id only.
 
 - `blocks: list<string>` — `block-break`, `block-place`, `block-interact`: the block, whatever its properties.
-- `items: list<string>` — `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item. For `block-break` what the player has in the main hand (API 0.4.194).
+- `items: list<string>` — `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item. For `block-break` what the player has in the main hand (API 0.4.194). For `entity-damage` what the victim wears on its head, chest, legs and feet, any of them (API 0.4.214).
 - `entities: list<string>` — `entity-damage`, `entity-death`, `entity-spawn`, `entity-interact`: the kind of the victim, the new entity or the target.
 
 ### variant `outcome`
@@ -5415,6 +5417,10 @@ Says how the hands show in the first person (API 0.4.194). It stays until the ne
 
 Whether this client's player holds the main hand on the left (API 0.4.194), by the game's options: what stands beside the hotbar for a hand is mirrored then. False on the server.
 
+### `picked-item: func(block: string) -> option<identifier>`
+
+The item a block is picked as with the middle button (API 0.4.215), `minecraft:wheat_seeds` for `minecraft:wheat[age=3]`, or none for one that is picked as nothing (air, fire). Without the block entity's data. None on the server.
+
 ## Интерфейс `textures`
 
 Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene` and wherever else the API takes a texture of the client; it wins over a file with that name. Pixels are `0xAARRGGBB`, row by row from the top. They are gone when the player leaves the world. Ignored on the server. Since 0.4.5.
@@ -5439,7 +5445,7 @@ Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. 
 
 ## Интерфейс `overlays`
 
-Things the client draws by itself into its own interface: icons on the bars of the game and on bars of mods, rows of icons in the tooltips of food and lines on the F3 screen. A mod describes them once, in `init` or when its settings change. The engine fills in the numbers and draws them every frame without a call into the mod. Each function that sets a list replaces all that this mod set with it; an empty list takes it away. A list with a name the engine does not know is refused as a whole. Ignored on the server, but for `set-amount`. Since 0.4.10.  Amounts of mods (0.4.21) are numbers of a player that a mod gives with `set-amount` and calls `<mod>:<id>`: what a bar shows, what its conditions ask and what F3 lines print. One that was never given is 0.
+Things the client draws by itself into its own interface: icons on the bars of the game and on bars of mods, rows of icons in the tooltips of food and lines on the F3 screen. A mod describes them once, in `init` or when its settings change. The engine fills in the numbers and draws them every frame without a call into the mod. Each function that sets a list replaces all that this mod set with it; an empty list takes it away. A list with a name the engine does not know is refused as a whole. Ignored on the server, but for `set-amount` and `share-ender-chests`. Since 0.4.10.  Amounts of mods (0.4.21) are numbers of a player that a mod gives with `set-amount` and calls `<mod>:<id>`: what a bar shows, what its conditions ask and what F3 lines print. One that was never given is 0.
 
 ### record `texture-part`
 
@@ -5607,6 +5613,147 @@ Points a needle of this mod for a player (API 0.4.159), as `view.set-needle` doe
 ### `point-needle-among: func(player: string, name: string, marks: list<needle-mark>) -> result<_, string>`
 
 The same with several places (API 0.4.174), 64 at most: the needle points to the closest of those in its dimension. A compass in other hands, in a frame or on the ground points to the one closest to it. Without any the needle goes round slowly.
+
+### variant `preview-source`
+
+Where the things of a preview come from (API 0.4.214).
+
+- `container` — `minecraft:container` of the stack, slot by slot.
+- `bundle` — `minecraft:bundle_contents`: one slot for each stack inside, the oldest first, and only as many slots as stacks are inside; the item picked with the wheel is marked.
+- `ender-chest` — The ender chest of the client's own player: what the server sends (`share-ender-chests`) or, without that, what the client saw in it when the player closed it last, kept on disk for each world and server.
+- `block-entity(string)` — One stack under this key of `minecraft:block_entity_data`, as a lectern keeps its book under `Book`.
+
+### enum `preview-theme`
+
+How a preview looks (API 0.4.214).
+
+- `framed` — The nine-slice sprite `preview-options.texture` in the preview's `color`, slots of 18 pixels; the free slots of a full preview are darkened.
+- `bundle` — As the game shows a bundle: cells of 24 pixels on the game's bundle slot backgrounds, as many as hold something.
+
+### enum `preview-loot`
+
+What a stack with `minecraft:container_loot` shows (API 0.4.214).
+
+- `ignored` — The loot table is not looked at: such stacks are previewed as others.
+- `told` — No preview; the lines `preview-options.loot-info` says.
+- `masked` — No preview; with `loot-info` `hide` the line `loot-mask` instead, as a shulker box with loot writes `???????`.
+
+### enum `preview-hints`
+
+When a stack gets the lines and the key hints of its preview (API 0.4.214).
+
+- `always`
+- `with-component` — When it has the component of its source (`container`, `bundle_contents`, `block_entity_data`).
+- `with-preview` — When there is something to preview.
+
+### record `preview`
+
+The previews of some items (API 0.4.214).
+
+- `items: list<string>` — Item ids or `#tags`, at most 256. A stack takes the first preview that names it. One with none is for every stack with `minecraft:container` that no preview names.
+- `source: preview-source`
+- `slots: u32` — Slots of the full preview, 1 to 256.
+- `columns: u32` — Columns of the full and of the compact preview, 0 for `preview-options.columns`.
+- `compact-columns: u32`
+- `color: u32` — `0xRRGGBB` of the frame while `preview-options.colored`.
+- `theme: option<preview-theme>` — None for `preview-options.theme`.
+- `loot: preview-loot`
+- `hints: preview-hints`
+- `count-line: bool` — The count line (`preview-texts.contains` or `empty`) while the full preview is not shown.
+- `compact-hint: string` — Translation keys of the hints: what the preview key shows, what the full preview key shows, and what the lock key does.
+- `full-hint: string`
+- `lock-hint: string`
+
+### enum `preview-place`
+
+Where a preview stands (API 0.4.214).
+
+- `inside` — In the tooltip, right under the name.
+- `outside` — Above the tooltip, or below it when there is no room above.
+- `outside-top`
+- `outside-bottom`
+
+### enum `preview-merge`
+
+How a compact preview merges stacks of the same item that differ in components (API 0.4.214).
+
+- `ignore` — One stack without the components.
+- `first-item` — One stack with the components of the first.
+- `separate` — Apart.
+
+### enum `preview-order`
+
+The order of a compact preview (API 0.4.214).
+
+- `stack-size` — The most first; the same counts in slot order.
+- `slot-order` — As the stacks first stand in the slots.
+
+### enum `preview-lines`
+
+Which lines tell what is inside (API 0.4.214).
+
+- `game` — Those of the game (`minecraft:container` names five stacks).
+- `instead` — The preview's count line and loot lines instead of them.
+- `none` — Neither.
+
+### enum `preview-loot-info`
+
+What the lines of a stack with `minecraft:container_loot` tell (API 0.4.214).
+
+- `hide`
+- `simple` — `preview-texts.loot-simple`.
+- `advanced` — `loot-advanced` and the id of the table under it.
+
+### record `preview-texts`
+
+Translation keys of the lines of previews (API 0.4.214).
+
+- `contains: string` — With `%s` for the number of stacks.
+- `empty: string`
+- `loot-simple: string`
+- `loot-advanced: string`
+- `loot-mask: string` — The literal text instead of a masked loot table.
+- `no-ender-chest: string` — Of an ender chest the client never saw.
+
+### record `preview-options`
+
+What holds for all previews of a mod (API 0.4.214).
+
+- `key: string` — Bindings of this mod (`keys.register`): the key that shows the preview, the one that shows the full preview with it, and the one that holds the tooltip in place.
+- `full-key: string`
+- `lock-key: string`
+- `always-on: bool` — The preview shows without the key.
+- `swap-modes: bool` — The key shows the full preview and the key with the full preview key the compact one.
+- `merge: preview-merge`
+- `order: preview-order`
+- `columns: u32` — Columns, 1 to 64.
+- `short-counts: bool` — Counts of 1000 and more as `1.2k`.
+- `colored: bool` — Frames in the colour of their preview; white otherwise.
+- `place: preview-place`
+- `theme: preview-theme`
+- `lines: preview-lines`
+- `key-hints: bool` — The hints of the keys in the tooltips.
+- `loot-info: preview-loot-info`
+- `hide-lore: list<string>` — Items whose `minecraft:lore` the tooltip leaves out, ids or `#tags`.
+- `texture: string` — The sprite of the `framed` theme, `<mod>:<path>` under `textures/gui/sprites`.
+- `ask-server: bool` — The client asks a server that shares ender chests for its player's.
+- `texts: preview-texts`
+
+### `set-previews: func(previews: list<preview>, options: preview-options) -> result<_, string>`
+
+Client (API 0.4.214): the previews of this mod; an empty list takes them away. At most 64 previews. Ignored on the server.
+
+### enum `ender-sharing`
+
+How a server shares the ender chests of players with their clients (API 0.4.214).
+
+- `none`
+- `active` — When they change, at most once a second.
+- `passive` — When the client asks, as a preview of it shows.
+
+### `share-ender-chests: func(sharing: ender-sharing)`
+
+Server (API 0.4.214): shares each player's ender chest with their client for its previews, over the channels of the mod Shulker Box Tooltip (`shulkerboxtooltip:*`), so clients with that mod see them too. Only clients that ask get them. The last call of any mod counts. Ignored on the client.
 
 ## Интерфейс `lenses`
 
@@ -6253,7 +6400,7 @@ What is on the screen.
 
 ### `draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>`
 
-Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down. - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are. - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's `set-stacks`, counted from 0, with all its components; the text is written where 6 writes the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it: the text is the count, and the bar of the damage is there. - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the markers of players, banners and structures turned as on it, without the names of banners; flag 1 leaves the markers out. A map the client has not been sent draws nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`. - 22 scaled text: x, y, color, flags, widest, scale, text, length (API 0.4.190). As 4, with letters `scale` thousandths as large, from 100 to 4000: 778 writes the small text of the panels of Tinkers' Construct. `widest` counts the pixels as drawn. - 23 keys: mask, want (API 0.4.191). What follows, until a 24, is there (drawn, hovered and clicked) only while of the keys in `mask` (1 Shift, 2 Control, 4 Alt) those in `want` are held and the others not. The client follows the keys every frame. Groups nest, and those left open close at the end; clips (8, 9) work inside hidden ones, fields and maps (13, 16) do not look at the keys. - 24 end of keys (API 0.4.191). - 25 under (API 0.4.191). What follows, until a 26, is drawn on the layer `menu` after the picture of the menu but under its slots and their items; on other layers as the rest. - 26 end of under (API 0.4.191). - 27 big item: x, y, size, stack, flags (API 0.4.191). A stack `size` pixels a side, 1 to 512: of `catalog` as for 6, or with flag 1 of this mod's `set-stacks` as for 20; no count and no tooltip. - 28 tinted part of a texture: x, y, width, height, u, v, texture width, texture height, color, text, length (API 0.4.191). As 15, times the color: its alpha makes it see-through. - 29 fluid: x, y, width, height, color, text, length (API 0.4.194). The still picture of a fluid, by its id in the text, `minecraft:lava`, over the place in tiles of 16 from its lower left corner, as tanks in menus draw it; times the color, white for the fluid's own. A fluid nobody knows draws nothing.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
+Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down. - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are. - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's `set-stacks`, counted from 0, with all its components; the text is written where 6 writes the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it: the text is the count, and the bar of the damage is there. - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the markers of players, banners and structures turned as on it, without the names of banners; flag 1 leaves the markers out. A map the client has not been sent draws nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`. - 22 scaled text: x, y, color, flags, widest, scale, text, length (API 0.4.190). As 4, with letters `scale` thousandths as large, from 100 to 4000: 778 writes the small text of the panels of Tinkers' Construct. `widest` counts the pixels as drawn. - 23 keys: mask, want (API 0.4.191). What follows, until a 24, is there (drawn, hovered and clicked) only while of the keys in `mask` (1 Shift, 2 Control, 4 Alt) those in `want` are held and the others not. The client follows the keys every frame. Groups nest, and those left open close at the end; clips (8, 9) work inside hidden ones, fields and maps (13, 16) do not look at the keys. - 24 end of keys (API 0.4.191). - 25 under (API 0.4.191). What follows, until a 26, is drawn on the layer `menu` after the picture of the menu but under its slots and their items; on other layers as the rest. - 26 end of under (API 0.4.191). - 27 big item: x, y, size, stack, flags (API 0.4.191). A stack `size` pixels a side, 1 to 512: of `catalog` as for 6, or with flag 1 of this mod's `set-stacks` as for 20; no count and no tooltip. - 28 tinted part of a texture: x, y, width, height, u, v, texture width, texture height, color, text, length (API 0.4.191). As 15, times the color: its alpha makes it see-through. - 29 fluid: x, y, width, height, color, text, length (API 0.4.194). The still picture of a fluid, by its id in the text, `minecraft:lava`, over the place in tiles of 16 from its lower left corner, as tanks in menus draw it; times the color, white for the fluid's own. A fluid nobody knows draws nothing. - 30 fine fill: x, y of one corner, x, y of the other, color (API 0.4.215). The places are the bits of `f32`, in parts of GUI pixels: the lines half a pixel thick of Jade. - 31 fine sprite: x, y, width, height, sprite width, sprite height, u, v, part width, part height, color, text, length (API 0.4.215). The part `u, v` to `u + part width, v + part height` of a GUI sprite, seen as `sprite width × sprite height` units, over the place, times the color; all numbers but the color are the bits of `f32`. A sprite with `tile` or `nine_slice` scaling is drawn whole at its size and cut to the place. Jade's progress bars.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
 
 ### `set-stacks: func(stacks: list<item-stack>) -> result<_, string>`
 
@@ -6284,6 +6431,69 @@ Says that a field is the search of a list of all things beside the menus, as a c
 ### `take-areas: func(areas: list<rect>)`
 
 Says where this mod draws panels of its own beside the window of the open menu (API 0.4.194), in place of what it said before: they come to all mods in `layout.taken`, and a recipe viewer leaves them free, as `getGuiExtraAreas` of JEI. At most 64. Another menu forgets them.
+
+### record `panel-sprite`
+
+A picture under a `hud-panel` (API 0.4.215): a GUI sprite over the whole box as it moves, grown by `outset` pixels on every side. Sprites with `nine_slice` in their `.png.mcmeta` stretch so.
+
+- `id: string`
+- `outset: s32`
+
+### record `panel-bar`
+
+A thin bar along the lower edge of a `hud-panel` (API 0.4.215), as Jade shows how far a block is broken.
+
+- `fill: f32` — 0 to 1 of the width.
+- `per-tick: f32` — How much it grows in a tick: the client moves it on by itself between two calls of the mod, as the game's cracks grow between ticks, up to one tick ahead.
+- `color: u32` — `0xAARRGGBB`.
+- `offsets: tuple<f32, f32, f32, f32>` — How far its edges lie from those of the box: up, right, down and left, in pixels of the panel.
+
+### record `panel-hint`
+
+A small picture that breathes at the middle of the lower edge of a `hud-panel` (API 0.4.215): Jade's sign that a key shows more, as its `SneakyDetails` with `breath`. With b the time into the period, in fifths of a tick, less 2: while b is at most 4 it shows `distance` times b pixels lower, with an alpha of 1 less half of |b|; else it is not there.
+
+- `id: string`
+- `width: s32`
+- `height: s32`
+- `offset-x: f32`
+- `offset-y: f32`
+- `distance: f32`
+- `period: f32` — In fifths of a tick, at least 6.
+
+### enum `boss-bar-room`
+
+What a `hud-panel` does where the bars of bosses are (API 0.4.215).
+
+- `overlap` — Nothing.
+- `push-down` — It moves down under them when they meet.
+- `hide` — It does not show while there are any.
+
+### record `hud-panel`
+
+A box of the HUD that the client moves, grows and fades by itself in every frame (API 0.4.215), so a mod says only now and then where it is to be: the box of Jade. While a mod has one, what it draws on the layer `hud` is drawn in it: moved to the box's corner, made `scale` times as large, cut to the box as it grows and faded with it; items do not show while it is less than half there.
+
+- `x: f32` — Where it stands, as Jade places its box: the point `x` of the screen's width from the left and `y` of its height from the top (0 to 1) is the point `anchor-x` of the box's width and `anchor-y` of its height. A new place or size starts a move of 75 milliseconds from where the box is now; the client follows the size of the screen by itself.
+- `y: f32`
+- `anchor-x: f32`
+- `anchor-y: f32`
+- `width: f32` — Its size in pixels of the layer, before `scale`.
+- `height: f32`
+- `scale: f32` — 1 draws the layer as it is.
+- `auto-scale: f32` — When the box would be higher than this part of the screen (0 to 1), it is made smaller: to half its scale, or to just that height if that is larger. 0 never.
+- `backgrounds: list<panel-sprite>` — Drawn first, in this order, at the size the box has in each frame.
+- `background-alpha: f32` — 0 to 1: of the backgrounds and the bar.
+- `bar: option<panel-bar>`
+- `hint: option<panel-hint>`
+- `shown: bool` — Whether it is there. It shows on for `linger` ticks after this turns false.
+- `linger: f32`
+- `animated: bool` — Moves, grows and fades in about four frames; without it the box jumps and shows at once.
+- `boss-bars: boss-bar-room`
+- `hide-in-screens: bool` — It goes while a screen of the game is open: a menu, the chat, the pause screen.
+- `hide-with-tab-list: bool` — It goes while the list of players (Tab) shows.
+
+### `set-hud-panel: func(panel: option<hud-panel>)`
+
+Puts this mod's HUD panel in place of the one before (API 0.4.215); `none` takes it away at once. Only one panel a mod.
 
 ### `fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>`
 

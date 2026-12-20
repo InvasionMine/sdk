@@ -614,6 +614,13 @@ interface projectiles {
     /// with none after the nearest it sees. False when it does not home, is gone or the target
     /// is not there. Since 0.4.54.
     home-on: func(projectile: string, target: option<string>) -> bool;
+    /// Makes a flying projectile of `[[projectiles]]` like a snowball go off near `target` without striking
+    /// it, as a fuse does (API 0.4.210): within a block of its feet, or as soon as it begins to move away
+    /// from them less than `distance` blocks off, 0 to 64, but not in the first `after` ticks of its
+    /// flight. Mods hear `projectile-hit` without a target. With no target it goes near everybody
+    /// again. Not saved. False when it is gone or like an arrow, the target is not in its dimension,
+    /// the distance is out of range, and on the client.
+    go-off-near: func(projectile: string, target: option<string>, distance: f64, after: u32) -> bool;
 
     /// What one flying projectile of `[[projectiles]]` does otherwise than its entry says, as
     /// the fields of the same names; what is absent stays as it was. Since 0.4.89.

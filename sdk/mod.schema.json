@@ -7376,6 +7376,11 @@
           "description": "It is as bright in the dark as by day.",
           "type": "boolean"
         },
+        "goes_off": {
+          "default": false,
+          "description": "The end of its `lifetime` counts as a hit (API 0.4.210). Unlike with `fuse`, blocks stop it\nbefore.",
+          "type": "boolean"
+        },
         "gravity": {
           "default": null,
           "description": "What it falls faster every tick: 0.03, arrows 0.05; 0 flies straight on.",
@@ -7547,6 +7552,16 @@
           "format": "float",
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "through_blocks": {
+          "default": null,
+          "description": "Ticks from its launch in which it flies through blocks (API 0.4.210); as many as `lifetime` for\nits whole flight.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
             "null"
           ]
         },

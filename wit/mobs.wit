@@ -201,12 +201,15 @@ interface mobs {
     /// or part, or a number is not finite or out of range. Only on the server. API 0.4.187.
     set-part: func(uuid: string, part: string, place: option<mob-part>) -> bool;
     /// The parts of a mob where they are now, in the order of `mod.toml`; a part without a size
-    /// has no box and is left out. Empty for a mob without parts. API 0.4.187.
+    /// has no box and is left out. Empty for a mob without parts. API 0.4.187. A mod's dragon has the
+    /// eight of the game's (API 0.4.210): `head`, `neck`, `body`, `tail_1` to `tail_3`, `wing_left`, `wing_right`.
     part-boxes: func(uuid: string) -> list<part-box>;
     /// The part of a mob that the last blow, shot, blast or click struck; `none` when it struck
     /// the mob's own box or came from nothing that strikes (fire, a fall, a potion). In `hurt`
     /// and `interact` of `mob-handler` and in the events `entity-damage` and `entity-interact`
-    /// it is the hit or the click being decided. Not saved. Only on the server. API 0.4.187.
+    /// it is the hit or the click being decided. Not saved. Only on the server. API 0.4.187. Of a
+    /// mod's dragon (API 0.4.210) too, which takes a quarter of a hit and up to 1 more on all but its head
+    /// and neck, `none` included, after `hurt` answered.
     hit-part: func(uuid: string) -> option<string>;
 }
 

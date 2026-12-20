@@ -1819,6 +1819,10 @@ Shoots one from before the eyes of a player or a mob to where they look, with th
 
 Sends a flying projectile with `homing` after `target`, which must be in its dimension, or with none after the nearest it sees. False when it does not home, is gone or the target is not there. Since 0.4.54.
 
+### `go-off-near: func(projectile: string, target: option<string>, distance: f64, after: u32) -> bool`
+
+Makes a flying projectile of `[[projectiles]]` like a snowball go off near `target` without striking it, as a fuse does (API 0.4.210): within a block of its feet, or as soon as it begins to move away from them less than `distance` blocks off, 0 to 64, but not in the first `after` ticks of its flight. Mods hear `projectile-hit` without a target. With no target it goes near everybody again. Not saved. False when it is gone or like an arrow, the target is not in its dimension, the distance is out of range, and on the client.
+
 ### record `tuning`
 
 What one flying projectile of `[[projectiles]]` does otherwise than its entry says, as the fields of the same names; what is absent stays as it was. Since 0.4.89.
@@ -4883,11 +4887,11 @@ Moves a part of a mob of a mod and gives it another size, as the `setPos` of a `
 
 ### `part-boxes: func(uuid: string) -> list<part-box>`
 
-The parts of a mob where they are now, in the order of `mod.toml`; a part without a size has no box and is left out. Empty for a mob without parts. API 0.4.187.
+The parts of a mob where they are now, in the order of `mod.toml`; a part without a size has no box and is left out. Empty for a mob without parts. API 0.4.187. A mod's dragon has the eight of the game's (API 0.4.210): `head`, `neck`, `body`, `tail_1` to `tail_3`, `wing_left`, `wing_right`.
 
 ### `hit-part: func(uuid: string) -> option<string>`
 
-The part of a mob that the last blow, shot, blast or click struck; `none` when it struck the mob's own box or came from nothing that strikes (fire, a fall, a potion). In `hurt` and `interact` of `mob-handler` and in the events `entity-damage` and `entity-interact` it is the hit or the click being decided. Not saved. Only on the server. API 0.4.187.
+The part of a mob that the last blow, shot, blast or click struck; `none` when it struck the mob's own box or came from nothing that strikes (fire, a fall, a potion). In `hurt` and `interact` of `mob-handler` and in the events `entity-damage` and `entity-interact` it is the hit or the click being decided. Not saved. Only on the server. API 0.4.187. Of a mod's dragon (API 0.4.210) too, which takes a quarter of a hit and up to 1 more on all but its head and neck, `none` included, after `hurt` answered.
 
 ## Интерфейс `mob-handler`
 

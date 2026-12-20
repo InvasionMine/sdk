@@ -24,6 +24,13 @@ interface items {
     /// mod.
     add-charge: func(owner: owner, index: s32, amount: s32) -> s32;
 
+    /// API 0.4.204: move up to limit in total from one carried item to others, in order, in one
+    /// server call. Inventory slots 0..35, 98 (selected), 99 (off hand), 100..103 (armour).
+    /// At most 64 targets. Counts each physical slot once. Skips the source, stacked items
+    /// and receivers with portable=false. Each pair obeys extract and receive. Returns the
+    /// amount actually moved (zero for a bad source, an oversized request or no player).
+    distribute-charge: func(player: string, source: s32, targets: list<s32>, limit: u32) -> u32;
+
     /// Wears the item in a slot as its use does (API 0.4.158): Unbreaking may spare it, nothing of a player
     /// in creative mode wears, and one that bears no more goes with the sound of a breaking item.
     /// Whether it broke; none when nothing that wears is there. On the server only. An item with

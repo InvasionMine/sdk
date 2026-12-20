@@ -40,7 +40,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-tachyon-sdk = { git = "https://gitlab.com/invasion-mc/sdk.git", tag = "v0.4.203" }
+tachyon-sdk = "0.4.209"
 
 [profile.release]
 opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
@@ -52,7 +52,7 @@ strip = "debuginfo"      # имена функций остаются: с ним
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.203/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.209/sdk/mod.schema.json
 
 [mod]
 id = "greeter"
@@ -103,6 +103,16 @@ cargo build --release --target wasm32-wasip2
 [target.wasm32-wasip2]
 rustflags = ["-C", "target-feature=+simd128"]
 ```
+
+В `[items.charge]` поле `hide_full = true` (API 0.4.206) скрывает полоску на значке полностью заряженной стопки. Строкой в подсказке независимо управляет `line`.
+
+В API 0.4.204 для зарядки экипировки есть `items::distribute_charge`, для переноса заряда ингредиентов есть рецепт `tachyon:crafting_shaped_charged`. Пределы передачи, приём от предметов и замену при полном заряде задают поля `receive`, `extract`, `portable` и `filled` секции `[items.charge]`. Генератор понимает `burn_step` и `warmup`. `machines::strike_in` наносит удар без передачи списка целей. Для часов и полок есть `world::add_day_time` и `world::bookshelves`. В момент попадания `projectiles::carried_by` видит и удаляемый снаряд.
+
+Для машины с большим инвентарём укажите в `[[machines]]` только нужные на каждом ходу слоты, например `tick_slots = [0, 1]` (API 0.4.204). Остальные доступны через `machines::get`. Без поля в ход попадают все непустые слоты.
+
+Для взрывов в API 0.4.204 есть `lying::blast_damage(&uuid)` и `world::clear_columns`. Первый даёт урон вещи внутри `things_blasted`. Второй убирает вертикальные отрезки без лута и урона за один вызов на 32 768 позиций. Модам защиты доступны `Explosion` и `Blast`.
+
+API 0.4.205 добавляет `lying::attract(&uuid, 8, 4, &[])` для сбора вещей и опыта за один вызов на сервере. Трёхмерная модель снаряда получает `shake` в тиках после удара.
 
 Что ещё влияет на скорость мода — в [`MODS.md`](docs/MODS.md), «Скорость кода».
 

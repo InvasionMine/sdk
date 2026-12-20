@@ -53,6 +53,9 @@ interface %world {
     game-time: func() -> s64;
     /// Ticks of the dimension's day clock (a day has 24000); 0 in dimensions without one.
     day-time: func(dimension: identifier) -> s64;
+    /// API 0.4.204. Advance the dimension's day clock, keeping partial ticks. False without a clock.
+    /// Does not advance game-time, scheduled ticks or entity ages.
+    add-day-time: func(dimension: identifier, ticks: u32) -> bool;
 
     is-loaded: func(dimension: identifier, pos: block-pos) -> bool;
     /// The block state, `minecraft:oak_stairs[facing=east,half=bottom,...]`, or the id of a
@@ -72,6 +75,18 @@ interface %world {
     /// Sets many blocks in order, at most 32768; how many changed. Stops at the first one that
     /// fails; the ones before it stay.
     set-blocks: func(dimension: identifier, changes: list<block-change>) -> result<u32, string>;
+
+    /// A vertical span in one column, from bottom to top, both inclusive. API 0.4.204.
+    record block-column {
+        bottom: block-pos,
+        top-y: s32,
+    }
+
+    /// Erases the breakable blocks in a set of columns without drops, as for an implosion.
+    /// No damage or sound. Skips air, unloaded positions, the protected spawn and positions
+    /// outside the border. Mods may spare blocks through the blast happening at center.
+    /// At most 32768 positions including overlaps. Returns how many changed. API 0.4.204.
+    clear-columns: func(dimension: identifier, center: vec3, columns: list<block-column>) -> result<u32, string>;
     /// Breaks a block with its effects. With `drops` its loot falls and a container spills what
     /// it holds; without, both are gone. False for air.
     break-block: func(dimension: identifier, pos: block-pos, drops: bool) -> bool;
@@ -304,6 +319,9 @@ interface %world {
     /// server; on the client as well (API 0.4.194), for states written out with all properties, as
     /// `get-block` gives them. Since API 0.4.109.
     block-info: func(state: string) -> option<block-facts>;
+    /// API 0.4.204. Enchanting power as an enchanting table here sees it, in whole bookshelves,
+    /// including mod blocks and obstructed lines of sight. None without a loaded position.
+    bookshelves: func(dimension: identifier, pos: block-pos) -> option<s32>;
     /// Whether a block state stops what moves and what flows (API 0.4.194), as stone, a slab and a fence do, and
     /// a torch, a flower, a rail and cobweb do not (`BlockState.blocksMotion`): water washes the others
     /// away. The state and the side as for `block-info`.

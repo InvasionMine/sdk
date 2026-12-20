@@ -828,6 +828,10 @@ Ticks the world has run.
 
 Ticks of the dimension's day clock (a day has 24000); 0 in dimensions without one.
 
+### `add-day-time: func(dimension: identifier, ticks: u32) -> bool`
+
+API 0.4.204. Advance the dimension's day clock, keeping partial ticks. False without a clock. Does not advance game-time, scheduled ticks or entity ages.
+
 ### `is-loaded: func(dimension: identifier, pos: block-pos) -> bool`
 
 ### `get-block: func(dimension: identifier, pos: block-pos) -> option<string>`
@@ -849,6 +853,17 @@ Changes a block as the code of the game does (`setBlockAndUpdate`, API 0.4.194):
 ### `set-blocks: func(dimension: identifier, changes: list<block-change>) -> result<u32, string>`
 
 Sets many blocks in order, at most 32768; how many changed. Stops at the first one that fails; the ones before it stay.
+
+### record `block-column`
+
+A vertical span in one column, from bottom to top, both inclusive. API 0.4.204.
+
+- `bottom: block-pos`
+- `top-y: s32`
+
+### `clear-columns: func(dimension: identifier, center: vec3, columns: list<block-column>) -> result<u32, string>`
+
+Erases the breakable blocks in a set of columns without drops, as for an implosion. No damage or sound. Skips air, unloaded positions, the protected spawn and positions outside the border. Mods may spare blocks through the blast happening at center. At most 32768 positions including overlaps. Returns how many changed. API 0.4.204.
 
 ### `break-block: func(dimension: identifier, pos: block-pos, drops: bool) -> bool`
 
@@ -1029,6 +1044,10 @@ Where a dimension's blocks can be. Since API 0.4.109.
 ### `block-info: func(state: string) -> option<block-facts>`
 
 What a block state is: written as in `get-block`, properties left out with their defaults, or the id of a block a mod declared. None for a block nobody knows. On the server; on the client as well (API 0.4.194), for states written out with all properties, as `get-block` gives them. Since API 0.4.109.
+
+### `bookshelves: func(dimension: identifier, pos: block-pos) -> option<s32>`
+
+API 0.4.204. Enchanting power as an enchanting table here sees it, in whole bookshelves, including mod blocks and obstructed lines of sight. None without a loaded position.
 
 ### `blocks-motion: func(state: string) -> option<bool>`
 
@@ -1738,6 +1757,14 @@ Says which items the handler hears of, ids and `#tags`: those of `soaking` while
 
 The things whose boxes reach into a box, at most 1024. `entities.take-item` takes of them.
 
+### `attract: func(player: string, items: u32, experience: u32, ignored: list<identifier>) -> u32`
+
+API 0.4.205. Pull nearby item stacks and experience orbs to a player in one server pass. Each radius (0 disables, maximum 64) is the half-width of a cube around the feet. Excludes permanent and other players' drops and up to 4096 named items. Clears normal pickup delays and motion. Up to 1024 entities per call. Returns the number of item stacks moved, not the number accepted. Pickup rules and experience hooks still apply.
+
+### `blast-damage: func(uuid: string) -> f32`
+
+Damage this explosion would inflict on one of the watched things in the current lying-handler.blasted call. Zero outside the call and for any other UUID. API 0.4.204.
+
 ## Интерфейс `lying-handler`
 
 An optional export: hears of things that lie in the world, those the mod watches with `lying.watch` (API 0.4.159).
@@ -1828,7 +1855,7 @@ A stack a projectile carries (API 0.4.179): a thrown tool, a shuriken, an arrow 
 
 ### `carried-by: func(projectile: string) -> option<item-stack>`
 
-The stack a flying projectile carries (API 0.4.179): what `shoot-carrying` gave it, else the item a projectile of `[[projectiles]]` was thrown or shot as, the stack of an arrow or a trident. None for others, for one that is gone, and on the client.
+The stack a flying projectile carries (API 0.4.179): what `shoot-carrying` gave it, else the item a projectile of `[[projectiles]]` was thrown or shot as, the stack of an arrow or a trident. API 0.4.204: during projectile-hit this includes the impacting shot, even when marked for removal. None for others, for one that is gone, and on the client.
 
 ### `set-carried: func(projectile: string, carried: carried) -> bool`
 
@@ -3068,6 +3095,10 @@ Sets the charge, at most to the item's `max`; the charge it has now.
 
 Adds to the charge, or takes from it when `amount` is negative, as far as it goes: how much it changed, 0 when the slot holds no item with a charge. Works for items of every mod.
 
+### `distribute-charge: func(player: string, source: s32, targets: list<s32>, limit: u32) -> u32`
+
+API 0.4.204: move up to limit in total from one carried item to others, in order, in one server call. Inventory slots 0..35, 98 (selected), 99 (off hand), 100..103 (armour). At most 64 targets. Counts each physical slot once. Skips the source, stacked items and receivers with portable=false. Each pair obeys extract and receive. Returns the amount actually moved (zero for a bad source, an oversized request or no player).
+
 ### `wear: func(owner: owner, index: s32, amount: u32) -> option<bool>`
 
 Wears the item in a slot as its use does (API 0.4.158): Unbreaking may spare it, nothing of a player in creative mode wears, and one that bears no more goes with the sound of a breaking item. Whether it broke; none when nothing that wears is there. On the server only. An item with `breaks = false` (API 0.4.179) stays where it is, broken, at its `max_damage`: true when it broke just now, and it wears no further.
@@ -3413,7 +3444,7 @@ A machine in a loaded chunk.
 - `kind: identifier` — The machine's id in `mod.toml` with the mod's: `factory:crusher`.
 - `state: string` — The block with its properties: `factory:crusher[facing=north,lit=false]`; of a part on a bus, that of the bus (API 0.4.143).
 - `values: list<s32>` — The numbers of the machine in the order of `values` in `mod.toml`.
-- `slots: list<slot>` — The slots that hold something.
+- `slots: list<slot>` — The slots that hold something. API 0.4.204: in machine-handler.tick only, tick_slots in mod.toml can restrict this list without changing slot indices. get, in-box, machine events and machine life still see all occupied slots.
 - `power: u8` — The strongest redstone signal the block gets, 0 to 15; a part on a bus gets that of the bus (API 0.4.143).
 
 ### record `ticking`
@@ -3867,6 +3898,10 @@ Hits as a player hits at full strength with the item in the slot in the main han
 ### `strike-charged: func(blow: blow, charge: f32) -> bool`
 
 As `strike`, by a player who hits before the weapon is ready again (API 0.4.184): `charge` is the attack strength from 0 to 1, as the bar under the crosshair shows it, cut to that (NaN is 0); `strike` hits with 1. As in the game, the damage of the item counts 0.2 + 0.8 × charge² of itself and what enchantments add counts `charge` of itself; above 0.9 the hit is strong, else weak (its sound). Knockback, fire aspect and other effects of enchantments after the hit do not depend on it. An item whose `minimum_attack_charge` is above `charge` hits nothing. Whether it hurt.
+
+### `strike-in: func(machine: block-ref, min: vec3, max: vec3, weapon: item-stack, damage: f32) -> option<bool>`
+
+API 0.4.204. Hit one random living mob intersecting the box, within the machine's reach. No players or armour stands. The machine's built-in weapon gives enchantments and loot, without wearing. Damage is the base attack before enchantments. None for no eligible target or invalid input, otherwise whether the attack hurt. No list of entities crosses the API.
 
 ### `use-on-entity: func(blow: blow) -> bool`
 
@@ -5396,7 +5431,7 @@ Drawing in the world, on the client. What a mod draws stays until it draws somet
 
 ### `draw: func(`
 
-Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows in one dimension. `ops` are drawing operations one after the other, a code and its numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`, so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at most 262144 numbers together.  Flags: 1 also shows through everything in front of it; 2 has the light of its place instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera; 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the operations 1 to 5, 11 and 13. With 1 it is drawn as without 16. 32 shows only where something is in front of it (API 0.4.174), fully bright and without fog, for the same operations: the edges of an area behind walls, fainter than those in sight. With a shader pack it does not show.  - 1 line: from, to, color, width in pixels, flags (1) - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1) - 3 box: lower corner, upper corner, color, flags (1, 2) - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture, length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of `textures`. Without one (length 0) the quad has only its color, else the color tints it. - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture, length - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line breaks work. - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]` - 9 flat text (API 0.4.138): middle, right, up, scale, text color, color behind it, flags (1, 2), text, length. Its lines run along `right` and its top is towards `up`, `up` is made square to `right`, and it is seen from the side `right × up` points to: the amount on a storage monitor of AE2. - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage monitor of AE2. - 11 beam (API 0.4.150): two ends, width in blocks, blocks for one length of the texture (0 stretches it over the whole beam), lengths of the texture it runs on from the first end in a second, color, flags (1, 16), texture, length. A ribbon that faces the camera. An end is what it hangs on, an entity (text and length of its UUID, length 0 without one) and three numbers: 0 is the origin, the numbers are the place; 1 the feet of the entity, 2 its eyes, 3 its main hand, 4 its off hand, the numbers are added to the place; 5 what the entity looks at, the first block up to so many blocks (the first number, at most 256) from its eyes. - 12 follow (API 0.4.150): what it hangs on (0 to 5), an entity as above, three numbers. The operations after it count their positions from there instead of the origin, until another 12; with 0 from the origin again. They move with the entity, but do not turn with it. - 13 moving picture (API 0.4.150): middle, width, height, color, flags (1, 2, 4, 16), frames, ticks a frame, degrees it turns in a second, texture, length. Like 5; the texture is a strip of so many frames, one under another, shown in turn. - 14 on an item (API 0.4.153): an entity (text and length of its UUID), 1 for its off hand or 0, the id of the item it is for, length (0 for any item). The operations after it, until another 12 or 14, lie on the item in that hand and tilt, swing and bob with it, in the first person and on the body of the holder. Their positions and sizes are parts of the cell of the item's model, 0 to 1: x to the right, y up, z to the front; the front of a flat item is at z 0.53. It takes 3, 4, 5, 6, 9, 10 and 13; 5, 6 and 13 face the front of the item instead of the camera. The others do not show there, flag 1 does nothing.  What hangs on an entity moves smoothly with it in every frame, without a call into the mod, and shows only while the client sees that entity. The player of this client counts too; in the first person its hands are where they are on the screen.  Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then they are fully bright whatever flag 2 says, without the shading of their sides, and only their sides turned to the camera show, so a block that is not a box (stairs) may show a side through another one of its own. Ore scanners and highlights of machines draw so.
+Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows in one dimension. `ops` are drawing operations one after the other, a code and its numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`, so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at most 262144 numbers together.  Flags: 1 also shows through everything in front of it; 2 has the light of its place instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera; 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the operations 1 to 5, 11 and 13. With 1 it is drawn as without 16. Since API 0.4.209 what the operations 1 to 5, 11 and 13 of this mod or another one draw in a fully opaque color (alpha 255), neither glowing nor showing through, hides glowing ones behind it, as the cubes of an infusion matrix hide its halo inside them; the clear parts of its texture do not. Those with a see-through color hide nothing. 32 shows only where something is in front of it (API 0.4.174), fully bright and without fog, for the same operations: the edges of an area behind walls, fainter than those in sight. With a shader pack it does not show.  - 1 line: from, to, color, width in pixels, flags (1) - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1) - 3 box: lower corner, upper corner, color, flags (1, 2) - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture, length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of `textures`. Without one (length 0) the quad has only its color, else the color tints it. - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture, length - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line breaks work. - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]` - 9 flat text (API 0.4.138): middle, right, up, scale, text color, color behind it, flags (1, 2), text, length. Its lines run along `right` and its top is towards `up`, `up` is made square to `right`, and it is seen from the side `right × up` points to: the amount on a storage monitor of AE2. - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage monitor of AE2. - 11 beam (API 0.4.150): two ends, width in blocks, blocks for one length of the texture (0 stretches it over the whole beam), lengths of the texture it runs on from the first end in a second, color, flags (1, 16), texture, length. A ribbon that faces the camera. An end is what it hangs on, an entity (text and length of its UUID, length 0 without one) and three numbers: 0 is the origin, the numbers are the place; 1 the feet of the entity, 2 its eyes, 3 its main hand, 4 its off hand, the numbers are added to the place; 5 what the entity looks at, the first block up to so many blocks (the first number, at most 256) from its eyes. - 12 follow (API 0.4.150): what it hangs on (0 to 5), an entity as above, three numbers. The operations after it count their positions from there instead of the origin, until another 12; with 0 from the origin again. They move with the entity, but do not turn with it. - 13 moving picture (API 0.4.150): middle, width, height, color, flags (1, 2, 4, 16), frames, ticks a frame, degrees it turns in a second, texture, length. Like 5; the texture is a strip of so many frames, one under another, shown in turn. - 14 on an item (API 0.4.153): an entity (text and length of its UUID), 1 for its off hand or 0, the id of the item it is for, length (0 for any item). The operations after it, until another 12 or 14, lie on the item in that hand and tilt, swing and bob with it, in the first person and on the body of the holder. Their positions and sizes are parts of the cell of the item's model, 0 to 1: x to the right, y up, z to the front; the front of a flat item is at z 0.53. It takes 3, 4, 5, 6, 9, 10 and 13; 5, 6 and 13 face the front of the item instead of the camera. The others do not show there, flag 1 does nothing.  What hangs on an entity moves smoothly with it in every frame, without a call into the mod, and shows only while the client sees that entity. The player of this client counts too; in the first person its hands are where they are on the screen.  Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then they are fully bright whatever flag 2 says, without the shading of their sides, and only their sides turned to the camera show, so a block that is not a box (stairs) may show a side through another one of its own. Ore scanners and highlights of machines draw so.
 
 ## Интерфейс `overlays`
 
@@ -6208,7 +6243,7 @@ What is on the screen.
 
 ### enum `layer`
 
-- `hud` — Over the game, also without a menu. Cannot be clicked.
+- `hud` — Over the game, also without a menu. Hidden while chat is open. Cannot be clicked.
 - `menu` — Over the open menu.
 - `window` — This mod's window (`open-window`), over everything else.
 

@@ -213,6 +213,16 @@
       "additionalProperties": false,
       "description": "Progress, fuel, energy: a part of the picture or a coloured box that fills up.",
       "properties": {
+        "charge_slot": {
+          "default": null,
+          "description": "Shows the charge of the stack in this machine slot in place of `value` and `max` (API 0.4.208).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "color": {
           "default": null,
           "description": "`#rrggbb` without a sprite.",
@@ -233,6 +243,21 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "marker": {
+          "default": null,
+          "description": "The atlas rectangle `[u, v, width, height]` of a pointer that travels along the bar (API 0.4.208).",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "max": {
           "allOf": [
@@ -284,6 +309,18 @@
         "value": {
           "description": "The value that fills it.",
           "type": "string"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "There only while this value or slot condition holds (API 0.4.208)."
         },
         "width": {
           "format": "uint32",
@@ -1380,6 +1417,28 @@
             "null"
           ]
         },
+        "extract": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "filled": {
+          "default": null,
+          "description": "API 0.4.204: when filled, become one new item of this mod, with its default components.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hide_full": {
+          "default": false,
+          "description": "API 0.4.206. Hide the charge bar while the stack is fully charged.",
+          "type": "boolean"
+        },
         "line": {
           "default": true,
           "description": "False leaves its line out of the tooltip, for a mod that writes one of its own (API 0.4.171).",
@@ -1389,6 +1448,21 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "portable": {
+          "default": true,
+          "description": "API 0.4.204: accepts transfers from another carried item via items.distribute-charge.",
+          "type": "boolean"
+        },
+        "receive": {
+          "default": null,
+          "description": "API 0.4.204: limits of one transfer by a charging or draining slot. Zero refuses it.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "stacks": {
           "default": false,
@@ -3187,6 +3261,13 @@
       "additionalProperties": false,
       "description": "How a machine makes energy out of fuel.",
       "properties": {
+        "burn_step": {
+          "default": 1,
+          "description": "Furnace ticks consumed per generating tick (API 0.4.204). The last fraction still\nmakes a full tick of power.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "burning": {
           "description": "The number that counts down the ticks the fuel still burns.",
           "type": "string"
@@ -3228,6 +3309,11 @@
             "string",
             "null"
           ]
+        },
+        "warmup": {
+          "default": false,
+          "description": "Spend the first tick of a new fuel item loading it (API 0.4.204).",
+          "type": "boolean"
         }
       },
       "required": [
@@ -3911,9 +3997,19 @@
           },
           "type": "array"
         },
+        "steady": {
+          "default": false,
+          "description": "It stays in the hand as in 1.7.10 (ours, API 0.4.209): a use in the air does not lower it (the\ngame drops the hand and raises it again after every use that worked), and a new stack of it\nwith the same damage takes the old one's place at once, whatever else changed in it.",
+          "type": "boolean"
+        },
         "through_facades": {
           "default": false,
           "description": "Who holds it in either hand looks through the facades on buses (API 0.4.174): they are drawn as\n`frame` of `[machines.on_bus]`, and the crosshair finds what is behind them. For tools that\nshow and set up what is in a bus.",
+          "type": "boolean"
+        },
+        "two_handed": {
+          "default": false,
+          "description": "Held in both hands (ours, API 0.4.209): in the first person both arms hold it, as a map is held\nwhen the player looks down, while the other hand is empty; other players with tachyon's\nclient see both arms forward, as with a loaded crossbow. For instruments of mods from 1.7.10\nthat their own renderer showed in both hands (the thaumometer of Thaumcraft).",
           "type": "boolean"
         },
         "use": {
@@ -4715,6 +4811,19 @@
           "minimum": 0,
           "type": "integer"
         },
+        "tick_slots": {
+          "default": null,
+          "description": "API 0.4.204: only these slots in the machine sent to `machine-handler.tick`, by their\nnumbers after grids are expanded. An empty list sends none, omission sends all.\nOther snapshots, wakeups and the slots an update may change are unaffected.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "upgrades": {
           "description": "Numbers that the items in the slots make (API 0.4.44): `[[machines.upgrades]]`.",
           "items": {
@@ -4810,6 +4919,11 @@
             "string",
             "null"
           ]
+        },
+        "hide_inventory_label": {
+          "default": false,
+          "description": "Omit the player's inventory label when the texture already supplies the layout (API 0.4.208).",
+          "type": "boolean"
         },
         "inventory": {
           "default": null,
@@ -6282,6 +6396,12 @@
           "maxItems": 2,
           "minItems": 2,
           "type": "array"
+        },
+        "spin": {
+          "default": 0.0,
+          "description": "Turns per second around the middle of the picture (API 0.4.208).",
+          "format": "float",
+          "type": "number"
         },
         "sprite": {
           "default": null,

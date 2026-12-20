@@ -524,6 +524,17 @@ interface lying {
 
     /// The things whose boxes reach into a box, at most 1024. `entities.take-item` takes of them.
     in-box: func(dimension: identifier, min: vec3, max: vec3) -> list<thing>;
+
+    /// API 0.4.205. Pull nearby item stacks and experience orbs to a player in one server pass.
+    /// Each radius (0 disables, maximum 64) is the half-width of a cube around the feet.
+    /// Excludes permanent and other players' drops and up to 4096 named items. Clears normal
+    /// pickup delays and motion. Up to 1024 entities per call. Returns the number of item stacks
+    /// moved, not the number accepted. Pickup rules and experience hooks still apply.
+    attract: func(player: string, items: u32, experience: u32, ignored: list<identifier>) -> u32;
+
+    /// Damage this explosion would inflict on one of the watched things in the current
+    /// lying-handler.blasted call. Zero outside the call and for any other UUID. API 0.4.204.
+    blast-damage: func(uuid: string) -> f32;
 }
 
 /// An optional export: hears of things that lie in the world, those the mod watches with
@@ -663,6 +674,7 @@ interface projectiles {
     shoot-carrying-from: func(shooter: string, projectile: identifier, carried: carried, speed: option<f32>, spread: option<f32>) -> result<entity, string>;
     /// The stack a flying projectile carries (API 0.4.179): what `shoot-carrying` gave it, else the item
     /// a projectile of `[[projectiles]]` was thrown or shot as, the stack of an arrow or a trident.
+    /// API 0.4.204: during projectile-hit this includes the impacting shot, even when marked for removal.
     /// None for others, for one that is gone, and on the client.
     carried-by: func(projectile: string) -> option<item-stack>;
     /// Gives a flying projectile another stack to carry, and whether it may be picked up, bounces off

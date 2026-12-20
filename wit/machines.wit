@@ -18,7 +18,9 @@ interface machines {
         state: string,
         /// The numbers of the machine in the order of `values` in `mod.toml`.
         values: list<s32>,
-        /// The slots that hold something.
+        /// The slots that hold something. API 0.4.204: in machine-handler.tick only,
+        /// tick_slots in mod.toml can restrict this list without changing slot indices.
+        /// get, in-box, machine events and machine life still see all occupied slots.
         slots: list<slot>,
         /// The strongest redstone signal the block gets, 0 to 15; a part on a bus gets that of the
         /// bus (API 0.4.143).
@@ -645,6 +647,11 @@ interface machines {
     /// after the hit do not depend on it. An item whose `minimum_attack_charge` is above `charge`
     /// hits nothing. Whether it hurt.
     strike-charged: func(blow: blow, charge: f32) -> bool;
+    /// API 0.4.204. Hit one random living mob intersecting the box, within the machine's reach.
+    /// No players or armour stands. The machine's built-in weapon gives enchantments and loot,
+    /// without wearing. Damage is the base attack before enchantments. None for no eligible target
+    /// or invalid input, otherwise whether the attack hurt. No list of entities crosses the API.
+    strike-in: func(machine: block-ref, min: vec3, max: vec3, weapon: item-stack, damage: f32) -> option<bool>;
     /// Uses the item in the slot on the entity as a player's right click with it does (API
     /// 0.4.84): feeds animals, which then breed, heal or grow up, milks a cow or a goat into a
     /// bucket and a mooshroom into a bowl, shears, puts on saddles and armour. The item is used

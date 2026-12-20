@@ -382,7 +382,7 @@ interface gui {
     }
 
     enum layer {
-        /// Over the game, also without a menu. Cannot be clicked.
+        /// Over the game, also without a menu. Hidden while chat is open. Cannot be clicked.
         hud,
         /// Over the open menu.
         menu,

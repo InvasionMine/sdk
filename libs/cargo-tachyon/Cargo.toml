@@ -1,0 +1,20 @@
+[package]
+name = "cargo-tachyon"
+description = "cargo tachyon new and cargo tachyon build: starts a mod for the Tachyon engine and packs it into one file"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+keywords = ["tachyon", "mod", "wasm", "cargo", "cargo-subcommand"]
+categories = ["development-tools::cargo-plugins", "game-development"]
+
+[dependencies]
+flate2 = "1"
+serde_json = "1"
+toml = "0.8"
+
+[lints]
+workspace = true

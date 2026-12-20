@@ -68,7 +68,9 @@ interface entities {
     kill: func(uuid: string) -> bool;
     /// Moves an entity. Players go to another dimension after the current event's work; other
     /// entities (since 0.4.88) at once, with what rides them, at rest, as `/tp` moves them.
-    /// Without a rotation it keeps looking where it looked.
+    /// Without a rotation it keeps looking where it looked. API 0.4.213: players who ride an entity moved
+    /// within its dimension stay on it and see it there at once, and it is false, with everybody where
+    /// they were, when the other dimension cannot be loaded.
     teleport: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool;
     /// Sets the velocity in blocks per tick. A player's own client moves it, and takes the velocity
     /// when the server's message comes, a moment after the call: a jump in the air feels smooth

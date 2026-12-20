@@ -1,0 +1,18 @@
+[package]
+name = "tachyon-client"
+description = "Asks a Minecraft: Java Edition server for its entry in the server list: description, players, version and latency"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+keywords = ["tachyon", "minecraft", "server", "ping", "status"]
+categories = ["game-development", "network-programming"]
+
+[dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

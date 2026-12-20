@@ -1372,7 +1372,7 @@ Kills an entity, as `/kill` does.
 
 ### `teleport: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool`
 
-Moves an entity. Players go to another dimension after the current event's work; other entities (since 0.4.88) at once, with what rides them, at rest, as `/tp` moves them. Without a rotation it keeps looking where it looked.
+Moves an entity. Players go to another dimension after the current event's work; other entities (since 0.4.88) at once, with what rides them, at rest, as `/tp` moves them. Without a rotation it keeps looking where it looked. API 0.4.213: players who ride an entity moved within its dimension stay on it and see it there at once, and it is false, with everybody where they were, when the other dimension cannot be loaded.
 
 ### `set-velocity: func(uuid: string, velocity: vec3) -> bool`
 

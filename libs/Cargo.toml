@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["engine", "pulse", "client", "cargo-tachyon"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.96"
+license = "MIT"
+repository = "https://gitlab.com/invasion-mc/sdk"
+# The engine's authors publish them.
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+# As in the engine.
+collapsible_if = "allow"

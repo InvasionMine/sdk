@@ -9,6 +9,7 @@ Tachyon — независимые клиент и сервер на Rust, со�
 | [`sdk`](sdk) | крейт `tachyon-sdk` — слой над API для модов на Rust; обзор — в начале [`sdk/src/lib.rs`](sdk/src/lib.rs); схема `mod.toml` для редакторов — [`sdk/mod.schema.json`](sdk/mod.schema.json) |
 | [`wit`](wit) | описание API с пояснениями: пакет из файлов по темам, общее и описание пакета — в [`api.wit`](wit/api.wit), миры — в [`worlds.wit`](wit/worlds.wit); привязки берут всю папку. Моды, собранные для прежних версий 0.1–0.3, не запускаются |
 | [`examples`](examples) | примеры модов |
+| [`libs`](libs) | открытые крейты со своими версиями, см. ниже |
 | [`docs`](docs) | руководства, см. ниже |
 
 ## Руководства
@@ -18,7 +19,7 @@ Tachyon — независимые клиент и сервер на Rust, со�
 - [`MODDING.md`](docs/MODDING.md) — что появилось в каждой версии API, обещания совместимости и чего пока нет.
 - [`PORTING.md`](docs/PORTING.md) — как перенести мод с Minecraft.
 
-В них часто встречается `cargo tachyon` — программа из набора разработчика, которая создаёт мод из шаблона, пакует его и проверяет в игре. Здесь её нет, и, чтобы собрать мод, она не нужна.
+В них часто встречается `cargo tachyon` — программа из набора разработчика, которая создаёт мод из шаблона, пакует его и проверяет в игре. Здесь лежит её открытая часть, `new` и `build` ([`libs/cargo-tachyon`](libs/cargo-tachyon)); собрать мод можно и без неё.
 
 ## Свой мод
 
@@ -40,7 +41,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-tachyon-sdk = "0.4.211"
+tachyon-sdk = "0.4.213"
 
 [profile.release]
 opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
@@ -52,7 +53,7 @@ strip = "debuginfo"      # имена функций остаются: с ним
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.211/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.213/sdk/mod.schema.json
 
 [mod]
 id = "greeter"
@@ -118,6 +119,8 @@ API 0.4.205 добавляет `lying::attract(&uuid, 8, 4, &[])` для сбо�
 
 Положите `mod.toml` и `target/wasm32-wasip2/release/greeter.wasm` в папку `mods/greeter` игры или сервера. Можно и одним файлом: `greeter.tachyonmod` — это обычный zip с тем же внутри, `mod.toml` лежит в его корне.
 
+Проще всего начать с готового инструмента: `cargo install cargo-tachyon`, затем `cargo tachyon new my_mod` и `cargo tachyon build my_mod` ([`libs/cargo-tachyon`](libs/cargo-tachyon)). Он создаёт мод из шаблона и собирает его в один файл.
+
 SDK не обязателен: подойдёт любой язык, который собирается в компонент `wasm32-wasip2` для мира `game-mod` из пакета в `wit/`.
 
 ## Примеры
@@ -132,13 +135,22 @@ SDK не обязателен: подойдёт любой язык, котор�
 
 В `minerals` есть и книга Patchouli: движок читает её файлы, как они лежат в jar мода (API 0.4.186). В `handbook` — книга Mantle, как у Tinkers' Construct, с разделом, который заполняет код мода (API 0.4.190).
 
+## Открытые крейты
+
+В [`libs`](libs) лежат крейты, которые выходят на crates.io отдельно, со своими версиями:
+
+- [`cargo-tachyon`](libs/cargo-tachyon) — `cargo tachyon new` и `cargo tachyon build`;
+- [`tachyon-engine`](libs/engine) — открытые части движка: NBT, модели OBJ и карты для мира, части которого тикают в разных потоках;
+- [`tachyon-pulse`](libs/pulse) — ровный такт игрового сервера с TPS и временем тика;
+- [`tachyon-client`](libs/client) — запрос к серверу Minecraft: описание, игроки, версия, задержка.
+
 ## Версии
 
 Версия SDK — это версия API. Сюда выкладываются готовые версии, каждая с тегом `v<версия>`; сама разработка идёт в закрытом репозитории игры.
 
 ## Лицензия
 
-`sdk`, `wit` и `examples` — под MIT, текст — в [`LICENSE`](LICENSE). Свой мод можно выпускать под любой лицензией, в том числе с закрытыми исходниками. В собранном моде есть код SDK, поэтому положите этот текст рядом с `mod.toml` под именем `LICENSE-tachyon-sdk`. На руководства в `docs` и на саму игру MIT не распространяется.
+`sdk`, `wit`, `libs` и `examples` — под MIT, текст — в [`LICENSE`](LICENSE). Свой мод можно выпускать под любой лицензией, в том числе с закрытыми исходниками. В собранном моде есть код SDK, поэтому положите этот текст рядом с `mod.toml` под именем `LICENSE-tachyon-sdk`. На руководства в `docs` и на саму игру MIT не распространяется.
 
 Проект не связан с Mojang AB и Microsoft и не одобрен ими. Minecraft — товарный знак Mojang AB.
 
@@ -149,10 +161,11 @@ Invasion (working title: Tachyon) is an independent client and server in Rust, c
 - [`sdk`](sdk): the crate `tachyon-sdk`, a layer over the API for mods in Rust. Start with [`sdk/src/lib.rs`](sdk/src/lib.rs). [`sdk/mod.schema.json`](sdk/mod.schema.json) is the JSON Schema of `mod.toml`: editors on taplo (Even Better TOML) read it from the first line `#:schema …` and check keys and types as you type.
 - [`wit`](wit): the API, with comments: one package in files by topic, the common part and the description in [`wit/api.wit`](wit/api.wit), the worlds in [`wit/worlds.wit`](wit/worlds.wit). Bindings take the whole folder.
 - [`examples`](examples): mods to learn from and to copy. Each says at the top of its `mod.toml` and `src/lib.rs` what it shows.
-- [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The tool `cargo tachyon`, which they often mention, is not in this repository; you do not need it to build a mod.
+- [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The `cargo tachyon` they often mention is the tool of the engine's authors; its open part, `new` and `build`, is the crate `cargo-tachyon`.
+- [`libs`](libs): crates with versions of their own on crates.io: `cargo-tachyon` (starts and packs a mod), `tachyon-engine` (NBT, OBJ models, maps for a world on several threads), `tachyon-pulse` (a steady tick) and `tachyon-client` (the server list ping).
 
 The three files above are a whole mod. Build it with `cargo build --release --target wasm32-wasip2` and put `mod.toml` and the `.wasm` into the folder `mods/greeter` of the game or the server. The profile in `Cargo.toml` is for speed: with `opt-level = "s"` a mod runs 3–10 % slower for 2–9 % less size. A `.cargo/config.toml` beside it with `rustflags = ["-C", "target-feature=+simd128"]` under `[target.wasm32-wasip2]` lets the compiler put the SIMD instructions of WebAssembly, which the game runs, into loops over arrays; `cargo tachyon new` writes both.
 
-`sdk`, `wit` and `examples` are under the MIT licence. Your mod may have any licence; keep the text of [`LICENSE`](LICENSE) beside it as `LICENSE-tachyon-sdk`, because the built mod contains code of the SDK. The guides in `docs` and the game itself are not under MIT.
+`sdk`, `wit`, `libs` and `examples` are under the MIT licence. Your mod may have any licence; keep the text of [`LICENSE`](LICENSE) beside it as `LICENSE-tachyon-sdk`, because the built mod contains code of the SDK. The guides in `docs` and the game itself are not under MIT.
 
 The project is not affiliated with, endorsed, sponsored or supported by Mojang AB or Microsoft. Minecraft is a trademark of Mojang AB.

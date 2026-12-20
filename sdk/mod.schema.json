@@ -4085,6 +4085,130 @@
       ],
       "type": "object"
     },
+    "KeysDef": {
+      "additionalProperties": false,
+      "description": "Two buttons of a number, as mods for 1.7.10 have them (API 0.4.213): the wheel over them presses them\nwith the left button, down the other way round.",
+      "properties": {
+        "grows": {
+          "default": null,
+          "description": "`[each, more]`: the left button with Shift and Control does `more` for every whole `each` the\nnumber has.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "hint": {
+          "default": null,
+          "description": "Another line of both tooltips, grey.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "left": {
+          "description": "How much the left mouse button adds or takes: alone, with Shift, with Control, with both.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "minus": {
+          "description": "Those of the button that takes.",
+          "items": {
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "plus": {
+          "description": "The upper left corners of the button that adds, as it is and under the mouse.",
+          "items": {
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "right": {
+          "description": "The same for the other mouse buttons.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "size": {
+          "default": [
+            18,
+            18
+          ],
+          "description": "The size of a button.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "texture": {
+          "description": "The picture of 256 by 256 that has the buttons.",
+          "type": "string"
+        },
+        "tooltips": {
+          "description": "Shown under the mouse for the button that adds and for the one that takes, a text or a\ntranslation key; what the left and the right button do now and `unit` follow.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "unit": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "texture",
+        "plus",
+        "minus",
+        "tooltips"
+      ],
+      "type": "object"
+    },
     "LabelDef": {
       "additionalProperties": false,
       "description": "Words beside the icon of a button.",
@@ -5451,6 +5575,18 @@
             "string",
             "null"
           ]
+        },
+        "keys": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/KeysDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One picture at `plus` and one at `minus` in place of the rows of `steps` (API 0.4.213): what they\ndo depends on the mouse button and on both Shift and Control."
         },
         "max": {
           "default": null,
@@ -9722,6 +9858,16 @@
           ],
           "default": null,
           "description": "There only then (API 0.4.16)."
+        },
+        "width": {
+          "default": null,
+          "description": "A longer text goes on in the next line, 9 pixels below (API 0.4.213).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "with": {
           "default": [],

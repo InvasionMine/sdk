@@ -1,0 +1,19 @@
+[package]
+name = "tachyon-engine"
+description = "Open parts of the Tachyon engine: NBT, Wavefront OBJ models and maps for a world that ticks on several threads"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+keywords = ["tachyon", "minecraft", "nbt", "voxel", "gamedev"]
+categories = ["game-development", "parser-implementations"]
+
+[dependencies]
+hashbrown = "0.17"
+thiserror = "2"
+
+[lints]
+workspace = true

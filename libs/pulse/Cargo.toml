@@ -1,0 +1,17 @@
+[package]
+name = "tachyon-pulse"
+description = "A steady tick for game servers: fixed rate, catching up, skipping what cannot be caught up, TPS and tick times"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+keywords = ["tachyon", "gamedev", "tick", "server", "gameloop"]
+categories = ["game-development", "date-and-time"]
+
+[dependencies]
+
+[lints]
+workspace = true

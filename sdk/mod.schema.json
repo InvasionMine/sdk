@@ -5896,6 +5896,16 @@
           },
           "type": "array"
         },
+        "call_instructions": {
+          "default": null,
+          "description": "Instructions one call into the mod may execute (API 0.4.224): 200000000, as without it, to\n20000000000. For work that has to be done in one go; the game stands still for as long as\nit takes, so `background` is better for what can wait.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "description": {
           "default": "",
           "type": "string"

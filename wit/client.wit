@@ -159,6 +159,21 @@ interface view {
         close: f32,
     }
 
+    /// A bar under a line of a machine (API 0.4.216).
+    record probe-bar {
+        /// How full, 0 to 1.
+        full: f32,
+        /// `0xRRGGBB`.
+        color: u32,
+    }
+
+    /// A `[[machines.probe]]` line of the machine of a mod the player looks at (API 0.4.216).
+    record probe-line {
+        /// In the player's language, with the numbers filled in.
+        text: string,
+        bar: option<probe-bar>,
+    }
+
     /// The player of this client; `none` before the world is there.
     own-player: func() -> option<player>;
     get-camera: func() -> option<camera>;
@@ -201,6 +216,11 @@ interface view {
     /// `minecraft:wheat[age=3]`, or none for one that is picked as nothing (air, fire). Without the
     /// block entity's data. None on the server.
     picked-item: func(block: string) -> option<identifier>;
+    /// The `[[machines.probe]]` lines of the machine of a mod the player looks at (API 0.4.216), as the
+    /// engine shows them under the top of the screen, once the server has told its numbers; empty
+    /// otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call
+    /// the engine leaves out its own box. Empty on the server.
+    probe-lines: func() -> list<probe-line>;
 }
 
 /// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`

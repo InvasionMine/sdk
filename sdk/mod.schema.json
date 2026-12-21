@@ -1614,52 +1614,203 @@
       ],
       "type": "string"
     },
+    "DrawerControlDef": {
+      "additionalProperties": false,
+      "description": "A controller of drawers.",
+      "properties": {
+        "port": {
+          "default": false,
+          "description": "Not a controller but a port of one: it hands what hoppers and pipes bring to the controller\nwhose network it is in.",
+          "type": "boolean"
+        },
+        "range": {
+          "default": 50,
+          "description": "How far its network reaches from it, along any axis.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "through": {
+          "default": [],
+          "description": "Blocks that join drawers to it without holding anything: ids and `#tags`. Drawers, other\ncontrollers and ports always join.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "DrawerDef": {
       "additionalProperties": false,
       "description": "How a drawer holds its items.",
       "properties": {
-        "count": {
-          "allOf": [
-            {
-              "$ref": "#/definitions/OneOrMore"
-            }
-          ],
-          "description": "The number of the machine that counts what it holds beside the `output` slot; a list of\n2 or 4 numbers for as many compartments (API 0.4.51): one above the other, or two by two\nfrom the upper left."
-        },
-        "input": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/OneOrMore2"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The slot hoppers and pipes put into, one for each compartment."
-        },
-        "lock": {
+        "balance": {
           "default": null,
-          "description": "A number of the machine: when it is not 0, an empty compartment keeps its item and takes\nno other (API 0.4.51).",
+          "description": "A number: while it is not 0, the compartments with the same item share it evenly.",
           "type": [
             "string",
             "null"
           ]
         },
-        "output": {
+        "bars": {
+          "default": null,
+          "description": "A number: while it is not 0, the front shows how full each compartment is.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "compact": {
+          "default": false,
+          "description": "The compartments are one heap: what goes into one is in the others too, in their units. The\nengine finds the units by the crafting recipes that make 9 or 4 of a thing into one and back,\nand by `rules`.",
+          "type": "boolean"
+        },
+        "conceal": {
+          "default": null,
+          "description": "A number: while it is not 0, the front shows neither items nor counts nor bars.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "convert": {
+          "default": null,
+          "description": "A number: while it is not 0, a compartment also takes items that share a tag of `convert_tags`\nwith its own, and keeps them as its own (the conversion upgrade).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "convert_tags": {
+          "default": [],
+          "description": "Item tags whose members count as one item for `convert`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "counts": {
+          "default": null,
+          "description": "A number: the counts show only while it is not 0; without it they always do.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "front": {
           "anyOf": [
             {
-              "$ref": "#/definitions/OneOrMore2"
+              "$ref": "#/definitions/FrontDef"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The slot hoppers and pipes take out of, one for each compartment; the drawer keeps it full."
+          "description": "Where things are on its front."
         },
-        "show": {
-          "default": true,
-          "description": "Whether the items and the counts show on the front.",
-          "type": "boolean"
+        "light": {
+          "default": null,
+          "description": "A number: the least light of the items and counts on the front, 0 to 15.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lock": {
+          "default": null,
+          "description": "A number of the machine: bit 1 — a compartment that is emptied keeps its item; bit 2 — an\nempty compartment takes nothing from hoppers, pipes and controllers, only from a hand.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "menu": {
+          "default": [],
+          "description": "Slots of kind `shown`, one for each compartment, that show its item in the menu.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "opens": {
+          "default": null,
+          "description": "A property of the block that the engine sets to `open1`, `open2`… by how many compartments\nhave an item, one at least: the openings Storage Drawers' compacting drawers show.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owned": {
+          "default": null,
+          "description": "A number: while it is not 0, only the owner of the machine (`machines::set_owner`) puts in, takes\nout and opens the menu by clicks (Storage Drawers' personal key).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parts": {
+          "description": "Its compartments: 1, 2 (one above the other) or 4 (two by two from the upper left); with\n`compact` 2 or 3 units of one heap, the largest first.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "priority": {
+          "default": null,
+          "description": "A number: drawers with a higher one come first in a controller's network.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refuses": {
+          "default": [],
+          "description": "Items no compartment takes: ids, `#tags` and `namespace:` for a whole mod.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rules": {
+          "default": [],
+          "description": "More units for `compact` beside the recipes, as Storage Drawers' `compactingRules`:\n`[larger, smaller, how many smaller make one larger]`.",
+          "items": {
+            "items": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "signal": {
+          "default": null,
+          "description": "A number: what comparators read of it: 0 — nothing, 1 — how full its compartments are on\naverage, 2 — the fullest, 3 — the emptiest (Storage Drawers' redstone upgrades).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "single": {
+          "default": null,
+          "description": "A number: while it is not 0, a compartment holds one stack in place of `stacks`, still times\n`times` (the one-stack upgrade).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "stacks": {
           "allOf": [
@@ -1668,11 +1819,43 @@
             }
           ],
           "default": 32,
-          "description": "Stacks of its item each compartment holds at most, the `output` slot too: a number or a\nnumber of the machine; 32 by default."
+          "description": "Stacks of its item each compartment holds (of the largest unit, with `compact`): a number\nor a number of the machine; 32 by default."
+        },
+        "suspend": {
+          "default": null,
+          "description": "A number: while it is not 0, hoppers, pipes, controllers and the mods' inventory calls do not\nreach it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "times": {
+          "default": null,
+          "description": "A number of the machine that multiplies `stacks`; 0 counts as 1, so that a drawer holds its\nstacks before anything set it (Storage Drawers' storage upgrades).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unlimited": {
+          "default": null,
+          "description": "A number: while it is not 0, a compartment holds as much as a number can count.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vend": {
+          "default": null,
+          "description": "A number: while it is not 0, the drawer gives without end and destroys what comes in.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "void": {
           "default": null,
-          "description": "A number of the machine: when it is not 0, what does not fit is destroyed, from hoppers,\npipes and the hand alike (API 0.4.51). An upgrade sets it as other numbers.",
+          "description": "A number: while it is not 0, what does not fit is destroyed.",
           "type": [
             "string",
             "null"
@@ -1680,7 +1863,7 @@
         }
       },
       "required": [
-        "count"
+        "parts"
       ],
       "type": "object"
     },
@@ -3205,6 +3388,127 @@
         }
       ]
     },
+    "FrontDef": {
+      "additionalProperties": false,
+      "description": "Where things are on the front of a drawer, compartment by compartment, as the models of Storage\nDrawers keep them (`geometry/*_icon_area_*.json`).",
+      "properties": {
+        "bar": {
+          "default": null,
+          "description": "The picture of the lit bar, from the blocks' atlas: `storagedrawers:block/indicator/indicator_4_on`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bars": {
+          "default": [],
+          "description": "Where its bar of how full it is grows, from the left (or from below when it is higher than\nwide), with the bar's whole length: `[x0, y0, x1, y1, base_x1, base_y1]`, as\n`*_ind_area_*` and `*_indbase_area_*` of Storage Drawers.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "counts": {
+          "default": [],
+          "description": "Where its count shows, a line of text in the middle of the area.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "depth": {
+          "default": 0.0,
+          "description": "How deep the face with the items lies behind the front of the block, in pixels: 1 for a full\ndrawer, 9 for a half one.",
+          "format": "float",
+          "type": "number"
+        },
+        "hits": {
+          "default": [],
+          "description": "Where a click hits each compartment; without it the halves and quarters of the face inside a\nframe of a pixel.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "items": {
+          "description": "Where the item of each compartment shows, flat.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "mark_places": {
+          "default": [],
+          "description": "Where the marks go, the first first; they lie on the frame, in front of the block.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "marks": {
+          "description": "Small pictures that show while a number of the machine is in a range, in this order, each in\nthe next free place of `mark_places` (Storage Drawers' icons of void, priority and the others).",
+          "items": {
+            "$ref": "#/definitions/MarkDef"
+          },
+          "type": "array"
+        },
+        "missing": {
+          "default": null,
+          "description": "The picture over a compartment that was taken out, and where, for each compartment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "missing_places": {
+          "default": [],
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
     "GameMobDef": {
       "additionalProperties": false,
       "description": "Goals and behaviours of a mod for mobs of the game (API 0.4.70): `[[game_mobs]]`. The mobs\nkeep their own; these come among them, as mods of Forge and Fabric add goals to vanilla mobs\nwhen they join the world.",
@@ -4623,7 +4927,18 @@
               "type": "null"
             }
           ],
-          "description": "It holds many of one item, put in and taken out by clicks on its front (API 0.4.47):\n`[machines.drawer]`."
+          "description": "It holds many of one item in each of its compartments, put in and taken out by clicks on its\nfront (API 0.4.47, remade in API 0.4.216): `[machines.drawer]`."
+        },
+        "drawer_control": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DrawerControlDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It is a controller of drawers, or a port of one (API 0.4.216): `[machines.drawer_control]`."
         },
         "dyed": {
           "default": false,
@@ -4982,6 +5297,42 @@
       },
       "required": [
         "id"
+      ],
+      "type": "object"
+    },
+    "MarkDef": {
+      "additionalProperties": false,
+      "description": "A small picture on the front of a drawer.",
+      "properties": {
+        "from": {
+          "default": null,
+          "description": "It shows while the number is from `from` to `to`, both included; without them, while it is not 0.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "picture": {
+          "description": "The picture, from the blocks' atlas.",
+          "type": "string"
+        },
+        "to": {
+          "default": null,
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "The number of the machine it shows by.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "picture"
       ],
       "type": "object"
     },
@@ -5875,38 +6226,6 @@
         "boxes"
       ],
       "type": "object"
-    },
-    "OneOrMore": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      ],
-      "description": "One thing, or one for each compartment."
-    },
-    "OneOrMore2": {
-      "anyOf": [
-        {
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        {
-          "items": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        }
-      ],
-      "description": "One thing, or one for each compartment."
     },
     "OperationDef": {
       "enum": [
@@ -7241,13 +7560,48 @@
           ],
           "description": "A bar under the text that fills up."
         },
+        "parts": {
+          "description": "API 0.4.216: the line is made of these, those shown joined with `\", \"`, and is not there while\nnone is shown, as the status line of Storage Drawers in Jade.",
+          "items": {
+            "$ref": "#/definitions/ProbePartDef"
+          },
+          "type": "array"
+        },
         "text": {
-          "description": "Text or a translation key; `{energy}` stands for a number of the machine, and for the\nname of the fluid when it is the number of one.",
+          "default": "",
+          "description": "Text or a translation key; `{energy}` stands for a number of the machine, and for the\nname of the fluid when it is the number of one. Empty with `parts`.",
           "type": "string"
         },
         "when": {
           "default": null,
           "description": "The line shows only while this number is not 0.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "with": {
+          "default": [],
+          "description": "API 0.4.216: what stands for `%s` (and `%1$s`…) of the translation, in order: texts with\n`{energy}` as `text` has them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ProbePartDef": {
+      "additionalProperties": false,
+      "description": "A piece of a line made of parts (API 0.4.216).",
+      "properties": {
+        "text": {
+          "description": "Text or a translation key, with `{energy}` as in a line.",
+          "type": "string"
+        },
+        "when": {
+          "default": null,
+          "description": "The part shows only while this number is not 0.",
           "type": [
             "string",
             "null"
@@ -9837,6 +10191,11 @@
             "string",
             "null"
           ]
+        },
+        "right": {
+          "default": false,
+          "description": "`x` is the end of the line (API 0.4.216), as numbers stand at the right of a box.",
+          "type": "boolean"
         },
         "scale": {
           "default": 1.0,

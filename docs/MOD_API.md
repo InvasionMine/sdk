@@ -3534,6 +3534,39 @@ What a `config` slot of a machine asks for (API 0.4.116); none for an empty slot
 
 Sets what `config` slots of a machine ask for, or empties them with none (API 0.4.116), as clicks of a player would: what the slot accepts, at most what it asks for (`amounts`, `max_items`, `max_fluid`). A `shown` slot takes pictures too, of anything (API 0.4.154): what a screen on the block shows, a fluid as well. The machine does not wake for it. All or nothing: a slot of another kind, an item nobody knows, a fluid the slot does not take or a picture with both an item and a fluid refuses the whole call.
 
+### record `drawer-part`
+
+A compartment of a drawer (`[machines.drawer]`, API 0.4.216).
+
+- `item: option<item-stack>` — One of its item, with its components; none while it has none.
+- `count: s32` — How many it holds.
+- `capacity: s32` — How many of its item it holds at most, or of an item of 64 while it has none.
+- `missing: bool` — Taken out of the drawer: it holds and takes nothing.
+
+### `drawer-parts: func(block: block-ref) -> list<drawer-part>`
+
+What the compartments of a drawer hold, in their order (API 0.4.216); empty for a block that is no drawer. Compartments of a compacting drawer each count the whole heap in their unit.
+
+### `drawer-network: func(block: block-ref) -> list<block-ref>`
+
+The drawers that a controller of drawers or its port reaches now, in the order they were found (`[machines.drawer_control]`, API 0.4.216); empty for anything else.
+
+### `link-drawer: func(drawer: block-ref, controller: option<block-pos>, group: bool) -> bool`
+
+Joins a drawer to the network of the controller at `controller` however far from it, within its `range`, as Storage Drawers' remote upgrades do (API 0.4.216): alone, or with `group` all the drawers joined to it. None takes it out again. Not saved: the mod says it again in the drawer's turns.
+
+### `drawer-part-at: func(block: block-ref, face: direction, point: vec3) -> option<u32>`
+
+The compartment of a drawer that a click through `face` at `point` (world coordinates, as `block-interact` has it) hits; none off the compartments and for anything else (API 0.4.216).
+
+### `pull-drawer-part: func(block: block-ref, part: u32) -> option<drawer-part>`
+
+Takes a compartment out of a drawer, as Storage Drawers' puller does (API 0.4.216): it is missing from then on, holds and takes nothing and shows nothing, and what it held comes back to be put into an item. None when it is missing already, for a compacting drawer and for anything else.
+
+### `return-drawer-part: func(block: block-ref, part: u32, item: option<item-stack>, count: s32) -> bool`
+
+Puts a missing compartment back with what it holds (API 0.4.216): `item` and `count`, of which it must hold all. False when it is not missing or they do not fit.
+
 ### `open: func(player: string, block: block-ref) -> bool`
 
 Opens the machine's menu for a player, however far away in the same dimension; false when it has none.
@@ -3726,6 +3759,10 @@ The item a part of a mod stands on its bus as, by the place of the part (API 0.4
 ### `owner-of: func(block: block-ref) -> option<string>`
 
 The player who put down a machine with `keeps_owner = true` in `mod.toml` (API 0.4.174), as a UUID, the part of a mod on a bus too, by the place of the part. The engine saves it with the machine. None for a machine that a command, another machine or a structure put there, for one that is older than `keeps_owner` in its mod, and without `keeps_owner`. On the server only.
+
+### `set-owner: func(block: block-ref, owner: option<string>) -> bool`
+
+Makes a player the owner of a machine, or nobody with none (API 0.4.216), as Storage Drawers' personal key does; saved with the machine. False when there is no machine there. On the server only.
 
 ### record `structure-view`
 
@@ -5383,6 +5420,20 @@ Where the needle of a mod's compass points (API 0.4.120): a place in the world b
 - `z: f64`
 - `close: f32` — Nearer than so many blocks the needle goes round fast, as the meteorite compass of AE2 does over its meteorite; 0 never.
 
+### record `probe-bar`
+
+A bar under a line of a machine (API 0.4.216).
+
+- `full: f32` — How full, 0 to 1.
+- `color: u32` — `0xRRGGBB`.
+
+### record `probe-line`
+
+A `[[machines.probe]]` line of the machine of a mod the player looks at (API 0.4.216).
+
+- `text: string` — In the player's language, with the numbers filled in.
+- `bar: option<probe-bar>`
+
 ### `own-player: func() -> option<player>`
 
 The player of this client; `none` before the world is there.
@@ -5420,6 +5471,10 @@ Whether this client's player holds the main hand on the left (API 0.4.194), by t
 ### `picked-item: func(block: string) -> option<identifier>`
 
 The item a block is picked as with the middle button (API 0.4.215), `minecraft:wheat_seeds` for `minecraft:wheat[age=3]`, or none for one that is picked as nothing (air, fire). Without the block entity's data. None on the server.
+
+### `probe-lines: func() -> list<probe-line>`
+
+The `[[machines.probe]]` lines of the machine of a mod the player looks at (API 0.4.216), as the engine shows them under the top of the screen, once the server has told its numbers; empty otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call the engine leaves out its own box. Empty on the server.
 
 ## Интерфейс `textures`
 

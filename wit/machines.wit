@@ -118,6 +118,38 @@ interface machines {
     /// nothing: a slot of another kind, an item nobody knows, a fluid the slot does not take or a
     /// picture with both an item and a fluid refuses the whole call.
     set-pictures: func(block: block-ref, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>;
+    /// A compartment of a drawer (`[machines.drawer]`, API 0.4.216).
+    record drawer-part {
+        /// One of its item, with its components; none while it has none.
+        item: option<item-stack>,
+        /// How many it holds.
+        count: s32,
+        /// How many of its item it holds at most, or of an item of 64 while it has none.
+        capacity: s32,
+        /// Taken out of the drawer: it holds and takes nothing.
+        missing: bool,
+    }
+
+    /// What the compartments of a drawer hold, in their order (API 0.4.216); empty for a block that is
+    /// no drawer. Compartments of a compacting drawer each count the whole heap in their unit.
+    drawer-parts: func(block: block-ref) -> list<drawer-part>;
+    /// The drawers that a controller of drawers or its port reaches now, in the order they were
+    /// found (`[machines.drawer_control]`, API 0.4.216); empty for anything else.
+    drawer-network: func(block: block-ref) -> list<block-ref>;
+    /// Joins a drawer to the network of the controller at `controller` however far from it, within its
+    /// `range`, as Storage Drawers' remote upgrades do (API 0.4.216): alone, or with `group` all the drawers
+    /// joined to it. None takes it out again. Not saved: the mod says it again in the drawer's turns.
+    link-drawer: func(drawer: block-ref, controller: option<block-pos>, group: bool) -> bool;
+    /// The compartment of a drawer that a click through `face` at `point` (world coordinates, as
+    /// `block-interact` has it) hits; none off the compartments and for anything else (API 0.4.216).
+    drawer-part-at: func(block: block-ref, face: direction, point: vec3) -> option<u32>;
+    /// Takes a compartment out of a drawer, as Storage Drawers' puller does (API 0.4.216): it is missing
+    /// from then on, holds and takes nothing and shows nothing, and what it held comes back to be put
+    /// into an item. None when it is missing already, for a compacting drawer and for anything else.
+    pull-drawer-part: func(block: block-ref, part: u32) -> option<drawer-part>;
+    /// Puts a missing compartment back with what it holds (API 0.4.216): `item` and `count`, of which it
+    /// must hold all. False when it is not missing or they do not fit.
+    return-drawer-part: func(block: block-ref, part: u32, item: option<item-stack>, count: s32) -> bool;
     /// Opens the machine's menu for a player, however far away in the same dimension; false when
     /// it has none.
     open: func(player: string, block: block-ref) -> bool;
@@ -392,6 +424,9 @@ interface machines {
     /// machine. None for a machine that a command, another machine or a structure put there, for one
     /// that is older than `keeps_owner` in its mod, and without `keeps_owner`. On the server only.
     owner-of: func(block: block-ref) -> option<string>;
+    /// Makes a player the owner of a machine, or nobody with none (API 0.4.216), as Storage Drawers' personal
+    /// key does; saved with the machine. False when there is no machine there. On the server only.
+    set-owner: func(block: block-ref, owner: option<string>) -> bool;
 
     /// How the structure of a machine with `[machines.structure]` stood when the engine last looked
     /// at it (API 0.4.179).

@@ -150,6 +150,59 @@ interface machines {
     /// Puts a missing compartment back with what it holds (API 0.4.216): `item` and `count`, of which it
     /// must hold all. False when it is not missing or they do not fit.
     return-drawer-part: func(block: block-ref, part: u32, item: option<item-stack>, count: s32) -> bool;
+
+    /// What happens to what a drawer holds when it is broken (API 0.4.217).
+    variant drawer-drop {
+        /// It goes into the drawer's item, as `keep` has it.
+        keep,
+        /// It drops: a stack of each compartment in turn, at most so many stacks of all together; the
+        /// rest is lost. What lies in its slots drops too.
+        spill(u32),
+        /// It is lost, with what lies in its slots.
+        void,
+    }
+
+    /// What a mod sets of one kind of its drawers or controllers while the world runs, in place of
+    /// their declaration (API 0.4.217), as Storage Drawers' settings do. None keeps what
+    /// `[machines.drawer]` and `[machines.drawer_control]` say.
+    record drawer-settings {
+        /// Whether a compacting drawer counts in units; without, its first compartment holds one
+        /// item alone and the others nothing.
+        compacts: option<bool>,
+        /// Its rules of compacting in place of `rules`: larger, smaller, how many smaller make one.
+        rules: option<list<tuple<identifier, identifier, u32>>>,
+        /// What no compartment takes, in place of `refuses`: ids, `#tags` and `namespace:`.
+        refuses: option<list<string>>,
+        /// The same for stacks with data of a block or `custom_data` only: drawers with what they hold.
+        refuses-filled: list<string>,
+        /// Tags whose items count as one while it converts, in place of `convert_tags`.
+        convert-tags: option<list<string>>,
+        /// Groups of items that count as one while it converts.
+        equivalents: list<list<identifier>>,
+        drop: drawer-drop,
+        /// Its level goes out as a redstone signal of all sides as well, not only to comparators.
+        signal-out: bool,
+        /// Whether its menu opens to a click with Shift and an empty hand; none is yes.
+        menu: option<bool>,
+        /// How far a controller reaches, in place of `range`.
+        range: option<u32>,
+        /// How far from a controller a drawer joined alone with `link-drawer` may be, and one joined with
+        /// its group; 0 or none is as far as the controller reaches, and never farther.
+        remote-range: option<u32>,
+        remote-group-range: option<u32>,
+    }
+
+    /// Sets what a kind of drawers or controllers of this mod does (API 0.4.217), until the next call or
+    /// until the server stops; for all its drawers at once, in every dimension. The loaded drawers of
+    /// the kind get a turn of the mod's code at the next tick, so that it sets their numbers anew. An error for a machine
+    /// that is not one of this mod's with `[machines.drawer]` or `[machines.drawer_control]`, and for
+    /// lists of more than 4096 entries.
+    set-drawer-settings: func(machine: identifier, settings: drawer-settings) -> result<_, string>;
+    /// How a player's clicks on drawers go (API 0.4.217), as Storage Drawers' client settings: with
+    /// `invert-shift` a hit takes a stack and with Shift one; with `invert-click` a hit puts in, a right
+    /// click takes out, and a hit with Shift and an empty hand opens the menu. Until the next call or
+    /// until the server stops.
+    set-drawer-hands: func(player: string, invert-shift: bool, invert-click: bool);
     /// Opens the machine's menu for a player, however far away in the same dimension; false when
     /// it has none.
     open: func(player: string, block: block-ref) -> bool;

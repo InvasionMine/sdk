@@ -221,6 +221,11 @@ interface view {
     /// otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call
     /// the engine leaves out its own box. Empty on the server.
     probe-lines: func() -> list<probe-line>;
+    /// How far the fronts of this mod's drawers (`[machines.drawer]`) show (API 0.4.217), in blocks from the
+    /// eye, as Storage Drawers' client settings: their items and bars up to `items`, their counts up to
+    /// `counts`, and beyond `fade` the counts fade, from 4 blocks on, to 5 %. 0 is no limit, but fronts
+    /// show no farther than two chunks. Without a call 20, 10 and 20. Ignored on the server.
+    set-drawer-distances: func(items: f64, counts: f64, fade: f64);
 }
 
 /// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`

@@ -200,6 +200,13 @@ interface items {
     /// stands before what the server says: a mod that has its data on the client as well lists
     /// thousands of stacks there without sending them.
     set-tab: func(tab: string, items: list<item-stack>) -> result<_, string>;
+    /// Items of this mod whose stacks with data of a block (`block_entity_data`) or of their own
+    /// (`custom_data`) go into no container item (API 0.4.217): not into shulker boxes, by hand, hopper or
+    /// pipe, and not into bundles, as Storage Drawers keeps drawers that hold something out of them. The
+    /// list replaces the mod's last one and lasts while the server runs; an empty list lets all in again.
+    /// Refused for items of other mods. Only the server keeps them out: the client of a player may
+    /// show such a stack go in for a moment.
+    set-filled-outside: func(items: list<identifier>) -> result<_, string>;
 }
 
 /// What the items a mod declared tell it. Optional: a mod that exports it is built for the world

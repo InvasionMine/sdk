@@ -330,6 +330,10 @@ interface %world {
     /// slabs and stairs by their shape do; leaves, glass, fences, plants and air do not. The state
     /// and the side as for `block-info`.
     occludes: func(state: string) -> option<bool>;
+    /// Whether the outline of a block state is the whole block (`Block.isShapeFullBlock`, API 0.4.217):
+    /// stone, glass and leaves are; slabs, stairs, fences and plants are not. The state and the side as
+    /// for `block-info`; on the server only.
+    full-block: func(state: string) -> option<bool>;
     /// The sounds of a block, its `SoundType` (API 0.4.146).
     record block-sounds {
         volume: f32,

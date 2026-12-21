@@ -1057,6 +1057,10 @@ Whether a block state stops what moves and what flows (API 0.4.194), as stone, a
 
 Whether a block state hides what is behind it (`BlockState.canOcclude`, API 0.4.199): stone, logs and also slabs and stairs by their shape do; leaves, glass, fences, plants and air do not. The state and the side as for `block-info`.
 
+### `full-block: func(state: string) -> option<bool>`
+
+Whether the outline of a block state is the whole block (`Block.isShapeFullBlock`, API 0.4.217): stone, glass and leaves are; slabs, stairs, fences and plants are not. The state and the side as for `block-info`; on the server only.
+
 ### record `block-sounds`
 
 The sounds of a block, its `SoundType` (API 0.4.146).
@@ -3257,6 +3261,10 @@ What a stack is called, as its tooltip begins (API 0.4.160): the name somebody g
 
 What a tab of the mod in the creative inventory (`[[tabs]]`) lists from now on, in place of its `items` (API 0.4.179): stacks with their components, so that one item stands there in every material it is made of, at most 8192. The search of the inventory finds them as well. An empty list goes back to `items`. `tab` is the id of the tab, of this mod; the list lasts while the server runs, and players of Tachyon's client see it at once, players of the game's client the tabs of the game. Refused for a tab the mod does not have and for stacks of items nobody knows. On the client (API 0.4.194) it is the tab of this player alone, and stands before what the server says: a mod that has its data on the client as well lists thousands of stacks there without sending them.
 
+### `set-filled-outside: func(items: list<identifier>) -> result<_, string>`
+
+Items of this mod whose stacks with data of a block (`block_entity_data`) or of their own (`custom_data`) go into no container item (API 0.4.217): not into shulker boxes, by hand, hopper or pipe, and not into bundles, as Storage Drawers keeps drawers that hold something out of them. The list replaces the mod's last one and lasts while the server runs; an empty list lets all in again. Refused for items of other mods. Only the server keeps them out: the client of a player may show such a stack go in for a moment.
+
 ## Интерфейс `item-handler`
 
 What the items a mod declared tell it. Optional: a mod that exports it is built for the world `item-mod`. Only the mod that declared the item is called, and not while it runs. The engine itself holds the item, draws and keeps the charge and opens the inventory; the mod decides what a use does. Since 0.4.8.
@@ -3566,6 +3574,39 @@ Takes a compartment out of a drawer, as Storage Drawers' puller does (API 0.4.21
 ### `return-drawer-part: func(block: block-ref, part: u32, item: option<item-stack>, count: s32) -> bool`
 
 Puts a missing compartment back with what it holds (API 0.4.216): `item` and `count`, of which it must hold all. False when it is not missing or they do not fit.
+
+### variant `drawer-drop`
+
+What happens to what a drawer holds when it is broken (API 0.4.217).
+
+- `keep` — It goes into the drawer's item, as `keep` has it.
+- `spill(u32)` — It drops: a stack of each compartment in turn, at most so many stacks of all together; the rest is lost. What lies in its slots drops too.
+- `void` — It is lost, with what lies in its slots.
+
+### record `drawer-settings`
+
+What a mod sets of one kind of its drawers or controllers while the world runs, in place of their declaration (API 0.4.217), as Storage Drawers' settings do. None keeps what `[machines.drawer]` and `[machines.drawer_control]` say.
+
+- `compacts: option<bool>` — Whether a compacting drawer counts in units; without, its first compartment holds one item alone and the others nothing.
+- `rules: option<list<tuple<identifier, identifier, u32>>>` — Its rules of compacting in place of `rules`: larger, smaller, how many smaller make one.
+- `refuses: option<list<string>>` — What no compartment takes, in place of `refuses`: ids, `#tags` and `namespace:`.
+- `refuses-filled: list<string>` — The same for stacks with data of a block or `custom_data` only: drawers with what they hold.
+- `convert-tags: option<list<string>>` — Tags whose items count as one while it converts, in place of `convert_tags`.
+- `equivalents: list<list<identifier>>` — Groups of items that count as one while it converts.
+- `drop: drawer-drop`
+- `signal-out: bool` — Its level goes out as a redstone signal of all sides as well, not only to comparators.
+- `menu: option<bool>` — Whether its menu opens to a click with Shift and an empty hand; none is yes.
+- `range: option<u32>` — How far a controller reaches, in place of `range`.
+- `remote-range: option<u32>` — How far from a controller a drawer joined alone with `link-drawer` may be, and one joined with its group; 0 or none is as far as the controller reaches, and never farther.
+- `remote-group-range: option<u32>`
+
+### `set-drawer-settings: func(machine: identifier, settings: drawer-settings) -> result<_, string>`
+
+Sets what a kind of drawers or controllers of this mod does (API 0.4.217), until the next call or until the server stops; for all its drawers at once, in every dimension. The loaded drawers of the kind get a turn of the mod's code at the next tick, so that it sets their numbers anew. An error for a machine that is not one of this mod's with `[machines.drawer]` or `[machines.drawer_control]`, and for lists of more than 4096 entries.
+
+### `set-drawer-hands: func(player: string, invert-shift: bool, invert-click: bool)`
+
+How a player's clicks on drawers go (API 0.4.217), as Storage Drawers' client settings: with `invert-shift` a hit takes a stack and with Shift one; with `invert-click` a hit puts in, a right click takes out, and a hit with Shift and an empty hand opens the menu. Until the next call or until the server stops.
 
 ### `open: func(player: string, block: block-ref) -> bool`
 
@@ -5475,6 +5516,10 @@ The item a block is picked as with the middle button (API 0.4.215), `minecraft:w
 ### `probe-lines: func() -> list<probe-line>`
 
 The `[[machines.probe]]` lines of the machine of a mod the player looks at (API 0.4.216), as the engine shows them under the top of the screen, once the server has told its numbers; empty otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call the engine leaves out its own box. Empty on the server.
+
+### `set-drawer-distances: func(items: f64, counts: f64, fade: f64)`
+
+How far the fronts of this mod's drawers (`[machines.drawer]`) show (API 0.4.217), in blocks from the eye, as Storage Drawers' client settings: their items and bars up to `items`, their counts up to `counts`, and beyond `fade` the counts fade, from 4 blocks on, to 5 %. 0 is no limit, but fronts show no farther than two chunks. Without a call 20, 10 and 20. Ignored on the server.
 
 ## Интерфейс `textures`
 

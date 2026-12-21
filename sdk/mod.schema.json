@@ -1821,6 +1821,14 @@
           "default": 32,
           "description": "Stacks of its item each compartment holds (of the largest unit, with `compact`): a number\nor a number of the machine; 32 by default."
         },
+        "stacks_from": {
+          "default": null,
+          "description": "API 0.4.217: a number of the machine that holds the stacks in place of `stacks` while it is not 0,\nso that the mod's code sets them by its settings and a drawer it has not seen yet holds `stacks`\n(Storage Drawers' `unitsPerSlot` and `baseStackStorage`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "suspend": {
           "default": null,
           "description": "A number: while it is not 0, hoppers, pipes, controllers and the mods' inventory calls do not\nreach it.",

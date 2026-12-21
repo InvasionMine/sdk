@@ -26,6 +26,9 @@ interface structure-handler {
         /// The same in every chunk of one structure, different between structures: for a random
         /// that draws the same structure in every chunk.
         seed: s64,
+        /// The world's seed (API 0.4.222): for a random that has to come out the same in every
+        /// structure and chunk, as that of a 1.7.10 `IWorldGenerator`, which FML seeds per chunk.
+        world-seed: s64,
         /// The chunk being built: blocks outside it are left out.
         chunk-x: s32,
         chunk-z: s32,

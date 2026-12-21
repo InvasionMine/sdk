@@ -469,6 +469,20 @@ interface effects {
         effects: list<potion-effect>,
     }
 
+    /// How the game sorts an effect, as `MobEffectCategory` (API 0.4.222).
+    enum effect-category {
+        /// Good for whoever has it: speed, regeneration.
+        beneficial,
+        /// Bad for whoever has it: poison, slowness. What armour or food that clears bad effects
+        /// takes away (`isBadEffect` of old versions).
+        harmful,
+        /// Neither: glowing and the omens.
+        neutral,
+    }
+
+    /// The category of an effect of the game or of a mod's `[[effects]]` (API 0.4.222); none for one
+    /// nobody knows. On the server and the client.
+    category-of: func(effect: identifier) -> option<effect-category>;
     /// What is in the `minecraft:potion_contents` of a stack of any item (API 0.4.194), a bottle, a tipped
     /// arrow, `{"minecraft:potion_contents":{potion:"minecraft:healing"}}` on a stick. None without it and
     /// for a potion nobody knows. On the server only.

@@ -4814,7 +4814,7 @@
       "properties": {
         "distance": {
           "default": null,
-          "description": "How far from the camera it is drawn, in blocks, 16 to 512 (API 0.4.173); 64 by default. Never\nfurther than the chunks the client has.",
+          "description": "How far from the camera it is drawn, in blocks, 16 to 1024 (API 0.4.173; up to 512 before API\nnext); 64 by default. Never further than the chunks the client has.",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -6741,6 +6741,15 @@
           "format": "float",
           "type": "number"
         },
+        "reach": {
+          "default": null,
+          "description": "API 0.4.222: it is made up to this many blocks from the camera instead of 32, 1 to 512, and still\nby the setting of particles, as `ParticleHandler.spawnCustomParticle` of 1.7.10 mods with its\nrange: `reach = 64`. Without `far`, whose particles are made at any distance.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "scatter": {
           "default": 0.0,
           "description": "A speed in any direction it gets beside the given one, in blocks a tick.",
@@ -6757,6 +6766,17 @@
             }
           ],
           "description": "API 0.4.218: it flies to the place the option `seek` of a spawn names, as `AdvancedSeekerParticle`\nof Draconic Evolution: `seek = {}` takes its numbers. Without that option it flies as it was given."
+        },
+        "settle": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SettleDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.222: near the place the option `to` of a spawn names it draws in to it and is gone, as\n`EnergyBeamParticle` of Draconic Evolution at the core: `settle = {}` takes its numbers."
         },
         "shrink": {
           "default": 0.0,
@@ -6798,9 +6818,20 @@
             "null"
           ]
         },
+        "stop": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StopDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.222: with `pull`, once it comes within `within` of its home along every axis it stops\nthere and lights up, as `ParticleEnergy` of Draconic Evolution: `stop = { color = \"#00ffff\" }`."
+        },
         "trail": {
           "default": null,
-          "description": "API 0.4.218: a particle type of a mod it leaves where it is each tick, a trail behind it: `\"spark\"`\nof this mod or `\"other:spark\"`. The trail is made as without options, and it is the trail's own\ntype that says how it shrinks and fades.",
+          "description": "API 0.4.218: a particle type of a mod it leaves each tick where it was at the start of the tick\n(API 0.4.222; before, where it was at the end), a trail behind it: `\"spark\"` of this mod or\n`\"other:spark\"`. The trail is made as without options and shows in the same tick, and it is the\ntrail's own type that says how it shrinks and fades. A particle that draws in (`settle`) leaves\nnone meanwhile.",
           "type": [
             "string",
             "null"
@@ -8607,6 +8638,31 @@
       ],
       "type": "object"
     },
+    "SettleDef": {
+      "additionalProperties": false,
+      "description": "How a particle draws in to the place the option `to` names (API 0.4.222). Once it is within `within`\nblocks of it, measured level (along x and z only), it goes neither the way it was given nor round\nit (`spiral`), its age stands still, and each tick it goes `part` of the way left there; within\n`done` it is gone. The distance is that of where it was at the start of the tick.",
+      "properties": {
+        "done": {
+          "default": 0.1414213478565216,
+          "description": "Blocks, 0 to `within`.",
+          "format": "float",
+          "type": "number"
+        },
+        "part": {
+          "default": 0.10000000149011612,
+          "description": "0 to 1.",
+          "format": "float",
+          "type": "number"
+        },
+        "within": {
+          "default": 0.3162277638912201,
+          "description": "Blocks, 0 to 64.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
     "Shafts": {
       "description": "Where the shafts of a block come out.",
       "oneOf": [
@@ -9369,6 +9425,19 @@
           "minimum": 0,
           "type": "integer"
         },
+        "faster": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "is": {
           "default": [],
           "items": {
@@ -9392,7 +9461,7 @@
         },
         "odds": {
           "default": null,
-          "description": "API 0.4.218: each such block gives them off every tick with a chance of 1 in d² / `odds` (at\nmost 1; d is the blocks from the middle of the block to the camera), as a block entity of a 1.7.10\nmod did by itself, whatever the places the client picks. `chance` is multiplied in.",
+          "description": "API 0.4.218: each such block gives them off every tick with a chance of 1 in ⌊d² / `odds`⌋ (at\nmost 1; d is the blocks from the middle of the block to the camera), as a block entity of a 1.7.10\nmod did by itself, whatever the places the client picks. `chance` is multiplied in. Since API\nnext a block does so up to 256 blocks from the camera, not only where the client picks places\n(32 blocks); a part on a bus still only there.",
           "format": "float",
           "type": [
             "number",
@@ -9455,6 +9524,30 @@
           "description": "Of a block: only in states with these values, `lit=true`.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "swerve": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "API 0.4.222: the speed of each one is `speed` with up to this much more or less along each axis,\ntimes a number from the first to the second of `faster`, as `PortalParticle` of Draconic\nEvolution flew to a point near the middle at a speed of its own.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "ticks": {
+          "default": null,
+          "description": "API 0.4.222: ticks it lives at a `faster` of 1; at another it lives this divided by that, rounded\nup, so that it goes as far whatever its speed. Without it, as its type says.",
+          "format": "float",
+          "type": [
+            "number",
             "null"
           ]
         },
@@ -9740,6 +9833,39 @@
           "type": "string"
         }
       ]
+    },
+    "StopDef": {
+      "additionalProperties": false,
+      "description": "What a particle that `pull` draws does at its home (API 0.4.222). Each tick after the spring, once it\nis within `within` blocks of the home along every axis, its speed is gone; the first time it takes\n`color` in place of the colour of the spawn and `size` times its size for good, and on each such\ntick it is `alpha` times as opaque.",
+      "properties": {
+        "alpha": {
+          "default": 1.0,
+          "description": "0 to 64.",
+          "format": "float",
+          "type": "number"
+        },
+        "color": {
+          "default": null,
+          "description": "`#rrggbb`; without it the colour stays.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size": {
+          "default": 1.0,
+          "description": "0 to 64.",
+          "format": "float",
+          "type": "number"
+        },
+        "within": {
+          "default": 0.009999999776482582,
+          "description": "Blocks, 0 to 64.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
     },
     "StopsDef": {
       "description": "Whom a block stops (API 0.4.150).",

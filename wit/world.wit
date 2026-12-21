@@ -562,6 +562,10 @@ interface %world {
     /// 32), also when their settings show fewer particles (API 0.4.176). On the client it is how far the
     /// player may be.
     spawn-particles-far: func(dimension: identifier, position: vec3, particle: string, spread: vec3, speed: f32, count: u32, distance: f32) -> result<_, string>;
+    /// The same as `spawn-particles`, shown only to one player in their own dimension, when they are
+    /// within 32 blocks (API 0.4.222): as `/particle ... normal <player>`, or particles that only the client
+    /// of whoever clicked spawned in mods of old versions. `player` is a UUID. On the server only.
+    spawn-particles-to: func(player: string, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>;
     /// Drops a stack as an item entity.
     drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>;
 
@@ -601,6 +605,13 @@ interface %world {
     /// The weather of a dimension now (API 0.4.190), none for one that is not loaded and on the
     /// client.
     weather: func(dimension: identifier) -> option<weather-state>;
+    /// Turns rain or thunder on or off without touching the timers of the weather (API 0.4.222), as
+    /// `WorldInfo.setRaining` and `setThundering` of old versions did: what was left of the time to the
+    /// next change goes on, so the game may change it back then. `none` leaves it as it is. A clear
+    /// spell of `/weather clear` ends when rain or thunder is turned on, and the game then draws how
+    /// long it lasts. The weather is the overworld's, as in the game; false for a dimension that is
+    /// not loaded and on the client.
+    set-weather: func(dimension: identifier, raining: option<bool>, thundering: option<bool>) -> bool;
     /// Whether rain falls on a block now (`isRainingAt`, API 0.4.190): it rains, nothing above blocks
     /// it, and the biome has rain there rather than snow. False on the client.
     raining-at: func(dimension: identifier, pos: block-pos) -> bool;

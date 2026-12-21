@@ -265,7 +265,8 @@ interface scene {
     /// Flags: 1 also shows through everything in front of it; 2 has the light of its place
     /// instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera;
     /// 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the
-    /// operations 1 to 5, 11 and 13. With 1 it is drawn as without 16. Since API 0.4.209 what the operations
+    /// operations 1 to 5, 11 and 13. With 1 it is added through everything in front of it too, fully bright
+    /// and without fog (API 0.4.221; before it, it was drawn as without 16). Since API 0.4.209 what the operations
     /// 1 to 5, 11 and 13 of this mod or another one draw in a fully opaque color (alpha 255), neither
     /// glowing nor showing through, hides glowing ones behind it, as the cubes of an infusion matrix hide
     /// its halo inside them; the clear parts of its texture do not. Those with a see-through color hide

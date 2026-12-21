@@ -14,7 +14,8 @@ pub mod flags {
     pub const CONSTANT: u32 = 4;
     /// Turns slowly about itself.
     pub const TURNING: u32 = 8;
-    /// Its color is added to what is behind it (API 0.4.150).
+    /// Its color is added to what is behind it (API 0.4.150). With [`THROUGH`] also through
+    /// everything in front of it, fully bright and without fog (API 0.4.221).
     pub const GLOWS: u32 = 16;
     /// Shows only where something is in front of it (API 0.4.174).
     pub const HIDDEN: u32 = 32;

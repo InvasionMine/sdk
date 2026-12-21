@@ -605,6 +605,10 @@ How a player bounces off the ground (API 0.4.179), as on the slime boots of Tink
 
 Lets a player bounce off the ground, or with none lands it as in the game (API 0.4.179): a landing at 0.3 blocks a tick or faster, or after a fall of 3 blocks or more, sends it back up on the next tick, unless it sneaks. The fall still hurts as it would: `motion-handler.landed` spares it. Only Tachyon's client bounces so: the game's own lands as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
+### `set-speed-cap: func(player: string, cap: option<f32>) -> result<_, string>`
+
+Caps the speed of a player sideways, in blocks a tick, 0 to 100, or with none lets it be as in the game (API 0.4.223), as the `Player speed cap` of Draconic Evolution for 1.7.10: at the start of each tick, on the ground or in flight, a speed `s` above the cap loses `s - cap` times itself. Only Tachyon's client moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves, also in other dimensions; it is not saved, so give it again when the player joins. On the server only.
+
 ### `shake-camera: func(player: string, strength: f32, ticks: u32) -> result<_, string>`
 
 Shakes the player's view, as a blast nearby or the steps of something huge do (API 0.4.173): it turns by up to `strength` degrees (0 to 20) to all sides and comes to rest over `ticks` (1 to 1200). Shakes add up. Only the picture moves: where the player looks and aims stays. The player's option for distortion effects makes it less, down to nothing, and only Tachyon's client shows it. On the server only.

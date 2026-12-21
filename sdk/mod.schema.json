@@ -4514,6 +4514,20 @@
           "description": "The picture of 256 by 256 that has the buttons.",
           "type": "string"
         },
+        "told": {
+          "default": null,
+          "description": "`[each, more]` the tooltip says in place of `grows`, for a mod whose tooltip promised another\nstep than the press made (API 0.4.223).",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "tooltips": {
           "description": "Shown under the mouse for the button that adds and for the one that takes, a text or a\ntranslation key; what the left and the right button do now and `unit` follow.",
           "items": {
@@ -4826,6 +4840,14 @@
           "description": "Boxes filled with the fluid of a port (API 0.4.16).",
           "items": {
             "$ref": "#/definitions/TankDef2"
+          },
+          "type": "array"
+        },
+        "held": {
+          "default": [],
+          "description": "API 0.4.223: items, the mod's own without a namespace; while the player of a client holds one of\nthem in the main hand, the script reads the input `held` as 1 there, as 1.7.10 renderers that\nshowed more to who held a wrench.",
+          "items": {
+            "type": "string"
           },
           "type": "array"
         },
@@ -9484,6 +9506,19 @@
           ],
           "description": "As in `/particle`, ids with their namespace: `\"magic:spark\"`. Of several each is made, all at\nthe same point."
         },
+        "pitch": {
+          "default": [
+            1.0,
+            1.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
         "pull": {
           "default": 0.0,
           "description": "They fly towards `at`, this part of the way there a tick; below 0 away from it.",
@@ -9501,6 +9536,14 @@
           "minItems": 3,
           "type": [
             "array",
+            "null"
+          ]
+        },
+        "sound": {
+          "default": null,
+          "description": "API 0.4.223: a sound the client plays at the middle of the block each time they are made, only to\nitself, as `randomDisplayTick` of a 1.7.10 block played its crackle: `minecraft:block.fire.ambient`.",
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -9555,6 +9598,20 @@
           "default": false,
           "description": "API 0.4.218: only from the side of the block `at` is on, while the camera is on that side.",
           "type": "boolean"
+        },
+        "volume": {
+          "default": [
+            1.0,
+            1.0
+          ],
+          "description": "API 0.4.223: its loudness and its pitch, each a random number from the first to the second.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
         },
         "widen": {
           "default": 0.0,

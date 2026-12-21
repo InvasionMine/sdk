@@ -750,6 +750,42 @@ interface overlays {
     /// previews. Ignored on the server.
     set-previews: func(previews: list<preview>, options: preview-options) -> result<_, string>;
 
+    /// A text on a tooltip picture (API 0.4.220): a number of `minecraft:custom_data` of the stack.
+    record tooltip-text {
+        /// The key of the number in `custom_data`.
+        key: string,
+        x: s32,
+        y: s32,
+        /// `0xAARRGGBB`; drawn without shadow.
+        color: u32,
+        /// From 10000 on as `12.3K`, `123K`, `1.2M`, `2.1G`, as Storage Drawers' `formatApprox`.
+        short: bool,
+    }
+
+    /// A picture under the name in the tooltip of some items (API 0.4.220), as Storage Drawers shows what a
+    /// pulled drawer holds: a part of a texture of a mod, one stack on it and numbers.
+    record tooltip-picture {
+        /// Ids or `#tags`, at most 256.
+        items: list<string>,
+        /// `<mod>:textures/….png`.
+        texture: identifier,
+        /// Where the part is, and the size of the whole texture.
+        part: texture-part,
+        /// The size of the part, which is also the size of the picture.
+        width: u32,
+        height: u32,
+        /// The key in `minecraft:custom_data` of the saved stack shown, and where; empty for none.
+        stack: string,
+        stack-x: s32,
+        stack-y: s32,
+        /// At most 8.
+        texts: list<tooltip-text>,
+    }
+
+    /// Client (API 0.4.220): the tooltip pictures of this mod; an empty list takes them away. At most 64. A
+    /// stack with a picture shows no preview of `set-previews`. Ignored on the server.
+    set-tooltip-pictures: func(pictures: list<tooltip-picture>) -> result<_, string>;
+
     /// How a server shares the ender chests of players with their clients (API 0.4.214).
     enum ender-sharing {
         none,

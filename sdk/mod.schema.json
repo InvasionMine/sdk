@@ -5281,6 +5281,14 @@
           "description": "With `retextured`, only the code of the mod gives the block (API 0.4.218), as the camouflage\nslot of a detector: it does not come from the item that places the machine, nor go into its\ndrops and the item a pick gives.",
           "type": "boolean"
         },
+        "textured_state": {
+          "default": null,
+          "description": "API 0.4.219: a property of its block (`true`/`false`) the engine keeps `true` while the machine has a\nblock to take the picture of, and `false` without, so that the block's states show other models,\nas Storage Drawers' framed blocks show their plain model until they have materials.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "tick": {
           "default": 1,
           "description": "Ticks between two turns; 0 for a turn only when the slots change or the mod wakes it.",

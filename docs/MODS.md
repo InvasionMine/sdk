@@ -4365,6 +4365,7 @@ box = [1, 1, 1, 15, 15, 15]         # что занимает полный ба�
 [[machines]]
 id = "table"
 retextured = true                   # машина помнит блок, чью картинку берут её модели
+# textured_state = "framed"         # API 0.4.219: свойство блока, которое движок держит true, пока у машины есть такой блок, и false без него
 
 [[machines.look.models]]
 model = "block/table/oak"           # модель выше
@@ -6439,7 +6440,7 @@ overlays::show_toast(&uuid, &Toast {
 | Поле | Что значит |
 |---|---|
 | `items` | id или `#тег`, до 256. Стак берёт первое описание, которое его называет; описание без предметов — для всех прочих стаков с `minecraft:container` |
-| `source` | `Container` — слоты `minecraft:container`; `Bundle` — `minecraft:bundle_contents`, по слоту на стак внутри, выбранный колесом отмечен; `EnderChest` — эндер-сундук своего игрока (ниже); `BlockEntity("Book")` — один стак под этим ключом `minecraft:block_entity_data`, как книга кафедры |
+| `source` | `Container` — слоты `minecraft:container`; `Bundle` — `minecraft:bundle_contents`, по слоту на стак внутри, выбранный колесом отмечен; `EnderChest` — эндер-сундук своего игрока (ниже); `BlockEntity("Book")` — один стак под этим ключом `minecraft:block_entity_data`, как книга кафедры; API 0.4.219: `BlockEntity("custom_data:Keys")` — то же из `minecraft:custom_data`, а список стаков под ключом — по слоту на каждый, как ключи связки Storage Drawers |
 | `slots` | слотов в полном виде, 1–256 |
 | `columns`, `compact_columns` | столбцов полного и сжатого вида; 0 — `options.columns` |
 | `color` | `0xRRGGBB` рамки, пока `options.colored` |

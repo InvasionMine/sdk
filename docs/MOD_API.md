@@ -1500,6 +1500,10 @@ The block a player digs (API 0.4.179).
 
 What a player digs now, on the server (API 0.4.179): none while it digs nothing, and in creative mode, which breaks at once. On the client (API 0.4.215) what its own player digs, as the client counts it; `ticks` is 0 there. With `world.set-cracks` a mod shows the cracks of an area tool on the blocks around; `happenings.digging` says when digging starts and stops.
 
+### `dig-speed: func(player: string, pos: block-pos) -> option<f32>`
+
+How fast a player digs the block at `pos` of its own dimension now (API 0.4.218), as the game's `Player.getDestroySpeed`, the `originalSpeed` of Forge's `BreakSpeed`: the speed of the held tool on the block, mining efficiency, haste and fatigue, the attributes `minecraft:block_break_speed` and `minecraft:submerged_mining_speed`, and a fifth off the ground; without the factor of the mods' `dig-speed-handler`. A `dig-speed-handler` asks it to add to the speed rather than multiply it. None for a player who is not online, for air, and on the client.
+
 ### `frozen: func(uuid: string) -> option<u32>`
 
 How long an entity or a player has been freezing, in ticks (`TicksFrozen`, API 0.4.179): 140 is frozen through, which slows and hurts. None for what is not there, and on the client.
@@ -5132,7 +5136,7 @@ One answer per block, in order: a block to put instead (before turning, as `worl
 
 ## Интерфейс `generator-handler`
 
-Dimensions whose chunks the mod's code makes: the generator `{"type": "tachyon:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its pack. The world is generated on threads of its own, and there each thread has an instance of the mod of its own: `init` is not called in it, and every call of the API traps. `fill` has only what it is given: the same request must give the same chunk, for a chunk may be asked for more than once and by any thread. Since 0.4.69.
+Dimensions whose chunks the mod's code makes: the generator `{"type": "tachyon:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its pack. The world is generated on threads of its own, and there each thread has an instance of the mod of its own: `init` is not called in it, and every call of the API traps, but for `get` and `all` of `settings` (API 0.4.218): they give the mod's config as it was when the server started the world's code, so a change counts after a restart. `fill` has only what it is given: the same request must give the same chunk, for a chunk may be asked for more than once and by any thread. Since 0.4.69.
 
 ### record `chunk-request`
 
@@ -5153,7 +5157,7 @@ The blocks of the chunk: 256 columns, x fastest, then z (index `z * 16 + x`). Ea
 
 ## Интерфейс `biome-handler`
 
-Biomes whose places the mod's code chooses: the biome source `{"type": "tachyon:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a dimension file in its pack, the generator `tachyon:code` among them. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same biomes. Since 0.4.70.
+Biomes whose places the mod's code chooses: the biome source `{"type": "tachyon:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a dimension file in its pack, the generator `tachyon:code` among them. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API but `get` and `all` of `settings` (API 0.4.218) traps there. The same request must give the same biomes. Since 0.4.70.
 
 ### record `biome-request`
 
@@ -5174,7 +5178,7 @@ The biomes of a chunk, one per cell of 4×4×4 blocks: x fastest (4), then z (4)
 
 ## Интерфейс `carver-handler`
 
-Caves whose blocks the mod's code chooses: the carver `{"type": "tachyon:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod for every chunk and carver, for the far terrain also for chunks nobody has been to, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API traps there. The same request must give the same blocks. Since 0.4.74.  Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns that are not in the list stay. Without it, it cuts what the game's carvers cut.
+Caves whose blocks the mod's code chooses: the carver `{"type": "tachyon:code", "carver": "<mod>:<name>", "probability": 0.1}` in `worldgen/carver` of its pack, which biomes list in their `carvers` as any other. It starts as the game's carvers do: every chunk within eight chunks of the one being carved whose biome lists it starts it with `probability`. The server then asks the mod for every chunk and carver, for the far terrain also for chunks nobody has been to, with every start around that chunk, which of the chunk's blocks they cut; those are carved as the game's caves are. It runs as `generator-handler` does: on threads of the world's own, without `init`, and every call of the API but `get` and `all` of `settings` (API 0.4.218) traps there. The same request must give the same blocks. Since 0.4.74.  Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns that are not in the list stay. Without it, it cuts what the game's carvers cut.
 
 ### record `carver-start`
 
@@ -5204,7 +5208,7 @@ The blocks the starts cut into the chunk: 256 columns, x fastest, then z (index 
 
 ## Интерфейс `feature-handler`
 
-Features whose blocks the mod's code puts while the world is made (API 0.4.193): `{"type": "tachyon:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or Fabric in a `Feature` of its own.  It runs on threads of the world's own, as `generator-handler` does: each thread has an instance of the mod of its own, without `init`. But while `place` runs there is a world around it to look at: the chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any place in that chunk. These calls work then, for the dimension of the request: `write` of `log`; `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded. Every other call traps, and a call that traps puts nothing.  The server asks for the same place more than once and from any thread (a chunk is decorated again for its neighbours, and land seen from afar is asked for where nobody has been), so the same request with the same blocks around must give the same answer.
+Features whose blocks the mod's code puts while the world is made (API 0.4.193): `{"type": "tachyon:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or Fabric in a `Feature` of its own.  It runs on threads of the world's own, as `generator-handler` does: each thread has an instance of the mod of its own, without `init`. But while `place` runs there is a world around it to look at: the chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any place in that chunk. These calls work then, for the dimension of the request: `write` of `log`; `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded. `get` and `all` of `settings` work always (API 0.4.218), with the config as the server started the world's code with it, so that a feature heeds the mod's settings; mark those `restart`. Every other call traps, and a call that traps puts nothing.  The server asks for the same place more than once and from any thread (a chunk is decorated again for its neighbours, and land seen from afar is asked for where nobody has been), so the same request with the same blocks around must give the same answer.
 
 ### record `feature-place`
 

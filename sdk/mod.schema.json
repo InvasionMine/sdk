@@ -1195,6 +1195,26 @@
       ],
       "type": "object"
     },
+    "BurstDef": {
+      "additionalProperties": false,
+      "description": "How a particle ends (API 0.4.218): over its last `ticks` it grows `grow` blocks wider each tick and\nfades away evenly.",
+      "properties": {
+        "grow": {
+          "default": 0.20000000298023224,
+          "description": "Blocks, 0 to 64.",
+          "format": "float",
+          "type": "number"
+        },
+        "ticks": {
+          "default": 10,
+          "description": "1 to 72000.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "ButtonDef": {
       "additionalProperties": false,
       "properties": {
@@ -4869,6 +4889,11 @@
             "null"
           ]
         },
+        "unbounded": {
+          "default": false,
+          "description": "API 0.4.218: what its script draws may be anywhere, so the frame does not cut it: it is drawn\nwhile its block is within `distance`, even when nothing near the block is in sight, as a\n1.7.10 tile entity whose render box was `INFINITE_EXTENT_AABB` (a long beam).",
+          "type": "boolean"
+        },
         "upright": {
           "default": false,
           "description": "API 0.4.200: while the block faces up or down the look stands as for a block that faces north, whatever the\nblock's `turns` is; what is else then has its own `state`.",
@@ -5250,6 +5275,11 @@
           ],
           "default": null,
           "description": "A second menu without slots: a list of what the machine holds beside its own menu, with a\n`[machines.terminal.terminal]` (API 0.4.156). The code of the mod opens it (`terminals::open`), and\nthe machine has the numbers of the list."
+        },
+        "texture_by_code": {
+          "default": false,
+          "description": "With `retextured`, only the code of the mod gives the block (API 0.4.218), as the camouflage\nslot of a detector: it does not come from the item that places the machine, nor go into its\ndrops and the item a pick gives.",
+          "type": "boolean"
         },
         "tick": {
           "default": 1,
@@ -6563,6 +6593,17 @@
           ],
           "description": "It is a bolt of lightning in place of a picture (API 0.4.174): a jagged line of light as wide as\n`size` at its beginning, which ends in a point. It goes any way, or where the option `to` of a\nspawn says, in blocks from its beginning: `magic:arc{to:[0.0,2.0,0.0]}`."
         },
+        "burst": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BurstDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.218: over its last ticks it swells and fades away."
+        },
         "collides": {
           "default": null,
           "description": "Blocks stop it.",
@@ -6686,9 +6727,32 @@
             "null"
           ]
         },
+        "pull": {
+          "default": 0.0,
+          "description": "API 0.4.218: each tick its speed grows by this part of its way to the place the option `to`\nof a spawn names, in blocks from where it was made: a spring that pulls it there, past\nand back, as `ParticleEnergy` of Draconic Evolution (0.000501). 0 to 1; 0 pulls nowhere.",
+          "format": "float",
+          "type": "number"
+        },
         "scatter": {
           "default": 0.0,
           "description": "A speed in any direction it gets beside the given one, in blocks a tick.",
+          "format": "float",
+          "type": "number"
+        },
+        "seek": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SeekDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.218: it flies to the place the option `seek` of a spawn names, as `AdvancedSeekerParticle`\nof Draconic Evolution: `seek = {}` takes its numbers. Without that option it flies as it was given."
+        },
+        "shrink": {
+          "default": 0.0,
+          "description": "API 0.4.218: blocks of width it loses each tick, down to nothing.",
           "format": "float",
           "type": "number"
         },
@@ -6703,12 +6767,34 @@
           ],
           "description": "Width in blocks, or the least and the most; 0.2 without `like`."
         },
+        "slides": {
+          "default": null,
+          "description": "API 0.4.218: a floor or a ceiling does not stop it, as particles of 1.7.10: it loses only its\nspeed up or down and slides on, keeping this part (0 to 1) of its sideways speed each tick\non the ground; 0.7 is what the ground of 1.7.10 left. Without it a particle stops where it\nhits a floor, as those of the game do. Only with `collides`.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "soft": {
+          "default": false,
+          "description": "API 0.4.218: drawn as particles of 1.7.10 were: blended down to its faintest pixels (the game\nthrows away what is less than a tenth opaque) and hiding nothing behind it (it writes no\ndepth), so the soft edge of its picture is seen whole.",
+          "type": "boolean"
+        },
         "spin": {
           "default": null,
           "description": "Degrees it turns a tick, to either side.",
           "format": "float",
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "trail": {
+          "default": null,
+          "description": "API 0.4.218: a particle type of a mod it leaves where it is each tick, a trail behind it: `\"spark\"`\nof this mod or `\"other:spark\"`. The trail is made as without options, and it is the trail's own\ntype that says how it shrinks and fades.",
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -8371,6 +8457,39 @@
       ],
       "type": "object"
     },
+    "SeekDef": {
+      "additionalProperties": false,
+      "description": "How a particle flies to the place its spawn names (API 0.4.218). Until `turn` ticks have gone it is\npulled there by `pull` of the way left each tick, and its own speed gives way evenly to `steer` of\nthat way; afterwards its speed is only that, so it comes ever slower.",
+      "properties": {
+        "arrive": {
+          "default": 0,
+          "description": "Ticks of life left to it once it is within 0.3 of a block of the place; 0 lives on.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pull": {
+          "default": 0.0010000000474974513,
+          "description": "0 to 1.",
+          "format": "float",
+          "type": "number"
+        },
+        "steer": {
+          "default": 0.05000000074505806,
+          "description": "0 to 1.",
+          "format": "float",
+          "type": "number"
+        },
+        "turn": {
+          "default": 50,
+          "description": "Ticks, 1 to 72000.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "SentimentDef": {
       "description": "Whether more of an attribute is good for whoever has it: the colour of its line in tooltips.",
       "enum": [
@@ -9263,6 +9382,15 @@
             "null"
           ]
         },
+        "odds": {
+          "default": null,
+          "description": "API 0.4.218: each such block gives them off every tick with a chance of 1 in d² / `odds` (at\nmost 1; d is the blocks from the middle of the block to the camera), as a block entity of a 1.7.10\nmod did by itself, whatever the places the client picks. `chance` is multiplied in.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "open": {
           "default": null,
           "description": "Only while there is air at this side: `front`, `back`, `right`, `left`, `up` or `down`.",
@@ -9321,6 +9449,17 @@
             "string",
             "null"
           ]
+        },
+        "toward_camera": {
+          "default": false,
+          "description": "API 0.4.218: only from the side of the block `at` is on, while the camera is on that side.",
+          "type": "boolean"
+        },
+        "widen": {
+          "default": 0.0,
+          "description": "API 0.4.218: the particles are larger by this part of their size for each block from the camera to\nthe block, as those of 1.7.10 mods that made far ones larger to be seen.",
+          "format": "float",
+          "type": "number"
         },
         "within": {
           "default": [

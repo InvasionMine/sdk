@@ -215,6 +215,14 @@ interface entities {
     /// client counts it; `ticks` is 0 there. With `world.set-cracks` a mod shows the cracks of an
     /// area tool on the blocks around; `happenings.digging` says when digging starts and stops.
     digging: func(player: string) -> option<dig-state>;
+    /// How fast a player digs the block at `pos` of its own dimension now (API 0.4.218), as the
+    /// game's `Player.getDestroySpeed`, the `originalSpeed` of Forge's `BreakSpeed`: the speed of
+    /// the held tool on the block, mining efficiency, haste and fatigue, the attributes
+    /// `minecraft:block_break_speed` and `minecraft:submerged_mining_speed`, and a fifth off the
+    /// ground; without the factor of the mods' `dig-speed-handler`. A `dig-speed-handler` asks it to
+    /// add to the speed rather than multiply it. None for a player who is not online, for air, and
+    /// on the client.
+    dig-speed: func(player: string, pos: block-pos) -> option<f32>;
     /// How long an entity or a player has been freezing, in ticks (`TicksFrozen`, API 0.4.179): 140
     /// is frozen through, which slows and hurts. None for what is not there, and on the client.
     frozen: func(uuid: string) -> option<u32>;

@@ -760,8 +760,9 @@ pub trait ResourceReload: Mod {
 ///
 /// The world is made on threads of its own, each with an instance of the mod of its own: `start`
 /// does not run there and the mod's value does not exist, the functions of the game (`world`,
-/// `storage`, logging...) stop the call. Everything comes from `request`: the same request must
-/// give the same chunk.
+/// `storage`, logging...) stop the call. Only `settings::get` and `settings::all` answer (API
+/// next), with the config as it was when the server started the world's code. Everything comes
+/// from `request` and those: the same request must give the same chunk.
 pub trait Generators: Mod {
     /// 256 columns, x fastest, then z, each made with [`Column`]; a column that is missing is
     /// air.
@@ -803,9 +804,9 @@ pub trait Carvers: Mod {
 /// It runs on the world's threads as [`Generators`] does, without `start` and the mod's value. But there
 /// is a world around the place: `world::is_loaded`, `get_block`, `get_blocks`, `biome`, `height`,
 /// `bounds`, `is_sturdy`, `block_info` and `block_properties`, all of `registries` and the log work for
-/// the dimension of the request, in the chunk being decorated and the eight around it. The other
-/// functions of the game stop the call. The same place with the same blocks around must give the same
-/// answer.
+/// the dimension of the request, in the chunk being decorated and the eight around it, and
+/// `settings::get` and `settings::all` answer as for [`Generators`] (API 0.4.218). The other functions
+/// of the game stop the call. The same place with the same blocks around must give the same answer.
 pub trait Features: Mod {
     /// The blocks of the feature at their places in the world, or `None` when it does not fit there.
     /// What is at these places goes, so look first.

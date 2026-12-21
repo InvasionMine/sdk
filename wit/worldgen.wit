@@ -77,9 +77,11 @@ interface structure-handler {
 /// Dimensions whose chunks the mod's code makes: the generator
 /// `{"type": "tachyon:code", "generator": "<mod>:<name>", "blocks": [...]}` of a dimension file in its
 /// pack. The world is generated on threads of its own, and there each thread has an instance of
-/// the mod of its own: `init` is not called in it, and every call of the API traps. `fill` has
-/// only what it is given: the same request must give the same chunk, for a chunk may be asked for
-/// more than once and by any thread. Since 0.4.69.
+/// the mod of its own: `init` is not called in it, and every call of the API traps, but for `get` and
+/// `all` of `settings` (API 0.4.218): they give the mod's config as it was when the server started the
+/// world's code, so a change counts after a restart. `fill` has only what it is given: the same
+/// request must give the same chunk, for a chunk may be asked for more than once and by any thread.
+/// Since 0.4.69.
 interface generator-handler {
     use types.{identifier};
 
@@ -109,8 +111,8 @@ interface generator-handler {
 /// Biomes whose places the mod's code chooses: the biome source
 /// `{"type": "tachyon:code", "generator": "<mod>:<name>", "biomes": [...]}` of any generator of a
 /// dimension file in its pack, the generator `tachyon:code` among them. It runs as `generator-handler`
-/// does: on threads of the world's own, without `init`, and every call of the API traps there. The
-/// same request must give the same biomes. Since 0.4.70.
+/// does: on threads of the world's own, without `init`, and every call of the API but `get` and `all`
+/// of `settings` (API 0.4.218) traps there. The same request must give the same biomes. Since 0.4.70.
 interface biome-handler {
     use types.{identifier};
 
@@ -145,7 +147,8 @@ interface biome-handler {
 /// for chunks nobody has been to, with every start around that chunk, which of the chunk's blocks
 /// they cut; those are carved as the game's caves are. It
 /// runs as `generator-handler` does: on threads of the world's own, without `init`, and every call
-/// of the API traps there. The same request must give the same blocks. Since 0.4.74.
+/// of the API but `get` and `all` of `settings` (API 0.4.218) traps there. The same request must give
+/// the same blocks. Since 0.4.74.
 ///
 /// Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a
 /// `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns
@@ -203,8 +206,10 @@ interface carver-handler {
 /// chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any
 /// place in that chunk. These calls work then, for the dimension of the request: `write` of `log`;
 /// `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and
-/// `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded. Every
-/// other call traps, and a call that traps puts nothing.
+/// `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded.
+/// `get` and `all` of `settings` work always (API 0.4.218), with the config as the server started the
+/// world's code with it, so that a feature heeds the mod's settings; mark those `restart`. Every other
+/// call traps, and a call that traps puts nothing.
 ///
 /// The server asks for the same place more than once and from any thread (a chunk is decorated again for
 /// its neighbours, and land seen from afar is asked for where nobody has been), so the same request with

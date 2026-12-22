@@ -231,7 +231,8 @@ interface events {
         cancel,
         /// `chat`: send this text instead. Later mods see the new text.
         replace-message(string),
-        /// `entity-damage`: deal this much instead. Later mods see the new amount.
+        /// `entity-damage`: deal this much instead. Later mods see the new amount. With 0 a hit on a player
+        /// still lands (API 0.4.226): it is seen, heard and pushes, without damage or wear.
         set-damage(f32),
         /// `player-command`: run this command (without the slash) instead. Since 0.3.
         replace-command(string),

@@ -304,6 +304,9 @@ interface permissions {
     /// it never lowers an operator. The command list of an online player changes at once. Kept
     /// until the server stops. Since 0.4.94.
     set-level: func(player: string, level: option<u8>);
+    /// The command permission level of a player, online or not (API 0.4.226): that from the operator list
+    /// or the higher one `set-level` gave. 0 for one nobody knows, and on the client.
+    level-of: func(player: string) -> u8;
 }
 
 /// Bytes between the client half and the server half of the same mod (custom payload channel

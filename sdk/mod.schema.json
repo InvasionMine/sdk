@@ -2,6 +2,40 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "definitions": {
+    "AbsorbsDef": {
+      "additionalProperties": false,
+      "description": "`[items.charge.absorbs]` (API 0.4.226). It works in the slots of armour, on hits that armour stops, after\nthe shield and before the armour points.",
+      "properties": {
+        "cost": {
+          "default": 0,
+          "description": "Charge for each whole point it took, at least for one; 0 costs nothing.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "overdraw": {
+          "default": 1.0,
+          "description": "One hit may lose this many times more points than the charge pays for.",
+          "format": "double",
+          "type": "number"
+        },
+        "priority": {
+          "default": 0,
+          "description": "Pieces with a higher one take their share first.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "share": {
+          "description": "The part of a hit it takes: 0.4 is 40 %, 1 all of it.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "share"
+      ],
+      "type": "object"
+    },
     "ActDef": {
       "additionalProperties": false,
       "description": "What an effect does each time it acts.",
@@ -118,6 +152,14 @@
         "area"
       ],
       "type": "object"
+    },
+    "AroundDef": {
+      "description": "What the one box of an outline goes around.",
+      "enum": [
+        "shape",
+        "collision"
+      ],
+      "type": "string"
     },
     "AsideDef": {
       "additionalProperties": false,
@@ -265,7 +307,7 @@
               "$ref": "#/definitions/Amount"
             }
           ],
-          "description": "What is full."
+          "description": "What is full. 0 draws no bar at all: only its `tooltip` is over the place (API 0.4.226)."
         },
         "page": {
           "default": null,
@@ -274,6 +316,15 @@
             "string",
             "null"
           ]
+        },
+        "round": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/BarRound"
+            }
+          ],
+          "default": "up",
+          "description": "Where a bar ends whose length is no whole number of pixels (API 0.4.226)."
         },
         "sprite": {
           "default": null,
@@ -353,6 +404,28 @@
         "height"
       ],
       "type": "object"
+    },
+    "BarRound": {
+      "description": "Which length a bar has that would end within a pixel of the window (API 0.4.226).",
+      "oneOf": [
+        {
+          "enum": [
+            "nearest",
+            "down"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "up",
+          "description": "The next whole pixel: a little of something is seen.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "It ends within the pixel, which shows where the window is drawn larger.",
+          "type": "string"
+        }
+      ]
     },
     "BaysDef": {
       "description": "Bays for storage cells in the front of a block.",
@@ -480,7 +553,7 @@
               "type": "null"
             }
           ],
-          "description": "When it goes, for blocks like leaves (API 0.4.193): `\"touched\"` keeps leaves that have no log near\nuntil a log or leaves near them went, as in Minecraft 1.7.10."
+          "description": "When it goes, for blocks like leaves (API 0.4.193): `\"touched\"` keeps leaves that have no log near\nuntil a log or leaves near them went, as in Minecraft 1.7.10; `{ steps = 4, waits = \"checked\" }`\nsays how far a log holds them and that they look for it first, as in 1.12 (API 0.4.226)."
         },
         "drops": {
           "default": null,
@@ -521,6 +594,28 @@
           ],
           "description": "How what falls onto it bounces and how much the fall hurts (API 0.4.190): `[blocks.fall]`."
         },
+        "fire": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FireDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.226: how it burns, in place of how `like` does: `[blocks.fire]`."
+        },
+        "foreseen": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ForeseenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the client shows it as placed before the server answered (API 0.4.226): `\"never\"`, `\"ground\"` or `\"pile\"`,\nfor a block whose placing the mod may refuse in `block-place`; without it always."
+        },
         "friction": {
           "default": null,
           "description": "Slipperiness: 0.6 for most blocks, ice 0.98.",
@@ -550,6 +645,14 @@
             "null"
           ]
         },
+        "harvested_by": {
+          "default": [],
+          "description": "API 0.4.226: tools that get what it leaves though they are not the right ones and dig it no faster, ids\nand `#tags` of items. With `requires_tool`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "head_picture": {
           "default": null,
           "description": "API 0.4.191: for a head (a block like one of the game's heads or skulls), the picture its model\nwears, `textures/entity/<path>.png` of the id: of the game (`minecraft:blaze/blaze`) or of a\nmod. By default the mod's own `textures/entity/<id>.png`. Its wall block (`wall`) wears it too.",
@@ -557,6 +660,36 @@
             "string",
             "null"
           ]
+        },
+        "hears_itself": {
+          "default": null,
+          "description": "API 0.4.226: `false` with `neighbors`: the mod does not hear when the block itself came, only when\none beside it changed, as of a block of Minecraft 1.12 without `onBlockAdded`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "hinge": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HingeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "On which side the hinge of a block like a door is (API 0.4.226): `\"beside\"` leaves out where the click fell."
+        },
+        "holds": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HoldsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What stands on it and hangs on it, in place of what its shape says (API 0.4.226): `[blocks.holds]`."
         },
         "id": {
           "description": "The path of the id, like [`ItemDef::id`].",
@@ -704,26 +837,39 @@
             "null"
           ]
         },
+        "motion": {
+          "description": "What it does to the speed of who is in it (API 0.4.226): `[[blocks.motion]]`.",
+          "items": {
+            "$ref": "#/definitions/MotionDef"
+          },
+          "type": "array"
+        },
         "name": {
           "description": "The name of the block and its item.",
           "type": "string"
         },
+        "neighbors": {
+          "default": false,
+          "description": "API 0.4.226: the mod hears in `block-handler`, as of a random tick, of a block that came or beside\nwhich another changed, in the same game tick, before players see either change, as a block of\nMinecraft 1.12 does in `neighborChanged`.",
+          "type": "boolean"
+        },
         "outline": {
-          "default": null,
-          "description": "The outline drawn round the block a player looks at, boxes like those of `shape` in place of\nthem, or none (API 0.4.177). What a look hits stays `shape`.",
-          "items": {
-            "items": {
-              "format": "float",
-              "type": "number"
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OutlineDef"
             },
-            "maxItems": 6,
-            "minItems": 6,
-            "type": "array"
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The outline drawn round the block a player looks at, boxes like those of `shape` in place of\nthem, or none (API 0.4.177). What a look hits stays `shape`. `\"shape\"` is one box around all of\n`shape`, `\"collision\"` one around all that entities bump into (API 0.4.226)."
+        },
+        "placed_on": {
+          "description": "The faces of other blocks a player can place it at (API 0.4.226), such as `[\"up\"]` for the doors of\nMinecraft 1.12; none: any. A click on a plant that gives way counts by the face too.",
+          "items": {
+            "$ref": "#/definitions/SideDef2"
           },
-          "type": [
-            "array",
-            "null"
-          ]
+          "type": "array"
         },
         "properties": {
           "additionalProperties": {
@@ -751,6 +897,17 @@
           "default": false,
           "description": "The mod hears of its random ticks in `block-handler` (API 0.4.78).",
           "type": "boolean"
+        },
+        "random_ticks_one_in": {
+          "default": null,
+          "description": "API 0.4.226: with `random_ticks`, the mod hears of one in so many of them only, 2 to 65535, drawn by\nthe engine, as of a block whose `randomTick` does something only when `nextInt(8)` is 0.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "replaceable": {
           "default": null,
@@ -890,7 +1047,7 @@
               "type": "null"
             }
           ],
-          "description": "What it does when it is lit as TNT (API 0.4.159): `[blocks.tnt]`, for blocks like\n`minecraft:tnt`."
+          "description": "What it does when it is lit as TNT (API 0.4.159): `[blocks.tnt]`. A block like `minecraft:tnt` is\nlit by all that lights that; another one (API 0.4.226) only by its mod, which summons\n`minecraft:tnt` with it as `block_state`."
         },
         "touch": {
           "default": false,
@@ -1070,6 +1227,89 @@
       ],
       "description": "One block or several, by id or `#tag`."
     },
+    "BoatDef": {
+      "additionalProperties": false,
+      "description": "`[entities.boat]` (API 0.4.226): a boat of a mod with paddles, as those of IndustrialCraft 2. What is not\ngiven is as with the game's boats.",
+      "properties": {
+        "break_sound": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BreakSound"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its sound then."
+        },
+        "breaks_after": {
+          "default": null,
+          "description": "It breaks at the end of a fall of more blocks, 0 to 1000, if it already lies on the ground when\nthe fall ends: at the heights boats broke from up to 1.12.2. Those aboard take the fall.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "broken": {
+          "default": null,
+          "description": "The item left of it after such a fall; its own by default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cost": {
+          "default": 0,
+          "description": "Charge (`[items.charge]`) the armour of the player in front pays each tick forward is held: the\nfirst piece from the feet up that has so much and an `extract` other than 0.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "dispensed": {
+          "default": true,
+          "description": "`false`: a dispenser throws out its item and never puts it on water.",
+          "type": "boolean"
+        },
+        "douses": {
+          "default": false,
+          "description": "Each tick it puts out itself and those aboard. Lava they touch hurts them all the same.",
+          "type": "boolean"
+        },
+        "idle_push": {
+          "default": 1.0,
+          "description": "The `push` while nothing pays the `cost`, 0 to 10.",
+          "format": "double",
+          "type": "number"
+        },
+        "lava": {
+          "default": false,
+          "description": "Lava carries it as water does. For the lava not to burn it, `fire_immune = true`.",
+          "type": "boolean"
+        },
+        "on_block": {
+          "default": false,
+          "description": "It is placed in the middle of the top of the block the look meets, a quarter turn to the left of\nthe player's way, that way rounded to a quarter; otherwise where the look ends, as the game's.",
+          "type": "boolean"
+        },
+        "push": {
+          "default": 1.0,
+          "description": "What the push of its paddles is multiplied by, 0 to 10.",
+          "format": "double",
+          "type": "number"
+        },
+        "stroke": {
+          "default": null,
+          "description": "How far a paddle turns in a tick, in radians, 0.01 to 3; an eighth of a half turn by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "BoltDef": {
       "additionalProperties": false,
       "description": "How a bolt goes.",
@@ -1136,6 +1376,104 @@
           "type": "number"
         }
       },
+      "type": "object"
+    },
+    "BouncesDef": {
+      "additionalProperties": false,
+      "description": "Who falls `from` or faster is thrown up with the part `back` of its speed; players who hold jump with\n`jumping` and those who sneak with `sneaking`, both `back` by default. `aside` times the speed along\nthe ground.",
+      "properties": {
+        "aside": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "back": {
+          "format": "float",
+          "type": "number"
+        },
+        "from": {
+          "format": "float",
+          "type": "number"
+        },
+        "jumping": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sneaking": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "from",
+        "back"
+      ],
+      "type": "object"
+    },
+    "BreakSound": {
+      "additionalProperties": false,
+      "description": "A sound with its volume and pitch, both 1 by default (API 0.4.226).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "pitch": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "volume": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "BreakSoundDef": {
+      "additionalProperties": false,
+      "description": "One of `break` in `[items.sounds]`.",
+      "properties": {
+        "blocks": {
+          "default": [],
+          "description": "Of these blocks alone, ids or `#tags`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hardness": {
+          "default": null,
+          "description": "Of blocks of this hardness alone, both ends included.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sound": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sound"
+      ],
       "type": "object"
     },
     "BrewDef": {
@@ -1218,6 +1556,14 @@
     "ButtonDef": {
       "additionalProperties": false,
       "properties": {
+        "by": {
+          "default": null,
+          "description": "The value that says which of `tooltips` and of the parts of `icon` is shown, from 0 on, for a\nbutton whose press the code of the mod answers (API 0.4.226). In place of `value`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "does": {
           "anyOf": [
             {
@@ -1252,6 +1598,14 @@
           "description": "What the mod gets when a player presses it.",
           "type": "string"
         },
+        "items": {
+          "default": [],
+          "description": "An item in the middle of the button in place of the text (API 0.4.226), `minecraft:redstone`: one\nfor all, or one for each step.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "label": {
           "anyOf": [
             {
@@ -1264,6 +1618,18 @@
           "default": null,
           "description": "Words beside the icon, as a checkbox has them (API 0.4.170). A click on them presses the\nbutton."
         },
+        "lit": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "While a number is so, the button looks as it does under the mouse (API 0.4.226): the chosen one of\nseveral. Without `slots`."
+        },
         "next": {
           "default": [],
           "description": "What a press makes of each of the numbers of `value`, in place of the next one (API 0.4.170):\nwith `[2, 1, 0]` it makes 2 of 0 and 0 of 2. Where a number stays as it is the button is\noff: it is drawn half as strong and does nothing.",
@@ -1273,6 +1639,18 @@
             "type": "integer"
           },
           "type": "array"
+        },
+        "off": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "While a number is so, the button is there but off (API 0.4.226): grey, and a press does nothing.\nWithout `slots`."
         },
         "opens": {
           "default": null,
@@ -1381,6 +1759,13 @@
           },
           "type": "array"
         },
+        "in_a_row": {
+          "default": 1,
+          "description": "Turns in a row (API 0.4.226): with `tick = 10` and 3 here it has a turn in three ticks of every ten.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "tick": {
           "description": "Ticks between two turns.",
           "format": "uint32",
@@ -1396,6 +1781,14 @@
             "integer",
             "null"
           ]
+        },
+        "wakes": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/WakesDef"
+            }
+          ],
+          "description": "What gives the item a turn in every tick as well (API 0.4.226)."
         }
       },
       "required": [
@@ -1424,6 +1817,17 @@
       "additionalProperties": false,
       "description": "A number the engine keeps in the stack and shows as a bar on the icon.",
       "properties": {
+        "absorbs": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AbsorbsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.226: a share of the hits on the player who wears it, paid from the charge, as\n`ISpecialArmor` of Forge for 1.12.2."
+        },
         "bar": {
           "default": true,
           "description": "False leaves the bar out (API 0.4.16).",
@@ -1431,7 +1835,7 @@
         },
         "color": {
           "default": null,
-          "description": "`#rrggbb` of the bar.",
+          "description": "`#rrggbb` of the bar; `wear` (API 0.4.226) goes from green to red as the durability bar of a tool.",
           "type": [
             "string",
             "null"
@@ -1492,6 +1896,13 @@
         "start": {
           "default": 0,
           "description": "What a new item has.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "works_from": {
+          "default": 0,
+          "description": "API 0.4.226: with less than this a stack is idle: it digs at the speed of a hand, though what it\ndigs drops as before, and its `attribute_modifiers` neither count nor show.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -1581,14 +1992,76 @@
       ]
     },
     "DecaysDef": {
-      "description": "`decays` of `[[blocks]]` (API 0.4.193): when leaves that have no log near go.",
-      "oneOf": [
+      "anyOf": [
         {
-          "const": "touched",
-          "description": "Not before a log within four blocks of them or leaves beside them went, as in Minecraft\n1.7.10; from then on as the game's. The leaves get the property `untouched`, `true` until\nthen and by default.",
-          "type": "string"
+          "allOf": [
+            {
+              "$ref": "#/definitions/WaitsDef"
+            }
+          ],
+          "description": "`\"touched\"` alone."
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/definitions/DecaysTable"
+            }
+          ],
+          "description": "`{ steps = 4, waits = \"checked\" }` (API 0.4.226)."
         }
-      ]
+      ],
+      "description": "`decays` of `[[blocks]]` (API 0.4.193): when leaves that have no log near go."
+    },
+    "DecaysTable": {
+      "additionalProperties": false,
+      "description": "How far a log holds leaves, and until when they do not look for one (`decays`, API 0.4.226).",
+      "properties": {
+        "steps": {
+          "default": 6,
+          "description": "From how many steps along leaves a log holds them, 1 to 6, as the game's; 4 in Minecraft 1.12.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "waits": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WaitsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "By default they look at every random tick, as the game's."
+        }
+      },
+      "type": "object"
+    },
+    "DispenserDef": {
+      "additionalProperties": false,
+      "description": "`dispenser = { speed = 1.1, spread = 6, up = 0.1 }`: how a dispenser throws the item of a\nprojectile (API 0.4.226). It starts from the middle of the front, not 0.1 above it as without this.",
+      "properties": {
+        "speed": {
+          "format": "float",
+          "type": "number"
+        },
+        "spread": {
+          "format": "float",
+          "type": "number"
+        },
+        "up": {
+          "default": 0.0,
+          "description": "How far up it aims beside the way the dispenser faces, whose length is 1.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "speed",
+        "spread"
+      ],
+      "type": "object"
     },
     "DisplayDef": {
       "description": "What a thing's model is shown as.",
@@ -2208,6 +2681,17 @@
           },
           "type": "array"
         },
+        "boat": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BoatDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.226: how a boat or a raft of the mod differs from the game's (`[entities.boat]`): what\ncarries it, how it is rowed and placed, what a fall leaves of it."
+        },
         "bounce": {
           "anyOf": [
             {
@@ -2823,6 +3307,31 @@
         }
       ]
     },
+    "FireDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.fire]` (API 0.4.226): how fire treats the block, the two numbers of `FireBlock.setFlammable`:\nplanks have 5 and 20, leaves 30 and 60, and 0 of both never burns.",
+      "properties": {
+        "burns": {
+          "description": "How soon it is gone once it burns.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "catches": {
+          "description": "How easily fire comes over to it.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "catches",
+        "burns"
+      ],
+      "type": "object"
+    },
     "Flow": {
       "description": "Which way a port lets things through.",
       "oneOf": [
@@ -3014,9 +3523,28 @@
           ],
           "description": "The fog while the camera is in it (API 0.4.179). Needs `flows`."
         },
+        "gas": {
+          "default": null,
+          "description": "Whether texts of menus call it a gas (`{fluid?Gas:Liquid}`, API 0.4.226); by default one with a\n`density` below 0 is.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "id": {
           "description": "The path of the id, as for blocks.",
           "type": "string"
+        },
+        "ignites": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/IgnitesDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It sets on fire all that touches the cube of its block, every tick, living or not (API 0.4.226):\n`{ seconds = 10, out = 0.4 }`. `extinguish` is then not looked at. Needs `flows`."
         },
         "light": {
           "default": null,
@@ -3031,6 +3559,11 @@
         },
         "name": {
           "type": "string"
+        },
+        "neighbors": {
+          "default": false,
+          "description": "The mod hears there of its block, too, when it came or a block beside it changed, as with\n`neighbors` of a block, and when a tick it asked for with `world.schedule-tick` is due (API 0.4.226).\nNeeds `flows`.",
+          "type": "boolean"
         },
         "push": {
           "default": null,
@@ -3082,6 +3615,11 @@
           ],
           "description": "The sounds of a vessel that takes it and gives it away (API 0.4.197): `{ fill =\n\"minecraft:item.bucket.fill_lava\", empty = \"minecraft:item.bucket.empty_lava\" }`. By default\nthose of a bucket of water, or of a bottle for bottles."
         },
+        "sources": {
+          "default": true,
+          "description": "Two sources beside a block of it make a third where the game's rule lets them, as with the fluid it\nflows as; false: never, as with `BlockFluidClassic` of Forge (API 0.4.226). Needs `flows`.",
+          "type": "boolean"
+        },
         "swim": {
           "default": null,
           "description": "Living things swim up in it when they jump and mobs keep afloat in it; in one that flows as\nwater sprinting players swim (`canSwim`, API 0.4.184). By default yes.",
@@ -3112,6 +3650,21 @@
           "description": "The mod hears of living things in it in `touch-handler` (API 0.4.168). Needs `flows`.",
           "type": "boolean"
         },
+        "touch_every": {
+          "default": null,
+          "description": "The ticks after which it hears again of who stays, 10 without it, and the ones of things too, as\nthe keys of a block of the same names say it (API 0.4.226). Need `touch`.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "touch_things": {
+          "default": false,
+          "type": "boolean"
+        },
         "units": {
           "description": "How tooltips say amounts of it, the biggest first (API 0.4.179): `[{ text = \"%s ingots\", amount =\n90 }]`.",
           "items": {
@@ -3121,7 +3674,7 @@
         },
         "viscosity": {
           "default": null,
-          "description": "Water 1000, lava 6000 (API 0.4.179): in the world it spreads every `viscosity / 200` ticks in\nplace of the pace of the fluid it flows as. 200 to 200000.",
+          "description": "Water 1000, lava 6000 (API 0.4.179): in the world it spreads every `viscosity / 200` ticks in\nplace of the pace of the fluid it flows as. 1 to 1000000 (before API 0.4.226\n200 to 200000); below 400 it spreads every tick.",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -3183,6 +3736,26 @@
         "far"
       ],
       "type": "object"
+    },
+    "ForeseenDef": {
+      "description": "`foreseen` of a block (API 0.4.226): when the client shows it as placed before the server answered. For a block\nwhose placing the code of the mod may refuse, so that it does not show for a moment what is not there.",
+      "oneOf": [
+        {
+          "const": "never",
+          "description": "Never: it comes with the server's answer.",
+          "type": "string"
+        },
+        {
+          "const": "ground",
+          "description": "Only on a whole block that conducts redstone.",
+          "type": "string"
+        },
+        {
+          "const": "pile",
+          "description": "On such a block, or on a pile of blocks with `foreseen = \"pile\"` that stands on one.",
+          "type": "string"
+        }
+      ]
     },
     "ForgeBlocks": {
       "anyOf": [
@@ -3761,6 +4334,25 @@
           },
           "type": "array"
         },
+        "chance": {
+          "default": null,
+          "description": "API 0.4.226: a sapling grows whole in one random tick of so many where the light above it is 9 or\nmore, in place of the two steps of the game's (one tick of seven each).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "meal": {
+          "default": null,
+          "description": "API 0.4.226: bone meal grows a sapling whole with this chance, 0 to 1, in place of the two steps\nof the game's (0.45 each).",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "on": {
           "default": [],
           "description": "API 0.4.179: a fungus or a mushroom grows from bone meal only on these blocks, ids or `#tags`;\nwithout them on what the block it is like needs (its nylium; anything for a mushroom).",
@@ -3910,6 +4502,62 @@
       ],
       "description": "The hatches of a structure."
     },
+    "HingeDef": {
+      "description": "`hinge` of a block like a door (API 0.4.226): on which side its hinge is when a player places it.",
+      "oneOf": [
+        {
+          "const": "click",
+          "description": "By where the click fell, unless walls or a door beside it say otherwise, as the game's doors.",
+          "type": "string"
+        },
+        {
+          "const": "beside",
+          "description": "Only by what stands beside it, as doors in Minecraft 1.12 that code places: on the right when more whole\nblocks are on the right or the same door is on the left alone, else on the left.",
+          "type": "string"
+        }
+      ]
+    },
+    "HoldsDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.holds]` (API 0.4.226): what stands on the block and hangs on it, in place of what its shape says.\nWithout it a face holds everything when the shape covers it whole. Fences, panes and walls join the\nsides that are `full`.",
+      "properties": {
+        "center": {
+          "description": "The faces that hold what the middle of a face is enough for, as the top of a fence: torches, lanterns,\npressure plates.",
+          "items": {
+            "$ref": "#/definitions/SideDef2"
+          },
+          "type": "array"
+        },
+        "full": {
+          "description": "The faces that hold everything, as those of stone: `up`, `down`, `north`, `south`, `west`, `east`.",
+          "items": {
+            "$ref": "#/definitions/SideDef2"
+          },
+          "type": "array"
+        },
+        "mobs": {
+          "default": true,
+          "description": "Mobs spawn on it when its top is `full`.",
+          "type": "boolean"
+        },
+        "not": {
+          "default": [],
+          "description": "Blocks that do not stand on top of it all the same: ids (the mod's own without a namespace) or `#tags`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rigid": {
+          "description": "The faces that hold what the rim of a face is enough for: rails, repeaters, pressure plates.",
+          "items": {
+            "$ref": "#/definitions/SideDef2"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "HomingDef": {
       "additionalProperties": false,
       "description": "`homing = { turn = 6, range = 16, targets = \"monsters\" }`.",
@@ -4000,6 +4648,11 @@
             "null"
           ]
         },
+        "on_button": {
+          "default": false,
+          "description": "It lies on an ordinary button of the menu (API 0.4.226).",
+          "type": "boolean"
+        },
         "over": {
           "default": null,
           "description": "The icon itself under the mouse, in place of `at` (API 0.4.167).",
@@ -4070,10 +4723,41 @@
       ],
       "type": "object"
     },
+    "IgnitesDef": {
+      "additionalProperties": false,
+      "description": "How a fluid sets on fire what touches it (`ignites` of `[[fluids]]`, API 0.4.226).",
+      "properties": {
+        "out": {
+          "default": null,
+          "description": "Who has the feet more than so many blocks below the top of its block, now or a tick before, is put\nout in the same tick, with a hiss, as by a fluid of the material of water in Minecraft 1.12, where it\nis 0.4. Things lower than that are always put out. By default the fluid puts out nothing.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "seconds": {
+          "description": "How long it burns on after it is out of the fluid, 1 to 3600.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seconds"
+      ],
+      "type": "object"
+    },
     "InFluidDef": {
       "additionalProperties": false,
       "description": "An effect the living have in a fluid (`effects` of `[[fluids]]`, API 0.4.194).",
       "properties": {
+        "ambient": {
+          "default": false,
+          "description": "Its particles are faint, as of the effects of a beacon (API 0.4.226).",
+          "type": "boolean"
+        },
         "amplifier": {
           "default": 0,
           "description": "0 is level I.",
@@ -4100,6 +4784,30 @@
           "default": true,
           "description": "False: milk does not take it away, as of an effect of Forge without curative items.",
           "type": "boolean"
+        },
+        "once": {
+          "default": false,
+          "description": "Given only to who has no such effect yet, and then with its whole `duration`, so it runs out in the\nfluid and comes anew (API 0.4.226), as mods for Minecraft 1.12 give theirs. Such an effect comes from\nthe whole cube of the fluid's block, however low the fluid stands in it.",
+          "type": "boolean"
+        },
+        "undead": {
+          "default": null,
+          "description": "true: only for the undead, false: only for the others (API 0.4.226).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "up_to": {
+          "default": null,
+          "description": "The level is drawn anew each time, from `amplifier` to this one (API 0.4.226). Goes with `once`.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
@@ -4165,6 +4873,11 @@
           "description": "The stacks have the slots, not the item (API 0.4.194): one has as many of them as `tachyon_slots` in its\n`custom_data` says, and none without it. A click does not open them, only code\n(`items::open`), and the item may lie in other items with an inventory. For tools that\nget their slots from a modifier.",
           "type": "boolean"
         },
+        "loose": {
+          "default": false,
+          "description": "The stack may leave its slot while its menu is open (API 0.4.226). Without it that slot is locked. A\nnumber key swaps it with another slot, the menu stays open, and a hotbar slot it comes to is the\nselected one; a click on it or the drop key closes the menu.",
+          "type": "boolean"
+        },
         "menu": {
           "anyOf": [
             {
@@ -4184,6 +4897,11 @@
             "$ref": "#/definitions/SlotDef"
           },
           "type": "array"
+        },
+        "stacks": {
+          "default": false,
+          "description": "The item stacks as its `max_stack_size` says (API 0.4.226); a click changes the whole stack. Only\nwhere all slots are `config`: pictures, that nobody can take out. For filters.",
+          "type": "boolean"
         },
         "terminal": {
           "default": false,
@@ -4245,6 +4963,16 @@
           "default": {},
           "description": "Default components over those of `like`, as data packs write them; `\"!id\"` (with any\nvalue) takes one away.",
           "type": "object"
+        },
+        "craft_wear": {
+          "default": null,
+          "description": "A tool of crafting (API 0.4.226): it stays in the crafting grid, worn by so much, and is gone when\nthat breaks it. Without `max_damage` it stays as it is. Only for an item with `like`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "fluid": {
           "anyOf": [
@@ -4321,6 +5049,16 @@
           ],
           "description": "One of it for every block (API 0.4.163): `[items.of_block]`."
         },
+        "shown_armor": {
+          "default": null,
+          "description": "API 0.4.226: points the worn item adds to the armour above the hotbar and that stop nothing by\nthemselves, 20 for all ten icons (`getArmorDisplay` of Forge for 1.12.2). With\n`[items.charge.absorbs]` they are shown while the charge pays for a point of damage.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "shows": {
           "default": [],
           "description": "The way to a thing in the `custom_data` of a stack (API 0.4.170), key after key, with numbers\nfor places in lists: `[\"gems:plan\", \"makes\", \"0\"]`. While Shift is held the stack is drawn as\nthat thing, in menus and on the hotbar, and in slots with `shows` always. The thing is a\nstack as saves have it, `{id, components}`, something with one under `item`, or something\nwith the id of a fluid under `fluid`.",
@@ -4328,6 +5066,17 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "sounds": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemSoundsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What is heard of it in the hand (API 0.4.226): `[items.sounds]`. Only for an item with `like`."
         },
         "steady": {
           "default": false,
@@ -4388,6 +5137,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "dispensed": {
+          "default": false,
+          "description": "Dispensers use it as a bucket (API 0.4.226): an empty one takes the source in front, one with a\nbucket of fluid in it pours that out. False: it flies out.",
+          "type": "boolean"
+        },
         "emptied": {
           "default": false,
           "description": "With fluid in it, it stays in a crafting grid, emptied (API 0.4.195), as a bucket of milk leaves\na bucket.",
@@ -4406,6 +5160,11 @@
           "description": "False leaves its line out of the tooltip, for a mod that writes one of its own (API 0.4.194).",
           "type": "boolean"
         },
+        "stacks": {
+          "default": false,
+          "description": "Items with the same fluid and the same amount of it lie in one stack (API 0.4.226). A machine and a\nhand take one of them at a time.",
+          "type": "boolean"
+        },
         "whole": {
           "default": false,
           "description": "It is full or empty and nothing between, as a bucket (API 0.4.194): the copper can of Tinkers'\nConstruct holds one ingot. Such items stack as their `max_stack_size` says.",
@@ -4415,6 +5174,45 @@
       "required": [
         "capacity"
       ],
+      "type": "object"
+    },
+    "ItemSoundsDef": {
+      "additionalProperties": false,
+      "description": "`[items.sounds]` (API 0.4.226): what is heard of the item in the hand. A sound is the id of a sound\nevent, of the mod's `assets/<mod>/sounds.json` without a namespace, or `none` for silence.",
+      "properties": {
+        "break": {
+          "description": "When its owner breaks a block with it, but not in creative mode, in place of the sound of the\nblock; they alone hear it. The first that fits.",
+          "items": {
+            "$ref": "#/definitions/BreakSoundDef"
+          },
+          "type": "array"
+        },
+        "hit": {
+          "default": null,
+          "description": "While its owner digs with it, in place of the sound of the block; they alone hear it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "swing": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SwingSoundDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With every swing of the arm that holds it, whoever holds it."
+        },
+        "volume": {
+          "default": 1.0,
+          "description": "Of all its sounds, 0 to 10.",
+          "format": "float",
+          "type": "number"
+        }
+      },
       "type": "object"
     },
     "KeysDef": {
@@ -4619,6 +5417,17 @@
           "minimum": 0,
           "type": "integer"
         },
+        "dispenser": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DispenserDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How dispensers throw it, else as players do (API 0.4.226)."
+        },
         "fan": {
           "default": 0.0,
           "description": "Degrees between two of them.",
@@ -4767,6 +5576,30 @@
       ],
       "type": "object"
     },
+    "LiftDef": {
+      "additionalProperties": false,
+      "description": "`add` goes to the vertical speed, a speed up is then times `times`, and it is `most` at most.",
+      "properties": {
+        "add": {
+          "format": "float",
+          "type": "number"
+        },
+        "most": {
+          "format": "float",
+          "type": "number"
+        },
+        "times": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "add",
+        "most"
+      ],
+      "type": "object"
+    },
     "LightSignalDef": {
       "additionalProperties": false,
       "description": "`light_signal`: the block gives a redstone signal by the light around it and keeps it in its\nproperty `power`.",
@@ -4901,6 +5734,28 @@
           },
           "default": {},
           "description": "Those of `values` that begin anew after so many steps, such as a wheel: clients let them\ngo on through the jump (API 0.4.16).",
+          "type": "object"
+        },
+        "solids": {
+          "description": "Boxes entities bump into beside those of the block, while a number says so (API 0.4.226). Only for a\nlook that is `still`.",
+          "items": {
+            "$ref": "#/definitions/SolidDef"
+          },
+          "type": "array"
+        },
+        "still": {
+          "default": false,
+          "description": "API 0.4.226: the look does not turn with the block at all: it stands as for a block that faces north,\nwhatever the block's `facing` is.",
+          "type": "boolean"
+        },
+        "sums": {
+          "additionalProperties": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "Those of `values` that are speeds: clients add up what each of them says every tick, and the\nscript reads the sum as `<name>_sum`, which begins anew after so many (API 0.4.226).",
           "type": "object"
         },
         "texture": {
@@ -5046,6 +5901,11 @@
           "description": "Slots, numbers and the mod's data stay in the block's item when the block is broken, as\nin a shulker box, and come back when it is placed (API 0.4.24).",
           "type": "boolean"
         },
+        "keep_data": {
+          "default": false,
+          "description": "What the mod keeps in the machine besides (`machines.set-data`) stays with the block's item when\nthe block is broken (API 0.4.226); slots drop. A machine without such data leaves a plain item. Goes\nwith `keep_values`, not with `keep`, which keeps everything.",
+          "type": "boolean"
+        },
         "keep_stack": {
           "default": null,
           "description": "How many items with something kept in them stack (API 0.4.195): the item gets\n`max_stack_size` with what it keeps and loses it when it is empty again. Goes with `keep`. The\nfull tanks of Tinkers' Construct stack to 16.",
@@ -5055,6 +5915,15 @@
             "integer",
             "null"
           ]
+        },
+        "keep_values": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "default": {},
+          "description": "Numbers that stay with the block's item when the block is broken, each times a share of it from\nabove 0 to 1, rounded down (API 0.4.226): `{ energy = 0.8 }`. Slots and the rest drop or go as\nwithout it. A machine with nothing in these numbers leaves a plain item. Not with `keep`, which\nkeeps everything.",
+          "type": "object"
         },
         "keeps_owner": {
           "default": false,
@@ -5427,6 +6296,18 @@
             "null"
           ]
         },
+        "armor_across": {
+          "default": false,
+          "description": "The armour stands in a row (API 0.4.226): `armor` is the place of the boots, each next piece is\n18 pixels to the right of it, the head last, as the storage blocks of IndustrialCraft have it.",
+          "type": "boolean"
+        },
+        "armor_pieces": {
+          "default": 4,
+          "description": "How many of these four pieces are there (API 0.4.226), from the place of `armor` on; the others\nare not shown, though Shift still puts armour on.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "bars": {
           "default": [],
           "items": {
@@ -5558,6 +6439,11 @@
           "default": false,
           "description": "Shift puts into the second hand what the slots of the menu do not take (API 0.4.195), and no\nlonger moves things between the inventory and the hotbar, as in the menu of a tool of Tinkers' Construct.\nNeeds `offhand`. `true`, or a condition as `when` of a slot: while it does not hold, Shift passes\nthe hand over, for a menu that shows it now and then."
         },
+        "opaque_fluids": {
+          "default": false,
+          "description": "Fluids in bars and tanks let nothing behind them through (API 0.4.226), as `GuiContainer`s of mods\nfor 1.12.2 draw them. Without it clear parts of a fluid's picture stay clear.",
+          "type": "boolean"
+        },
         "own": {
           "default": [],
           "description": "Numbers of the machine that everybody who looks turns for themselves (API 0.4.194), as the mode of\nthe bucket slot in the menu of Tinkers' Construct's smeltery: a button with `value` changes\nonly what its player sees and what their `own` slots do (`bucket_way`), from what the machine\nhas when the menu opens, until it closes. Only in the menus of `[[machines]]`.",
@@ -5601,6 +6487,11 @@
             "$ref": "#/definitions/PlaceDef"
           },
           "type": "array"
+        },
+        "plain_tooltips": {
+          "default": false,
+          "description": "The tooltips of bars, buttons and empty slots are white in all their lines, with a little\nspace under the first, and go on below only where the screen ends (API 0.4.226), as mods of\n1.12.2 show them. Without it the lines after the first are gray and the hint of a slot is dark.",
+          "type": "boolean"
         },
         "recipes": {
           "default": [],
@@ -5755,6 +6646,18 @@
       "additionalProperties": false,
       "description": "When a part of a menu is there: while a number is in a range, or while there is enough of an\nitem in a row of slots.",
       "properties": {
+        "and": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Another one that must hold as well (API 0.4.226); both ask for a `value`."
+        },
         "bit": {
           "default": null,
           "description": "A bit of the number in place of a range (API 0.4.167), 0 to 31: one number says of as many\nslots which of them are there.",
@@ -5961,6 +6864,156 @@
         "api"
       ],
       "type": "object"
+    },
+    "MotionDef": {
+      "additionalProperties": false,
+      "description": "`[[blocks.motion]]` (API 0.4.226): what the block does to the speed of who is in its cell, every tick,\nbetween their move and its gravity and friction. The first entry whose `state` fits acts. Clients\nreckon with it for their players, so nothing lags.",
+      "properties": {
+        "bounces": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BouncesDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Throws back who falls into it."
+        },
+        "climbs": {
+          "default": null,
+          "description": "The vertical speed of who runs into something, as on a ladder.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fall": {
+          "default": null,
+          "description": "The part left of the distance fallen, 0 to 1.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "falls": {
+          "default": null,
+          "description": "Who neither sneaks nor climbs falls no faster than this.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fastest": {
+          "default": null,
+          "description": "The most speed along x and along z, blocks a tick.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "hollow": {
+          "default": false,
+          "description": "Only while there is no whole block under it.",
+          "type": "boolean"
+        },
+        "keeps": {
+          "default": null,
+          "description": "The parts left of the speed along the ground and of the vertical one, 0 to 2 each.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "lifts": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LiftDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Lifts who does not sneak."
+        },
+        "sneaks": {
+          "default": null,
+          "description": "The vertical speed of a player who sneaks: in air and in water, -4 to 4.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "state": {
+          "default": null,
+          "description": "`power=on` or `power=on,facing=north`; without it every state.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "who": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/MoversDef"
+            }
+          ],
+          "description": "`\"all\"` (by default), `\"living\"` or `\"players\"`."
+        }
+      },
+      "type": "object"
+    },
+    "MovedDef": {
+      "additionalProperties": false,
+      "description": "The other place of a slot (`moved`).",
+      "properties": {
+        "when": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            }
+          ],
+          "description": "As the `when` of the slot, but without `slots`."
+        },
+        "x": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "y": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "when"
+      ],
+      "type": "object"
+    },
+    "MoversDef": {
+      "enum": [
+        "all",
+        "living",
+        "players"
+      ],
+      "type": "string"
     },
     "NumberDef": {
       "additionalProperties": false,
@@ -6312,6 +7365,31 @@
         "add_multiplied_total"
       ],
       "type": "string"
+    },
+    "OutlineDef": {
+      "anyOf": [
+        {
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/definitions/AroundDef"
+            }
+          ],
+          "description": "API 0.4.226."
+        }
+      ],
+      "description": "The outline of a block."
     },
     "PageDef": {
       "additionalProperties": false,
@@ -7501,11 +8579,16 @@
         },
         "sides": {
           "default": [],
-          "description": "The sides it is on, as `sides` of slots; all of them when empty.",
+          "description": "The sides it is on, as `sides` of slots; all of them when empty. `[\"none\"]` is a tank only the\ncode of the mod reaches (API 0.4.226), whose fluid the menu shows and names as that of any port.",
           "items": {
             "type": "string"
           },
           "type": "array"
+        },
+        "touches": {
+          "default": true,
+          "description": "False: nothing passes between it and the ports of a machine that touches this one, only through\npipes and the code of mods (API 0.4.226), as in mods whose tanks give a neighbour nothing by\nthemselves.",
+          "type": "boolean"
         },
         "value": {
           "description": "The value that is the amount: for fluids in thousandths of a bucket.",
@@ -8126,6 +9209,15 @@
             "null"
           ]
         },
+        "margin": {
+          "default": null,
+          "description": "How much wider than they are, in blocks, it sees its targets from its start on (API 0.4.226). By\ndefault this grows from 0 to 0.3 in its first eight ticks.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "name": {
           "description": "The name players see in messages about deaths.",
           "type": "string"
@@ -8137,6 +9229,11 @@
           "maximum": 255,
           "minimum": 0,
           "type": "integer"
+        },
+        "quenched": {
+          "default": false,
+          "description": "Water puts its `fuse` out for good (API 0.4.226).",
+          "type": "boolean"
         },
         "radius": {
           "default": 0.0,
@@ -8220,6 +9317,11 @@
             "null"
           ]
         },
+        "through_entities": {
+          "default": false,
+          "description": "Entities are not there for it (API 0.4.226).",
+          "type": "boolean"
+        },
         "trail": {
           "anyOf": [
             {
@@ -8230,6 +9332,17 @@
             }
           ],
           "description": "What it leaves behind on its way."
+        },
+        "tumble": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TumbleDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it tumbles over blocks in place of `bounces` (API 0.4.226)."
         },
         "water_inertia": {
           "default": null,
@@ -8308,6 +9421,16 @@
       "additionalProperties": false,
       "description": "Shown while one of the machine's numbers is in a range, both ends included.",
       "properties": {
+        "bit": {
+          "default": null,
+          "description": "This bit of the number, from 0, in place of a range (API 0.4.226).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "from": {
           "default": -2147483648,
           "format": "int32",
@@ -8348,6 +9471,18 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuWhenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "There only then (API 0.4.226): the arrow of a machine whose mode says which recipes it makes."
         }
       },
       "required": [
@@ -8946,6 +10081,18 @@
       },
       "type": "object"
     },
+    "SideDef2": {
+      "description": "A side of a block.",
+      "enum": [
+        "down",
+        "up",
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "type": "string"
+    },
     "SignalDef": {
       "additionalProperties": false,
       "description": "The redstone signal a machine gives.",
@@ -9084,7 +10231,7 @@
       "properties": {
         "accepts": {
           "default": [],
-          "description": "Item ids and `#tags` the slot takes, or `fuel` for what burns in a furnace (API 0.4.16), or\n`enchanted` for what has enchantments (API 0.4.177); everything when empty. One with `!`\nbefore it keeps out what it names (API 0.4.177): `[\"!#c:chests\"]` takes all but chests.",
+          "description": "Item ids and `#tags` the slot takes, or `fuel` for what burns in a furnace (API 0.4.16), or\n`enchanted` for what has enchantments (API 0.4.177); everything when empty. One with `!`\nbefore it keeps out what it names (API 0.4.177): `[\"!#c:chests\"]` takes all but chests.\nSince API 0.4.226 also `recipe:<type>` for what the recipes of a type take, `full` for a bucket\nor an item with a tank that has a fluid in it, `full:<fluid>` for one with that fluid, and\n`vessel` for one with room. `recipe:<type>@0` is what the first ingredient of those recipes\ntakes, and `same` what lies in the slots of `with`.",
           "items": {
             "type": "string"
           },
@@ -9208,6 +10355,14 @@
           "minimum": 0,
           "type": "integer"
         },
+        "modes": {
+          "default": [],
+          "description": "What it takes in other modes of the machine (API 0.4.226): the first whose `when` holds stands in\nplace of `accepts` and `with`.",
+          "items": {
+            "$ref": "#/definitions/SlotModeDef"
+          },
+          "type": "array"
+        },
         "most": {
           "additionalProperties": {
             "format": "uint32",
@@ -9217,6 +10372,18 @@
           "default": {},
           "description": "How many of an item the grid takes at most (API 0.4.16): upgrades. Needs `limit = 1`.",
           "type": "object"
+        },
+        "moved": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MovedDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Another place of the slot or grid while a number is so (API 0.4.226), for a window that looks\ndifferent to some players or in some modes."
         },
         "out": {
           "default": null,
@@ -9240,6 +10407,14 @@
             "string",
             "null"
           ]
+        },
+        "prefers": {
+          "default": [],
+          "description": "The sides it is meant for: `up`, `down`, `side`, a direction, or `none` alone (API 0.4.226).\nUnlike `sides` it closes nothing for good: through a side some slots prefer things go into\nthose that take them, and into others what these do not take; and out of others only while\nthese are empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "rate": {
           "default": null,
@@ -9314,6 +10489,19 @@
           "default": null,
           "description": "The slots are there only then (API 0.4.16): otherwise nobody puts in or takes out."
         },
+        "with": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/WithDef"
+            }
+          ],
+          "default": {
+            "enough": false,
+            "fluids": [],
+            "slots": []
+          },
+          "description": "What the words of `accepts` have to go with (API 0.4.226)."
+        },
         "x": {
           "default": 0,
           "description": "Where its item is drawn in the menu, in pixels from the menu's corner.",
@@ -9326,6 +10514,39 @@
           "type": "integer"
         }
       },
+      "type": "object"
+    },
+    "SlotModeDef": {
+      "additionalProperties": false,
+      "description": "What a slot takes while a number is so (API 0.4.226).",
+      "properties": {
+        "accepts": {
+          "default": [],
+          "description": "As `accepts` of the slot, but nothing when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "when": {
+          "$ref": "#/definitions/MenuWhenDef"
+        },
+        "with": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/WithDef"
+            }
+          ],
+          "default": {
+            "enough": false,
+            "fluids": [],
+            "slots": []
+          }
+        }
+      },
+      "required": [
+        "when"
+      ],
       "type": "object"
     },
     "SlotUse": {
@@ -9357,6 +10578,30 @@
           "type": "string"
         }
       ]
+    },
+    "SolidDef": {
+      "additionalProperties": false,
+      "description": "A box entities bump into while a number of the machine says so (API 0.4.226), as the plate of a pump on a\nside of a pipe.",
+      "properties": {
+        "box": {
+          "description": "In pixels, as `shape` of a block.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "type": "array"
+        },
+        "when": {
+          "$ref": "#/definitions/RangeDef"
+        }
+      },
+      "required": [
+        "box",
+        "when"
+      ],
+      "type": "object"
     },
     "SoundsDef": {
       "additionalProperties": false,
@@ -9518,7 +10763,7 @@
               "$ref": "#/definitions/SparkParticles"
             }
           ],
-          "description": "As in `/particle`, ids with their namespace: `\"magic:spark\"`. Of several each is made, all at\nthe same point."
+          "description": "As in `/particle`, ids with their namespace: `\"magic:spark\"`. Of several each is made, all at\nthe same point. None at all, `[]`, for sparks that are only a `sound` (API 0.4.226)."
         },
         "pitch": {
           "default": [
@@ -9958,6 +11203,11 @@
       "additionalProperties": false,
       "description": "What makes a machine whole.",
       "properties": {
+        "code": {
+          "default": false,
+          "description": "The code of the mod knows the shape (API 0.4.226): it says with `machines::set-hatches` which blocks\naround are the machine, of the kinds in `hatches`. Nothing else goes with it, and the machine\nworks whatever stands around it.",
+          "type": "boolean"
+        },
         "count": {
           "additionalProperties": {
             "$ref": "#/definitions/Blocks"
@@ -10157,6 +11407,31 @@
       ],
       "type": "object"
     },
+    "SwingSoundDef": {
+      "additionalProperties": false,
+      "description": "`swing` in `[items.sounds]`.",
+      "properties": {
+        "marked": {
+          "default": null,
+          "description": "Only while the `custom_data` of the stack has this key, not 0.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sounds": {
+          "description": "One of them, at random.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sounds"
+      ],
+      "type": "object"
+    },
     "TabDef": {
       "additionalProperties": false,
       "description": "A tab of the mod after the game's. Ids without a namespace are the mod's own; those of items\nthat are not there are passed over.",
@@ -10201,6 +11476,28 @@
         "id",
         "name",
         "icon",
+        "items"
+      ],
+      "type": "object"
+    },
+    "TabItemsDef": {
+      "additionalProperties": false,
+      "description": "Items of the mod at the end of a tab of another mod (API 0.4.226): `[[tab_items]]`. An addon has its\nitems beside those of the mod it adds to.",
+      "properties": {
+        "items": {
+          "description": "As in `[[tabs]]`. Mods come in the order they are loaded.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tab": {
+          "description": "The id of the tab, `<mod>:<id>`. Without that mod or that tab the items stand in the game's\ntabs by what they are `like`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tab",
         "items"
       ],
       "type": "object"
@@ -10522,7 +11819,7 @@
     },
     "TextDef": {
       "additionalProperties": false,
-      "description": "A line of text; `{energy}` stands for a value, `{energy~}` for the `f32` whose bits it has, in\nshort (API 0.4.16), `{energy~@}` for that in the unit of energy the player chose, with its\nsymbol (`[[terminals.units]]`), and `{energy%max}` for how many percent it is of another value or\nof a number (API 0.4.167). `{energy~.}` is the `f32` as it is, with at least one digit after its\npoint: `87.5`, `100.0` (API 0.4.174).",
+      "description": "A line of text; `{energy}` stands for a value, `{energy~}` for the `f32` whose bits it has, in\nshort (API 0.4.16), `{energy~@}` for that in the unit of energy the player chose, with its\nsymbol (`[[terminals.units]]`), and `{energy%max}` for how many percent it is of another value or\nof a number (API 0.4.167). `{energy~.}` is the `f32` as it is, with at least one digit after its\npoint: `87.5`, `100.0` (API 0.4.174). `{energy:4}` is a whole number in four digits with the letter\nof its thousands: `1.234 k`, `40 k`, `999 ` (API 0.4.226), `{energy~:4}` the same for an `f32`:\n`12.5 m`. `{energy/10}` is it in tenths, `5.5` or `5`, `{energy/10.1}` with a digit after its point\nalways, `5.0`, and no more than that (API 0.4.226). A number may stand in\na translation key: `gui.factory.mode.{mode}` is the text of `gui.factory.mode.2` (API 0.4.226).",
       "properties": {
         "centered": {
           "default": false,
@@ -10821,6 +12118,53 @@
       ],
       "type": "object"
     },
+    "TumbleDef": {
+      "additionalProperties": false,
+      "description": "`tumble` of `[[projectiles]]` (API 0.4.226): one with a fuse that strikes a block stops short of it and\nrolls on by chance, however often.",
+      "properties": {
+        "along": {
+          "default": [
+            0.0,
+            0.0
+          ],
+          "description": "The part of its speed along x and along z a hit leaves, each drawn between these two; less\nthan 0 turns it round.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "lies": {
+          "default": null,
+          "description": "Ticks at blocks, all told, until it is gone without going off.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sticks": {
+          "default": null,
+          "description": "It sticks to what it hits until that goes, and each tick there burns so much of its fuse.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "up": {
+          "default": 0.0,
+          "description": "The part of its speed up and down.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
     "TurnsDef": {
       "description": "How a block turns when placed; it gets the properties for it.",
       "oneOf": [
@@ -10852,6 +12196,11 @@
         {
           "const": "look",
           "description": "`facing` (six sides) is towards the player, up or down when they look steeply, as a dispenser\nstands (API 0.4.194); unlike `full` it does not turn about its front.",
+          "type": "string"
+        },
+        {
+          "const": "not_up",
+          "description": "As `look`, but never up: `facing` is one of the four sides or down (API 0.4.226).",
           "type": "string"
         }
       ]
@@ -11032,6 +12381,54 @@
       ],
       "description": "`uses` of a block."
     },
+    "WaitsDef": {
+      "description": "Leaves that do not look for a log until a log within four blocks of them or leaves beside them went.\nThey have the property `untouched`, `true` while they wait.",
+      "oneOf": [
+        {
+          "const": "touched",
+          "description": "They wait from the first, as in Minecraft 1.7.10, however far the next log is.",
+          "type": "string"
+        },
+        {
+          "const": "checked",
+          "description": "They look first, and wait once they found a log, as in Minecraft 1.12 (API 0.4.226).",
+          "type": "string"
+        }
+      ]
+    },
+    "WakesDef": {
+      "additionalProperties": false,
+      "description": "`[items.carried.wakes]` (API 0.4.226): states of who carries the item. While they are in one of them, it\nhas its turn in every tick, so that it need not be asked in the ticks when nothing goes on.",
+      "properties": {
+        "air": {
+          "default": null,
+          "description": "They have so much air left or less; a full breath is 300.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "burning": {
+          "default": false,
+          "description": "They are on fire.",
+          "type": "boolean"
+        },
+        "effects": {
+          "default": [],
+          "description": "They have one of these effects.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sprinting": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "WeathersDef": {
       "additionalProperties": false,
       "description": "`[blocks.weathers]` (API 0.4.179): the block ages as copper: its stages and its waxed form are\nblocks of the mod. Honeycomb waxes it, an axe scrapes it a stage back or takes the wax off,\nand lightning makes it new.",
@@ -11061,7 +12458,7 @@
       "properties": {
         "adds": {
           "default": [],
-          "description": "API 0.4.194: boxes put beside those of `shape`, of the block or of an entry before this one, for a\nblock whose shape grows with each of its properties.",
+          "description": "API 0.4.194: boxes put beside those of `shape`, of the block or of an entry before this one, for a\nblock whose shape grows with each of its properties. They go to the boxes of `collision` as\nwell where it has its own (API 0.4.226).",
           "items": {
             "items": {
               "format": "float",
@@ -11098,6 +12495,26 @@
           "minimum": 0,
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "push": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PushDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.226: what pistons do with it in these states."
+        },
+        "resistance": {
+          "default": null,
+          "description": "API 0.4.226: how the block withstands blasts in these states.",
+          "format": "float",
+          "type": [
+            "number",
             "null"
           ]
         },
@@ -11158,6 +12575,36 @@
           "type": "string"
         }
       ]
+    },
+    "WithDef": {
+      "additionalProperties": false,
+      "description": "What the words of `accepts` have to go with (API 0.4.226), so that a slot takes only what makes something\nwith the rest.",
+      "properties": {
+        "enough": {
+          "default": false,
+          "description": "The stack has to be as many as the recipe takes.",
+          "type": "boolean"
+        },
+        "fluids": {
+          "default": [],
+          "description": "Values with the fluid of a tank (the `kind` of a port). `recipe:` counts only recipes that take\nit as well, `full` and `vessel` a vessel with no other fluid; 0 says nothing.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "slots": {
+          "default": [],
+          "description": "Numbers of slots, with grids counted out. `recipe:` counts only recipes that take what lies in\nthem as well, and no more of it than there is; an empty one says nothing. `same` is what lies\nthere.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
     },
     "WordDef": {
       "anyOf": [
@@ -11565,6 +13012,13 @@
       "description": "What players and owners can set (API 0.4.5): `[[settings]]`.",
       "items": {
         "$ref": "#/definitions/SettingDef"
+      },
+      "type": "array"
+    },
+    "tab_items": {
+      "description": "Items at the end of tabs of other mods (API 0.4.226): `[[tab_items]]`.",
+      "items": {
+        "$ref": "#/definitions/TabItemsDef"
       },
       "type": "array"
     },

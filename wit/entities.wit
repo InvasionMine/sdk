@@ -652,6 +652,10 @@ interface projectiles {
     /// again. Not saved. False when it is gone or like an arrow, the target is not in its dimension,
     /// the distance is out of range, and on the client.
     go-off-near: func(projectile: string, target: option<string>, distance: f64, after: u32) -> bool;
+    /// Makes a flying projectile of `[[projectiles]]` like a snowball go off in so many ticks, whatever the
+    /// `fuse` of its entry says and even after water put it out (API 0.4.226). Not saved. False when it is
+    /// gone or like an arrow, and on the client.
+    set-fuse: func(projectile: string, ticks: u32) -> bool;
 
     /// What one flying projectile of `[[projectiles]]` does otherwise than its entry says, as
     /// the fields of the same names; what is absent stays as it was. Since 0.4.89.

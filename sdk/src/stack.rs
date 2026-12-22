@@ -21,7 +21,8 @@ pub const CUSTOM_DATA: &str = "minecraft:custom_data";
 
 /// The charge of a stack of an item with `[items.charge]`; without it the stack has `start`.
 pub const CHARGE: &str = "tachyon_charge";
-/// The most charge this stack has, in place of `max` of `[items.charge]` (0.4.16).
+/// The most charge this stack has, in place of `max` of `[items.charge]` (0.4.16); without that table
+/// it gives a charge to this one stack, a vanilla armour with a jetpack built in (API 0.4.226).
 pub const CHARGE_MAX: &str = "tachyon_charge_max";
 /// The id of the fluid in a stack of an item with `[items.fluid]`, as a string (0.4.50).
 pub const FLUID: &str = "tachyon_fluid";

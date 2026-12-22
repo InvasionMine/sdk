@@ -60,10 +60,10 @@ pub use handlers::{
     Clicks, Column, Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed,
     Dispensers, Effects, EntityMenus, Features, FluidOffers, Generators, Gui, Happenings, Harvests,
     Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items, Launches, Logins, Loot,
-    Lootings, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs,
-    Mod, Motion, Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload,
-    Schematics, Settings, Shots, Slots, Stacking, Steps, Structures, Suggestions, Teleports,
-    Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn,
+    Lootings, Lying, MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlots, MenuText,
+    Menus, Mobs, Mod, Motion, Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails,
+    ResourceReload, Schematics, Settings, Shots, Slots, Stacking, Steps, Structures, Suggestions,
+    Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -866,6 +866,17 @@ pub mod exports {
             export_macro_name: "export_machine_settle",
         });
     }
+    pub mod machine_world {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-machine-world; world machine-world { export tachyon:api/machine-world-handler@0.4.0; }",
+            world: "tachyon:sdk-machine-world/machine-world",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_machine_world",
+        });
+    }
     pub mod old_data {
         wit_bindgen::generate!({
             path: "../wit",
@@ -1156,10 +1167,10 @@ pub mod prelude {
         DigSpeed, Dispensers, Drawing, Effects, EntityMenus, Features, FluidOffers, Frames,
         Generators, Gui, Happenings, Harvests, Hook, Hurts, Impacts, Ingredients, Input,
         Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lootings, Lying, MachineLife,
-        MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
-        Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload, Schematics,
-        Settings, Shots, Slots, Stacking, Steps, Structures, Styled, Suggestions, Teleports,
-        Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn, argument, flags,
+        MachineSettle, MachineWorld, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs,
+        Mod, Motion, Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload,
+        Schematics, Settings, Shots, Slots, Stacking, Steps, Structures, Styled, Suggestions,
+        Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn, argument, flags,
         identifier, literal, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};

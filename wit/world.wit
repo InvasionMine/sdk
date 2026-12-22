@@ -49,6 +49,9 @@ interface %world {
 
     /// The dimensions of the world.
     dimensions: func() -> list<identifier>;
+    /// The value of a game rule as `/gamerule` shows it, `3` or `true` (API 0.4.226): `random_tick_speed`,
+    /// `mob_griefing`, with or without `minecraft:`. None for one nobody knows and on the client.
+    game-rule: func(name: string) -> option<string>;
     /// Ticks the world has run.
     game-time: func() -> s64;
     /// Ticks of the dimension's day clock (a day has 24000); 0 in dimensions without one.
@@ -72,6 +75,10 @@ interface %world {
     /// of the one that was there. Frosted ice melts of a change of frosted ice beside it, so a walker
     /// that freezes water block by block needs this one. Whether the world changed; on the server only.
     change-block: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
+    /// The same without what the new block does on being put there (API 0.4.226): water and lava stand
+    /// where they are until a block beside them changes, as the still ones of Minecraft before 1.13,
+    /// and lava does not harden of the water beside it.
+    change-block-still: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
     /// Sets many blocks in order, at most 32768; how many changed. Stops at the first one that
     /// fails; the ones before it stay.
     set-blocks: func(dimension: identifier, changes: list<block-change>) -> result<u32, string>;
@@ -87,6 +94,120 @@ interface %world {
     /// outside the border. Mods may spare blocks through the blast happening at center.
     /// At most 32768 positions including overlaps. Returns how many changed. API 0.4.204.
     clear-columns: func(dimension: identifier, center: vec3, columns: list<block-column>) -> result<u32, string>;
+
+    /// A vertical span in one column, from bottom to top, both inclusive, that an explosion takes
+    /// (API 0.4.226).
+    record blown-column {
+        bottom: block-pos,
+        top-y: s32,
+        /// Whether its blocks leave drops.
+        loot: bool,
+    }
+
+    /// What a block does to the rays of `cast-blast` that come to it (API 0.4.226).
+    enum ray-way {
+        /// It breaks, unless the ray has less strength than the block absorbs: that ray ends before it.
+        breaks,
+        /// A ray needs the strength too, but the block stays: air.
+        stands,
+        /// Every ray goes on and the block stays.
+        lets-through,
+    }
+
+    /// A kind of block for the rays of `cast-blast` (API 0.4.226).
+    record ray-matter {
+        /// As `get-block` and `block-kinds` name it.
+        block: string,
+        /// How much strength a ray loses in it, for a step of one block.
+        absorbs: f64,
+        way: ray-way,
+    }
+
+    /// Hard blocks a ray came through throw rays of their own into random directions (API 0.4.226).
+    record ray-splits {
+        /// Those that absorb more than that, at least 1. Not those that let every ray through.
+        above: f64,
+        /// How many rays each time, 1 to 8.
+        rays: u32,
+        /// The part of what the block absorbs they begin with, up to 0.5.
+        share: f64,
+        /// The state of the random numbers, xorshift64* (shifts 12, 25, 27, the upper 32 bits of the
+        /// product with 0x2545f4914f6cdd1d); every ray takes one for the angle around and one for that
+        /// from above. The answer has the state after them.
+        random: u64,
+    }
+
+    /// Which steps of the rays from the middle to tell about (API 0.4.226): those near one of some
+    /// points, creatures for one.
+    record ray-samples {
+        /// At most 65536.
+        points: list<vec3>,
+        within: f64,
+        /// Of every so many rays, around and from above, one is looked at.
+        rays: u32,
+        /// Every which step of it, from `first` on. The middle is step 0.
+        steps: u32,
+        first: u32,
+        /// While the ray has at least that strength.
+        least: f64,
+    }
+
+    /// An explosion by rays (API 0.4.226).
+    record ray-blast {
+        center: vec3,
+        /// What each ray begins with, up to 1000.
+        power: f64,
+        /// The rays from straight up to straight down, 1 to 1024; twice as many go around.
+        steps: u32,
+        /// How far from the middle along each axis rays go at least, up to 256.
+        reach: u32,
+        /// Every kind of block there; a ray ends at others.
+        matter: list<ray-matter>,
+        /// A block that a ray with more strength than that breaks leaves no drops.
+        lost-above: f64,
+        splits: option<ray-splits>,
+        samples: option<ray-samples>,
+    }
+
+    /// A ray near a point (API 0.4.226).
+    record ray-sample {
+        at: vec3,
+        step: u32,
+        /// The strength it came with.
+        power: f64,
+    }
+
+    /// What the rays of an explosion did (API 0.4.226).
+    record ray-outcome {
+        /// The blocks that break, for `blow-columns`.
+        columns: list<blown-column>,
+        /// In the order of the rays: from above for each angle around.
+        samples: list<ray-sample>,
+        /// The state of the random numbers after them; 0 without `splits`.
+        random: u64,
+    }
+
+    /// The kinds of blocks in a box (API 0.4.226), up to 1024 blocks along each axis. Parts that are not
+    /// loaded are left out, and there may be some that stand just beside it or no longer.
+    block-kinds: func(dimension: identifier, %from: block-pos, to: block-pos) -> result<list<string>, string>;
+
+    /// Finds out what an explosion breaks (API 0.4.226) and changes nothing yet: rays go from the middle
+    /// in all directions, a step of one block at a time, and lose strength in what they go through.
+    /// All of them see the world as it is now, and they end where nothing is loaded. The engine does
+    /// it with native code on all threads, so that a mod can let hundreds of thousands of rays go in
+    /// a tick. On the server only.
+    cast-blast: func(dimension: identifier, blast: ray-blast) -> result<ray-outcome, string>;
+
+    /// Takes blocks out of the world as an explosion does (API 0.4.226), for mods that find out
+    /// themselves which blocks theirs reaches: TNT is lit, containers spill what they hold, ores,
+    /// hives and machines hear of it, neighbours too. Of the drops of the columns with `loot` each
+    /// stack falls with the odds `drop-rate`, 0 to 1; what falls in the same square of `gather` by
+    /// `gather` blocks (1 to 16) lies there together, as high as the highest of it. No damage to
+    /// entities, no sound and no particles. Skips air, what cannot be broken, unloaded positions, the
+    /// protected spawn and positions outside the border. Mods may spare blocks through the blast
+    /// happening at `center`. At most 262144 positions including overlaps. Returns how many went. On
+    /// the server only.
+    blow-columns: func(dimension: identifier, center: vec3, columns: list<blown-column>, drop-rate: f32, gather: u32) -> result<u32, string>;
     /// Breaks a block with its effects. With `drops` its loot falls and a container spills what
     /// it holds; without, both are gone. False for air.
     break-block: func(dimension: identifier, pos: block-pos, drops: bool) -> bool;
@@ -429,6 +550,10 @@ interface %world {
     /// start it again when the server starts. At most 256 a mod. Only Tachyon's client plays it. On
     /// the server only.
     set-sound-loop: func(name: string, dimension: identifier, place: sound-place, sound: sound-loop, ticks: u32) -> result<_, string>;
+    /// As `set-sound-loop`, but only this player hears it, and it goes with them (API 0.4.226): the motor of
+    /// a tool in the hand, which in mods for old versions only the client of its holder played. `player`
+    /// is a UUID; the names are those of `set-sound-loop`, and `stop-sound-loop` ends it.
+    set-sound-loop-to: func(player: string, name: string, sound: sound-loop, ticks: u32) -> result<_, string>;
     /// Ends a sound of this mod that goes on, fading it out in `ticks`; whether there was one
     /// (API 0.4.173). On the server only.
     stop-sound-loop: func(name: string, ticks: u32) -> bool;
@@ -568,6 +693,11 @@ interface %world {
     spawn-particles-to: func(player: string, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>;
     /// Drops a stack as an item entity.
     drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>;
+    /// A stack flies out of the front of a dispenser at `pos` that faces `facing`, as one that no
+    /// behaviour takes (`DefaultDispenseItemBehavior.spawnItem`, API 0.4.226): for a `dispense-handler`
+    /// that throws something else than its item. The block need not be a dispenser. An error in a place
+    /// that is not loaded. On the server only.
+    dispense-item: func(dimension: identifier, pos: block-pos, facing: direction, item: item-stack) -> result<_, string>;
 
     /// Keeps a chunk loaded and ticking with nobody near, as `/forceload` does, or lets it go
     /// (`keep` false). `x` and `z` count chunks: a block's divided by 16, rounded down. The
@@ -593,7 +723,9 @@ interface %world {
     /// Has the block at a place tick after `delay` ticks (1 to 72000), as the game's scheduled ticks
     /// (`scheduleTick`), API 0.4.190: frosted ice melts by them, observers pulse, a block of a mod is
     /// told in `block-handler` like a random tick. The tick goes to whatever block is there by then
-    /// only if it is the same kind. Whether the place is loaded; ignored on the client.
+    /// only if it is the same kind. Whether the place is loaded; ignored on the client. A block of a mod
+    /// whose `like` has scheduled ticks of its own (leaves, sand, a redstone lamp) does those of `like`
+    /// with it, and its mod does not hear of it.
     schedule-tick: func(dimension: identifier, pos: block-pos, delay: u32) -> bool;
 
     /// The weather of a dimension (API 0.4.190).
@@ -618,6 +750,9 @@ interface %world {
     /// How warm the biome is at a block, lower higher up (`Biome.getTemperature`, API 0.4.190): below
     /// 0.15 it snows and water freezes. None where nothing is loaded; on the client since API 0.4.197.
     temperature: func(dimension: identifier, pos: block-pos) -> option<f32>;
+    /// How wet the biome at a block is (`Biome.getRainfall` of old versions, `downfall` in its file,
+    /// API 0.4.226): 0 to 1, the same at any height. None where nothing is loaded.
+    downfall: func(dimension: identifier, pos: block-pos) -> option<f32>;
 
     /// How hard a place is (`DifficultyInstance`, API 0.4.191): by it the game dresses and arms the mobs
     /// that appear there.

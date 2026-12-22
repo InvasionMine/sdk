@@ -334,6 +334,12 @@ world machine-settle-mod {
     export machine-settle-handler;
 }
 
+/// A mod that has all its machines work in one call a tick (API 0.4.226).
+world machine-world-mod {
+    include game-mod;
+    export machine-world-handler;
+}
+
 /// A mod whose machines were saved in another way by its older versions (API 0.4.162).
 world old-data-mod {
     include game-mod;

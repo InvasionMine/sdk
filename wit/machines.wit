@@ -206,6 +206,12 @@ interface machines {
     /// Opens the machine's menu for a player, however far away in the same dimension; false when
     /// it has none.
     open: func(player: string, block: block-ref) -> bool;
+    /// Opens the machine's menu as a click on it does, until the player walks away, with numbers of
+    /// its own for this player (API 0.4.226): those `own` of `[machines.menu]` names, by their names. A
+    /// machine shows its owner one window and everybody else another that way, by the `when` of the
+    /// parts. When the player has the menu of this machine open already, only these numbers change
+    /// in it. False when it has no menu; an error for a number `own` does not name.
+    open-with: func(player: string, block: block-ref, numbers: list<tuple<string, s32>>) -> result<bool, string>;
 
     /// A menu a player has open (API 0.4.114).
     record open-menu {
@@ -258,6 +264,12 @@ interface machines {
     /// knows, what `accepts`, `most` and `when` cannot say. False outside of `changed`, and for a click
     /// that threw something out of the menu: that stays done. On the server only.
     refuse-click: func(player: string) -> bool;
+    /// Lets go of the click on a block that `used` of `machine-handler` is told of (API 0.4.226): the
+    /// machine does nothing more with it whatever `used` answers, no menu opens and no bucket is
+    /// filled, and the game goes on with what the hand holds, as on any block without a menu: a block
+    /// is placed against it. For a machine that refuses a player. False outside of `used` and for a
+    /// player who did not click. On the server only.
+    pass-click: func(player: string) -> bool;
 
     /// What one slot of a menu takes from one player (API 0.4.194).
     record slot-limit {
@@ -445,6 +457,15 @@ interface machines {
     /// Like the gates it is not saved. Refused for a machine without `gates`, for more numbers
     /// than slots and for 0; nothing changes then. On the server only.
     set-limits: func(block: block-ref, most: list<option<u32>>) -> result<_, string>;
+    /// The blocks that stand for a machine with `[machines.structure]` and `code = true` (API 0.4.226),
+    /// all of them at once, each with the number of its kind in `hatches` there, the first 0: through
+    /// them hoppers, pipes and players reach the machine as far as the kind opens it. For machines
+    /// whose shape no `pattern` or `walls` can say, as a reactor with chambers. A block that is not
+    /// one of its kind at that moment is left out. They are not saved, so a mod says them in
+    /// `placed` and `loaded` and again when one of the blocks comes or goes. Refused for another machine, more than 4096
+    /// blocks, one farther than 64 blocks away and a kind that is not there; nothing changes then. On
+    /// the server only.
+    set-hatches: func(block: block-ref, hatches: list<tuple<block-pos, u32>>) -> result<_, string>;
 
     /// Has machines of mods give redstone signals of their own side by side, many at once
     /// (API 0.4.119): six levels in the order of `direction` (down, up, north, south, west, east), none
@@ -866,7 +887,9 @@ interface machine-settle-handler {
         /// The place of the machine in the list that was asked about.
         index: u32,
         /// All its values, or an empty list to leave them. Only the first of them will do
-        /// (API 0.4.149): the others stay.
+        /// (API 0.4.149): the others stay. What others changed of them since the mod last had a
+        /// turn of the machine, a bucket or a pipe that filled its tank, it need not know of: the
+        /// engine puts that on top (API 0.4.226).
         values: list<s32>,
         /// The slots that hold something else than they say, with what they hold.
         slots: list<slot>,
@@ -876,6 +899,23 @@ interface machine-settle-handler {
     /// the answer are as the engine has them. Nobody is told of the change: hoppers, comparators
     /// and the machine itself see nothing new in it.
     settle: func(machines: list<block-ref>) -> list<settled>;
+}
+
+/// An optional export, on the server (API 0.4.226): one call a tick for all machines of the mod in a
+/// dimension, for a mod that runs them in memory of its own (`machine-settle-handler`) and has them
+/// all work every tick, as an energy network and what hangs on it do. It comes after everything
+/// else the mod hears of its machines in this tick: those that came, went, were placed or broken, and
+/// the turns of those whose slots, values or signal changed; pipes and ports move after it. So what
+/// the mod knows of its machines is what they are, and a machine itself needs no `tick` in
+/// `mod.toml`. A mod that exports it is built for the world `machine-world-mod`.
+interface machine-world-handler {
+    use types.{identifier};
+
+    /// The machines of one dimension shall work a tick. `time` is the age of the world in ticks, as
+    /// `Level.getGameTime` has it. Dimensions without any machine of a mod are left out, but for the
+    /// two ticks after the last one went; those with machines of other mods only are not. A mod that is
+    /// out of its time for the tick misses it.
+    run: func(dimension: identifier, time: u64);
 }
 
 /// An optional export, on the server (API 0.4.162): what an older version of the mod saved of its

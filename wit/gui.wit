@@ -230,7 +230,8 @@ interface catalog {
         y: s32,
         width: s32,
         height: s32,
-        /// 0 from left to right, 1 from the top down, 2 disappears from the top down.
+        /// 0 from left to right, 1 from the top down, 2 disappears from the top down, 3 from the
+        /// bottom up (API 0.4.226).
         %flags: u32,
         /// `minecraft:container/furnace/burn_progress`.
         sprite: string,
@@ -421,7 +422,7 @@ interface gui {
     ///   while it is empty.
     /// - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears
     ///   over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down,
-    ///   2 disappears from the top down.
+    ///   2 disappears from the top down, 3 from the bottom up (API 0.4.226).
     /// - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A
     ///   part of a texture, `minecraft:textures/gui/container/furnace.png`.
     /// - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and

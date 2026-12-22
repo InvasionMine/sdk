@@ -276,6 +276,45 @@ interface game {
     /// own walks as ever. One for all mods: the last call counts. It lasts until a mod changes it or
     /// the player leaves; it is not saved, so give it again when the player joins. On the server only.
     set-walk-push: func(player: string, push: option<walk-push>) -> result<_, string>;
+    /// What a player gets while it jumps with a key more held, as the boots of the quantum suit of
+    /// IndustrialCraft 2 give it in Minecraft 1.12.2 (API 0.4.226): from the tick after the jump on, as long as
+    /// both keys are held and it rises, out of water. Letting go ends it until it stands on the ground again.
+    record jump-push {
+        /// The key: a binding of this mod (`keys.register`), of another with its id (`ic2:boost`), or one
+        /// of the game by its name in the options (`key.sprint`). Not heard while a screen is open.
+        key: string,
+        /// Added to its speed up in the first of these ticks, in blocks a tick, 0 to 10; the boots: 0.3.
+        up: f32,
+        /// What is left of that from tick to tick, 0 to 1; the boots: 0.75.
+        fades: f32,
+        /// How many times as fast it gets sideways in the first tick, 0 to 10; the boots: 3.5, 1 leaves
+        /// its speed.
+        sideways: f32,
+    }
+    /// Gives a player a push while it jumps with a key held (`jump-push`), or with none takes it away
+    /// (API 0.4.226); in the middle of a jump that ends the push at once. What it costs the mod takes itself,
+    /// as in `motion-handler.jumped`. Only Tachyon's client jumps so: the game's own jumps as ever. One for
+    /// all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not
+    /// saved, so give it again when the player joins. On the server only.
+    set-jump-push: func(player: string, push: option<jump-push>) -> result<_, string>;
+    /// What a player gets while it sprints with the forward key held, as the leggings of the quantum suit
+    /// of IndustrialCraft 2 give it in Minecraft 1.12.2 (API 0.4.226). It goes by the keys of the same tick and
+    /// acts from the tick the sprint begins; in the air it does nothing.
+    record sprint-push {
+        /// Added to its speed along its look, in blocks a tick, in each tick on the ground out of water;
+        /// the leggings: 0.22. The speed attribute and the field of view stay as they are.
+        ground: f32,
+        /// The same in water, whether it stands there or swims; the leggings: 0.1.
+        water: f32,
+        /// Added to its speed up in water while it holds the jump key as well; the leggings: 0.1.
+        lift: f32,
+    }
+    /// Gives a player a push while it sprints (`sprint-push`), or with none takes it away (API 0.4.226). Each
+    /// number is 0 to 10. Give it for as long as it may act, not when a sprint begins: then no tick of
+    /// one is lost on the way to the client. Only Tachyon's client runs so: the game's own runs as ever.
+    /// One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it
+    /// is not saved, so give it again when the player joins. On the server only.
+    set-sprint-push: func(player: string, push: option<sprint-push>) -> result<_, string>;
     /// Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the
     /// double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with
     /// the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies,
@@ -316,6 +355,65 @@ interface game {
     /// counts. It lasts until a mod changes it or the player leaves, also in other dimensions; it is
     /// not saved, so give it again when the player joins. On the server only.
     set-speed-cap: func(player: string, cap: option<f32>) -> result<_, string>;
+    /// What a key more gives a jetpack while the player holds it and there is fuel for it (API 0.4.226).
+    record jetpack-boost {
+        /// The key: a binding of this mod (`keys.register`), of another with its id (`ic2:boost`), or
+        /// one of the game by its name in the options (`key.sprint`). Not heard while a screen is open.
+        key: string,
+        /// Added to the push forward, rising and hovering; it raises its speed as well. 0 to 10.
+        thrust: f32,
+        hover-thrust: f32,
+        /// How many times as fast it rises and sinks hovering, 0 to 10.
+        hover-speed: f32,
+        /// What each use of it burns in the air, and the least fuel it works with: the push forward is one,
+        /// rising and sinking hovering one each.
+        burns: u32,
+    }
+    /// A jetpack a player wears, reckoned as `JetpackLogic` of IndustrialCraft 2 for Minecraft 1.12.2
+    /// does (API 0.4.226). It works in each tick while the jump key is held, and while it hovers, and spares the
+    /// player the fall. Hovering stops rising and falling; the jump and the sneak key then move it up and
+    /// down.
+    record jetpack {
+        /// Where the item with its fuel is, as `equipment-changed` names it: `armor.chest`, `armor.head`,
+        /// `weapon.offhand`. The fuel is the charge of the item (`[items.charge]`), or without one the
+        /// fluid in it (`[items.fluid]`). The engine burns it, and no call into the mod is made.
+        slot: string,
+        /// With less fuel than this it does nothing; 0 for any.
+        least: u32,
+        /// A fifth of it is added to the speed up each tick, up to 0.6 blocks a tick; 0 to 10.
+        power: f32,
+        /// The share of its fuel, 0 to 1, below which the power falls with what is left.
+        weak-below: f32,
+        /// It climbs to the top of the world divided by this, 0.1 to 10, weaker over the last 25 blocks.
+        ceiling-divisor: f32,
+        /// How strongly the forward key pushes, 0 to 10: rising, and hovering.
+        thrust: f32,
+        hover-thrust: f32,
+        /// Whether it hovers now.
+        hover: bool,
+        /// How fast it rises and sinks hovering, in blocks a tick, 0 to 10.
+        hover-up: f32,
+        hover-down: f32,
+        /// What it burns in each tick of work in the air: rising, and hovering.
+        burns: u32,
+        hover-burns: u32,
+        boost: option<jetpack-boost>,
+        /// The sound that goes on while it works, for its wearer alone, and its volume, 0 to 10.
+        sound: option<string>,
+        volume: f32,
+        /// When a hovering player stands on the ground, `hover` goes off, and with this the mod gets
+        /// `event.scheduled` with this tag at once.
+        landed: option<string>,
+    }
+    /// Gives a player a jetpack, or with none takes away the one this mod gave (API 0.4.226). A player has
+    /// one: the last given counts. Tachyon's client moves by it at once, with the keys it holds; the game's
+    /// own client does not fly with it. It lasts until a mod changes it or the player leaves, also in other
+    /// dimensions; it is not saved, so give it again when the player joins. While the slot holds nothing
+    /// with fuel it does nothing. On the server only.
+    set-jetpack: func(player: string, jetpack: option<jetpack>) -> result<_, string>;
+    /// The jetpack this mod gave a player, with `hover` as it is now; none without one (API 0.4.226). On the
+    /// server only.
+    jetpack-of: func(player: string) -> option<jetpack>;
     /// Shakes the player's view, as a blast nearby or the steps of something huge do (API 0.4.173): it
     /// turns by up to `strength` degrees (0 to 20) to all sides and comes to rest over `ticks` (1 to
     /// 1200). Shakes add up. Only the picture moves: where the player looks and aims stays. The

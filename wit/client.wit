@@ -43,8 +43,11 @@ interface hud {
     /// game's own lines; an empty text hides it. Each mod has one line.
     set-text: func(text: string);
     /// Replaces this mod's HUD layer. The client draws it every frame until the next call; an
-    /// empty list clears it. At most 256 operations. Since 0.3.
+    /// empty list clears it. At most 256 operations. Since 0.3. F1 and the F3 screen hide it.
     draw: func(ops: list<draw-op>);
+    /// As `draw`, for the same layer (API 0.4.226), but it shows only while the person plays: not under an
+    /// open menu, the chat or another screen.
+    draw-in-play: func(ops: list<draw-op>);
 }
 
 /// Client key bindings. Ignored on the server. Since 0.3.
@@ -54,7 +57,8 @@ interface keys {
     /// during `init`; `id` is this mod's own name for the binding.
     register: func(id: string, default-key: string, description: string) -> result<_, string>;
     /// The key that one of this mod's bindings is on now, named like `default-key`; `none` when the
-    /// player took it off every key. Since 0.4.15.
+    /// player took it off every key. Since 0.4.15. `<mod>:<id>` asks for a binding of another mod
+    /// (API 0.4.226).
     bound: func(id: string) -> option<string>;
     /// The key one of the game's own bindings is on now (API 0.4.194), by its name in the options:
     /// `key.use`, `key.attack`, `key.jump`, named like `default-key`; mouse buttons are
@@ -76,6 +80,11 @@ interface keys {
     /// follow the world, the light or the height where the player is. The soonest of several mods
     /// counts. Outside that call, and on the server, it does nothing.
     refresh-tooltip: func(ticks: u32);
+    /// Called from `tooltip-handler.tooltip-lines` (API 0.4.226): the first `lines` of the lines this mod
+    /// answers with stand right under the name, where the items of the game have lines of their own,
+    /// above enchantments, `minecraft:lore` and «When in Main Hand»; the others below all of the game's,
+    /// as without this call. Outside that call, and on the server, it does nothing.
+    first-in-tooltip: func(lines: u32);
 }
 
 /// Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -221,6 +230,11 @@ interface view {
     /// otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call
     /// the engine leaves out its own box. Empty on the server.
     probe-lines: func() -> list<probe-line>;
+    /// The color the place gives a side of a block, `0xRRGGBB` (API 0.4.226): that of the grass or the leaves of
+    /// its biome as this client blends it, white for a side the place does not color. None for a block
+    /// without a face that fills this side whole, where nothing is loaded and on the server. A mod that
+    /// copies the look of a side puts it into the `texture` of a machine as `block@up#48b518`.
+    side-color: func(pos: block-pos, side: direction) -> option<u32>;
     /// How far the fronts of this mod's drawers (`[machines.drawer]`) show (API 0.4.217), in blocks from the
     /// eye, as Storage Drawers' client settings: their items and bars up to `items`, their counts up to
     /// `counts`, and beyond `fade` the counts fade, from 4 blocks on, to 5 %. 0 is no limit, but fronts

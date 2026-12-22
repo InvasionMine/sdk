@@ -1348,10 +1348,55 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
     game::set_walk_push(uuid, Some(boots))?;
     c.is(
         "no push past 10",
-        game::set_walk_push(uuid, Some(game::WalkPush { step: 11.0, ..boots })).is_err()
-            && game::set_walk_push(uuid, Some(game::WalkPush { air: f32::NAN, ..boots })).is_err(),
+        game::set_walk_push(
+            uuid,
+            Some(game::WalkPush {
+                step: 11.0,
+                ..boots
+            }),
+        )
+        .is_err()
+            && game::set_walk_push(
+                uuid,
+                Some(game::WalkPush {
+                    air: f32::NAN,
+                    ..boots
+                }),
+            )
+            .is_err(),
     )?;
     game::set_walk_push(uuid, None)?;
+    // The push of jumps (API 0.4.226).
+    let leap = |up: f32, fades: f32| {
+        let boots = game::JumpPush {
+            key: "key.sprint".into(),
+            up,
+            fades,
+            sideways: 3.5,
+        };
+        game::set_jump_push(uuid, Some(&boots))
+    };
+    leap(0.3, 0.75)?;
+    c.is(
+        "no push of jumps past its bounds",
+        leap(11.0, 0.75).is_err() && leap(0.3, 1.5).is_err() && leap(f32::NAN, 0.0).is_err(),
+    )?;
+    game::set_jump_push(uuid, None)?;
+    // The push of the sprint (API 0.4.226).
+    let run = |ground: f32, lift: f32| {
+        let leggings = game::SprintPush {
+            ground,
+            water: 0.1,
+            lift,
+        };
+        game::set_sprint_push(uuid, Some(leggings))
+    };
+    run(0.22, 0.1)?;
+    c.is(
+        "no push of the sprint past 10",
+        run(11.0, 0.1).is_err() && run(0.22, f32::NAN).is_err(),
+    )?;
+    game::set_sprint_push(uuid, None)?;
     // Jumps in the air, the walk with an item, bounces (API 0.4.179).
     game::set_air_jumps(uuid, 3)?;
     game::set_use_speed(uuid, 2.5)?;

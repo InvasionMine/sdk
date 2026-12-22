@@ -702,6 +702,15 @@ pub trait MachineSettle: Mod {
     fn settle_machines(&mut self, machines: Vec<BlockRef>) -> Vec<Settled>;
 }
 
+/// Has all machines of the mod work in one call a tick, on the server: `run!(MyMod, machines,
+/// machine_world)`. The mod's world is `machine-world-mod` (API 0.4.226). For a mod that runs its
+/// machines in memory of its own ([`MachineSettle`]): it comes after the turns of the machines that
+/// changed and before pipes move, so the mod knows them as they are.
+pub trait MachineWorld: Mod {
+    /// The machines of one dimension shall work a tick; `time` is the age of the world in ticks.
+    fn run_machines(&mut self, dimension: String, time: u64);
+}
+
 /// Reads what an older version of the mod saved of its machines, on the server:
 /// `run!(MyMod, machines, old_data)`. The mod's world is `old-data-mod` (API 0.4.162). Machines saved
 /// with a lower `save_version` than `[mod]` in `mod.toml` has come here once, before they are there.
@@ -1083,7 +1092,7 @@ impl<M: Mod> State<M> {
 /// `tooltip_things`, `aims` (API 0.4.194, `aim-mod`), `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `features`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `clicks` and `lootings` (API 0.4.194), `carries` (API 0.4.225, `carry-mod`),
-/// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
+/// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`, `machine_world` (API 0.4.226),
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
 /// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
@@ -1625,6 +1634,20 @@ macro_rules! __part {
 
         $crate::exports::machine_settle::export_machine_settle!(
             $component with_types_in $crate::exports::machine_settle
+        );
+    };
+    (machine_world, $component:ident, $state:ident) => {
+        impl $crate::exports::machine_world::exports::tachyon::api::machine_world_handler::Guest
+            for $component
+        {
+            fn run(dimension: ::std::string::String, time: u64) {
+                let work = |m: &mut _| $crate::MachineWorld::run_machines(m, dimension, time);
+                $state.with(|m| m.call(work, || ()))
+            }
+        }
+
+        $crate::exports::machine_world::export_machine_world!(
+            $component with_types_in $crate::exports::machine_world
         );
     };
     (old_data, $component:ident, $state:ident) => {

@@ -17,7 +17,11 @@
 //! boots (`game::set_bounce`), with `Motion::landed` sparing the fall unless it sneaks; `/steady`
 //! keeps the player's pace while it eats or draws a bow (`game::set_use_speed`). `/stride` pushes the
 //! player while it walks forward, lets it step a block high and steer in the air, as the Boots of the
-//! Traveller of Thaumcraft (`game::set_walk_push`, API 0.4.201).
+//! Traveller of Thaumcraft (`game::set_walk_push`, API 0.4.201), and leap while it jumps with the sprint key
+//! held and run faster while it sprints, as the quantum boots and leggings of IndustrialCraft
+//! (`game::set_jump_push`, `game::set_sprint_push`, API 0.4.226). `/jetpack` makes whatever charged item the player
+//! wears on the chest a jetpack that hovers (`game::set_jetpack`, API 0.4.226), and says so when the ground ends
+//! the hovering.
 
 use tachyon_sdk::prelude::*;
 
@@ -91,6 +95,9 @@ impl Mod for Wings {
         Command::new("stride", "Pushes you while you walk forward, or no more")
             .runs()
             .register()?;
+        Command::new("jetpack", "Makes your charged vest a jetpack, or no more")
+            .runs()
+            .register()?;
         Command::new("jumps", "Lets you jump twice in the air, or no more")
             .runs()
             .register()?;
@@ -109,6 +116,13 @@ impl Mod for Wings {
     fn event(&mut self, event: Event) -> Outcome {
         if let Event::EntityDeath(death) = &event {
             return spare(&death.victim);
+        }
+        if let Event::Scheduled(tag) = &event {
+            // The hovering of `/jetpack` ended on the ground.
+            if let Some(player) = tag.strip_prefix("landed:") {
+                game::send_message(player, &"You hover no more".into());
+            }
+            return Outcome::Pass;
         }
         if let Event::EntityDamage(hit) = &event {
             return stop(&hit.victim.uuid, hit.amount, &hit.cause);
@@ -150,6 +164,7 @@ impl Mod for Wings {
             "shield" => return shield(&player.uuid),
             "swift" => return swift(&player.uuid),
             "stride" => return stride(&player.uuid),
+            "jetpack" => return jetpack(&player.uuid),
             "jumps" => return jumps(&player.uuid),
             "bouncy" => return bouncy(&player.uuid),
             "steady" => return steady(&player.uuid),
@@ -234,7 +249,8 @@ fn stop(player: &str, amount: f32, cause: &str) -> Outcome {
     Outcome::Cancel
 }
 
-/// Pushes the player while it walks forward, as the Boots of the Traveller do, or no more.
+/// Pushes the player while it walks forward, as the Boots of the Traveller do, and while it jumps with the
+/// sprint key held or sprints, as the quantum suit of IndustrialCraft does, or no more.
 fn stride(player: &str) -> Result<i32, String> {
     let key = format!("stride:{player}");
     let has = storage::get(&key).is_some();
@@ -245,6 +261,19 @@ fn stride(player: &str) -> Result<i32, String> {
         step: 1.0,
     };
     game::set_walk_push(player, (!has).then_some(boots))?;
+    let leap = game::JumpPush {
+        key: "key.sprint".into(),
+        up: 0.3,
+        fades: 0.75,
+        sideways: 3.5,
+    };
+    game::set_jump_push(player, (!has).then_some(&leap))?;
+    let run = game::SprintPush {
+        ground: 0.22,
+        water: 0.1,
+        lift: 0.1,
+    };
+    game::set_sprint_push(player, (!has).then_some(run))?;
     if has {
         storage::remove(&key);
         reply(&Styled::new("You walk as before").into());
@@ -252,6 +281,45 @@ fn stride(player: &str) -> Result<i32, String> {
         storage::set(&key, &[1]);
         reply(&Styled::new("You stride").into());
     }
+    Ok(i32::from(!has))
+}
+
+/// Gives a jetpack fed by the charge of what the player wears on the chest, hovering at once, or takes
+/// it away.
+fn jetpack(player: &str) -> Result<i32, String> {
+    let has = game::jetpack_of(player).is_some();
+    let vest = game::Jetpack {
+        slot: "armor.chest".into(),
+        least: 0,
+        power: 0.7,
+        weak_below: 0.05,
+        ceiling_divisor: 1.0,
+        thrust: 0.15,
+        hover_thrust: 1.0,
+        hover: true,
+        hover_up: 0.1,
+        hover_down: 0.1,
+        burns: 2,
+        hover_burns: 1,
+        // Sprinting it flies faster and burns five more.
+        boost: Some(game::JetpackBoost {
+            key: "key.sprint".into(),
+            thrust: 0.1,
+            hover_thrust: 0.1,
+            hover_speed: 2.0,
+            burns: 5,
+        }),
+        sound: Some("minecraft:block.beacon.ambient".into()),
+        volume: 0.5,
+        landed: Some(format!("landed:{player}")),
+    };
+    game::set_jetpack(player, (!has).then_some(&vest))?;
+    let said = if has {
+        "Your jetpack is off"
+    } else {
+        "You hover"
+    };
+    reply(&Styled::new(said).into());
     Ok(i32::from(!has))
 }
 

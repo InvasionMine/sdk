@@ -11,11 +11,30 @@
 id = "wings"
 name = "Wings"
 version = "0.1.0"
-api = "^0.4.201"
+api = "^0.4.226"
 environment = "server"
 entry = "wings.wasm"
 description = "Команда /wings даёт полёт в выживании, /glide — планирование без элитр, /climb — лазание по стенам, /fly и /dart управляют полётом, /undying спасает от смерти, /shield отбивает удары, /swift ускоряет в воздухе, /jumps даёт два прыжка в воздухе, /bouncy — отскок от земли, /steady — шаг без замедления с предметом, а слот рядом с бронёй держит элитры"
 authors = ["tachyon"]
+
+# What feeds `/jetpack` (API 0.4.226): the charge of a vest worn on the chest. With less than 500 it gives
+# no armor.
+[[items]]
+id = "vest"
+like = "minecraft:leather_chestplate"
+name = "Charged Vest"
+[items.charge]
+max = 1000
+start = 1000
+works_from = 500
+# Half of a hit goes to the charge, 100 for a point of damage.
+[items.charge.absorbs]
+share = 0.5
+cost = 100
+[items.components]
+attribute_modifiers = [
+    { type = "minecraft:armor", id = "wings:vest", amount = 5, operation = "add_value", slot = "chest" },
+]
 
 # Elytra beside the armour: the slot acts as the chest's, so the elytra there glide (and wear) as
 # on the chest, while a chestplate protects.

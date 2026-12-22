@@ -790,4 +790,56 @@ interface %world {
     paint-map: func(map-id: s32, x: u8, y: u8, width: u8, colors: list<u8>) -> bool;
     /// The 128 by 128 colours of a map, row after row; none for no such map. Since 0.4.90.
     map-colors: func(map-id: s32) -> option<list<u8>>;
+
+    /// Climate facts of a biome definition (API 0.4.227).
+    record biome-facts {
+        temperature: f32,
+        downfall: f32,
+        has-precipitation: bool,
+    }
+
+    /// Parameters for a native asynchronous spiral biome search (API 0.4.227).
+    record biome-search {
+        dimension: identifier,
+        biome: identifier,
+        start: block-pos,
+        /// Horizontal spacing between samples, in blocks (1 to 1024).
+        sample-space: u32,
+        /// Maximum horizontal distance from `start`, in blocks (1 to 100000).
+        max-radius: u32,
+        /// Maximum number of horizontal samples (1 to 1000000).
+        max-samples: u32,
+        /// Previous positions of the same biome; candidates connected to any of these are skipped.
+        exclude: list<block-pos>,
+    }
+
+    /// Outcome or progress of a native asynchronous biome search (API 0.4.227).
+    variant biome-search-state {
+        /// Still searching: current radius reached and samples checked so far.
+        running(tuple<u32, u32>),
+        /// Found a matching biome at this position after so many samples.
+        found(tuple<block-pos, u32>),
+        /// Exhausted the radius or sample limit: final radius and samples checked.
+        not-found(tuple<u32, u32>),
+        /// Cancelled or the dimension stopped.
+        cancelled,
+    }
+
+    /// Climate facts of a biome by id; none for one nobody knows (API 0.4.227).
+    biome-info: func(biome: identifier) -> option<biome-facts>;
+    /// Every biome that `dimension`'s generator can produce, sorted (API 0.4.227). Empty on the client.
+    dimension-biomes: func(dimension: identifier) -> list<identifier>;
+    /// Finds a safe standing height at `(x, z)` in `dimension` by searching outward from sea level
+    /// for two free blocks above a solid block, loading the column if needed; none when the
+    /// dimension is not loaded or on the client (API 0.4.227).
+    find-safe-y: func(dimension: identifier, x: s32, z: s32) -> option<s32>;
+    /// Starts a native asynchronous spiral biome search on a background thread and returns its
+    /// handle (API 0.4.227). On the server only. All searches of the server share half of its cores,
+    /// so one may wait for its turn, and at most 32 of a mod run at once.
+    start-biome-search: func(search: biome-search) -> result<u64, string>;
+    /// Polls a biome search started with `start-biome-search` without blocking (API 0.4.227).
+    /// Removes the handle once a final state (`found`, `not-found`, `cancelled`) is returned.
+    poll-biome-search: func(handle: u64) -> option<biome-search-state>;
+    /// Cancels a running biome search; whether a running search was cancelled (API 0.4.227).
+    cancel-biome-search: func(handle: u64) -> bool;
 }

@@ -259,6 +259,8 @@ interface mods {
     call: func(target: string, kind: string, payload: list<u8>) -> result<list<u8>, string>;
     /// Ids of the running mods, sorted. Since 0.4.
     running: func() -> list<string>;
+    /// The display name (`name` in `mod.toml`) of a running mod, or none (API 0.4.227).
+    name: func(id: string) -> option<string>;
 }
 
 /// Permission nodes `<mod id>.<name>`. Since 0.3.

@@ -475,6 +475,17 @@ interface gui {
     ///   sprite, seen as `sprite width × sprite height` units, over the place, times the color; all
     ///   numbers but the color are the bits of `f32`. A sprite with `tile` or `nine_slice` scaling is
     ///   drawn whole at its size and cut to the place. Jade's progress bars.
+    /// - 32 colored button: x, y, width, height, area, flags, color, hover color, disabled color,
+    ///   text color, text, length (API 0.4.227). A flat filled button whose colour changes while hovered
+    ///   or disabled, with centred shadowed text. Flags: 1 cannot be pressed, 2 looks hovered.
+    /// - 33 plain field: x, y, width, height, field, text, length (API 0.4.227). As 13, without the
+    ///   border and background box of a text field.
+    /// - 34 two sprites: x, y, width, height, color, hovered color, text, length, hovered text, length
+    ///   (API 0.4.227). A sprite as 5, and another one in another color while the mouse is on the area
+    ///   before it (6, 7, 10, 12 or 32); without a second text the same sprite in the other color.
+    /// - 35 label: x, y, width, height, middle, color, text, length (API 0.4.227). A text with a shadow in
+    ///   the middle of the height, as labels of buttons are: around `middle`, but inside its place,
+    ///   and running to and fro when it is wider.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
@@ -597,6 +608,8 @@ interface gui {
     /// Puts this mod's HUD panel in place of the one before (API 0.4.215); `none` takes it away at once. Only
     /// one panel a mod.
     set-hud-panel: func(panel: option<hud-panel>);
+    /// Whether this mod's `hud` layer stays visible while chat is open (API 0.4.227). False by default.
+    set-hud-in-chat: func(show: bool);
 
     /// An amount of a fluid in the units its mod gives it (`units` of `[[fluids]]`, API 0.4.195), as the
     /// tooltips of tanks tell it: the key of each text, or the text itself, with how many stands for

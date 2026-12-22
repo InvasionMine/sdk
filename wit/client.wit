@@ -119,7 +119,7 @@ interface screens {
 /// the client knows, that is the loaded chunks around the player and the entities in sight.
 /// They change nothing there. Since 0.4.5.
 interface view {
-    use types.{block-pos, direction, entity, identifier, player, rotation, vec3};
+    use types.{block-pos, direction, entity, identifier, item-stack, player, rotation, vec3};
 
     record camera {
         dimension: identifier,
@@ -240,6 +240,9 @@ interface view {
     /// `counts`, and beyond `fade` the counts fade, from 4 blocks on, to 5 %. 0 is no limit, but fronts
     /// show no farther than two chunks. Without a call 20, 10 and 20. Ignored on the server.
     set-drawer-distances: func(items: f64, counts: f64, fade: f64);
+    /// Shows an item activation animation over the client's screen, as the totem of undying does
+    /// (`displayItemActivation`, API 0.4.227). Refused for an unknown item; ignored on the server.
+    show-item-activation: func(item: item-stack) -> result<_, string>;
 }
 
 /// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`

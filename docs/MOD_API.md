@@ -241,6 +241,10 @@ Asks a mod on the same side and waits for its answer; the mod gets `event.mod-ca
 
 Ids of the running mods, sorted. Since 0.4.
 
+### `name: func(id: string) -> option<string>`
+
+The display name (`name` in `mod.toml`) of a running mod, or none (API 0.4.227).
+
 ## Интерфейс `permissions`
 
 Permission nodes `<mod id>.<name>`. Since 0.3.
@@ -462,6 +466,22 @@ Whether the mode changed.
 ### `add-experience: func(player: string, amount: s32, levels: bool)`
 
 Adds experience points, or whole levels; negative amounts take away.
+
+### record `player-experience`
+
+A player's experience (API 0.4.227).
+
+- `level: s32`
+- `progress: f32` — Progress toward the next level, 0 to 1.
+- `total: s32` — Total experience points.
+
+### `experience-of: func(player: string) -> option<player-experience>`
+
+A player's experience level, bar progress and total points (API 0.4.227). On the server for any online player by UUID; on the client for its own player only.
+
+### `team-of: func(member: string) -> option<string>`
+
+The name of the scoreboard team that `member` belongs to (API 0.4.227): an online player's UUID (resolved to their name) or any scoreboard entry name (including offline players). None when not in a team, and on the client.
 
 ### `run-command: func(command: string, source: option<command-source>) -> command-result`
 
@@ -791,6 +811,10 @@ The game's registries and tags, data packs included; items and blocks that mods 
 Members of a tag, written with or without `#`.
 
 ### `in-tag: func(registry: identifier, tag: identifier, id: identifier) -> bool`
+
+### `tags-of: func(registry: identifier, id: identifier) -> list<identifier>`
+
+Every tag of `registry` that holds `id`, sorted (API 0.4.227).
 
 ### `max-level: func(enchantment: identifier) -> option<u32>`
 
@@ -1499,6 +1523,59 @@ Paints colours on a map, row after row from `x`, `y`, `width` to a row: map colo
 
 The 128 by 128 colours of a map, row after row; none for no such map. Since 0.4.90.
 
+### record `biome-facts`
+
+Climate facts of a biome definition (API 0.4.227).
+
+- `temperature: f32`
+- `downfall: f32`
+- `has-precipitation: bool`
+
+### record `biome-search`
+
+Parameters for a native asynchronous spiral biome search (API 0.4.227).
+
+- `dimension: identifier`
+- `biome: identifier`
+- `start: block-pos`
+- `sample-space: u32` — Horizontal spacing between samples, in blocks (1 to 1024).
+- `max-radius: u32` — Maximum horizontal distance from `start`, in blocks (1 to 100000).
+- `max-samples: u32` — Maximum number of horizontal samples (1 to 1000000).
+- `exclude: list<block-pos>` — Previous positions of the same biome; candidates connected to any of these are skipped.
+
+### variant `biome-search-state`
+
+Outcome or progress of a native asynchronous biome search (API 0.4.227).
+
+- `running(tuple<u32, u32>)` — Still searching: current radius reached and samples checked so far.
+- `found(tuple<block-pos, u32>)` — Found a matching biome at this position after so many samples.
+- `not-found(tuple<u32, u32>)` — Exhausted the radius or sample limit: final radius and samples checked.
+- `cancelled` — Cancelled or the dimension stopped.
+
+### `biome-info: func(biome: identifier) -> option<biome-facts>`
+
+Climate facts of a biome by id; none for one nobody knows (API 0.4.227).
+
+### `dimension-biomes: func(dimension: identifier) -> list<identifier>`
+
+Every biome that `dimension`'s generator can produce, sorted (API 0.4.227). Empty on the client.
+
+### `find-safe-y: func(dimension: identifier, x: s32, z: s32) -> option<s32>`
+
+Finds a safe standing height at `(x, z)` in `dimension` by searching outward from sea level for two free blocks above a solid block, loading the column if needed; none when the dimension is not loaded or on the client (API 0.4.227).
+
+### `start-biome-search: func(search: biome-search) -> result<u64, string>`
+
+Starts a native asynchronous spiral biome search on a background thread and returns its handle (API 0.4.227). On the server only. All searches of the server share half of its cores, so one may wait for its turn, and at most 32 of a mod run at once.
+
+### `poll-biome-search: func(handle: u64) -> option<biome-search-state>`
+
+Polls a biome search started with `start-biome-search` without blocking (API 0.4.227). Removes the handle once a final state (`found`, `not-found`, `cancelled`) is returned.
+
+### `cancel-biome-search: func(handle: u64) -> bool`
+
+Cancels a running biome search; whether a running search was cancelled (API 0.4.227).
+
 ## Интерфейс `entities`
 
 Entities by UUID; players are entities too.
@@ -1638,6 +1715,14 @@ Tames an animal for an owner, without a player at hand (API 0.4.102): wolves, ca
 ### `owner-of: func(uuid: string) -> option<string>`
 
 The UUID of the owner of a tame animal; none when it is wild, is no such animal or is not there (API 0.4.102). A tame horse without an owner says none as well. Nothing on a client.
+
+### `leash-holder: func(uuid: string) -> option<string>`
+
+The UUID of the entity or player that holds `uuid` on a lead (API 0.4.227); none when it is not leashed, is not there, or on the client.
+
+### `set-leash: func(uuid: string, holder: option<string>) -> bool`
+
+Ties `uuid` to `holder` on a lead without consuming or dropping a lead, or unties it with none (API 0.4.227). Both must exist in the same dimension; false when `uuid` cannot be leashed or either entity is missing, and on the client.
 
 ### record `blow`
 
@@ -5918,6 +6003,10 @@ The color the place gives a side of a block, `0xRRGGBB` (API 0.4.226): that of t
 
 How far the fronts of this mod's drawers (`[machines.drawer]`) show (API 0.4.217), in blocks from the eye, as Storage Drawers' client settings: their items and bars up to `items`, their counts up to `counts`, and beyond `fade` the counts fade, from 4 blocks on, to 5 %. 0 is no limit, but fronts show no farther than two chunks. Without a call 20, 10 and 20. Ignored on the server.
 
+### `show-item-activation: func(item: item-stack) -> result<_, string>`
+
+Shows an item activation animation over the client's screen, as the totem of undying does (`displayItemActivation`, API 0.4.227). Refused for an unknown item; ignored on the server.
+
 ## Интерфейс `textures`
 
 Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene` and wherever else the API takes a texture of the client; it wins over a file with that name. Pixels are `0xAARRGGBB`, row by row from the top. They are gone when the player leaves the world. Ignored on the server. Since 0.4.5.
@@ -6925,7 +7014,7 @@ What is on the screen.
 
 ### `draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>`
 
-Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down, 3 from the bottom up (API 0.4.226). - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are. - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's `set-stacks`, counted from 0, with all its components; the text is written where 6 writes the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it: the text is the count, and the bar of the damage is there. - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the markers of players, banners and structures turned as on it, without the names of banners; flag 1 leaves the markers out. A map the client has not been sent draws nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`. - 22 scaled text: x, y, color, flags, widest, scale, text, length (API 0.4.190). As 4, with letters `scale` thousandths as large, from 100 to 4000: 778 writes the small text of the panels of Tinkers' Construct. `widest` counts the pixels as drawn. - 23 keys: mask, want (API 0.4.191). What follows, until a 24, is there (drawn, hovered and clicked) only while of the keys in `mask` (1 Shift, 2 Control, 4 Alt) those in `want` are held and the others not. The client follows the keys every frame. Groups nest, and those left open close at the end; clips (8, 9) work inside hidden ones, fields and maps (13, 16) do not look at the keys. - 24 end of keys (API 0.4.191). - 25 under (API 0.4.191). What follows, until a 26, is drawn on the layer `menu` after the picture of the menu but under its slots and their items; on other layers as the rest. - 26 end of under (API 0.4.191). - 27 big item: x, y, size, stack, flags (API 0.4.191). A stack `size` pixels a side, 1 to 512: of `catalog` as for 6, or with flag 1 of this mod's `set-stacks` as for 20; no count and no tooltip. - 28 tinted part of a texture: x, y, width, height, u, v, texture width, texture height, color, text, length (API 0.4.191). As 15, times the color: its alpha makes it see-through. - 29 fluid: x, y, width, height, color, text, length (API 0.4.194). The still picture of a fluid, by its id in the text, `minecraft:lava`, over the place in tiles of 16 from its lower left corner, as tanks in menus draw it; times the color, white for the fluid's own. A fluid nobody knows draws nothing. - 30 fine fill: x, y of one corner, x, y of the other, color (API 0.4.215). The places are the bits of `f32`, in parts of GUI pixels: the lines half a pixel thick of Jade. - 31 fine sprite: x, y, width, height, sprite width, sprite height, u, v, part width, part height, color, text, length (API 0.4.215). The part `u, v` to `u + part width, v + part height` of a GUI sprite, seen as `sprite width × sprite height` units, over the place, times the color; all numbers but the color are the bits of `f32`. A sprite with `tile` or `nine_slice` scaling is drawn whole at its size and cut to the place. Jade's progress bars.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
+Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down, 3 from the bottom up (API 0.4.226). - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are. - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's `set-stacks`, counted from 0, with all its components; the text is written where 6 writes the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it: the text is the count, and the bar of the damage is there. - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the markers of players, banners and structures turned as on it, without the names of banners; flag 1 leaves the markers out. A map the client has not been sent draws nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`. - 22 scaled text: x, y, color, flags, widest, scale, text, length (API 0.4.190). As 4, with letters `scale` thousandths as large, from 100 to 4000: 778 writes the small text of the panels of Tinkers' Construct. `widest` counts the pixels as drawn. - 23 keys: mask, want (API 0.4.191). What follows, until a 24, is there (drawn, hovered and clicked) only while of the keys in `mask` (1 Shift, 2 Control, 4 Alt) those in `want` are held and the others not. The client follows the keys every frame. Groups nest, and those left open close at the end; clips (8, 9) work inside hidden ones, fields and maps (13, 16) do not look at the keys. - 24 end of keys (API 0.4.191). - 25 under (API 0.4.191). What follows, until a 26, is drawn on the layer `menu` after the picture of the menu but under its slots and their items; on other layers as the rest. - 26 end of under (API 0.4.191). - 27 big item: x, y, size, stack, flags (API 0.4.191). A stack `size` pixels a side, 1 to 512: of `catalog` as for 6, or with flag 1 of this mod's `set-stacks` as for 20; no count and no tooltip. - 28 tinted part of a texture: x, y, width, height, u, v, texture width, texture height, color, text, length (API 0.4.191). As 15, times the color: its alpha makes it see-through. - 29 fluid: x, y, width, height, color, text, length (API 0.4.194). The still picture of a fluid, by its id in the text, `minecraft:lava`, over the place in tiles of 16 from its lower left corner, as tanks in menus draw it; times the color, white for the fluid's own. A fluid nobody knows draws nothing. - 30 fine fill: x, y of one corner, x, y of the other, color (API 0.4.215). The places are the bits of `f32`, in parts of GUI pixels: the lines half a pixel thick of Jade. - 31 fine sprite: x, y, width, height, sprite width, sprite height, u, v, part width, part height, color, text, length (API 0.4.215). The part `u, v` to `u + part width, v + part height` of a GUI sprite, seen as `sprite width × sprite height` units, over the place, times the color; all numbers but the color are the bits of `f32`. A sprite with `tile` or `nine_slice` scaling is drawn whole at its size and cut to the place. Jade's progress bars. - 32 colored button: x, y, width, height, area, flags, color, hover color, disabled color, text color, text, length (API 0.4.227). A flat filled button whose colour changes while hovered or disabled, with centred shadowed text. Flags: 1 cannot be pressed, 2 looks hovered. - 33 plain field: x, y, width, height, field, text, length (API 0.4.227). As 13, without the border and background box of a text field. - 34 two sprites: x, y, width, height, color, hovered color, text, length, hovered text, length (API 0.4.227). A sprite as 5, and another one in another color while the mouse is on the area before it (6, 7, 10, 12 or 32); without a second text the same sprite in the other color. - 35 label: x, y, width, height, middle, color, text, length (API 0.4.227). A text with a shadow in the middle of the height, as labels of buttons are: around `middle`, but inside its place, and running to and fro when it is wider.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
 
 ### `set-stacks: func(stacks: list<item-stack>) -> result<_, string>`
 
@@ -7019,6 +7108,10 @@ A box of the HUD that the client moves, grows and fades by itself in every frame
 ### `set-hud-panel: func(panel: option<hud-panel>)`
 
 Puts this mod's HUD panel in place of the one before (API 0.4.215); `none` takes it away at once. Only one panel a mod.
+
+### `set-hud-in-chat: func(show: bool)`
+
+Whether this mod's `hud` layer stays visible while chat is open (API 0.4.227). False by default.
 
 ### `fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>`
 

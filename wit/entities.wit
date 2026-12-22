@@ -147,6 +147,13 @@ interface entities {
     /// not there (API 0.4.102). A tame horse without an owner says none as well. Nothing on a
     /// client.
     owner-of: func(uuid: string) -> option<string>;
+    /// The UUID of the entity or player that holds `uuid` on a lead (API 0.4.227); none when it is not
+    /// leashed, is not there, or on the client.
+    leash-holder: func(uuid: string) -> option<string>;
+    /// Ties `uuid` to `holder` on a lead without consuming or dropping a lead, or unties it with
+    /// none (API 0.4.227). Both must exist in the same dimension; false when `uuid` cannot be leashed
+    /// or either entity is missing, and on the client.
+    set-leash: func(uuid: string, holder: option<string>) -> bool;
 
     /// One blow of `strike` (API 0.4.179).
     record blow {

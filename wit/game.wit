@@ -81,6 +81,21 @@ interface game {
     set-game-mode: func(player: string, mode: game-mode) -> bool;
     /// Adds experience points, or whole levels; negative amounts take away.
     add-experience: func(player: string, amount: s32, levels: bool);
+    /// A player's experience (API 0.4.227).
+    record player-experience {
+        level: s32,
+        /// Progress toward the next level, 0 to 1.
+        progress: f32,
+        /// Total experience points.
+        total: s32,
+    }
+    /// A player's experience level, bar progress and total points (API 0.4.227). On the server for any
+    /// online player by UUID; on the client for its own player only.
+    experience-of: func(player: string) -> option<player-experience>;
+    /// The name of the scoreboard team that `member` belongs to (API 0.4.227): an online player's UUID
+    /// (resolved to their name) or any scoreboard entry name (including offline players). None when
+    /// not in a team, and on the client.
+    team-of: func(member: string) -> option<string>;
     /// Runs a command; without a source, as the server with permission level 4 at the world
     /// spawn. It runs at once and returns its result even when called in the middle of another
     /// command (from a function or a hook a command set off), like Minecraft's
@@ -551,6 +566,8 @@ interface registries {
     /// Members of a tag, written with or without `#`.
     tag: func(registry: identifier, tag: identifier) -> list<identifier>;
     in-tag: func(registry: identifier, tag: identifier, id: identifier) -> bool;
+    /// Every tag of `registry` that holds `id`, sorted (API 0.4.227).
+    tags-of: func(registry: identifier, id: identifier) -> list<identifier>;
     /// The highest level an enchantment has by itself, its `max_level` (API 0.4.195); none for one nobody
     /// knows.
     max-level: func(enchantment: identifier) -> option<u32>;

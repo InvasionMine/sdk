@@ -2,8 +2,9 @@
 
 /// Everything the game and its mods have items and recipes for, on the client. Kinds of stacks
 /// are numbered from 0: first the ones the creative inventory lists, in its order, then those
-/// only recipes know. Big answers are a few long texts and lists of numbers on purpose: they
-/// cross into the mod at once, however many stacks there are. Empty on the server. Since 0.4.6.
+/// only recipes know, and last the items neither of them has. Big answers are a few long texts
+/// and lists of numbers on purpose: they cross into the mod at once, however many stacks there
+/// are. Empty on the server. Since 0.4.6.
 interface catalog {
     use types.{identifier, item-stack};
 
@@ -82,6 +83,9 @@ interface catalog {
     /// Changes when the numbers mean something else: a new world, another language, the first
     /// time the catalogue is ready. 0 while there is none. `gui-event.catalog-ready` tells.
     version: func() -> u32;
+    /// How many stacks there are. The `listed` ones are what the search tab of the creative
+    /// inventory finds, every potion and every level of every enchanted book among them, but for
+    /// what mods hide in their files for the catalogue: with `get` a mod goes through all of them.
     size: func() -> catalog-size;
     /// A field of every stack, one line each.
     lines: func(field: field) -> string;
@@ -376,14 +380,16 @@ interface gui {
         menu: option<string>,
         /// Where its window is.
         window: option<rect>,
-        /// What else of the game is next to the window: the recipe book, effects.
+        /// What else of the game is next to the window: the recipe book, effects, and the column of
+        /// buttons (`toolbar`) of a machine's menu (API 0.4.230).
         taken: list<rect>,
         /// `en_us`, `ru_ru`, ...
         language: string,
     }
 
     enum layer {
-        /// Over the game, also without a menu. Hidden while chat is open. Cannot be clicked.
+        /// Over the game, also without a menu. Hidden while chat is open and on the F3 screen, but for
+        /// what `keep-hud` keeps there (API 0.4.229). Cannot be clicked.
         hud,
         /// Over the open menu.
         menu,
@@ -486,6 +492,18 @@ interface gui {
     /// - 35 label: x, y, width, height, middle, color, text, length (API 0.4.227). A text with a shadow in
     ///   the middle of the height, as labels of buttons are: around `middle`, but inside its place,
     ///   and running to and fro when it is wider.
+    /// - 36 two parts of a texture: x, y, width, height, u, v, texture width, texture height, color,
+    ///   dx, dy, hovered u, hovered v, hovered color, text, length (API 0.4.230). As 28, and while the mouse
+    ///   is on the area before it (6, 7, 10, 12 or 32) another part of the same size in another
+    ///   color, moved by `dx` and `dy`: the buttons of the original mods that sink as they light up.
+    /// - 42 tooltip: flags, text, length (API 0.4.229). As 11, and says how the tooltip shows. Flags: 1 it
+    ///   stands under or over the item, area or button before it and clear of it, as the tooltip of a
+    ///   button of the game (`MenuTooltipPositioner`), not beside the mouse; 2 it shows while the mouse
+    ///   carries a stack too. After a 6, 7 or 20 this holds for the whole tooltip of the item, and an
+    ///   empty text adds no lines to it.
+    /// - 43 colored field: x, y, width, height, field, color, text, length (API 0.4.229). As 33, with its
+    ///   text in this color (`EditBox.setTextColor`), for a search field that is painted on the picture
+    ///   of a window: the text starts at `x`, `y` itself.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
@@ -516,6 +534,14 @@ interface gui {
     /// it in their settings: what they put into the field comes as `gui-event.typed`. Of several
     /// mods the last one has it; none gives it up.
     share-search: func(field: option<u32>);
+    /// What the list of all things beside the menus looks for (API 0.4.229): the text of the field some mod
+    /// shares with `share-search`; none when none does.
+    shared-search: func() -> option<string>;
+    /// Has that list look for something else (API 0.4.229), as the search of a menu of a mod does with
+    /// JEI's. The field takes the text, cut to its length, and its mod hears `gui-event.typed` when this
+    /// call of this mod is over; a mod that shares the field itself hears nothing, nor does anybody
+    /// when the text is there already. False when no mod shares a field.
+    search-shared: func(text: string) -> bool;
     /// Says where this mod draws panels of its own beside the window of the open menu (API 0.4.194), in
     /// place of what it said before: they come to all mods in `layout.taken`, and a recipe viewer
     /// leaves them free, as `getGuiExtraAreas` of JEI. At most 64. Another menu forgets them.
@@ -608,6 +634,12 @@ interface gui {
     /// Puts this mod's HUD panel in place of the one before (API 0.4.215); `none` takes it away at once. Only
     /// one panel a mod.
     set-hud-panel: func(panel: option<hud-panel>);
+    /// Whether what this mod draws on the layer `hud` stays there while the chat is open, and on the F3
+    /// screen (API 0.4.229), as the overlays of Forge mods do. At first both hide it, but for a `hud-panel`
+    /// on the F3 screen. F1 hides it always. The first is what `set-hud-in-chat` says: the last of
+    /// the two calls counts. It holds until the mod says otherwise, in every world: once in `start` is
+    /// enough.
+    keep-hud: func(with-chat: bool, with-debug: bool);
     /// Whether this mod's `hud` layer stays visible while chat is open (API 0.4.227). False by default.
     set-hud-in-chat: func(show: bool);
 
@@ -639,6 +671,10 @@ interface gui {
     /// command: the player reads it and sends it. At most 256 characters; nothing happens while
     /// another screen of the game is open.
     open-chat: func(text: string);
+    /// Opens a page of a guide (`[[guides]]`) over the mod's window, which is there again after it, by its name,
+    /// `mymod:machines/press.md`, or a place on it, `mymod:machines/press.md#fuel` (API 0.4.230). False,
+    /// and nothing happens, when no guide here has the page.
+    open-guide: func(page: string) -> bool;
     /// The sound of a pressed button.
     click-sound: func();
 
@@ -667,6 +703,8 @@ interface gui {
 /// The menu the player has open, or their own inventory, as the client sees it. Ignored on the
 /// server. Since 0.4.6.
 interface menus {
+    use types.{item-stack};
+
     /// What a slot should hold after `arrange`.
     record wish {
         slot: u32,
@@ -707,16 +745,30 @@ interface menus {
     slots: func() -> list<u32>;
     /// The stack on the mouse and its count.
     carried: func() -> option<tuple<u32, u32>>;
+    /// The stack on the mouse as it is, with its components (API 0.4.229): `carried` tells only which
+    /// thing of `catalog` it is, and neither the name an anvil gave it nor the damage.
+    carried-stack: func() -> option<item-stack>;
+    /// What is in a slot of the open menu, by the index `slots` gives, as it is, with its components
+    /// (API 0.4.229). None for an empty slot and for one that is not there.
+    stack-in: func(slot: u32) -> option<item-stack>;
     /// The block or entity the player looks at, as the item it would be picked as.
     looked-at: func() -> option<u32>;
 
     /// Clicks a slot of the open menu like the player.
     click: func(slot: u32, button: u32, kind: click-kind) -> bool;
+    /// Clicks outside the window of the open menu with the stack on the mouse, which throws it (API
+    /// 0.4.229): all of it with button 0, one of it with button 1. For a mod that draws a window of its
+    /// own over the slots and takes the clicks beside it. False for other buttons, without a menu,
+    /// and in the creative inventory.
+    click-outside: func(button: u32) -> bool;
     /// Fills slots of the open menu from the player's inventory, each with the items and the
     /// count it wishes for, `times` times as often if the items last and fit; what was in the
     /// slots goes back first. Nothing moves when the items are not enough for once. Tachyon
     /// servers do it in one go. Other servers get clicks, as many as a player would need, and
     /// only with `clicks`: some have rules against that.
+    /// While a menu of another mod with a `transfer-handler` is open (API 0.4.229), that mod is asked
+    /// first and may lay the recipe out itself: it learns which one from the last `recipe-slots`
+    /// of the same call.
     arrange: func(wishes: list<wish>, times: u32, clicks: bool) -> result<_, refusal>;
 
     /// Whether `give` works: the player is in creative mode or may use `/give`.
@@ -754,6 +806,20 @@ interface menus {
     /// own inventory, a mount, a menu the server opened by itself or with a command, and when
     /// no menu is open. Recipe viewers remember what lies where by it. Since 0.4.62.
     opened-at: func() -> option<menu-block>;
+    /// A number of the open menu of a machine or an item of this mod, by its name in `values`
+    /// (API 0.4.230), as the server last told it. None for a name it has not, and when no such menu is open.
+    value: func(name: string) -> option<s32>;
+
+    /// A unit of `[[terminals.units]]` in `mod.toml` (API 0.4.230).
+    record energy-unit {
+        /// What stands after a number: `FE`.
+        symbol: string,
+        /// How many of it are one of the unit the mod counts in.
+        rate: f64,
+    }
+    /// The unit the player wants energy told in, in the open menu of a machine (API 0.4.230), for a window
+    /// the mod draws itself. None when no such menu is open or its mod has no `[[terminals.units]]`.
+    unit-of-energy: func() -> option<energy-unit>;
 
     /// Where a slot of the open menu is after `reshape` (API 0.4.121).
     record slot-place {
@@ -912,7 +978,9 @@ interface gui-handler {
         area: option<u32>,
         /// The slot of the menu under it.
         slot: option<u32>,
-        /// The stack shown in that area or slot, a number of `catalog`.
+        /// The stack shown in that area or slot, a number of `catalog`. Also the one another mod shows
+        /// there, on top of the menu or in its window, with neither `area` nor `slot` (API 0.4.229): a
+        /// recipe viewer finds recipes for it.
         stack: option<u32>,
         shift: bool,
         control: bool,
@@ -934,9 +1002,12 @@ interface gui-handler {
 
     record key-press {
         at: pointer,
-        /// `key.keyboard.r`.
+        /// `key.keyboard.r`. Also of a mouse button that no mod took with `mouse-down` (API 0.4.229):
+        /// `key.mouse.4` and `key.mouse.5`, the side ones, which come only here, and any other that a
+        /// mod has a binding on, `key.mouse.middle`.
         key: string,
-        /// This mod's bindings (`keys.register`) the key is for.
+        /// This mod's bindings (`keys.register`) the key is for; with a modifier key held, those
+        /// that it presses, as for `key-pressed` (API 0.4.229).
         bindings: list<string>,
         /// A text field of this mod has the keys.
         typing: bool,

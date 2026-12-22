@@ -40,7 +40,8 @@ interface hud {
     }
 
     /// Shows one line of text in the top left corner of the client's screen, below the
-    /// game's own lines; an empty text hides it. Each mod has one line.
+    /// game's own lines; an empty text hides it. Each mod has one line. Since API 0.4.229 it is not there
+    /// while the interface is hidden (F1, a lens with `hide-hud`).
     set-text: func(text: string);
     /// Replaces this mod's HUD layer. The client draws it every frame until the next call; an
     /// empty list clears it. At most 256 operations. Since 0.3. F1 and the F3 screen hide it.
@@ -48,6 +49,12 @@ interface hud {
     /// As `draw`, for the same layer (API 0.4.226), but it shows only while the person plays: not under an
     /// open menu, the chat or another screen.
     draw-in-play: func(ops: list<draw-op>);
+    /// The hotbar and the second hand show more of these items than are in the slot (API 0.4.230): the count of
+    /// a slot with such an item is its own and this many more, in at most three characters
+    /// (1234 is `1K`), as AE2 Wireless Terminals adds what the network has. A slot whose sum is 1 shows
+    /// what it always does. Not in creative mode. It stays until the next call; an empty list ends
+    /// it. At most 256 items.
+    show-more: func(items: list<tuple<string, u64>>);
 }
 
 /// Client key bindings. Ignored on the server. Since 0.3.
@@ -60,6 +67,28 @@ interface keys {
     /// player took it off every key. Since 0.4.15. `<mod>:<id>` asks for a binding of another mod
     /// (API 0.4.226).
     bound: func(id: string) -> option<string>;
+    /// A modifier key that a binding wants held with its key (API 0.4.229), as `KeyModifier` of Forge.
+    /// A key that goes down presses the bindings on it that want any of the modifiers held then, but
+    /// for one that is the key itself, or, if none of them does, those that want none. With no
+    /// modifier held only those that want none.
+    enum key-modifier {
+        none,
+        shift,
+        control,
+        alt,
+    }
+    /// Registers a key binding as `register` does, with a modifier key that goes with its key
+    /// (API 0.4.229): `register-with("toggle", "key.keyboard.c", key-modifier.shift, "...")` is Shift
+    /// and C, as a binding of Forge with its `KeyModifier`. In the controls the player binds a key
+    /// with the modifier held, and a modifier key alone binds itself; the options keep the
+    /// modifier after the key, `key.keyboard.c:SHIFT`, as Forge writes it, and the controls and
+    /// `keybind` text show it before the key, `Shift + C`. A modifier that is the key itself, as
+    /// Shift on `key.keyboard.left.shift`, counts as none. Valid only during `init`.
+    register-with: func(id: string, default-key: string, modifier: key-modifier, description: string) -> result<_, string>;
+    /// The modifier key one of this mod's bindings wants with the key it is on now (API 0.4.229);
+    /// `none` also for a binding on no key. With `bound` it names the binding as the controls show
+    /// it.
+    bound-modifier: func(id: string) -> key-modifier;
     /// The key one of the game's own bindings is on now (API 0.4.194), by its name in the options:
     /// `key.use`, `key.attack`, `key.jump`, named like `default-key`; mouse buttons are
     /// `key.mouse.left`. For `input-handler`, which hears keys and not what they do. None for a name
@@ -67,7 +96,9 @@ interface keys {
     game-key: func(name: string) -> option<string>;
     /// The keys of the keyboard that are down now, named like `default-key`: `key.keyboard.left.control`
     /// (API 0.4.177). Also while a menu is open: so a tooltip shows more with Control or Alt, as with
-    /// Shift; the client asks for the lines of a tooltip again when one of them changes.
+    /// Shift; the client asks for the lines of a tooltip again when one of them changes. In
+    /// `key-pressed` the keys that went down just before are in it too (API 0.4.229; those of the last
+    /// frame before).
     held: func() -> list<string>;
     /// Called from `tooltip-handler.tooltip-lines` (API 0.4.190): the game's lines of these components
     /// of the stack are left out of the tooltip it is asked for, as `tooltip_display` leaves them
@@ -221,6 +252,16 @@ interface view {
     /// Whether this client's player holds the main hand on the left (API 0.4.194), by the game's options:
     /// what stands beside the hotbar for a hand is mirrored then. False on the server.
     left-handed: func() -> bool;
+    /// Whether an entry of the debug screen (F3) shows now (API 0.4.229), by its name in
+    /// `debug-profile.json`: `entity_hitboxes`, which F3+B turns on, `chunk_borders` of F3+G, or
+    /// `<mod>:<name>` of a line a mod set with `overlays.set-debug-lines`. A mod asks while it draws and shows
+    /// boxes of its own together with the game's. False for a name there is no entry of, while the
+    /// server wants reduced debug info, and on the server.
+    debug-shown: func(entry: string) -> bool;
+    /// Whether the player hid the HUD with F1 (API 0.4.229). The game shows no outline of a block then, and
+    /// the engine no `hud` layers; what a mod draws in the world (`scene`) stays, and a mod that means it
+    /// as a part of the HUD asks here. A lens that hides the HUD does not count. False on the server.
+    hud-hidden: func() -> bool;
     /// The item a block is picked as with the middle button (API 0.4.215), `minecraft:wheat_seeds` for
     /// `minecraft:wheat[age=3]`, or none for one that is picked as nothing (air, fire). Without the
     /// block entity's data. None on the server.
@@ -289,7 +330,13 @@ interface scene {
     /// its halo inside them; the clear parts of its texture do not. Those with a see-through color hide
     /// nothing. 32 shows only where something is in front of it (API 0.4.174), fully bright and without
     /// fog, for the same operations: the edges of an area behind walls, fainter than those in sight. With
-    /// a shader pack it does not show.
+    /// a shader pack it does not show. 64 shows under water, ice and stained glass as blocks do (API 0.4.229):
+    /// it is drawn before them, and they color it, as what Forge mods draw at the outline of a block
+    /// (`RenderHighlightEvent`); without 64 it is drawn over them, and they hide what is behind them. For
+    /// the same operations; 1, 16 and 32 come first. 128 keeps fog off it (API 0.4.229), as what mods for
+    /// Minecraft draw with the shader `position_color`: under water, in lava and far away it has the color
+    /// it was given. For the same operations, and with the others too, but not with 2, nor for a beam
+    /// whose texture repeats; a shader pack puts its own fog over it.
     ///
     /// - 1 line: from, to, color, width in pixels, flags (1)
     /// - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1)
@@ -963,7 +1010,8 @@ interface tooltip-handler {
         advanced: bool,
     }
 
-    /// The lines below those of the game, 256 at most (32 before API 0.4.179). The client keeps them
+    /// The lines below those of the game, 256 at most (32 before API 0.4.179), or some of them right
+    /// under the name: `keys.first-in-tooltip` (API 0.4.226). The client keeps them
     /// while it shows the tooltip and asks again when the stack, Shift, Control or Alt changes
     /// (Control and Alt since API 0.4.177, `keys.held` says which are down), and otherwise once a
     /// second, or as soon as `keys.refresh-tooltip` says.
@@ -1024,6 +1072,86 @@ interface aim-handler {
     /// quarter of a turn of the player or 15 degrees up or down change, and otherwise twice a second.
     /// Empty lists for a stack that is none of the mod's.
     aimed: func(aim: aim) -> aimed-blocks;
+}
+
+/// An optional export, on the client (API 0.4.229): the player attacked, as the events of a click with
+/// the left button of a mod of the game tell. A server hears of a blow that hurts something alive
+/// (`item-handler.hit`) and of a block that is being broken, but of a click in the air, a boat or an
+/// item frame only this handler tells: a mod sends its server half a message
+/// (`channel.to-server`), and that one looks for itself what the player holds. The world
+/// `attack-mod`.
+interface attack-handler {
+    use types.{block-pos, direction, item-stack};
+
+    record attacked-block {
+        pos: block-pos,
+        /// The state of the block, `minecraft:oak_log[axis=y]`, or a mod's block id.
+        block: string,
+        face: direction,
+    }
+
+    variant attacked {
+        /// Nothing is in reach: the arm swings in the air.
+        nothing,
+        /// The player begins to dig it, or breaks it at once.
+        block(attacked-block),
+        /// The UUID of an entity, alive or not.
+        entity(string),
+    }
+
+    record attack {
+        /// What is in the main hand.
+        item: item-stack,
+        target: attacked,
+    }
+
+    /// Once for a press of the attack key the game acts on, whatever is held: not while a screen is
+    /// open, an item is in use, the hands are on oars or full (`carrying`), in the half second after a
+    /// blow in the air outside of creative mode, while the weapon in the hand has to recover first,
+    /// nor for a spectator. The client has sent the server the attack itself before.
+    on-attack: func(attack: attack);
+}
+
+/// An optional export, on the client (API 0.4.229): what a click with an item of this mod comes to, as
+/// `Item.useOn` and `Item.use` of a mod of the game answer on the client too. The server decides all
+/// the same, with `use-on-handler` and `item-handler.used`; this only lets the arm swing at once,
+/// not when the server has answered, and keeps the client from trying the rest of a click that is
+/// used up. The world `click-guess-mod`.
+interface click-guess-handler {
+    use types.{block-pos, direction, hand, item-stack};
+
+    record clicked-block {
+        pos: block-pos,
+        /// The state of the block, `minecraft:oak_log[axis=y]`, or a mod's block id.
+        block: string,
+        face: direction,
+    }
+
+    record own-click {
+        hand: hand,
+        item: item-stack,
+        sneaking: bool,
+        /// The block the item is used on. None when it is used in the air: also at a block, after
+        /// the item let it pass.
+        block: option<clicked-block>,
+    }
+
+    enum click-guess {
+        /// Nobody knows: the client goes on as without this handler, and the arm swings when the
+        /// server says so.
+        pass,
+        /// It works: the arm swings at once, and nothing else of the click is tried. The swing the
+        /// server sends for it is not shown again.
+        done,
+        /// Nothing comes of the click, and nothing else of it is tried.
+        refuse,
+    }
+
+    /// Asked for both hands before the player clicks: when the block looked at, its state or side,
+    /// what is in a hand or the sneaking changes, and otherwise twice a second. So answer from what the
+    /// world and the player are now, and change nothing. The block itself comes first, as on the server:
+    /// at one that takes the click (a chest) the answer counts for nothing.
+    guess: func(click: own-click) -> click-guess;
 }
 
 /// An optional export, on the client: the mouse over the slots of menus, for mods that move items
@@ -1105,6 +1233,32 @@ interface slot-handler {
     /// The creative screen shows the player's own slots only; the items to choose from are none.
     /// A mod that neither takes the gesture nor clicks leaves it to the next mod.
     on-slot: func(event: slot-event, slots: list<u32>) -> slot-answer;
+}
+
+/// An optional export, on the client (API 0.4.229): recipes a viewer lays out in the menus of this mod,
+/// as the `IRecipeTransferHandler` that JEI takes for a container. For a menu that gets what is
+/// missing from elsewhere than the player's slots: a network, a store of energy. Without it
+/// `menus.arrange` moves things between the player's slots and those of the menu. The world
+/// `transfer-mod`.
+interface transfer-handler {
+    use menus.{wish, refusal};
+
+    /// What a recipe viewer asked `menus.arrange` for.
+    record transfer {
+        /// The kind and the id of the recipe the viewer asked `menus.recipe-slots` about last in the
+        /// same call; none when it asked about none.
+        recipe: option<tuple<string, string>>,
+        /// What each slot of the menu shall hold, as the viewer works it out from `recipe-slots`.
+        wishes: list<wish>,
+        /// How many times over at most: above 1 for a click with Shift.
+        times: u32,
+    }
+
+    /// Another mod calls `arrange` while a menu of this one is open: of a machine, an item, a
+    /// creature or `[[player_menus]]`. An answer is what the viewer gets: `ok` when this mod lays the
+    /// recipe out, mostly with a message to its server half, else why not, as `arrange` says it; the
+    /// viewer marks the places in `missing`. None leaves the recipe to the engine.
+    on-transfer: func(transfer: transfer) -> option<result<_, refusal>>;
 }
 
 /// An optional export, on the client: the keys and the mouse while the player plays, with no menu

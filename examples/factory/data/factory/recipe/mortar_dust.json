@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["factory:mortar", "minecraft:raw_iron"],
+  "result": { "id": "factory:iron_dust" }
+}

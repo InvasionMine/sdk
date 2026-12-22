@@ -46,7 +46,8 @@ use exports::tachyon::api::portal_handler::{
 use exports::tachyon::api::shot_handler::{self, ShotAnswer, ShotHit, ShotTarget};
 use exports::tachyon::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
 use tachyon::api::commands::{
-    ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, register, reply,
+    ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, accept_item_or_tag,
+    accept_long, blame, register, reply, require_permission,
 };
 use tachyon::api::entities::ModifierOperation;
 use tachyon::api::events::{Event, EventKind, Filter, Outcome, subscribe, subscribe_filtered};
@@ -62,7 +63,8 @@ use tachyon::api::types::{
 };
 use tachyon::api::world::{BlockChange, Heightmap, Poured};
 use tachyon::api::{
-    entities, game, inventory, items, machines, mods, networks, recipes, registries, storage, world,
+    entities, game, inventory, items, machines, mods, networks, permissions, recipes, registries,
+    storage, world,
 };
 
 const STONE: &str = "minecraft:stone";
@@ -1026,6 +1028,29 @@ fn minds(c: &mut Checks, id: &str) -> Result<(), String> {
     c.is("nobody's mind", mobs::get("nobody").is_none())
 }
 
+/// The scores of its own criterion (API 0.4.229): `/scoreboard` makes the objective, and only this mod
+/// changes what it shows.
+fn scores(c: &mut Checks, uuid: &str) -> Result<(), String> {
+    let run = |command: &str| game::run_command(command, None);
+    c.same("nobody counts it", game::set_criterion(uuid, "runs", 3)?, 0)?;
+    let add = "scoreboard objectives add selftest_runs selftest:runs";
+    c.is("an objective of a criterion of a mod", run(add).success)?;
+    c.same("one counts it", game::set_criterion(uuid, "runs", 3)?, 1)?;
+    let more = game::add_to_criterion(uuid, "selftest:runs", 2)?;
+    c.same("by its whole name", more, 1)?;
+    let get = format!("scoreboard players get {uuid} selftest_runs");
+    c.same("the score", run(&get).value, 5)?;
+    let set = format!("scoreboard players set {uuid} selftest_runs 1");
+    c.is("commands do not change it", !run(&set).success)?;
+    for other in ["steps", "health", "minecraft:trigger", "other:runs"] {
+        c.is(other, game::set_criterion(uuid, other, 1).is_err())?;
+    }
+    let nobody = game::set_criterion("nobody", "runs", 1);
+    c.is("a score of nobody", nobody.is_err())?;
+    let remove = "scoreboard objectives remove selftest_runs";
+    c.is("the objective goes", run(remove).success)
+}
+
 fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     let place = middle(at);
     let data = "{NoAI:1b,NoGravity:1b,Tags:[\"selftest\"]}";
@@ -1052,6 +1077,7 @@ fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         entities::remove_tag(id, "more") && !entities::has_tag(id, "more"),
     )?;
     minds(c, id)?;
+    scores(c, id)?;
     entities::merge_data(id, "{Health:4.0f}")?;
     c.same(
         "its data",
@@ -1267,6 +1293,14 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
         game::shake_camera(uuid, 21.0, 20).is_err()
             && game::shake_camera(uuid, 1.0, 0).is_err()
             && game::shake_camera(NOBODY, 1.0, 20).is_err(),
+    )?;
+    game::set_fov_shift(uuid, -0.5)?;
+    game::set_fov_shift(uuid, 0.0)?;
+    c.is(
+        "nobody sees that wide",
+        game::set_fov_shift(uuid, 1.5).is_err()
+            && game::set_fov_shift(uuid, f32::NAN).is_err()
+            && game::set_fov_shift(NOBODY, 0.1).is_err(),
     )?;
     let hum = world::SoundLoop {
         sound: "minecraft:block.beacon.ambient".into(),
@@ -1624,6 +1658,12 @@ fn commands(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     let glass = Some("minecraft:glass".to_owned());
     c.same("glass is there", world::get_block(dim, at), glass)?;
     world::set_block(dim, at, AIR)?;
+    let entities = ["selftest", "who", "entities"].map(str::to_owned);
+    c.is(
+        "kinds are said in init",
+        accept_long(&entities, None, None).is_err(),
+    )?;
+    c.is("it came without them", blame("entities", 0).is_err())?;
     let (blocks, logs) = ("minecraft:block", "minecraft:logs");
     let log = "minecraft:oak_log";
     c.is("stone is a block", registries::exists(blocks, STONE))?;
@@ -1656,6 +1696,38 @@ fn node(
     }
 }
 
+/// What nodes of a command are besides what `register` says (API 0.4.229): each of these is refused but
+/// the last, which puts `/selftest crash` behind a permission.
+fn rules(c: &mut Checks) -> Result<(), String> {
+    let path = |names: &str| -> Vec<String> { names.split(' ').map(str::to_owned).collect() };
+    let entities = path("selftest who entities");
+    c.is(
+        "a word is no number",
+        accept_long(&path("selftest who"), None, None).is_err(),
+    )?;
+    c.is(
+        "nor is nothing",
+        accept_long(&path("selftest no"), None, None).is_err(),
+    )?;
+    c.is(
+        "no number is there",
+        accept_long(&entities, Some(2), Some(1)).is_err(),
+    )?;
+    c.is(
+        "a word is no item",
+        accept_item_or_tag(&path("selftest")).is_err(),
+    )?;
+    c.is(
+        "nobody's command",
+        accept_item_or_tag(&path("give item")).is_err(),
+    )?;
+    let crash = path("selftest crash");
+    c.is("not declared", require_permission(&crash, "crash").is_err())?;
+    c.is("nothing runs", blame("entities", 0).is_err())?;
+    permissions::declare("crash", 2)?;
+    require_permission(&crash, "crash")
+}
+
 fn saw(text: String) {
     broadcast(&Text::Plain(format!("selftest saw {text}")));
 }
@@ -1677,6 +1749,7 @@ impl Guest for Selftest {
             ],
             description: "Checks the mod API".into(),
         })?;
+        rules(&mut Checks(0))?;
         subscribe(&[
             EventKind::EntityInteract,
             EventKind::InventoryClick,

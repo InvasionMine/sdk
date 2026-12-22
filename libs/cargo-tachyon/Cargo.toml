@@ -1,7 +1,7 @@
 [package]
 name = "cargo-tachyon"
 description = "cargo tachyon new and cargo tachyon build: starts a mod for the Tachyon engine and packs it into one file"
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

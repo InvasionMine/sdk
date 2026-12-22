@@ -267,7 +267,8 @@ interface mods {
 interface permissions {
     /// Declares a node with the permission level that has it by default (0 everyone, 2
     /// operators, 4 the owner). Valid only during `init`. The server owner can change the level
-    /// in the mod's config: `[permissions]` with `name = level`.
+    /// in the mod's config: `[permissions]` with `name = level`, also while the server runs. A part
+    /// of a command goes behind a node with `commands.require-permission` (API 0.4.229).
     declare: func(name: string, level: u8) -> result<_, string>;
     /// Whether an online player has one of this mod's nodes. Undeclared nodes need level 4.
     /// A grant (`set-grants`) decides before the level does (since 0.4.94).
@@ -298,8 +299,9 @@ interface permissions {
     /// Replaces the grants of a player, online or not; an empty list removes them. The most
     /// specific grant that matches a node decides (a full node before `<mod>.*` before `*`;
     /// false wins a tie). The server keeps them until it stops: a permissions mod sets them again
-    /// at `server-started`. Only for permission mods: one mod at a time should own them.
-    /// Since 0.4.94.
+    /// at `server-started`. Only for permission mods: one mod at a time should own them. The command
+    /// list of an online player follows at once where parts of commands are behind nodes
+    /// (`commands.require-permission`, API 0.4.229). Since 0.4.94.
     set-grants: func(player: string, grants: list<grant>);
     /// Gives a player, online or not, a command permission level from mods (0 to 4), or takes
     /// it away (`none`). The player has the higher of it and their level from the operator list:
@@ -329,7 +331,9 @@ interface channel {
 interface settings {
     use types.{config-entry, config-value};
 
-    /// Every value of the file and the defaults of the settings `mod.toml` declares.
+    /// Every value of the file and the defaults of the settings `mod.toml` declares. Those of a
+    /// mod whose code this one is (`code_of`, API 0.4.230) come after them, as `<its id>:<key>`;
+    /// `get`, `set` and `settings-handler` know them by that name too.
     all: func() -> list<config-entry>;
     get: func(key: string) -> option<config-value>;
     /// Changes a value and writes it into the file; comments and the other values stay. Refused

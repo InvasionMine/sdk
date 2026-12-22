@@ -5,7 +5,8 @@
 id = "vault"
 name = "Vault"
 version = "0.1.0"
-api = "^0.4.155"
+# opened_stat, angers_piglins
+api = "^0.4.229"
 environment = "server"
 entry = "vault.wasm"
 description = "Хранилище без счёта мест: вещи лежат списком с поиском"
@@ -20,11 +21,14 @@ sound = "metal"
 
 # The machine has no slots: what it holds is data of the mod (`machines::set_data`), which stays with
 # the block in the save and, with `keep`, in its item when the block is broken. The four values are
-# the settings of the list, switched by buttons.
+# the settings of the list, switched by buttons. Who opens it opened a chest, as the statistics of the
+# game and the piglins around see it (API 0.4.229).
 [[machines]]
 id = "vault"
 tick = 0
 keep = true
+opened_stat = "minecraft:open_chest"
+angers_piglins = true
 values = ["sort_by", "view", "direction", "types"]
 
 [machines.menu]

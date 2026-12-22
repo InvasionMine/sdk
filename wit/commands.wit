@@ -126,8 +126,57 @@ interface commands {
     /// items, blocks) and was registered without words of its own, and for at most 4096 words or
     /// words longer than 256. (API 0.4.179)
     set-suggestions: func(path: list<string>, words: list<string>) -> result<_, string>;
+
+    /// Puts a node of one of this mod's commands, with everything under it, behind a permission of
+    /// this mod (API 0.4.229), in place of the level `register` gave the node. `path` names the nodes
+    /// from the command's name to the node, as `invocation.path` does (only the name for the whole
+    /// command); `name` is a permission of `permissions.declare`, without the mod's id.
+    ///
+    /// Whoever typed the command sees the node and may use it when `permissions.check` says yes: a
+    /// grant of a permissions mod decides first, whatever level the player has, then the level of
+    /// the permission, which the owner of the server may have changed. It stays the player who
+    /// typed also under `execute as`. For the console, a command block and a function of the
+    /// server, which no player stands behind, the level they run with counts. What the nodes above
+    /// ask for counts as before. The command list of a player who is online follows their grants at
+    /// once.
+    ///
+    /// Valid only during `init`, after `register` and `declare`; again for the same node it
+    /// replaces what was said before. Refused for a path that leads nowhere and for a permission
+    /// the mod did not declare.
+    require-permission: func(path: list<string>, name: string) -> result<_, string>;
+    /// Makes an argument of one of this mod's commands a whole number of 64 bits (API 0.4.229), from
+    /// `least` to `most`, without a bound where there is none: `brigadier:long`, with the words of
+    /// the game for what is no such number. Its value is a `text`, the number in decimal digits
+    /// (`-5`). The kind `register` gave the argument no longer counts. Valid only during `init`,
+    /// after `register`; `path` as for `set-suggestions`. Refused for a node that is no argument,
+    /// for one with a kind of `register-typed` and for `least` above `most`.
+    accept-long: func(path: list<string>, least: option<s64>, most: option<s64>) -> result<_, string>;
+    /// Makes an argument of one of this mod's commands an item or a tag of items (API 0.4.229):
+    /// `minecraft:stone`, `stone`, an item with components (`potion[potion_contents="water"]`) or
+    /// `#minecraft:planks`. Its value is an `item` with the count 1, or for a tag a `text`, `#` and
+    /// the whole id. An item and a tag nobody knows are errors with their place in the line, as in
+    /// the game's commands, and it suggests both. Every client knows it as
+    /// `minecraft:item_predicate`; what else that takes (`*`, tests of components) is an error
+    /// here. Valid as `accept-long` is.
+    accept-item-or-tag: func(path: list<string>) -> result<_, string>;
+    /// Says where the command that runs now is wrong (API 0.4.229): when `command` then answers with
+    /// an error, the player sees under it what they typed, the ten characters before that place in
+    /// grey, what follows in red and underlined, and `<--[HERE]`, as for a command the game cannot
+    /// read. `argument` is one of `invocation.arguments`, `offset` counts characters from where it
+    /// starts in the line, its quote included, 0 for the start. For an argument the mod reads
+    /// itself: a word that has to be a colour, a price like `5k`. The last call counts. Refused
+    /// outside a command and for an argument the command came without.
+    blame: func(argument: string, offset: u32) -> result<_, string>;
+
     /// Feedback for whoever runs the current command, a player or the console.
     reply: func(text: text);
+    /// Says in red that something went wrong (API 0.4.229), the way the game's commands do
+    /// (`sendFailure`), and lets the command go on: for one that fails for some of what it was given,
+    /// or that has more than one line to say. `Err` of `command` is said the same way and ends the
+    /// command, but after a fork (`execute as @a run ...`) nobody hears it, as in the game. Said only
+    /// to whoever runs the command; in a function nobody hears it. Outside a command it goes to the
+    /// log.
+    fail: func(message: text);
     /// Lets the code of the mod work out what an argument of one of its commands suggests from what
     /// is typed, as a `SuggestionProvider` of Brigadier does (API 0.4.180): with `asks` the server asks
     /// the mod's `suggestion-handler` every time a player or the console wants suggestions for it,
@@ -135,10 +184,15 @@ interface commands {
     /// back. `path` names the nodes as for `set-suggestions`, at any time. Refused for an argument
     /// `set-suggestions` refuses and for a mod without `suggestion-handler`.
     ask-suggestions: func(path: list<string>, asks: bool) -> result<_, string>;
-    /// What the current command did, as the commands of the game tell it (`sendSuccess`): whoever runs
-    /// it reads the text only while the game rule `send_command_feedback` is on, and with `broadcast`
-    /// the operators online and the log get it too, as `[Steve: …]`. `reply` is for answers that were
-    /// asked for. (API 0.4.225)
+    /// Says what the current command did, the way the commands of the game do (`sendSuccess`; API
+    /// 0.4.225). Whoever runs it sees the text as with `reply`: a player, and a command block as its
+    /// last output, while the game rule `send_command_feedback` is on, the console and RCON always;
+    /// in a function, whose commands say nothing, nobody does. With `broadcast` the other operators
+    /// who are online see it too, grey and in brackets with the name of who ran it (`[Steve: …]`),
+    /// while `send_command_feedback` is on, and the server's log has it by the rule
+    /// `log_admin_commands`; for a command block both also need the rule `command_block_output`, for
+    /// the console and RCON `server.properties` says. Broadcast what a command changes, not an answer
+    /// to a question. Outside a command the text goes to the log, as `reply` does.
     report: func(text: text, broadcast: bool);
 }
 

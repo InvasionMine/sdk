@@ -24,6 +24,7 @@ world game-mod {
     import view;
     import textures;
     import scene;
+    import pulses;
     import food;
     import overlays;
     import lenses;
@@ -79,6 +80,24 @@ world tooltip-things-mod {
 world aim-mod {
     include game-mod;
     export aim-handler;
+}
+
+/// A mod that hears of every attack of the player on the client (API 0.4.229).
+world attack-mod {
+    include game-mod;
+    export attack-handler;
+}
+
+/// A mod whose items swing the arm of the player at once (API 0.4.229).
+world click-guess-mod {
+    include game-mod;
+    export click-guess-handler;
+}
+
+/// A mod that lays the recipes of a viewer out in its menus itself (API 0.4.229).
+world transfer-mod {
+    include client-mod;
+    export transfer-handler;
 }
 
 /// A mod that changes what the mouse does to the slots of menus. Since 0.4.9.
@@ -207,6 +226,12 @@ world pickup-mod {
     export pickup-handler;
 }
 
+/// A mod that fills up what the hands of players use (API 0.4.230).
+world hands-mod {
+    include game-mod;
+    export hands-handler;
+}
+
 /// A mod that says how fast players dig (since 0.4.96).
 world dig-speed-mod {
     include game-mod;
@@ -259,6 +284,12 @@ world dispense-mod {
 world crafting-mod {
     include game-mod;
     export crafting-handler;
+}
+
+/// A mod whose code says what crafting recipes make (API 0.4.229): those of its types and of its items.
+world assembly-mod {
+    include game-mod;
+    export assembly-handler;
 }
 
 /// A mod whose code tests ingredients of recipes of the game's types (API 0.4.190).
@@ -437,6 +468,12 @@ world step-mod {
 world launch-mod {
     include game-mod;
     export launch-handler;
+}
+
+/// A mod whose projectiles of `[[projectiles]]` with `tick = true` run its code every tick (API 0.4.229).
+world shot-tick-mod {
+    include game-mod;
+    export shot-tick-handler;
 }
 
 /// A mod that hears what hits do to the health, after armour, and that they were dealt (API 0.4.190).

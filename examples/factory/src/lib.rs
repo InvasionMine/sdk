@@ -9,7 +9,14 @@
 //! (`menu-handler`, API 0.4.114): `/factory viewers` compares that with `machines::viewers`, and
 //! `/factory close` closes the caller's menu. Its hand crusher shows in a `shown` slot what the
 //! ore will become and crushes one at a click there, both in the middle of the click
-//! (`menu-slot-handler`, API 0.4.115). `/factory toast` shows the caller toasts of the mod, as
+//! (`menu-slot-handler`, API 0.4.115). `/factory pocket` opens the same crusher without a block,
+//! a menu of the player's own (`[[player_menus]]`), whose clicks the same handler hears (API 0.4.229):
+//! it takes back what it cannot crush (`machines::refuse_click`) and names the dust as the player types
+//! in its field (`menu-text-handler`). `/factory pocket <name or UUID>` opens the pocket of another
+//! player to an operator (`machines::open_menu_of`, API 0.4.229): both move the same ore, and of a player
+//! who is away it shows what the player's file holds. `/factory workbench` opens the grid of a crafting table where
+//! there is none, as a Philosopher's Stone does (`machines::open_game_menu`, API 0.4.229).
+//! `/factory toast` shows the caller toasts of the mod, as
 //! AE2 says that a crafting job is done (`overlays::show_toast`, API 0.4.120). The pick-block key
 //! on a hand crusher gives a battery, as the mod says (`pick-handler`, API 0.4.124), and a hit
 //! with an empty hand on it is taken instead of digging it (`block-hit-handler`, API 0.4.125).
@@ -19,7 +26,10 @@
 //! A battery that a dispenser fires at a crusher charges it with 1000 energy (`dispense-handler`,
 //! API 0.4.130). Its void and fountain keep containers of their own (`inventory-handler`,
 //! API 0.4.134): the void takes everything hoppers and pipes bring and keeps none of it, the
-//! fountain gives stone without end. A recipe of its code (`crafting-handler`, API 0.4.137): a speed
+//! fountain gives stone without end. Its sorter is a chest with slots and a menu as any other, whose
+//! code answers hoppers and pipes all the same (API 0.4.229): in goes only what the picture in its first
+//! slot shows, and the last of it stays. A click on the picture, with whatever it is, takes it away
+//! (`machines::clicked`). A recipe of its code (`crafting-handler`, API 0.4.137): a speed
 //! upgrade beside a raw iron in a crafting grid grinds it into two iron dust and stays in the grid,
 //! as a knife of AE2 does. Its silo counts what goes into it in the memory of this code, without a
 //! word to the engine for each thing, and writes the number down when somebody looks at the silo
@@ -35,7 +45,9 @@
 //! recipe of iron dust from gravel when the server starts and after `/reload` (`recipes::remove`), as
 //! `mantle/remove_recipes` of Tinkers' Construct does (API 0.4.190). Its advancement
 //! `factory:opened_machine` has a trigger of its own, which the code grants when a menu of its
-//! machines opens (`game::award_advancement`).
+//! machines opens (`game::award_advancement`). On the client it says at once what iron dust does to a
+//! frame, so the arm swings with the click (`click-guess-handler`, API 0.4.229), and tells a recipe viewer
+//! that nothing can be washed in the pocket crusher (`transfer-handler`, API 0.4.229).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -43,6 +55,7 @@ use tachyon_sdk::api::catalog::{self, KindLook, LookArea, LookLabel, LookProgres
 use tachyon_sdk::api::host::current_side;
 use tachyon_sdk::api::inventory::{BlockRef, Slot};
 use tachyon_sdk::api::machines::{Gate, Machine, Picture, Ticking, Update, ValueChange, Viewing};
+use tachyon_sdk::api::menus::Refusal;
 use tachyon_sdk::api::overlays::{self, Toast, ToastIcon};
 use tachyon_sdk::api::types::Side;
 use tachyon_sdk::events::{GuiEvent, Settled, ShownTake, ShownTaken};
@@ -50,8 +63,15 @@ use tachyon_sdk::prelude::*;
 use tachyon_sdk::snbt::Compound;
 use tachyon_sdk::{
     BlockHits, DataReload, Dispensers, Gui, Inventories, MachineLife, MachineSettle, MenuSlots,
-    Menus, Picks,
+    MenuText, Menus, Picks, snbt,
 };
+
+/// The hand crusher a player carries without a block (`[[player_menus]]`).
+const POCKET: &str = "factory:pocket_crusher";
+
+/// A chest that takes one kind of thing, and its slots after the picture of that.
+const SORTER: &str = "factory:sorter";
+const SORTED: usize = 12;
 
 /// Energy a machine holds.
 const CAPACITY: i32 = 10_000;
@@ -94,6 +114,10 @@ struct Factory {
     silos: BTreeMap<Place, Silo>,
     /// Players with the menu of a machine open, by the news of the menus.
     looking: BTreeSet<(String, Place)>,
+    /// What players typed in the field of the pocket crusher, by their UUID, while it is open.
+    names: BTreeMap<String, String>,
+    /// The open menu, on the client.
+    menu: Option<String>,
 }
 
 fn place_of(at: &BlockRef) -> Place {
@@ -297,6 +321,12 @@ impl Mod for Factory {
             .then(literal("viewers").runs())
             .then(literal("close").runs())
             .then(literal("picture").runs())
+            .then(
+                literal("pocket")
+                    .then(argument("whose", ArgumentKind::Word).permission(2).runs())
+                    .runs(),
+            )
+            .then(literal("workbench").runs())
             .then(literal("toast").runs())
             .then(literal("part").runs())
             .then(literal("swap").then(literal("walled").runs()).runs())
@@ -306,6 +336,8 @@ impl Mod for Factory {
             here: BTreeSet::new(),
             silos: BTreeMap::new(),
             looking: BTreeSet::new(),
+            names: BTreeMap::new(),
+            menu: None,
         })
     }
 
@@ -332,6 +364,17 @@ impl Mod for Factory {
         if call.has("toast") {
             return Ok(toasts(call.player.as_ref().map(|p| p.uuid.as_str())));
         }
+        if call.has("pocket") {
+            return pocket(&call);
+        }
+        if call.has("workbench") {
+            let title = Text::Plain("Field Crafting".into());
+            let caller = call.player.as_ref();
+            let opened = caller.is_some_and(|p| {
+                machines::open_game_menu(&p.uuid, "minecraft:crafting", Some(&title))
+            });
+            return Ok(i32::from(opened));
+        }
         if call.has("viewers") {
             return Ok(self.viewers(call.player.as_ref().map(|p| p.uuid.as_str())));
         }
@@ -355,6 +398,21 @@ impl Mod for Factory {
         reply(&Text::Plain(said));
         Ok(i32::try_from(count).unwrap_or(i32::MAX))
     }
+}
+
+/// `/factory pocket`: the caller's own, or with a name or a UUID that of another player (API 0.4.229).
+fn pocket(call: &Invocation) -> Result<i32, String> {
+    let Some(caller) = &call.player else {
+        return Ok(0);
+    };
+    let Some(whose) = call.text_at("whose") else {
+        let opened = machines::open_player_menu(&caller.uuid, POCKET);
+        return Ok(i32::from(opened));
+    };
+    let owner = game::player_by_name(whose).map_or_else(|| whose.to_owned(), |p| p.uuid);
+    let title = Text::Plain(format!("Pocket of {whose}"));
+    machines::open_menu_of(&caller.uuid, &owner, POCKET, Some(&title))?;
+    Ok(1)
 }
 
 /// `/factory part` (API 0.4.129): puts a sensor on the floor of the block over the caller's head,
@@ -600,15 +658,33 @@ impl BlockHits for Factory {
     }
 }
 
+/// What iron dust does to a frame: `None` for all other clicks, `Some(false)` for a frame that glows
+/// already.
+fn dusts(item: &ItemStack, block: &str) -> Option<bool> {
+    let dust = item.item == "factory:iron_dust" && block.starts_with("factory:frame");
+    dust.then(|| !block.contains("light_level=15"))
+}
+
+/// What [`UseOn`] will say on the server, for the client: the arm swings with the click.
+impl ClickGuesses for Factory {
+    fn guess(&mut self, click: OwnClick) -> ClickGuess {
+        let block = click.block.as_ref();
+        match block.and_then(|at| dusts(&click.item, &at.block)) {
+            Some(true) => ClickGuess::Done,
+            Some(false) => ClickGuess::Refuse,
+            None => ClickGuess::Pass,
+        }
+    }
+}
+
 impl UseOn for Factory {
     /// Iron dust on a frame makes it glow (API 0.4.145): one of the dust is used up, and a frame that
     /// glows takes no more. On other blocks the dust does nothing of its own.
     fn use_on(&mut self, click: ItemOnBlock) -> UseResult {
-        if click.item.item != "factory:iron_dust" || !click.block.starts_with("factory:frame") {
-            return UseResult::Pass;
-        }
-        if click.block.contains("light_level=15") {
-            return UseResult::Refuse;
+        match dusts(&click.item, &click.block) {
+            Some(true) => {}
+            Some(false) => return UseResult::Refuse,
+            None => return UseResult::Pass,
         }
         let frame = BlockRef {
             dimension: click.dimension,
@@ -650,31 +726,78 @@ fn looker(viewing: &Viewing) -> Option<(String, Place)> {
     Some((viewing.player.clone(), place))
 }
 
+/// The ore in the hand crusher a player looks into, in a block or in the pocket; `None` for other
+/// menus.
+fn ore_in(viewing: &Viewing) -> Option<ItemStack> {
+    let slots = match &viewing.menu.block {
+        Some(block) => {
+            machines::get(block)
+                .filter(|m| m.kind == "factory:hand_crusher")?
+                .slots
+        }
+        None if viewing.menu.menu == POCKET => {
+            // Whoever looks, the ore is the owner's (API 0.4.229).
+            let owner = machines::menu_owner_of(&viewing.player)?;
+            machines::player_menu_contents(&owner.player, POCKET)?
+        }
+        None => return None,
+    };
+    let ore = slots.into_iter().find(|slot| slot.index == 0);
+    Some(ore.map_or_else(ItemStack::empty, |slot| slot.item))
+}
+
+impl Factory {
+    /// The dust of an ore in the hand crusher a player looks into; that of the pocket has the name
+    /// typed in its field.
+    fn dust(&self, viewing: &Viewing, ore: &ItemStack) -> ItemStack {
+        let mut dust = crushed(Some(ore));
+        let name = self.names.get(&viewing.player);
+        if let Some(name) = name.filter(|_| viewing.menu.menu == POCKET && !dust.is_empty()) {
+            let name = snbt::quote(name);
+            dust.components = format!("{{\"minecraft:custom_name\":{name}}}");
+        }
+        dust
+    }
+}
+
 /// Its hand crushers, in the middle of a click on their menu.
 impl MenuSlots for Factory {
-    /// Ore went in or out: the `shown` slot says what it becomes.
+    /// Ore went in or out, or the menu of the pocket opened: the `shown` slot says what it becomes. A
+    /// click on the picture of a sorter that has one takes it away.
     fn slots_changed(&mut self, viewing: Viewing) -> Vec<Slot> {
-        let block = viewing.menu.block;
-        let machine = block.and_then(|block| machines::get(&block));
-        match machine {
-            Some(m) if m.kind == "factory:hand_crusher" => vec![Slot {
-                index: 1,
-                item: crushed(held(&m, 0)),
-            }],
-            _ => Vec::new(),
+        if viewing.menu.menu == SORTER {
+            let click = machines::clicked(&viewing.player);
+            let picture = click.filter(|c| c.slot == Some(0) && !c.before.is_empty());
+            let cleared = picture.map(|_| Slot {
+                index: 0,
+                item: ItemStack::empty(),
+            });
+            return cleared.into_iter().collect();
         }
+        let Some(ore) = ore_in(&viewing) else {
+            return Vec::new();
+        };
+        let dust = self.dust(&viewing, &ore);
+        // What no recipe crushes does not go into the pocket: that no filter of a slot knows.
+        let wrong = viewing.menu.menu == POCKET && dust.is_empty() && !ore.is_empty();
+        if wrong && machines::refuse_click(&viewing.player) {
+            return Vec::new();
+        }
+        vec![Slot {
+            index: 1,
+            item: dust,
+        }]
     }
 
     /// A click on the `shown` slot crushes one ore, if what it makes fits.
     fn take_shown(&mut self, take: ShownTake) -> Option<ShownTaken> {
-        let machine = machines::get(take.viewing.menu.block.as_ref()?)?;
-        let ore = held(&machine, 0)?.clone();
-        let made = crushed(Some(&ore));
+        let ore = ore_in(&take.viewing)?;
+        let made = self.dust(&take.viewing, &ore);
         if made.is_empty() || made.count > take.room {
             return None;
         }
         let left = ore.with_count(ore.count - 1);
-        let next = crushed(Some(&left));
+        let next = self.dust(&take.viewing, &left);
         Some(ShownTaken {
             item: made,
             slots: vec![
@@ -688,6 +811,17 @@ impl MenuSlots for Factory {
                 },
             ],
         })
+    }
+}
+
+/// The name for the dust of the pocket crusher, while its menu is open.
+impl MenuText for Factory {
+    fn typed(&mut self, viewing: Viewing, text: String) -> Vec<Slot> {
+        match text.is_empty() {
+            true => self.names.remove(&viewing.player),
+            false => self.names.insert(viewing.player.clone(), text),
+        };
+        self.slots_changed(viewing)
     }
 }
 
@@ -708,6 +842,9 @@ impl Menus for Factory {
 
     fn menus_closed(&mut self, menus: Vec<Viewing>) {
         for viewing in &menus {
+            if viewing.menu.menu == POCKET {
+                self.names.remove(&viewing.player);
+            }
             if let Some(looker) = looker(viewing) {
                 self.looking.remove(&looker);
             }
@@ -792,6 +929,11 @@ impl Factory {
 impl MachineSettle for Factory {
     /// Somebody looks at silos: those whose number the engine does not know say it.
     fn settle_machines(&mut self, machines: Vec<BlockRef>) -> Vec<Settled> {
+        // The world is about to be saved, and what the mod notes for itself goes along.
+        if machines.is_empty() {
+            let stored: i32 = self.silos.values().map(|silo| silo.stored).sum();
+            storage::set("stored", &stored.to_le_bytes());
+        }
         let mut settled = Vec::new();
         for (index, block) in (0..).zip(&machines) {
             let silo = self.silos.get_mut(&place_of(block));
@@ -845,9 +987,9 @@ impl Machines for Factory {
                 "factory:hand_crusher" => hand_crusher(index, turn),
                 "factory:crusher" => crusher(index, turn),
                 "factory:silo" => self.silo(index, turn),
-                // The others have nothing to do in a turn: the code of the void and the fountain
-                // answers hoppers and pipes at once (`inventory-handler`), and the frame and the
-                // sensor on it only stand there.
+                // The others have nothing to do in a turn: the code of the void, the fountain and the
+                // sorter answers hoppers and pipes at once (`inventory-handler`), and the frame and
+                // the sensor on it only stand there.
                 _ => Update {
                     index,
                     values: Vec::new(),
@@ -912,8 +1054,23 @@ fn crushing_look() -> KindLook {
     }
 }
 
+/// Recipes that a viewer wants laid out in the menus of the factory, on the client.
+impl Transfers for Factory {
+    /// The pocket crusher has no water to wash anything in; all the rest the engine lays out from the
+    /// player's things.
+    fn transfer(&mut self, transfer: Transfer) -> Option<Result<(), Refusal>> {
+        let (_, recipe) = transfer.recipe?;
+        let washes = recipe.starts_with("factory:washing_");
+        (washes && self.menu.as_deref() == Some(POCKET)).then_some(Err(Refusal::Impossible))
+    }
+}
+
 impl Gui for Factory {
     fn gui_event(&mut self, event: GuiEvent) -> bool {
+        if let GuiEvent::Layout(layout) = event {
+            self.menu = layout.menu;
+            return false;
+        }
         // On the client: there is no catalogue in `start`, nor on the server.
         if matches!(event, GuiEvent::CatalogReady)
             && let Err(err) = catalog::set_kind_look(&crushing_look())
@@ -924,45 +1081,119 @@ impl Gui for Factory {
     }
 }
 
-/// The kind of the machine whose container is asked.
-fn kind_at(at: &Holder) -> Option<String> {
-    let block = BlockRef {
+/// The machine whose container is asked.
+fn machine_at(at: &Holder) -> Option<Machine> {
+    machines::get(&BlockRef {
         dimension: at.dimension.clone(),
         pos: at.pos,
+    })
+}
+
+/// What a sorter holds: its picture, then every slot, empty ones too.
+fn sorted(machine: &Machine) -> Vec<ItemStack> {
+    let slots = 0..=SORTED as i32;
+    let there = |slot| {
+        held(machine, slot)
+            .cloned()
+            .unwrap_or_else(ItemStack::empty)
     };
-    machines::get(&block).map(|machine| machine.kind)
+    slots.map(there).collect()
+}
+
+/// What comes of `item` that a hopper or a pipe brings a sorter which holds `slots`: what is left of
+/// it, and the slots that change. Begun stacks come before empty slots.
+fn sort_in(slots: &[ItemStack], item: ItemStack) -> (ItemStack, Vec<Slot>) {
+    let mut left = item;
+    let mut changed = Vec::new();
+    if left.is_empty() || slots[0].item != left.item {
+        return (left, changed);
+    }
+    let most = items::info(&left.item).map_or(64, |info| info.max_stack_size);
+    let mut order: Vec<usize> = (1..slots.len()).collect();
+    order.sort_by_key(|at| slots[*at].is_empty());
+    for at in order {
+        let there = &slots[at];
+        let same = there.item == left.item && there.components == left.components;
+        let part = left.count.min(most.saturating_sub(there.count));
+        if part > 0 && (there.is_empty() || same) {
+            changed.push(Slot {
+                index: at as i32,
+                item: left.with_count(there.count + part),
+            });
+            left.count -= part;
+        }
+    }
+    (left, changed)
 }
 
 impl Inventories for Factory {
-    /// The fountain shows a stack of stone, the void one empty slot.
+    /// The fountain shows a stack of stone, the void one empty slot, the sorter those it has.
     fn slots(&mut self, at: Holder) -> Vec<ItemStack> {
-        match kind_at(&at).as_deref() {
-            Some("factory:fountain") => vec![ItemStack::new("minecraft:stone", 64)],
-            Some("factory:void") => vec![ItemStack::new("minecraft:air", 0)],
+        let Some(machine) = machine_at(&at) else {
+            return Vec::new();
+        };
+        match machine.kind.as_str() {
+            "factory:fountain" => vec![ItemStack::new("minecraft:stone", 64)],
+            "factory:void" => vec![ItemStack::new("minecraft:air", 0)],
+            SORTER => sorted(&machine).split_off(1),
             _ => Vec::new(),
         }
     }
 
-    /// The void takes all, the fountain nothing.
-    fn insert(&mut self, at: Holder, item: ItemStack, _simulate: bool) -> ItemStack {
-        match kind_at(&at).as_deref() {
-            Some("factory:void") => ItemStack::new("minecraft:air", 0),
+    /// The void takes all, the fountain nothing, the sorter what its picture shows.
+    fn insert(&mut self, at: Holder, item: ItemStack, simulate: bool) -> ItemStack {
+        let Some(machine) = machine_at(&at) else {
+            return item;
+        };
+        match machine.kind.as_str() {
+            "factory:void" => ItemStack::new("minecraft:air", 0),
+            SORTER => {
+                let (left, changed) = sort_in(&sorted(&machine), item.clone());
+                // The engine keeps the slots, so the code says what they hold now.
+                match simulate || machines::put_slots(&machine.block, &changed).is_ok() {
+                    true => left,
+                    false => item,
+                }
+            }
             _ => item,
         }
     }
 
-    /// The fountain gives as much stone as is asked, a stack at most.
-    fn take(&mut self, at: Holder, slot: u32, count: u32, _simulate: bool) -> ItemStack {
-        match (kind_at(&at).as_deref(), slot) {
-            (Some("factory:fountain"), 0) => ItemStack::new("minecraft:stone", count.min(64)),
-            _ => ItemStack::new("minecraft:air", 0),
+    /// The fountain gives as much stone as is asked, a stack at most, the sorter all but the last
+    /// thing it has.
+    fn take(&mut self, at: Holder, slot: u32, count: u32, simulate: bool) -> ItemStack {
+        let nothing = ItemStack::new("minecraft:air", 0);
+        let Some(machine) = machine_at(&at) else {
+            return nothing;
+        };
+        match (machine.kind.as_str(), slot) {
+            ("factory:fountain", 0) => ItemStack::new("minecraft:stone", count.min(64)),
+            (SORTER, slot) => {
+                let there = sorted(&machine).split_off(1);
+                let all: u32 = there.iter().map(|stack| stack.count).sum();
+                let Some(stack) = there.get(slot as usize) else {
+                    return nothing;
+                };
+                let part = count.min(stack.count).min(all.saturating_sub(1));
+                let left = Slot {
+                    index: slot as i32 + 1,
+                    item: stack.with_count(stack.count - part),
+                };
+                match part > 0 && (simulate || machines::put_slots(&machine.block, &[left]).is_ok())
+                {
+                    true => stack.with_count(part),
+                    false => nothing,
+                }
+            }
+            _ => nothing,
         }
     }
 }
 
 impl Dispensers for Factory {
     /// A battery charges the crusher the dispenser faces with 1000 energy and is used up; a full
-    /// crusher makes the dispenser fail, and before anything else the battery flies out.
+    /// crusher makes the dispenser fail, and before anything else the battery flies out with the
+    /// click of a failure.
     fn dispense(&mut self, at: Dispensing) -> Dispensed {
         if at.item.item != "factory:battery" {
             return Dispensed::Thrown;
@@ -981,6 +1212,7 @@ impl Dispensers for Factory {
         };
         let crusher = machines::get(&front).filter(|m| m.kind == "factory:crusher");
         let Some(crusher) = crusher else {
+            items::fail_dispense();
             return Dispensed::Thrown;
         };
         let energy = crusher.values.get(CRUSHER_ENERGY).copied().unwrap_or(0);
@@ -1075,8 +1307,11 @@ tachyon_sdk::run!(
     old_data,
     menus,
     menu_slots,
+    menu_text,
     picks,
     block_hits,
+    click_guesses,
+    transfers,
     use_on,
     dispensers,
     inventories,

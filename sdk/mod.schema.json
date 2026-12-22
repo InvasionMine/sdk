@@ -703,6 +703,14 @@
             "null"
           ]
         },
+        "instrument": {
+          "default": null,
+          "description": "API 0.4.229: what a note block on it plays, by the game's name: `harp`, `basedrum` (stone), `bass`\n(wood), `snare`, `hat`, `bell`, `pling` and so on. Without it what one on the block of `like`\nplays.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "item": {
           "default": null,
           "description": "The item that places the block when it is not the one with its id (seeds), or `none`.",
@@ -1843,7 +1851,7 @@
         },
         "extract": {
           "default": null,
-          "format": "uint32",
+          "format": "uint64",
           "minimum": 0,
           "type": [
             "integer",
@@ -1869,7 +1877,8 @@
           "type": "boolean"
         },
         "max": {
-          "format": "uint32",
+          "description": "Up to 1000000000 before API 0.4.229, up to 2^53 since.",
+          "format": "uint64",
           "minimum": 0,
           "type": "integer"
         },
@@ -1881,7 +1890,7 @@
         "receive": {
           "default": null,
           "description": "API 0.4.204: limits of one transfer by a charging or draining slot. Zero refuses it.",
-          "format": "uint32",
+          "format": "uint64",
           "minimum": 0,
           "type": [
             "integer",
@@ -1896,7 +1905,7 @@
         "start": {
           "default": 0,
           "description": "What a new item has.",
-          "format": "uint32",
+          "format": "uint64",
           "minimum": 0,
           "type": "integer"
         },
@@ -1990,6 +1999,33 @@
           "type": "string"
         }
       ]
+    },
+    "CriterionDef": {
+      "additionalProperties": false,
+      "description": "Something the objectives of the scoreboard can count for the mod, as those of the game count deaths\nor show health: `/scoreboard objectives add wealth <mod>:<id>`. The scores come from the code of the\nmod, `game::set_criterion` and `game::add_to_criterion`.",
+      "properties": {
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "read_only": {
+          "default": false,
+          "description": "Only the mod changes the scores, as only the game changes those of `health`: commands refuse\nto. By default commands may.",
+          "type": "boolean"
+        },
+        "render": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/RenderDef"
+            }
+          ],
+          "description": "How a new objective shows its scores, until somebody changes it with\n`/scoreboard objectives modify <objective> rendertype`."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
     },
     "DecaysDef": {
       "anyOf": [
@@ -2971,6 +3007,11 @@
           },
           "type": "array"
         },
+        "takes_containers": {
+          "default": false,
+          "description": "As in `[[player_menus]]` (API 0.4.229).",
+          "type": "boolean"
+        },
         "values": {
           "default": [],
           "description": "Numbers each entity keeps, shown and switched by the menu. Each starts at 0.",
@@ -3306,6 +3347,33 @@
           "type": "string"
         }
       ]
+    },
+    "FigureDef": {
+      "additionalProperties": false,
+      "description": "The player who looks at the menu, as the inventory shows them (API 0.4.230):\n`[machines.menu.figure]`. They turn to the mouse.",
+      "properties": {
+        "at": {
+          "description": "Its box from the menu's corner: x, y, width, height; the inventory's is 49 by 70.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "size": {
+          "default": 30,
+          "description": "Pixels a block.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "type": "object"
     },
     "FireDef": {
       "additionalProperties": false,
@@ -3969,6 +4037,49 @@
       },
       "type": "object"
     },
+    "FrameOfDef": {
+      "additionalProperties": false,
+      "description": "The frame behind the icon of a button.",
+      "properties": {
+        "area": {
+          "description": "From the upper left corner of the button: x, y, width and height.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "size": {
+          "default": [
+            256,
+            256
+          ],
+          "description": "The width and height of that whole texture.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "texture": {
+          "default": null,
+          "description": "The texture it is in; without it that of the icon.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "area"
+      ],
+      "type": "object"
+    },
     "FramesDef": {
       "description": "Which of its pictures a particle shows.",
       "oneOf": [
@@ -4159,6 +4270,28 @@
       },
       "required": [
         "mobs"
+      ],
+      "type": "object"
+    },
+    "GameTabDef": {
+      "additionalProperties": false,
+      "description": "Stacks at the end of one of the game's tabs (API 0.4.229), as a mod of Forge adds them in\n`BuildCreativeModeTabContentsEvent`. An item that some `[[game_tabs]]` names stands in the tabs of the\ngame only where they say, not beside the item it is `like`; the tabs of mods list what they list.",
+      "properties": {
+        "items": {
+          "description": "One stack each, in this order, after all the game has there and after what other mods add. An\nentry may have components as in `[[tabs]]`; an item with a charge is listed as it is.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tab": {
+          "description": "`building_blocks`, `colored_blocks`, `natural_blocks`, `functional_blocks`, `redstone_blocks`,\n`tools_and_utilities`, `combat`, `food_and_drinks`, `ingredients`, `spawn_eggs` or `op_blocks`,\nwith or without `minecraft:`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tab",
+        "items"
       ],
       "type": "object"
     },
@@ -4402,9 +4535,30 @@
           "description": "The path of the id; the namespace is the mod's id.",
           "type": "string"
         },
+        "into": {
+          "default": null,
+          "description": "The guide of another mod its pages go into (API 0.4.230): `ae2:guide`. They are there as\n`<this mod>:<path>`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "item": {
           "default": null,
           "description": "The item that opens it in the hand: one of the mod's, or an id with a namespace.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "replaces": {
+          "default": false,
+          "description": "With `into`: its pages stand in place of those of that guide at the same paths (API 0.4.230), as a\npage an addon rewrites, and count as pages of that guide.",
+          "type": "boolean"
+        },
+        "setting": {
+          "default": null,
+          "description": "The pages are there only while a yes-or-no setting of the mod is on, `visual_cables`, or\noff, `visual_cables=false` (API 0.4.230).",
           "type": [
             "string",
             "null"
@@ -4560,13 +4714,55 @@
     },
     "HomingDef": {
       "additionalProperties": false,
-      "description": "`homing = { turn = 6, range = 16, targets = \"monsters\" }`.",
+      "description": "`homing = { turn = 6, range = 16, targets = \"monsters\" }`; API 0.4.229 adds `after`, `every`,\n`sight`, `speed`, `cube` and `keep`, as a homing arrow of ProjectE: `homing = { targets = \"mobs\",\nrange = 8, cube = true, keep = 4096, after = 3, every = 6, turn = 90, speed = 1, sight = false }`.",
       "properties": {
+        "after": {
+          "default": 0,
+          "description": "Ticks of flight before it homes (API 0.4.229): 0.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cube": {
+          "default": false,
+          "description": "It looks for a target in the cube of `range` around its box and not in a ball (API 0.4.229): false.",
+          "type": "boolean"
+        },
+        "every": {
+          "default": 1,
+          "description": "Once in so many ticks it looks for a target while it has none (API 0.4.229): 1, every tick.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "keep": {
+          "default": null,
+          "description": "How far its target may get, in blocks, before it looks for another (API 0.4.229); without it\ntwice the `range`.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "range": {
           "default": 16.0,
           "description": "Blocks around it in which it finds a target: 16.",
           "format": "float",
           "type": "number"
+        },
+        "sight": {
+          "default": true,
+          "description": "Walls hide targets from it (API 0.4.229): true.",
+          "type": "boolean"
+        },
+        "speed": {
+          "default": null,
+          "description": "Blocks a tick it flies at after every turn, as if shot again (API 0.4.229); without it it keeps\nits speed.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "targets": {
           "$ref": "#/definitions/HomingTargets"
@@ -4596,6 +4792,11 @@
         {
           "const": "living",
           "description": "Everything that lives.",
+          "type": "string"
+        },
+        {
+          "const": "mobs",
+          "description": "Mobs (API 0.4.229): what lives and is no player, armor stand or mannequin, villagers and animals\ntoo.",
           "type": "string"
         }
       ]
@@ -4632,6 +4833,18 @@
             "array",
             "null"
           ]
+        },
+        "frame_of": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FrameOfDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where `frame` and `frame_over` are and how large, for one that is not that of AE2 (API 0.4.230)."
         },
         "frame_over": {
           "default": null,
@@ -4903,6 +5116,11 @@
           "description": "The item stacks as its `max_stack_size` says (API 0.4.226); a click changes the whole stack. Only\nwhere all slots are `config`: pictures, that nobody can take out. For filters.",
           "type": "boolean"
         },
+        "takes_containers": {
+          "default": false,
+          "description": "Its slots take shulker boxes and other items with an inventory (API 0.4.229), which stay out\notherwise: for a grid of crafting in an item, where a box is dyed. Only an item that does the\nsame does not go in, so that there is an end to what lies in what.",
+          "type": "boolean"
+        },
         "terminal": {
           "default": false,
           "description": "The menu shows what is in the storage cell that the item is, or in the network it is linked\nto (API 0.4.16). Only for the portable cells and the wireless terminals the engine knows;\nthey need a `charge`.",
@@ -4923,9 +5141,22 @@
       "additionalProperties": false,
       "description": "An item a mod declares, in one of two ways.\n\nWith `base` players get a stack of a game item that carries the mod's id, its name and its\nmodel (`item_model`), so a client without the mod still shows something sensible and a client\nwith the mod's resource pack shows the real model.\n\nWith `like` the item is an entry of the item registry with an id of its own. It starts with\nthe default components of the game's item and is used as that one is. Only tachyon's own\nclient can join a server with such entries.",
       "properties": {
+        "assembled": {
+          "default": false,
+          "description": "The code of the mod says what a crafting grid makes whenever a recipe makes this item, with\nthe grid in hand (API 0.4.229): `assembly-handler`, as a handler of Forge's `ItemCraftedEvent`\nchanges what was crafted. The recipe book and the recipe viewer show the `result` of the\nfile. Only for an item with `like`.",
+          "type": "boolean"
+        },
         "base": {
           "default": null,
           "description": "The game's item the stack is made of: `minecraft:emerald`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bay_model": {
+          "default": null,
+          "description": "The model of this storage cell in the bays of blocks (API 0.4.230), as `block/drive_cell` of AE2 is\none: `deep:block/deep_cell`. The mod of the block asks for its number with\n`machines.bay-model`. Only for an item with `like`.",
           "type": [
             "string",
             "null"
@@ -4974,6 +5205,19 @@
             "null"
           ]
         },
+        "crafting_remainder": {
+          "default": null,
+          "description": "The item that stays when one of it is used up in a crafting grid, as the fuel of a furnace or in\na brewing stand (API 0.4.229), as a bucket stays of a bucket of lava: `minecraft:bucket`, or a\npath for an item of the mod. An item that names itself stays as it is, with all its data: a\ntool that recipes need and do not use up. Only for an item with `like`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "enchantable": {
+          "default": true,
+          "description": "False keeps enchantments off it (API 0.4.229): no enchanting table, anvil, `/enchant`, loot\nfunction, villager's trade or mob's equipment puts one on, whatever its tags and its\n`enchantable` component say. Only for an item with `like`.",
+          "type": "boolean"
+        },
         "fluid": {
           "anyOf": [
             {
@@ -5018,11 +5262,27 @@
           ],
           "description": "Slots inside the item (API 0.4.8): `[items.inventory]`."
         },
+        "keeps_slot": {
+          "default": false,
+          "description": "A block that is picked never takes its place in the hotbar (API 0.4.230), as that of an enchanted\nitem: `isNotReplaceableByPickAction` of NeoForge. Only for an item with `like`.",
+          "type": "boolean"
+        },
         "like": {
           "default": null,
           "description": "The game's item a registered item takes after: `minecraft:iron_sword`.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "lowered_by": {
+          "default": null,
+          "description": "The keys in the `custom_data` of a stack whose changes lower the hand (API 0.4.229), as\n`shouldCauseReequipAnimation` of Forge and `NeoForge` says: `[\"Active\", \"Mode\"]`. Another\nstack of the same item takes the place of the one in the hand at once, whatever else is\ndifferent, unless one of these keys is in both and has another value. With `[]` only\nanother item lowers the hand. A use in the air lowers it as in the game.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -5173,6 +5433,61 @@
       },
       "required": [
         "capacity"
+      ],
+      "type": "object"
+    },
+    "ItemMenuDef": {
+      "additionalProperties": false,
+      "description": "A further menu of items that have an inventory (API 0.4.230): `[[item_menus]]`, another window over the\nsame slots and numbers, as the pages of a terminal that is several terminals in one. The mod's code\nopens it (`items::open-menu`); a click on the item opens its own. Unlike that of `[items.inventory]` it\nmay have what the menus of machines have: `window = \"patterns\"` and `\"providers\"`, pictures with\namounts, slots on pages, buttons that pick a slot, a panel, the player's armour.",
+      "properties": {
+        "id": {
+          "description": "The path of the id, as for items; items and other menus share the ids.",
+          "type": "string"
+        },
+        "menu": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As in `[items.inventory]`: by default a plain panel the slots fit in."
+        },
+        "name": {
+          "description": "The title of the menu, unless the stack has a name of its own.",
+          "type": "string"
+        },
+        "of": {
+          "description": "The items it opens over: paths of this mod's or ids of another's.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "slots": {
+          "default": [],
+          "description": "As in `[items.inventory]`; `place` says which slot of the item each is.",
+          "items": {
+            "$ref": "#/definitions/SlotDef"
+          },
+          "type": "array"
+        },
+        "values": {
+          "default": [],
+          "description": "Numbers of the item the menu shows and switches: the same names are the same numbers in all its\nmenus. `charge`, if it stands first, is the item's charge.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "of"
       ],
       "type": "object"
     },
@@ -5801,6 +6116,11 @@
           "description": "Somebody's change of its slots, and what goes through a port with `wakes`, gives it a turn in\nthe next tick also while it waits for one (API 0.4.151): for a machine that looks for work less\nand less often and must not be late when a player puts something in. Without it only a machine\nthat sleeps until something happens wakes so.",
           "type": "boolean"
         },
+        "angers_piglins": {
+          "default": false,
+          "description": "Piglins who see a player open its menu get angry at the player, as with the chests of the\ngame (API 0.4.229).",
+          "type": "boolean"
+        },
         "blocks": {
           "default": [],
           "description": "The mod's registered blocks that are this machine; by default the one with the same id.",
@@ -5893,7 +6213,7 @@
         },
         "inventory": {
           "default": false,
-          "description": "Its container is kept by the mod's code, not by the engine (API 0.4.134): hoppers, pipes,\ndroppers, the faces of machines and `inventory` ask the mod's `inventory-handler` what its\nslots hold, what goes in and what comes out. Not with `runs`, `slots` or `keep`.",
+          "description": "Its container is kept by the mod's code, not by the engine (API 0.4.134): hoppers, pipes,\ndroppers, the faces of machines and `inventory` ask the mod's `inventory-handler` what its\nslots hold, what goes in and what comes out. Since API 0.4.229 also with `slots`: these the engine\nkeeps, for the menu, the save, comparators and `/item`, and the mod alone says what goes\nthrough the sides of the block, as with an `IItemHandler` over the slots of a block of a\nNeoForge mod. Not with `runs`, `gates` or `drawer`.",
           "type": "boolean"
         },
         "keep": {
@@ -6006,6 +6326,14 @@
             }
           ],
           "description": "How the part of a machine of code stands on a bus, or with `blocks` that are buses the\nmiddle of a bus of the mod (API 0.4.126; the middle API 0.4.127)."
+        },
+        "opened_stat": {
+          "default": null,
+          "description": "The statistic that counts how often a player opens its menu (API 0.4.229): the id of a custom\nstatistic, such as `minecraft:open_chest`, or one of the mod's own.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "part": {
           "default": null,
@@ -6322,6 +6650,18 @@
           },
           "type": "array"
         },
+        "figure": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FigureDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The player who looks (API 0.4.230): `[machines.menu.figure]`."
+        },
         "heading": {
           "default": null,
           "description": "What stands there, a text or a translation key, in place of the name of the block or of the\nitem whose menu it is (API 0.4.171). A block that somebody named keeps its name.",
@@ -6501,6 +6841,15 @@
           },
           "type": "array"
         },
+        "shift_out": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/ShiftOut"
+            }
+          ],
+          "default": "end",
+          "description": "Where Shift puts what lies in the slots of the menu (API 0.4.229): `end`, as out of a chest of the\ngame, from the last slot of the hotbar back, or `hotbar`, from the first slot of the hotbar on\nand then the rows above it, as the menus of ProjectE do. Stacks of the same come\nbefore empty slots either way. With `hotbar` a thing of the player's that a slot takes but has\nno room for goes on between the hotbar and those rows, as one that no slot takes; with `end` it\nstays where it is, as at a furnace."
+        },
         "side": {
           "anyOf": [
             {
@@ -6525,6 +6874,11 @@
           "default": null,
           "description": "Bars beside slots that the code fills (API 0.4.190): `[machines.menu.slot_bars]`."
         },
+        "spectators": {
+          "default": true,
+          "description": "Whether a click of a spectator opens the menu to look into (API 0.4.229), as that of a chest of the\ngame. `false` for a block whose menu the game does not find by itself (no\n`BlockState.getMenuProvider`: the collectors and chests of ProjectE open theirs from the click),\nso that a spectator passes it by. Only in the menus of `[[machines]]`.",
+          "type": "boolean"
+        },
         "stand": {
           "anyOf": [
             {
@@ -6548,6 +6902,18 @@
           ],
           "default": null,
           "description": "How the network is doing (API 0.4.117): the code of the mod says it (`machines.show-status`)."
+        },
+        "strip": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StripDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Slots of the machine in a column beside the window (API 0.4.230): `[machines.menu.strip]`."
         },
         "tanks": {
           "default": [],
@@ -6638,6 +7004,18 @@
           ],
           "default": null,
           "description": "The window of crafting orders this menu is (API 0.4.160): `job`, `providers` or `patterns`.\nThe client draws it, and the code of the mod says what is in it (`crafting-windows`)."
+        },
+        "worn_icons": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WornIconsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What these slots show while they are empty, in place of the pictures of the game (API 0.4.230)."
         }
       },
       "type": "object"
@@ -6806,6 +7184,14 @@
           "minimum": 0,
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "code_of": {
+          "default": null,
+          "description": "The mod whose code runs what this one adds (API 0.4.230): an addon without code of its own, for\nwhich the other mod, one of its `[dependencies]`, has the code. All calls about its machines,\nitems, blocks, mobs and menus go to that mod, which has its settings as well, under\n`<this id>:<key>`. Such a mod has no `entry`.",
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -7390,6 +7776,30 @@
         }
       ],
       "description": "The outline of a block."
+    },
+    "PackDef": {
+      "additionalProperties": false,
+      "description": "A resource pack in a folder of the mod.",
+      "properties": {
+        "folder": {
+          "description": "The folder of the pack in the mod, with its `pack.mcmeta`, `pack.png` and `assets`.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The path of the id; the namespace is the mod's id.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What the list calls it: a text or a key of the mod's translations.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "folder",
+        "name"
+      ],
+      "type": "object"
     },
     "PageDef": {
       "additionalProperties": false,
@@ -8450,6 +8860,11 @@
             "$ref": "#/definitions/SlotDef"
           },
           "type": "array"
+        },
+        "takes_containers": {
+          "default": false,
+          "description": "The slots take everything, shulker boxes and items with an inventory too, as an ender chest does\n(API 0.4.229). Without it they stay out.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -9043,6 +9458,11 @@
           },
           "type": "array"
         },
+        "at_once": {
+          "default": false,
+          "description": "It is drawn from its first moment, right before the eyes of whoever shot it too (API 0.4.229). By\ndefault, as the game's thrown things (`ThrownItemRenderer`), it is not there in its first two\nticks while the camera is nearer than 3.5 blocks. An arrow always shows at once.",
+          "type": "boolean"
+        },
         "bounces": {
           "default": 0,
           "description": "How often it jumps off blocks.",
@@ -9161,6 +9581,11 @@
           "description": "The path of the id in the registry of entity types.",
           "type": "string"
         },
+        "ignores_explosions": {
+          "default": false,
+          "description": "Explosions neither push nor hurt it (API 0.4.229).",
+          "type": "boolean"
+        },
         "inertia": {
           "default": null,
           "description": "The part of its speed each tick leaves, 0.99.",
@@ -9250,6 +9675,11 @@
             "null"
           ]
         },
+        "shaded": {
+          "default": true,
+          "description": "The two lights of the game darken the sides of its item, as they do all things in the world: a\nflat one looked at from the side has 0.4 to 0.75 of the brightness of its picture. `false`\nleaves them out (API 0.4.229), and with `glows` the item then has exactly the colours of the\npicture, as with the renderers of mods that draw a sprite without light.",
+          "type": "boolean"
+        },
         "shows": {
           "allOf": [
             {
@@ -9321,6 +9751,21 @@
           "default": false,
           "description": "Entities are not there for it (API 0.4.226).",
           "type": "boolean"
+        },
+        "tick": {
+          "default": false,
+          "description": "The mod's `shot-tick-handler` hears of each of them every tick, after its own (API 0.4.229).",
+          "type": "boolean"
+        },
+        "tracking_range": {
+          "default": null,
+          "description": "Chunks from which players are shown it (API 0.4.229), 1 to 256: 4, as the game's snowballs and\narrows. Nobody sees it beyond the server's `view-distance`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "trail": {
           "anyOf": [
@@ -9490,18 +9935,57 @@
       ],
       "type": "object"
     },
+    "RecipeLike": {
+      "description": "A type of the game that a recipe type of a mod may be like.",
+      "enum": [
+        "minecraft:crafting_shaped",
+        "minecraft:crafting_shapeless"
+      ],
+      "type": "string"
+    },
     "RecipeTypeDef": {
       "additionalProperties": false,
       "description": "A recipe type of the mod: its recipes have this `type`.",
       "properties": {
+        "assembled": {
+          "default": false,
+          "description": "The code of the mod says what its recipes make, with the grid in hand (API 0.4.229):\n`assembly-handler`. The recipe book and the recipe viewer show the `result` of the file. Only\nwith `like`.",
+          "type": "boolean"
+        },
         "id": {
           "type": "string"
+        },
+        "like": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RecipeLike"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The type of the game its recipes are written and made as (API 0.4.229). The files have the fields\nof that type, and the game treats them as its own: crafting tables, the grid of the\ninventory and crafters make them, the recipe book shows, unlocks and lays them out, the\nrecipe viewer lists them. Without it only the code of the mod reads the files."
         }
       },
       "required": [
         "id"
       ],
       "type": "object"
+    },
+    "RenderDef": {
+      "oneOf": [
+        {
+          "enum": [
+            "integer"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "hearts",
+          "description": "Two for a heart, in the list of players.",
+          "type": "string"
+        }
+      ]
     },
     "RotationDef": {
       "additionalProperties": false,
@@ -9886,6 +10370,21 @@
       ],
       "type": "object"
     },
+    "ShiftOut": {
+      "description": "Where Shift puts what lies in the slots of a menu (API 0.4.229).",
+      "oneOf": [
+        {
+          "const": "end",
+          "description": "From the last slot of the hotbar back, as out of a chest.",
+          "type": "string"
+        },
+        {
+          "const": "hotbar",
+          "description": "From the first slot of the hotbar on, then the rows above it.",
+          "type": "string"
+        }
+      ]
+    },
     "ShownDef": {
       "additionalProperties": false,
       "description": "The thing of a slot, drawn in or on the block.",
@@ -9937,6 +10436,11 @@
             }
           ],
           "description": "How much it shows through (API 0.4.191): drawn see-through, as the result of a casting table\nof Tinkers' Construct appears while it cools."
+        },
+        "hits": {
+          "default": false,
+          "description": "While the slot holds something, a hit on the block takes that out (the mod's\n`block-hit-handler`), and the block stays (API 0.4.229): in creative mode clients do not break the\nblock ahead of the server then.",
+          "type": "boolean"
         },
         "mob": {
           "default": false,
@@ -10405,6 +10909,16 @@
           "description": "The page it is on, by default the window itself (API 0.4.16).",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "place": {
+          "default": null,
+          "description": "The slot of the item this one is, for the first of a grid; the others follow it (API 0.4.230). Only in\n`[[item_menus]]`, where without it every slot is the one with its own number.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
             "null"
           ]
         },
@@ -11198,6 +11712,121 @@
           "type": "string"
         }
       ]
+    },
+    "StripDef": {
+      "additionalProperties": false,
+      "description": "Slots of the machine in one column beside the window (API 0.4.230): `[machines.menu.strip]`, as the\nterminals of AE2 Wireless Terminals hold their cards (`ScrollingUpgradesPanel`). A slot whose\n`when` does not hold leaves no gap. When more are there than `rows`, a narrow scroll bar and the\nwheel move them; beside the list of a terminal as many rows show as the list has. The `x`, `y`\nand `frame` of these slots in `[[machines.slots]]` do not count. It is there on the window's first\npage only.",
+      "properties": {
+        "at": {
+          "description": "The upper left corner of its picture from the window's.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "bar": {
+          "default": [
+            19,
+            6
+          ],
+          "description": "Where the scroll bar is, from `at`. It looks as `small_handle` of `[terminal_look]`.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "plain": {
+          "description": "The pieces of the picture, each x, y, width and height: the upper one with the first slot, one\nfor each slot between, and the lower one with the last slot. The upper one begins at `at`, the\nothers at the row of their slot.",
+          "items": {
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "rows": {
+          "default": 2,
+          "description": "How many slots show at once. With `[machines.menu.terminal]` this is the least; the list says\nthe rest.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scrolling": {
+          "default": null,
+          "description": "The same with a place for the scroll bar; without it `plain`.",
+          "items": {
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "size": {
+          "default": 256,
+          "description": "The side of the texture in pixels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "slot": {
+          "default": [
+            1,
+            6
+          ],
+          "description": "Where the first slot is, from `at`.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "slots": {
+          "description": "The first slot and how many.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "texture": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slots",
+        "at",
+        "texture",
+        "plain"
+      ],
+      "type": "object"
     },
     "StructureDef": {
       "additionalProperties": false,
@@ -12744,6 +13373,51 @@
       ],
       "type": "object"
     },
+    "WornIconsDef": {
+      "additionalProperties": false,
+      "description": "The pictures of the player's empty slots in a menu (`armor`, `offhand`).",
+      "properties": {
+        "at": {
+          "description": "Upper left corners of parts of 16 by 16: the head, the chest, the legs, the feet and the second\nhand.",
+          "items": {
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "type": "array"
+        },
+        "size": {
+          "default": [
+            256,
+            256
+          ],
+          "description": "The width and height of the whole texture.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "texture": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "texture",
+        "at"
+      ],
+      "type": "object"
+    },
     "WornLookDef": {
       "additionalProperties": false,
       "description": "What a worn item shows on its wearer: a model of the mod's `.mdl` files with a picture, or the\nitem's own model on a part of the body. Without it an item with an `equippable` asset shows as\narmor, and others show nothing.",
@@ -12850,6 +13524,13 @@
       },
       "type": "array"
     },
+    "criteria": {
+      "description": "What objectives of the scoreboard can count for the mod (API 0.4.229): `[[criteria]]`.",
+      "items": {
+        "$ref": "#/definitions/CriterionDef"
+      },
+      "type": "array"
+    },
     "dependencies": {
       "additionalProperties": {
         "type": "string"
@@ -12911,10 +13592,24 @@
       },
       "type": "array"
     },
+    "game_tabs": {
+      "description": "What the mod adds at the end of the game's tabs (API 0.4.229): `[[game_tabs]]`.",
+      "items": {
+        "$ref": "#/definitions/GameTabDef"
+      },
+      "type": "array"
+    },
     "guides": {
       "description": "Books of pages the client shows (API 0.4.16): `[[guides]]`.",
       "items": {
         "$ref": "#/definitions/GuideDef"
+      },
+      "type": "array"
+    },
+    "item_menus": {
+      "description": "Further menus of items, opened by code (API 0.4.230): `[[item_menus]]`.",
+      "items": {
+        "$ref": "#/definitions/ItemMenuDef"
       },
       "type": "array"
     },
@@ -12934,6 +13629,13 @@
     },
     "mod": {
       "$ref": "#/definitions/ModInfo"
+    },
+    "packs": {
+      "description": "Resource packs the player may turn on (API 0.4.230): `[[packs]]`.",
+      "items": {
+        "$ref": "#/definitions/PackDef"
+      },
+      "type": "array"
     },
     "particles": {
       "description": "Types of particles the mod adds (API 0.4.18): `[[particles]]`.",

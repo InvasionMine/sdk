@@ -59,6 +59,13 @@ interface %world {
     /// API 0.4.204. Advance the dimension's day clock, keeping partial ticks. False without a clock.
     /// Does not advance game-time, scheduled ticks or entity ages.
     add-day-time: func(dimension: identifier, ticks: u32) -> bool;
+    /// Sets the dimension's day clock to `time` ticks, as `/time set` does (API 0.4.229): the partial
+    /// tick is dropped, and every player, in any dimension, is told the clock's new time at once.
+    /// Dimensions whose types name the same clock see the new time too. A negative `time` counts as
+    /// 0. It sets the clock whether the game rule `advance_time` is on or not (`game-rule`
+    /// tells). False without a clock, and on the client. Does not change game-time, scheduled ticks
+    /// or entity ages.
+    set-day-time: func(dimension: identifier, time: s64) -> bool;
 
     is-loaded: func(dimension: identifier, pos: block-pos) -> bool;
     /// The block state, `minecraft:oak_stairs[facing=east,half=bottom,...]`, or the id of a
@@ -73,7 +80,11 @@ interface %world {
     /// Changes a block as the code of the game does (`setBlockAndUpdate`, API 0.4.194): `set-block` is the
     /// command `/setblock`, after which the neighbours hear that the new block changed, here they hear
     /// of the one that was there. Frosted ice melts of a change of frosted ice beside it, so a walker
-    /// that freezes water block by block needs this one. Whether the world changed; on the server only.
+    /// that freezes water block by block needs this one. What the old block held falls out, as when it
+    /// breaks, unless the new one is the same block or keeps it, as a copper chest that weathers does;
+    /// and half a door or half a copper chest stays the block asked for, whatever its other half is
+    /// (before API 0.4.229 what was inside was gone, and the half became what the other half is). Whether
+    /// the world changed; on the server only.
     change-block: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
     /// The same without what the new block does on being put there (API 0.4.226): water and lava stand
     /// where they are until a block beside them changes, as the still ones of Minecraft before 1.13,
@@ -259,6 +270,15 @@ interface %world {
     /// come with it. No item is used up: what it costs the mod takes itself. Whether a block was
     /// placed; refused for a block nobody knows. On the server only.
     place-as: func(player: string, pos: block-pos, block: string) -> result<bool, string>;
+    /// Changes a block for a player (API 0.4.229), as a tool does that turns one block into another: as
+    /// `change-block`, in the player's dimension and at any distance, if the player may build there
+    /// (`may-build`) and no other mod keeps it from happening. Those hear `block-place`, and one may
+    /// have another block put there; the mod that asks hears none of its own. Unlike `place-as` it
+    /// asks neither whether the block that stands there makes room nor whether somebody is in the
+    /// way, and no sound and no game event come with it. Whether the player could break the old block
+    /// `may-break` tells. Whether the world changed; refused for a block nobody knows. On the server
+    /// only.
+    change-as: func(player: string, pos: block-pos, block: string) -> result<bool, string>;
     /// Places the block of an item with nobody behind it (API 0.4.149), as the formation plane of AE2
     /// and machines that build do: at `pos`, as somebody would who looks toward `toward` and
     /// clicks the near face of the place. What is in the item comes with it, its charge and its
@@ -291,6 +311,21 @@ interface %world {
     /// became, to put back where it came from (air when it is used up or broke); none when nothing
     /// happened. Refused for an item nobody knows. On the server only.
     use-item: func(dimension: identifier, pos: block-pos, face: direction, item: item-stack) -> result<option<item-stack>, string>;
+    /// The block a player's use of an item on the side `face` of a block would leave there
+    /// (API 0.4.229), reckoned as the game's `useOn` does it but not done: nothing changes, nothing
+    /// wears or is used up, nothing is heard or seen, and the game's random numbers stay as they
+    /// were. Tried in the game's order: an item of the tag `minecraft:douses_campfires` puts out a
+    /// lit campfire; honeycomb waxes copper; shears stop a growing plant (kelp, cave vines, weeping
+    /// and twisting vines); an item with the component `block_transformer` (the game's axe, shovel
+    /// and hoe, or an item of a mod with one) strips, scrapes and unwaxes, makes a path or tills,
+    /// as its transformer has it, so not on a side it refuses nor where it wants air above; flint
+    /// and steel or a fire charge lights a campfire, a candle or a candle cake. In the game what a
+    /// block itself does at a click (a door or a chest opens) comes first unless the player sneaks;
+    /// of that only the campfire's is reckoned here. The new state, as
+    /// `minecraft:farmland[moisture=0]`; none when the item does nothing of these to the block
+    /// itself (bone meal, a block it would place, a fire it would set beside), for an item nobody
+    /// knows, where nothing is loaded, and on the client.
+    transformed: func(dimension: identifier, pos: block-pos, face: direction, item: item-stack) -> option<string>;
     /// What a block left to a tool, and the tool after it.
     record dug {
         drops: list<item-stack>,
@@ -348,8 +383,16 @@ interface %world {
     is-free: func(dimension: identifier, pos: block-pos, boxes: list<tuple<vec3, vec3>>) -> bool;
     /// The boxes of the outline of the block at `pos` (API 0.4.195), which the crosshair finds: each the
     /// corners of the least and the most pixels, 0 to 16. None for air, for fluids, for blocks
-    /// without an outline and where nothing is loaded. On the server only.
+    /// without an outline and where nothing is loaded. On the client as well (API 0.4.229; before that
+    /// none), for one who looks with the thing the player holds, as the crosshair does: scaffolding is a
+    /// whole block with scaffolding in the hand. So a preview draws each block by its own shape.
     outline: func(dimension: identifier, pos: block-pos) -> list<tuple<vec3, vec3>>;
+    /// The boxes things bump into in the block at `pos` (API 0.4.229), measured as those of `outline`: a
+    /// fence is a block and a half high, a torch, grass and water have none. They are those
+    /// `raycast-solid` stops at: scaffolding has the ones somebody stands on, powder snow none. None
+    /// where nothing is loaded. On the client as well. With `is-free` a mod asks whether a block like
+    /// this one would have room elsewhere.
+    collision: func(dimension: identifier, pos: block-pos) -> list<tuple<vec3, vec3>>;
     /// Data of the block entity as SNBT: all of it with an empty path, or what an NBT path
     /// (`Items[0].id`) finds first.
     block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>;
@@ -371,23 +414,52 @@ interface %world {
     /// The y above the highest block of a column that counts for the heightmap.
     height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>;
     /// The first block whose outline a line meets, at most 256 blocks long. `fluids` also stops
-    /// at fluid sources. Ends without a hit where nothing is loaded.
+    /// at fluid sources, as high as they stand in their block; on the client they filled all of it
+    /// before (API 0.4.229). Ends without a hit where nothing is loaded.
     raycast: func(dimension: identifier, %from: vec3, to: vec3, fluids: bool) -> option<ray-hit>;
     /// As `raycast` with `fluids`, but it also stops at a fluid that is not a source, however
     /// little of it there is, as the entropy manipulator of AE2 aims (API 0.4.122): the first block
-    /// outline or fluid the line meets.
+    /// outline or fluid the line meets. On the client as well (API 0.4.229; before that none).
     raycast-fluids: func(dimension: identifier, %from: vec3, to: vec3) -> option<ray-hit>;
     /// As `raycast` without `fluids`, but it stops at what things bump into, not at outlines, as shots
     /// do (API 0.4.158): it goes through grass, torches and signs, and over the bottom slab of a block.
+    /// On the client as well (API 0.4.229; before that none).
     raycast-solid: func(dimension: identifier, %from: vec3, to: vec3) -> option<ray-hit>;
 
     /// Whether a block, a state as in `set-block`, could stay at a place (API 0.4.194): a torch needs a
     /// wall, a flower earth. It says nothing of what is there now. Refused for a block nobody knows;
     /// false where nothing is loaded. On the server only.
     can-stay: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
+    /// What a click with the item of a block would come to (API 0.4.229), for `placing-of`.
+    record placing {
+        /// Where the block would go: the place of the clicked block if that makes room for it, as grass
+        /// and a single snow layer do for any block and a slab for one of its kind, else the place
+        /// before the clicked face.
+        pos: block-pos,
+        /// The clicked block makes room for it (`BlockPlaceContext.replacingClickedOnBlock`).
+        takes-clicked: bool,
+        /// What is at `pos` makes room for it (`BlockPlaceContext.canPlace`).
+        room: bool,
+        /// The state the block would take there (`Block.getStateForPlacement`), as `get-block` writes it,
+        /// by the clicked face and point, by where the player looks and by what is around: the axis of a
+        /// log, the half of a slab, the sides a fence joins. None when it has none there, as a ladder
+        /// without a wall and a bed without room for its other half.
+        state: option<string>,
+    }
+    /// What would come of a click of a player with an item that places a block, at any distance and in
+    /// the player's dimension (API 0.4.229): `pos` is the clicked block, `face` its side and `point` the
+    /// place on it, in world coordinates. The player need not hold the item. Nothing is placed, and
+    /// these are not asked: whether the block can stay there (`can-stay`; a flower on stone has a
+    /// state all the same), whether somebody is in its way (`is-free`), whether the player may build
+    /// (`may-build`). A torch or a sign answers as the block that stands, not as the one on a wall.
+    /// For tools that build for a player: put the state there with `change-as` or `place-as`. None for
+    /// an item without a block, for a player who is not there, where nothing is loaded and on the
+    /// client.
+    placing-of: func(player: string, item: identifier, pos: block-pos, face: direction, point: vec3) -> option<placing>;
     /// The fire flint and steel would light at a place (API 0.4.194): soul fire on soul sand, fire that
-    /// holds on to what burns beside it. None where none can burn, the place is not air or nothing is
-    /// loaded. Set it with `set-block`. On the server only.
+    /// holds on to what burns beside it, and, in an empty frame, the fire that becomes a portal once
+    /// it is set (API 0.4.229). None where none can burn, the place is not air or nothing is loaded. Set
+    /// it with `set-block`. On the server only.
     fire-at: func(dimension: identifier, pos: block-pos) -> option<string>;
     /// Lights the TNT at a place, the game's or a mod's (API 0.4.194): the block goes, lit TNT that belongs
     /// to `by`, a UUID, stands there. False where no TNT is, and when the game rule
@@ -433,6 +505,47 @@ interface %world {
         min-y: s32,
         /// How many layers of blocks there are from it up, 384 in the overworld.
         height: u32,
+    }
+
+    /// What the type of a dimension (its `dimension_type` file) says of it, as the engine goes by
+    /// it (API 0.4.229), for `dimension-info`. The yes-or-no attributes are the values the type gives
+    /// them: a biome or a timeline may say otherwise at a place or an hour.
+    record dimension-facts {
+        /// The id of its type: `minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`
+        /// or that of a pack.
+        dimension-type: identifier,
+        /// Sky light reaches it (`has_skylight`): the overworld and the End, not the Nether.
+        has-skylight: bool,
+        /// A roof of bedrock hangs over it (`has_ceiling`): the Nether.
+        has-ceiling: bool,
+        /// Its time stands still, neither day nor night (`has_fixed_time`): the Nether and the End.
+        has-fixed-time: bool,
+        /// Water poured there boils away and ice that breaks leaves none
+        /// (`minecraft:gameplay/water_evaporates`; `ultraWarm` of older versions): the Nether.
+        water-evaporates: bool,
+        /// Lava flows faster and farther (`minecraft:gameplay/fast_lava`): the Nether.
+        fast-lava: bool,
+        /// A respawn anchor sets the spawn and does not explode
+        /// (`minecraft:gameplay/respawn_anchor_works`): the Nether.
+        respawn-anchor-works: bool,
+        /// Piglins and hoglins turn into zombified ones (`minecraft:gameplay/piglins_zombify`): not
+        /// in the Nether.
+        piglins-zombify: bool,
+        /// A raid can start there (`minecraft:gameplay/can_start_raid`): not in the Nether.
+        can-start-raid: bool,
+        /// Its blocks per block of the overworld on a trip through a portal (`coordinate_scale`): 8
+        /// in the Nether, 1 in the overworld and the End.
+        coordinate-scale: f64,
+        /// How bright it is there without light (`ambient_light`): 0 in the overworld, 0.1 in the
+        /// Nether, 0.25 in the End.
+        ambient-light: f32,
+        /// The lowest y (`min_y`) and how many layers of blocks there are from it up (`height`), as
+        /// `bounds` tells while it is loaded.
+        min-y: s32,
+        height: u32,
+        /// How many layers from the lowest up it uses for travel (`logical_height`), as
+        /// `logical-height` tells.
+        logical-height: u32,
     }
 
     /// What a block state is: written as in `get-block`, properties left out with their
@@ -487,6 +600,9 @@ interface %world {
     /// The sea level of a dimension (API 0.4.194), 63 in the overworld; none for one that is not loaded. On
     /// the server only.
     sea-level: func(dimension: identifier) -> option<s32>;
+    /// What the type of a dimension says of it (API 0.4.229), whether anything of it is loaded or not;
+    /// none for a dimension the world does not have. On the server only.
+    dimension-info: func(dimension: identifier) -> option<dimension-facts>;
     /// Whether a block is inside the world border (API 0.4.194). On the server only.
     inside-border: func(dimension: identifier, pos: block-pos) -> bool;
     /// Whether a player may change the block at `pos` as when building: not in adventure or
@@ -495,6 +611,17 @@ interface %world {
     /// server. Tools of mods that change blocks for a player ask this first. On the server
     /// only. Since API 0.4.109.
     may-build: func(player: string, dimension: identifier, pos: block-pos) -> bool;
+    /// Whether a player could break the blocks at these places of their dimension right now, as far as
+    /// the player, the place and other mods go (API 0.4.229); an answer for each place in its order, at
+    /// most 1024. The player breaks blocks at all: no spectator, in adventure mode only what the tool
+    /// in the main hand may break, in creative mode with no sword, with a debug stick never; blocks
+    /// of operators only an operator. The place is loaded, inside the world border and not in the
+    /// protected spawn. Then other mods hear `block-break`, as if the block broke now, and may keep
+    /// it; the mod that asks hears none of its own. How hard a block is is not asked, nor whether there is
+    /// one. This is what Forge's mods ask with `BlockEvent.BreakEvent` before they change a block for
+    /// a player in a way of their own; `break-as` and `break-many-as` ask it themselves. No for a
+    /// player who is not there and for more places. On the server only.
+    may-break: func(player: string, positions: list<block-pos>) -> list<bool>;
     /// Whether the world lets what belongs to a player change the block at `pos` (API 0.4.174), whatever
     /// the player does meanwhile: not near the world's spawn while that is protected
     /// (`spawn-protection`, not for operators) and inside the world border. `player` is a UUID, as
@@ -550,6 +677,15 @@ interface %world {
     /// start it again when the server starts. At most 256 a mod. Only Tachyon's client plays it. On
     /// the server only.
     set-sound-loop: func(name: string, dimension: identifier, place: sound-place, sound: sound-loop, ticks: u32) -> result<_, string>;
+    /// Plays a sound once that goes with its place (API 0.4.229), as the game's sounds that move and do
+    /// not repeat (`AbstractTickableSoundInstance`): the wind of a shot, the engine of what drives by.
+    /// Otherwise it is as `set-sound-loop`, whose names, limit and `stop-sound-loop` it shares: the same call
+    /// again changes the place, the volume and the pitch of the sound while it plays. It ends as soon as
+    /// its entity is gone; a player who comes near later, or gets to see the entity later, hears it
+    /// from its beginning. The server does not know when it is over: a sound at a place counts as
+    /// one of the mod's until `stop-sound-loop`, and the same name plays anew after that. Only
+    /// Tachyon's client plays it. On the server only.
+    set-moving-sound: func(name: string, dimension: identifier, place: sound-place, sound: sound-loop, ticks: u32) -> result<_, string>;
     /// As `set-sound-loop`, but only this player hears it, and it goes with them (API 0.4.226): the motor of
     /// a tool in the hand, which in mods for old versions only the client of its holder played. `player`
     /// is a UUID; the names are those of `set-sound-loop`, and `stop-sound-loop` ends it.
@@ -607,7 +743,9 @@ interface %world {
     explode: func(blast: blast) -> result<_, string>;
 
     /// As `explode`, but without the sound and the particles of the game, for a mod that has its own
-    /// (API 0.4.159). Such a blast pushes no players, only what else it reaches.
+    /// (API 0.4.159). The players near are not told of the blast, so its push does not reach
+    /// those it only pushes; one it hurts is thrown all the same, as their motion goes out to
+    /// them after any hit.
     explode-quietly: func(blast: blast) -> result<_, string>;
 
     /// What an explosion does to entities in place of the game's (API 0.4.190).
@@ -640,6 +778,19 @@ interface %world {
 
     /// An explosion as `explode`, gone off in the ways told (API 0.4.191).
     explode-with: func(blast: blast, ways: blast-ways) -> result<_, string>;
+
+    /// An explosion as `explode-with` whose blocks drop nothing where they stood (API 0.4.229): their
+    /// loot comes back here, as the nova catalyst of ProjectE gathers it, for a mod to let it fall
+    /// at one place with `drop-item`, put it into an inventory or count its worth. Stacks of the
+    /// same item and components are one, in the order they first came, and a count may be past
+    /// the size of a stack (`drop-item` and `put-item` take at most 6400 a call: put more in parts).
+    /// The loot is rolled as for `explode-with`, with `whole-loot` or the decay of the game rules.
+    /// Nothing else comes out of the blocks: no experience of ores, spawners, sculk or a creaking
+    /// heart, even with a player behind the blast, and no silverfish of infested blocks. What a
+    /// container held still falls where it stood, and TNT among the blocks is lit. Empty when no
+    /// block broke: an interaction `none` or `trigger`, `mob` without `mob_griefing`, a mod that
+    /// stopped the blast in its event `explosion`. Refused as `explode`; on the server only.
+    explode-gathering: func(blast: blast, ways: blast-ways) -> result<list<item-stack>, string>;
 
     /// A box of blocks in a dimension: its lowest corner and how many blocks it is along x, y and
     /// z (API 0.4.142).
@@ -691,8 +842,17 @@ interface %world {
     /// within 32 blocks (API 0.4.222): as `/particle ... normal <player>`, or particles that only the client
     /// of whoever clicked spawned in mods of old versions. `player` is a UUID. On the server only.
     spawn-particles-to: func(player: string, position: vec3, particle: string, spread: vec3, speed: f32, count: u32) -> result<_, string>;
-    /// Drops a stack as an item entity.
+    /// Drops a stack as an item entity, which hops off some way and lets nobody pick it up for 10 ticks,
+    /// as what a block drops. At most 6400 items at once: with more nothing drops, and the answer is an
+    /// error (before API 0.4.229 the rest was lost without a word).
     drop-item: func(dimension: identifier, position: vec3, item: item-stack) -> result<_, string>;
+    /// Puts a stack into the world as `new ItemEntity(...)` of a mod does (API 0.4.229): it flies with `motion`,
+    /// in blocks a tick, or hops off as from `drop-item` without one, and may be picked up after `delay`
+    /// ticks, with 0 at once (from 32767 on never, as `PickupDelay` of the game). A stack larger than the
+    /// item allows lies as several. Works above and below the heights of the world too, where `drop-item`
+    /// refuses; the chunk must be loaded. The answer is how many items it put, at most 6400 a call: the
+    /// rest stays with the mod. On the server only.
+    put-item: func(dimension: identifier, position: vec3, item: item-stack, motion: option<vec3>, delay: u32) -> result<u32, string>;
     /// A stack flies out of the front of a dispenser at `pos` that faces `facing`, as one that no
     /// behaviour takes (`DefaultDispenseItemBehavior.spawnItem`, API 0.4.226): for a `dispense-handler`
     /// that throws something else than its item. The block need not be a dispenser. An error in a place
@@ -720,12 +880,99 @@ interface %world {
     /// to its mod in `block-handler`. For what makes things grow faster. Whether the block is
     /// loaded. Ignored on the client. Since 0.4.78.
     random-tick: func(dimension: identifier, pos: block-pos) -> bool;
+    /// What `random-tick-area` leaves alone (API 0.4.229). Each class is the game's, and blocks of
+    /// mods go by the block they are like.
+    record random-tick-skip {
+        /// Ids and `#tags` of blocks: `minecraft:ice`, `#projecte:blacklist/time_watch`.
+        blocks: list<string>,
+        /// Water and lava themselves (`LiquidBlock`); not what is only waterlogged.
+        fluids: bool,
+        /// Blocks bone meal works on (`BonemealableBlock`), whether it would now or not: crops,
+        /// stems, sweet berry bushes, cocoa, saplings, mangrove propagules, azaleas, mushrooms,
+        /// fungi, grass blocks, short grass, ferns, the tall flowers, seagrass, sea pickles,
+        /// rooted dirt, pink petals and wildflowers, cave vines, kelp, twisting and weeping vines,
+        /// bamboo and its sapling, dripleaves, glow lichen, moss and pale moss blocks, nylium,
+        /// netherrack, pitcher and torchflower crops, bushes, firefly bushes, dry grass, mangrove
+        /// leaves, pale hanging moss, pale moss carpets and shelf mushrooms, and grass of a mod
+        /// that grows plants with bone meal.
+        bonemealable: bool,
+        /// Plants as Forge's `IPlantable` has them: what grows on its ground (`VegetationBlock`,
+        /// `BushBlock` before 1.21.5) — crops, saplings and mangrove propagules, flowers, short and
+        /// tall grass, ferns, dead bushes and dry grass, mushrooms, fungi, roots, nether sprouts,
+        /// nether wart, stems with and without their fruit, sweet berry bushes, bushes, azaleas,
+        /// lily pads, seagrass and tall seagrass, sea pickles, leaf litter, cactus flowers, small
+        /// dripleaves, pitcher crops and the tall flowers — and sugar cane and cactus. Not kelp,
+        /// vines, bamboo, cocoa or chorus.
+        plants: bool,
+    }
+    /// Random ticks out of turn for the blocks of a box (API 0.4.229), `times` in a row for each, as
+    /// the watch of flowing time of ProjectE gives them around its holder. Only blocks that take
+    /// random ticks get them (crops and saplings, ice, grass, leaves, lava, blocks of mods with
+    /// `random_ticks`), and not those `skip` names; each tick is as `random-tick` gives it, so
+    /// mods hear those of their blocks in `block-handler`. A block that became another one gets the
+    /// rest while that one takes random ticks and is not skipped either. The box goes from
+    /// `from` to `to`, both included, at most 32768 blocks; places that are not loaded are left
+    /// out. How many blocks got ticks. Refused for a bigger box, `times` not from 1 to 64 and a
+    /// dimension that is not loaded. On the server only.
+    random-tick-area: func(dimension: identifier, %from: block-pos, to: block-pos, times: u32, skip: random-tick-skip) -> result<u32, string>;
+    /// Random ticks out of turn for the blocks at a list of places (API 0.4.229), `times` in a row for
+    /// each, in one call where `random-tick` would take one a place: the torch and the watch of
+    /// ProjectE give up to 100000 a tick. Each place is as in `random-tick-area` without `skip`:
+    /// only a block that takes random ticks gets them, it is read again before each, as it may
+    /// have grown, become another block or gone, and places that are not loaded are left out. A
+    /// place listed twice gets its ticks twice. How many of the places got ticks. At most 32768
+    /// places and 64 ticks each a call; refused for more, for `times` 0 and for a dimension that
+    /// is not loaded. On the server only.
+    random-tick-places: func(dimension: identifier, places: list<block-pos>, times: u32) -> result<u32, string>;
+    /// Scheduled ticks out of turn for the blocks at a list of places (API 0.4.229), `times` in a row for
+    /// each, as if `schedule-tick` had come due: frosted ice melts by them, a repeater switches, a
+    /// dispenser fires, a block of a mod is told as `schedule-tick` says. A tick that waits at the
+    /// place stays and comes as well, where `schedule-tick` puts none beside it. They stop when another
+    /// block stands there. Command blocks get none, and fluids have theirs apart: these do not make
+    /// them flow. How many of the places got ticks; those that are not loaded get none. The limits are
+    /// those of `random-tick-places`. On the server only.
+    tick-places: func(dimension: identifier, places: list<block-pos>, times: u32) -> result<u32, string>;
+    /// Ticks out of turn for the block entities of a box (API 0.4.229), `times` in a row for each, as
+    /// in their own turns: what the watch of flowing time of ProjectE does to machines near it.
+    /// Furnaces, blast furnaces and smokers cook, brewing stands brew, hoppers move items, and
+    /// crafters, campfires, daylight detectors, jukeboxes, the blocks of sculk, beacons, conduits
+    /// and spawners (while `spawner_blocks_work` is on) tick; only those whose chunks tick now.
+    /// Blocks moving with pistons, the lids of shulker boxes, end gateways, trial spawners,
+    /// vaults, creaking hearts and hives have no ticks out of turn, and neither have the machines
+    /// of mods: their mods tick them. `skip` names ids and `#tags` of block entity types left
+    /// alone (`minecraft:hopper`, `#projecte:blacklist/time_watch`). The box is as for
+    /// `random-tick-area`. How many block entities ticked. Refused as `random-tick-area`. On the
+    /// server only.
+    tick-block-entities: func(dimension: identifier, %from: block-pos, to: block-pos, times: u32, skip: list<string>) -> result<u32, string>;
+    /// Bone meal from code on the block at a place (API 0.4.229), as a block that grows by itself is
+    /// asked to (`isValidBonemealTarget`, then `performBonemeal`): what the harvest goddess band
+    /// of ProjectE does around its holder. None when the block does not grow from bone meal at
+    /// all (it is no `BonemealableBlock`: stone, air) or nothing is loaded there; false when it
+    /// has nowhere to grow (a grown crop, a sweet berry bush full of berries, grass under a
+    /// block); true when it grew, and with `simulate` when it would grow, while nothing changes
+    /// and no random number is drawn. Never the game's chance of bone meal (`isBonemealSuccess`:
+    /// a sapling or an azalea 45 in 100, a mushroom or a fungus 40): a sapling goes a stage on,
+    /// or tries to become a tree, every time. Crops grow 2 to 5 stages, grass spreads grass and
+    /// flowers around. No item is used up and no particles show: a mod that wants them sends
+    /// level event 1505 itself (`level-event`). A block of a mod goes by the block it is `like`.
+    /// None on the client.
+    bone-meal: func(dimension: identifier, pos: block-pos, simulate: bool) -> option<bool>;
+    /// Bone meal into water as the game puts it there (API 0.4.229, `growWaterPlant`): `pos` is a
+    /// whole source of water, `side` the face of the block clicked beside it, none as from a
+    /// dispenser. Seagrass grows around on what holds it, now and then into tall seagrass, and
+    /// in the biomes of warm oceans corals (first a wall fan on a sideways `side`). Whether
+    /// anything was placed: in deep water, with no ground within reach, nothing is, where the
+    /// game would use up the bone meal all the same. No particles: level event 1505 is the
+    /// mod's to send. False where nothing is loaded, for water that is not a whole source, and
+    /// on the client.
+    grow-water-plants: func(dimension: identifier, pos: block-pos, side: option<direction>) -> bool;
     /// Has the block at a place tick after `delay` ticks (1 to 72000), as the game's scheduled ticks
-    /// (`scheduleTick`), API 0.4.190: frosted ice melts by them, observers pulse, a block of a mod is
-    /// told in `block-handler` like a random tick. The tick goes to whatever block is there by then
-    /// only if it is the same kind. Whether the place is loaded; ignored on the client. A block of a mod
-    /// whose `like` has scheduled ticks of its own (leaves, sand, a redstone lamp) does those of `like`
-    /// with it, and its mod does not hear of it.
+    /// (`scheduleTick`), API 0.4.190: frosted ice melts by them, observers pulse. A block of a mod
+    /// with `random_ticks` or `neighbors` is told in `block-handler` like a random tick (since API
+    /// 0.4.226). The tick goes to whatever block is there by then only if it is the same kind. Whether
+    /// the place is loaded; ignored on the client. A block of a mod whose `like` has scheduled ticks of
+    /// its own (leaves, sand, a redstone lamp) does those of `like` with it, one that measures the
+    /// light (`light_signal`) measures it, and the mod does not hear of it.
     schedule-tick: func(dimension: identifier, pos: block-pos, delay: u32) -> bool;
 
     /// The weather of a dimension (API 0.4.190).
@@ -744,9 +991,46 @@ interface %world {
     /// long it lasts. The weather is the overworld's, as in the game; false for a dimension that is
     /// not loaded and on the client.
     set-weather: func(dimension: identifier, raining: option<bool>, thundering: option<bool>) -> bool;
+
+    /// The clock behind the weather (API 0.4.229), in ticks, as `weather.dat` keeps it.
+    record weather-clock {
+        /// What is left of a clear spell of `/weather clear`; 0 without one. While it lasts, the game
+        /// turns rain and thunder off every tick.
+        clear: u32,
+        /// How long until rain turns on or off. At 0 the game draws a new time in its next tick.
+        rain: u32,
+        /// The same for thunder.
+        thunder: u32,
+        /// Whether it rains by the clock. What is seen of it fades in and out over 100 ticks, so
+        /// `weather` may say otherwise.
+        raining: bool,
+        /// Whether it thunders by the clock; without rain nothing is seen of it.
+        thundering: bool,
+    }
+
+    /// The clock of the weather in a dimension (API 0.4.229): that of the overworld, whose weather all
+    /// dimensions share. None for a dimension that is not loaded and on the client.
+    weather-clock-of: func(dimension: identifier) -> option<weather-clock>;
+    /// Sets the clock as it is given (API 0.4.229), as `setRainTime`, `setThunderTime`, `setRaining` and
+    /// `setThundering` of `ServerLevelData` did: a rain of ten minutes is `raining` with `rain` 12000.
+    /// Unlike with `set-weather` a clear spell stays unless `clear` is 0. Times past 2147483647 count
+    /// as that. In old versions the level data of the other dimensions ignored these setters: a mod
+    /// that is to stay so asks only in the overworld. False for a dimension that is not loaded and on
+    /// the client.
+    set-weather-clock: func(dimension: identifier, to: weather-clock) -> bool;
     /// Whether rain falls on a block now (`isRainingAt`, API 0.4.190): it rains, nothing above blocks
     /// it, and the biome has rain there rather than snow. False on the client.
     raining-at: func(dimension: identifier, pos: block-pos) -> bool;
+    /// A bolt of lightning at a place, as `/summon minecraft:lightning_bolt` (API 0.4.229), where the
+    /// game would not draw it to a lightning rod: it lights fires on normal and hard, burns and hurts
+    /// what is near, which may turn into another mob, strikes the block under it (a rod there is
+    /// powered, copper gets clean), and players within 256 blocks see and hear it. With
+    /// `visual-only` it lights nothing and hurts nobody (`setVisualOnly`). `cause` is an online
+    /// player as `setCause` makes it: whatever the bolt strikes counts for its advancement trigger
+    /// `channeled_lightning`, while the player is in the bolt's dimension; the bolt hurts on nobody's
+    /// behalf all the same. The UUID of the bolt; an error for a dimension or a chunk that is not
+    /// loaded, a place outside the world, or a `cause` that is no player online. On the server only.
+    strike-lightning: func(dimension: identifier, position: vec3, cause: option<string>, visual-only: bool) -> result<string, string>;
     /// How warm the biome is at a block, lower higher up (`Biome.getTemperature`, API 0.4.190): below
     /// 0.15 it snows and water freezes. None where nothing is loaded; on the client since API 0.4.197.
     temperature: func(dimension: identifier, pos: block-pos) -> option<f32>;

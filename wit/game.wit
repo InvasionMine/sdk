@@ -1,7 +1,8 @@
 // Part of the package tachyon:api (its description is in api.wit): players and the server, registries and tags, food.
 
-/// Players and the server. On the client queries find nothing and changes are ignored, here and
-/// in `world`, `entities`, `inventory` and `registries`.
+/// Players and the server. On the client queries answer from what the server sent to that client
+/// (the dimension of its player, what is loaded and tracked around it) and changes are ignored,
+/// here and in `world`, `entities`, `inventory` and `registries`.
 interface game {
     use types.{identifier, vec3, player, item-stack, text, game-mode, hand};
 
@@ -72,7 +73,9 @@ interface game {
     broadcast: func(text: text);
     send-title: func(player: string, title: title);
     send-action-bar: func(player: string, text: text);
-    /// Puts items into the player's inventory; what does not fit drops at their feet.
+    /// Puts items into the player's inventory; what does not fit drops at their feet. At most 6400 at
+    /// once: with more nobody gets anything, and the answer is an error (before API 0.4.229 the rest was
+    /// lost without a word).
     give-item: func(player: string, item: item-stack) -> result<_, string>;
     /// Throws a stack out in front of a player, as the game does with what is left in a menu that
     /// closes (API 0.4.158). On the server only.
@@ -92,6 +95,12 @@ interface game {
     /// A player's experience level, bar progress and total points (API 0.4.227). On the server for any
     /// online player by UUID; on the client for its own player only.
     experience-of: func(player: string) -> option<player-experience>;
+    /// Sets the experience of an online player to these three as they are, as the game's own
+    /// setters do (API 0.4.229): no sound, no tune of a new level, and the client hears it in the
+    /// game's packet of experience within the tick. An error for a level or a total below 0, a
+    /// progress that is not 0 or more and below 1, or a player that is not online. On the server
+    /// only.
+    set-experience: func(player: string, experience: player-experience) -> result<_, string>;
     /// The name of the scoreboard team that `member` belongs to (API 0.4.227): an online player's UUID
     /// (resolved to their name) or any scoreboard entry name (including offline players). None when
     /// not in a team, and on the client.
@@ -370,6 +379,67 @@ interface game {
     /// counts. It lasts until a mod changes it or the player leaves, also in other dimensions; it is
     /// not saved, so give it again when the player joins. On the server only.
     set-speed-cap: func(player: string, cap: option<f32>) -> result<_, string>;
+    /// The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets
+    /// of ProjectE let it.
+    record fluid-walk {
+        /// Water, and what the player's body feels as water.
+        water: bool,
+        /// Lava, and what the player's body feels as lava.
+        lava: bool,
+    }
+    /// Lets a player stand and walk on the top of water or lava, or with none lets it sink as in the
+    /// game (API 0.4.229), as `CommonInternalAbilities` of ProjectE does: at the end of each of its
+    /// ticks, if the block 0.35 above its feet is air and the block under that one holds such a
+    /// fluid, its speed up and down becomes 0, its fall ends without harm and it stands as on the
+    /// ground. So it stays where the end of a tick finds it, from 0.35 below the top of the block
+    /// of the fluid to 0.65 above it, and walks there as on the ground; a jump lifts it by one move
+    /// (0.42 blocks), where the same rule holds it, as in ProjectE. The sneak key lets it sink. Not
+    /// for spectators or while it rides; flight goes on. Only Tachyon's client walks so: the game's
+    /// own sinks as ever. One for all mods: the last call counts. It lasts until a mod changes it
+    /// or the player leaves, also in other dimensions; it is not saved, so give it again when the
+    /// player joins. On the server only.
+    set-fluid-walk: func(player: string, walk: option<fluid-walk>) -> result<_, string>;
+    /// How a mod changes the way a player moves in the air (API 0.4.229), as the gem boots and the gem
+    /// leggings of ProjectE do. Each part at its neutral value, 0 where it adds and 1 where it
+    /// multiplies, changes nothing.
+    record motion-tweaks {
+        /// Added to the speed up, in blocks a tick, 0 to 1, in each tick the jump key is held while
+        /// the player does not fly, on the ground too, where a jump goes higher and so takes its
+        /// place: 0.1 for the boots.
+        jump-lift: f64,
+        /// What the speed down is multiplied by in each tick in the air in which the player does
+        /// not go up, in flight too, 0 to 1: 0.9 for the boots.
+        fall-factor: f64,
+        /// What the speed sideways is multiplied by in each tick in the air without flight after a
+        /// tick in which the player walked backwards, 0 to 1: 0.9 for the boots.
+        air-back-factor: f64,
+        /// The same after a tick in which it walked forwards, 0 to 2, while its whole speed is
+        /// under `air-forward-limit`: 1.1 for the boots.
+        air-forward-factor: f64,
+        /// In blocks a tick, 0 to 100: the square root of 3 for the boots.
+        air-forward-limit: f64,
+        /// Added to the speed down, in blocks a tick, 0 to 4, in each tick in the air the sneak key
+        /// is held, in flight too, while the player falls slower than `dive-limit`: 0.32 for the
+        /// leggings, in single precision as there.
+        sneak-dive: f32,
+        /// In blocks a tick, 0 to 100: 8 for the leggings.
+        dive-limit: f64,
+        /// The ticks after a jump as from the ground in which the sneak key does not dive yet, 0 to
+        /// 200: 5 for the leggings.
+        dive-after-jump: u32,
+    }
+    /// Changes how a player moves in the air (`motion-tweaks`), or with none lets it move as in the
+    /// game (API 0.4.229), as the gem boots and leggings of ProjectE do in their tick as armour: in
+    /// each tick, after the keys are read and before the player moves, first the jump key lifts
+    /// it, a fall slows, and the forward or back key of the tick before speeds it up or slows it
+    /// down sideways; then the sneak key dives. In the air is off the ground after the move of the
+    /// tick before, in water and while it glides too. Not for spectators or while it rides. A fall
+    /// still hurts as it would: `motion-handler.landed` spares it. The server checks the moves as
+    /// ever: one too long for a tick, as the game counts it, goes back. Only Tachyon's client moves
+    /// so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod
+    /// changes it or the player leaves, also in other dimensions; it is not saved, so give it again
+    /// when the player joins. On the server only.
+    set-motion-tweaks: func(player: string, tweaks: option<motion-tweaks>) -> result<_, string>;
     /// What a key more gives a jetpack while the player holds it and there is fuel for it (API 0.4.226).
     record jetpack-boost {
         /// The key: a binding of this mod (`keys.register`), of another with its id (`ic2:boost`), or
@@ -435,6 +505,15 @@ interface game {
     /// player's option for distortion effects makes it less, down to nothing, and only Tachyon's
     /// client shows it. On the server only.
     shake-camera: func(player: string, strength: f32, ticks: u32) -> result<_, string>;
+    /// Makes a player see wider or narrower (API 0.4.229), as `ComputeFovModifierEvent` of Forge and `NeoForge`
+    /// lets mods: `shift`, -1 to 1, is added to the factor of the field of view (1 standing, 1.15
+    /// sprinting) after the game worked it out, times the player's option for its effects, as the
+    /// game's own changes are. Boots that double the speed widen it to 1.5, and -0.5 takes that
+    /// back. The view eases to it as to any change and stays within 0.1 and 1.5 times the option
+    /// for the field of view; through a spyglass nothing changes. 0 takes it away. Only Tachyon's client
+    /// sees so. One for all mods: the last call counts. It lasts until a mod changes it or the
+    /// player leaves; it is not saved, so give it again when the player joins. On the server only.
+    set-fov-shift: func(player: string, shift: f32) -> result<_, string>;
     /// Lets a player glide as with elytra without wearing any, as Elytrians of Origins do, or
     /// with `allowed` false takes it away (a glide that only it allowed ends with the next tick).
     /// A jump in the air starts the glide, as with elytra; nothing wears. One grant for all mods:
@@ -517,6 +596,21 @@ interface game {
     /// items and recipes, at the end of the tick as for the game's own crafting; the recipe book
     /// is left as it is. False for a player that is not online, and on the client.
     crafted-by: func(player: string, made: crafted-by-player) -> bool;
+    /// Unlocks recipes in the recipe book of a player (API 0.4.229), as their own crafting and `/recipe
+    /// give` do: the client shows them as new, and advancements that wait for an unlocked recipe
+    /// hear of it. How many the player did not have yet. A recipe the book does not show, a special
+    /// one for example, is passed over. Refused for an id no recipe of the data has, for a player
+    /// that is not online, and on the client.
+    award-recipes: func(player: string, recipes: list<identifier>) -> result<u32, string>;
+    /// Whether a player has a recipe in their recipe book (API 0.4.229). False for a player that is not
+    /// online, and on the client.
+    knows-recipe: func(player: string, recipe: identifier) -> bool;
+    /// Whether a player may craft a recipe (API 0.4.229), as the grids of the game ask before they show
+    /// what comes out: every recipe, unless the game rule `limited_crafting` is on; then those of
+    /// their recipe book and those that cannot be unlocked, special ones and those of code
+    /// (`crafting-handler`). An id no recipe of the data has counts as one of code. False for a
+    /// player that is not online, and on the client.
+    may-craft: func(player: string, recipe: identifier) -> bool;
     /// Hides a player from everyone else, or shows them again: they vanish from the world and the
     /// tab list, and their joining and leaving are not announced while hidden. They still see
     /// others and can be reached by commands. Works for an offline player too: they join hidden.
@@ -538,6 +632,20 @@ interface game {
     /// an unknown type and, but for `minecraft:custom`, what is no item, block or entity of the
     /// type's registry. On the server only.
     award-stat: func(player: string, kind: identifier, stat: identifier, amount: s32) -> result<_, string>;
+    /// Sets the score a player or an entity has in every objective of the scoreboard that counts a
+    /// criterion of this mod (API 0.4.229), one of `[[criteria]]` in its `mod.toml`: an objective made with
+    /// `/scoreboard objectives add wealth mymod:worth` counts `worth`, as others count `health`.
+    /// `entity` is the UUID of a player who is online or of an entity that is loaded, in any dimension;
+    /// `criterion` is the id as in `mod.toml`, or with the mod's id before it.
+    ///
+    /// Returns how many objectives count it: with 0 nothing changed. An objective made later has no
+    /// score before the next call, so a mod calls this again now and then or whenever its number
+    /// changes. `read_only` of the criterion binds commands, not this function. An error for a
+    /// criterion the mod does not declare and when nobody is there with this UUID. On the server only.
+    set-criterion: func(entity: string, criterion: identifier, value: s32) -> result<u32, string>;
+    /// Adds to that score (API 0.4.229), from 0 where there is none yet, as the game counts deaths; past
+    /// the bounds of 32 bits it goes round, as the game's do. The rest is as for `set-criterion`.
+    add-to-criterion: func(entity: string, criterion: identifier, amount: s32) -> result<u32, string>;
 
     /// API 0.4.194: a moment by the clock and the time zone of the machine the mod runs on.
     record clock-time {
@@ -566,11 +674,23 @@ interface registries {
     /// Members of a tag, written with or without `#`.
     tag: func(registry: identifier, tag: identifier) -> list<identifier>;
     in-tag: func(registry: identifier, tag: identifier, id: identifier) -> bool;
-    /// Every tag of `registry` that holds `id`, sorted (API 0.4.227).
+    /// Every tag of `registry` that holds `id`, without `#` and sorted (API 0.4.227); empty for what is
+    /// in none and for what nobody knows. A client has what its server sent (API 0.4.229), so a tooltip
+    /// may ask it for the item under the mouse.
     tags-of: func(registry: identifier, id: identifier) -> list<identifier>;
     /// The highest level an enchantment has by itself, its `max_level` (API 0.4.195); none for one nobody
     /// knows.
     max-level: func(enchantment: identifier) -> option<u32>;
+    /// Every tag of a registry, without `#` and sorted: the game's, those of data packs and of mods,
+    /// also the empty ones (API 0.4.229). A client has what its server sent.
+    tags: func(registry: identifier) -> list<identifier>;
+    /// What a block, an item or a kind of entity of a mod is `like` (API 0.4.229): the block of the game
+    /// it behaves as, `minecraft:wheat` for a crop. Tags tell what a data pack says of a block, this
+    /// what the engine makes of it, so a mod that knows the game's plants knows those of other mods
+    /// too. `registry` is `minecraft:block`, `minecraft:item` or `minecraft:entity_type`, projectiles
+    /// among the last. None for what is of the game itself, for a block with `base` and for what
+    /// nobody knows. The same while the server runs. On the client too.
+    like-of: func(registry: identifier, id: identifier) -> option<identifier>;
 }
 
 /// What food does and how hungry players are. Since 0.4.10.

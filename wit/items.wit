@@ -6,6 +6,7 @@
 interface items {
     use types.{identifier, item-stack, hand, text};
     use inventory.{owner, slot};
+    use machines.{picture};
 
     record holding {
         hand: hand,
@@ -15,7 +16,8 @@ interface items {
     }
 
     /// The charge of the item in a slot; none when the slot holds no item with a charge
-    /// (`[items.charge]` in `mod.toml`).
+    /// (`[items.charge]` in `mod.toml`). API 0.4.229: a charge above 4294967295 reads as 4294967295;
+    /// `charge-wide` gives it in full.
     charge: func(owner: owner, index: s32) -> option<u32>;
     /// Sets the charge, at most to the item's `max`; the charge it has now.
     set-charge: func(owner: owner, index: s32, charge: u32) -> result<u32, string>;
@@ -23,6 +25,15 @@ interface items {
     /// much it changed, 0 when the slot holds no item with a charge. Works for items of every
     /// mod.
     add-charge: func(owner: owner, index: s32, amount: s32) -> s32;
+    /// The charge of the item in a slot in full (API 0.4.229), for an item whose `max` is above what
+    /// `charge` gives: up to 2^53 (9007199254740992), the last whole number a double holds
+    /// exactly. None as for `charge`.
+    charge-wide: func(owner: owner, index: s32) -> option<u64>;
+    /// Sets the charge, at most to the item's `max` (API 0.4.229); the charge it has now.
+    set-charge-wide: func(owner: owner, index: s32, charge: u64) -> result<u64, string>;
+    /// Adds to the charge, or takes from it when `amount` is negative, as far as it goes
+    /// (API 0.4.229): how much it changed, 0 when the slot holds no item with a charge.
+    add-charge-wide: func(owner: owner, index: s32, amount: s64) -> s64;
 
     /// API 0.4.204: move up to limit in total from one carried item to others, in order, in one
     /// server call. Inventory slots 0..35, 98 (selected), 99 (off hand), 100..103 (armour).
@@ -30,6 +41,8 @@ interface items {
     /// and receivers with portable=false. Each pair obeys extract and receive. Returns the
     /// amount actually moved (zero for a bad source, an oversized request or no player).
     distribute-charge: func(player: string, source: s32, targets: list<s32>, limit: u32) -> u32;
+    /// `distribute-charge` with a limit and an answer up to 2^53 (API 0.4.229).
+    distribute-charge-wide: func(player: string, source: s32, targets: list<s32>, limit: u64) -> u64;
 
     /// Wears the item in a slot as its use does (API 0.4.158): Unbreaking may spare it, nothing of a player
     /// in creative mode wears, and one that bears no more goes with the sound of a breaking item.
@@ -101,7 +114,11 @@ interface items {
         fluid: identifier,
         /// Thousandths of a bucket; all of it goes or nothing.
         amount: u32,
-        /// What the item becomes; empty for nothing.
+        /// What the item becomes; empty for nothing. An item that gives its fluid away and becomes itself
+        /// is an endless source (API 0.4.229), as an item whose `IFluidHandlerItem.drain` of Forge always
+        /// gives: it pours what fits, up to `amount` at a time, and stays where it is with its
+        /// components, also in a slot with `bucket` that has `out`. `fluid-of` tells `amount`, not
+        /// `whole`, and `with-fluid` with less in it is the same item.
         becomes: identifier,
         /// The item takes the fluid; else it gives it away.
         fills: bool,
@@ -112,6 +129,19 @@ interface items {
     /// Entries with an item or a fluid nobody knows are left out; how many stay. On the server only;
     /// say it again after `/reload` when the data says it.
     set-fluid-transfers: func(transfers: list<fluid-transfer>) -> u32;
+    /// A stack that lies in an item (API 0.4.229).
+    record stack-inside {
+        /// The number of its slot, as `minecraft:container` or the machine counts it; none in a bundle.
+        slot: option<u32>,
+        item: item-stack,
+    }
+    /// What lies in one item of a stack, wherever the stack is (API 0.4.229): in the item of a container and
+    /// in one with `[items.inventory]` (both `minecraft:container`), in the item of a machine that took its
+    /// slots along (`keep`), in a bundle. What a slot only shows (`config`, `shown`) is saved with the
+    /// rest, but is no thing, and is left out: whoever destroys an item gives this back and makes
+    /// nothing of nothing. A crossbow's arrows, the shares of `[machines.drawer]` and what mods keep in
+    /// `minecraft:custom_data` are not told. Things in those things: ask again.
+    inside: func(item: item-stack) -> list<stack-inside>;
     /// What lies in the inventory inside an item (`[items.inventory]`), the slots that hold
     /// something; none when the slot holds no such item.
     contents: func(owner: owner, index: s32) -> option<list<slot>>;
@@ -123,6 +153,19 @@ interface items {
     insert: func(owner: owner, index: s32, item: item-stack) -> result<u32, string>;
     /// Opens the inventory inside the item in a slot of a player.
     open: func(player: string, index: s32) -> result<_, string>;
+    /// Opens a further menu over the item in a slot of a player (`[[item_menus]]`, API 0.4.230): the same slots
+    /// and numbers in another window, in place of the menu the player has open. Its clicks, its `shown` slots
+    /// and its list go to the mod as those of the item's own menu; `machines.menu-of` names the menu.
+    /// Slots have the same numbers in all menus of an item, those of its inventory (`place`): also in
+    /// `set-content`, in `menu-slots-handler` and in `put-away`; those only further menus show count too.
+    /// Refused when the menu is not one of that item.
+    open-menu: func(player: string, index: s32, menu: identifier) -> result<_, string>;
+    /// What a `config` slot inside an item asks for (API 0.4.230), as `machines.picture-at` says it of a machine;
+    /// slots are counted as the inventory of the item has them.
+    picture-at: func(owner: owner, index: s32, slot: u32) -> option<picture>;
+    /// Sets what `config` slots inside an item ask for, or empties them with none (API 0.4.230), as
+    /// `machines.set-pictures` does in a machine: all of them or, when one does not fit, none.
+    set-pictures: func(owner: owner, index: s32, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>;
     /// What a player wears in the extra equipment slots that mods declared
     /// (`[[equipment_slots]]`). `inventory` reaches these slots by the same indexes, and
     /// `inventory.slot-index` knows them as `worn.<mod>:<slot>.<number>`, counted from 0.
@@ -148,6 +191,11 @@ interface items {
     /// charged crossbow). Without it `refuse` uses the click up. False, and
     /// nothing happens, at any other time and on the client.
     pass-on: func(player: string) -> bool;
+    /// Called while the mod answers `dispense-handler.dispense` (API 0.4.229): the dispenser clicks as it
+    /// fails, whatever the answer is, as after `setSuccess(false)` of an `OptionalDispenseItemBehavior`
+    /// that lets one of the item fly out all the same. The smoke stays. False, and nothing happens,
+    /// at any other time and on the client.
+    fail-dispense: func() -> bool;
     /// A number of its own of the item in a slot (`values` of `[items.inventory]`), which
     /// buttons and number fields of its menu set: 0 until set. None when the slot holds no item
     /// with such a number. Since 0.4.95.
@@ -166,13 +214,24 @@ interface items {
         /// burn it for half as long.
         burn-ticks: u32,
         /// What stays in the crafting grid when a recipe takes the item, `minecraft:bucket` for
-        /// a bucket of water or milk; none for most items.
+        /// a bucket of water or milk, or what `crafting_remainder` of a mod's item says (API 0.4.229):
+        /// the item itself for one that stays as it is. None for most items.
         remainder: option<identifier>,
     }
 
     /// What every stack of an item has in common: of the game's items and those of mods. None
     /// for an id nobody knows. On the server only. Since API 0.4.109.
     info: func(item: identifier) -> option<item-info>;
+    /// The block an item places (API 0.4.229), the game's `BlockItem.getBlock`: `minecraft:redstone_wire` for
+    /// redstone, `minecraft:wheat` for wheat seeds and none for wheat, the block that stands for a
+    /// torch, a sign and a banner. None for an item that places none and for one nobody knows; a
+    /// mod's block with `base` counts as none. On the client too.
+    block-of: func(item: identifier) -> option<identifier>;
+    /// The item of a block (API 0.4.229), the game's `Block.asItem`: `minecraft:redstone` for the wire,
+    /// `minecraft:torch` for one on a wall, `minecraft:cauldron` for one with water in it. None for a block
+    /// without an item, as water, fire and the stem of a melon that bears one, and for one nobody knows. On
+    /// the client too, where `view.picked-item` tells what the middle button gives instead.
+    item-of: func(block: identifier) -> option<identifier>;
     /// A stack as the engine itself writes it (API 0.4.149): its components in the text in which every
     /// call gives them, so that the same components are the same text, and without those that only
     /// repeat what the item has anyway. For components a mod put together itself or read in the
@@ -190,6 +249,26 @@ interface items {
     /// language; on the client (API 0.4.161) plain text in the language of its player. None for an
     /// empty stack and for an item nobody knows.
     name-of: func(item: item-stack) -> option<text>;
+
+    /// How rare an item is, as the game's `Rarity` (API 0.4.229). The game writes the name in white,
+    /// yellow, aqua and light purple.
+    enum rarity {
+        common,
+        uncommon,
+        rare,
+        epic,
+    }
+
+    /// How rare a stack is (API 0.4.229), as the game's `ItemStack.getRarity`: its component
+    /// `minecraft:rarity`, else that of the item, and higher with enchantments on it: common and
+    /// uncommon become rare, rare becomes epic. None for an empty stack and for an item nobody knows.
+    rarity-of: func(item: item-stack) -> option<rarity>;
+    /// A stack as chat names it (API 0.4.229), the game's `ItemStack.getDisplayName`: its name in square
+    /// brackets in the colour of its rarity, slanted when somebody gave it, with the tooltip of the
+    /// stack under the mouse. A text component to put into a message (`with` of a `translate`), as
+    /// `/give` tells what it gave. None for an empty stack, for an item nobody knows, and on the client,
+    /// which has `name-of` and `rarity-of`.
+    display-name-of: func(item: item-stack) -> option<text>;
     /// What a tab of the mod in the creative inventory (`[[tabs]]`) lists from now on, in place of
     /// its `items` (API 0.4.179): stacks with their components, so that one item stands there in
     /// every material it is made of, at most 8192. The search of the inventory finds them as
@@ -223,7 +302,8 @@ interface item-handler {
         /// The slot it is in, for `items` and `inventory`.
         index: s32,
         item: item-stack,
-        /// Its charge, 0 for items without one.
+        /// Its charge, 0 for items without one. API 0.4.229: at most 4294967295, here and in the
+        /// other records; `items.charge-wide` at `index` gives a wider one in full.
         charge: u32,
         /// How long it is held; 0 for the click.
         ticks: u32,
@@ -295,7 +375,10 @@ interface item-handler {
     /// The player no longer holds the item in use.
     ended: func(item: item-use, ending: ending);
     /// A player hits something living with the item, before `event.entity-damage`: returns the
-    /// damage before armor; 0 or less refuses the hit.
+    /// damage before armor; 0 or less refuses the hit. Since API 0.4.229 also a hit that takes nothing
+    /// (`amount` 0), as `onLeftClickEntity` of Forge: under weakness, where a positive answer hurts all
+    /// the same, and at an armor stand where the player may change nothing, where the answer changes
+    /// nothing.
     hit: func(strike: strike) -> f32;
     /// Every `tick` ticks of `[items.carried]`: all such items of all players in one call, at
     /// most 1024 at a time.
@@ -317,7 +400,7 @@ interface use-on-handler {
         /// The slot it is in, for `inventory` and `items`.
         index: s32,
         item: item-stack,
-        /// Its charge, 0 for items without one.
+        /// Its charge, 0 for items without one; at most 4294967295 (API 0.4.229), as in `item-use`.
         charge: u32,
         dimension: identifier,
         pos: block-pos,
@@ -438,7 +521,8 @@ interface dispense-handler {
         shot(item-stack),
         /// It did not work: the dispenser clicks as it fails, and nothing changes.
         failed,
-        /// What a dispenser does with any item: one of it flies out.
+        /// What a dispenser does with any item: one of it flies out. After `items.fail-dispense`
+        /// (API 0.4.229) with the click of a failure.
         thrown,
     }
 

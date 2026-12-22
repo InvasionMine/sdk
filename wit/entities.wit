@@ -5,6 +5,8 @@ interface entities {
     use types.{identifier, vec3, rotation, entity, item-stack};
     // For the blows, digging and the off hand (API 0.4.179).
     use types.{hand, block-pos, direction};
+    // For the names in chat (API 0.4.229).
+    use types.{text};
 
     record attribute-value {
         /// With every modifier.
@@ -57,6 +59,22 @@ interface entities {
     /// stands, merchants and animals that only a player tames. Refused for an item nobody knows. On
     /// the server only.
     use-item: func(uuid: string, item: item-stack) -> result<option<item-stack>, string>;
+    /// Whether shears would take something off an entity now, as the game asks (`readyForShearing`,
+    /// API 0.4.229): a grown sheep with its wool, a grown mooshroom, a bogged with its mushrooms, a snow
+    /// golem with its pumpkin, a copper golem with a flower on its antenna, a sulfur cube with a block
+    /// inside. False for anything else, for what is not there, and on the client.
+    shearable: func(entity: string) -> bool;
+    /// Shears an entity as the game's shears do (API 0.4.229): its sound, the sheep without its wool, the
+    /// mooshroom a cow, the game event `shear`; but what comes off comes back here instead of falling:
+    /// what the game's shearing loot table gives for it, rolled as with plain shears (the wool of the
+    /// sheep's colour), or what it carried (a copper golem's flower, a sulfur cube's block). `by` is
+    /// the online player who shears: the sound is in the category of players, the game event is
+    /// theirs and a sulfur cube's block counts for their trigger `player_sheared_equipment`, as when
+    /// they click with shears; without it the sound is in the category of blocks, as from a
+    /// dispenser, and the event is nobody's. No tool wears, no lead is cut, nothing the mob wears
+    /// comes off. An error when the entity is not there or is a player, has nothing to shear
+    /// (`shearable`), or `by` is no player online. On the server only.
+    shear: func(entity: string, by: option<string>) -> result<list<item-stack>, string>;
     /// A right click of a player on an entity (API 0.4.194), as if their client had sent it, at any distance:
     /// the event `entity-interact` for other mods, then the entity with what is in `hand`, or with an
     /// empty hand; it costs the player what it costs in the game, and the arm swings. `point` is where
@@ -82,6 +100,11 @@ interface entities {
     /// without a sound, so the game's clients take it too), and its jumps and falls go on as they
     /// were; `set-velocity` would put back the velocity of a moment ago. On the server only.
     add-velocity: func(uuid: string, delta: vec3) -> bool;
+    /// Sets how far an entity or a player has fallen so far, in blocks (API 0.4.229), as a mod of the
+    /// game writes `fallDistance`: 0 begins the fall anew, and it lands unhurt if the ground is near.
+    /// Nothing moves by it, and what falls on falls on from there. False for what is not there, for
+    /// less than 0 and for what is no number. On the server only.
+    set-fall-distance: func(uuid: string, blocks: f64) -> bool;
     /// Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
     damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>;
     /// The entity's data as SNBT: all of it with an empty path, or what an NBT path
@@ -115,6 +138,7 @@ interface entities {
     /// Command tags (`/tag`).
     add-tag: func(uuid: string, tag: string) -> bool;
     remove-tag: func(uuid: string, tag: string) -> bool;
+    /// API 0.4.229: during `projectile-hit` this knows the impacting shot too, even when marked for removal.
     has-tag: func(uuid: string, tag: string) -> bool;
 
     /// Sets the health of a living entity or a player: more than 0, at most its maximum
@@ -189,6 +213,38 @@ interface entities {
     /// Whether entities of a kind do not burn (`fireImmune` of the entity type, API 0.4.194): the blaze, the
     /// wither, a mob of a mod with `fire_immune`. False for a kind nobody knows.
     fire-immune: func(kind: identifier) -> bool;
+
+    /// What a kind of entity is by the classes and interfaces of the game, which mods written in Java
+    /// ask for with `instanceof` (API 0.4.229).
+    flags kind-traits {
+        /// `LivingEntity`: it has health. Players, armor stands and mannequins too.
+        living,
+        /// `Mob`: what lives and has a mind of its own, so none of those three.
+        mob,
+        /// `Enemy`: what golems, snow golems and conduits hunt. Slimes, magma cubes, ghasts, phantoms,
+        /// shulkers, hoglins and the dragon are enemies and no `monster`. The sulfur cube, the camel
+        /// husk, the zombie horse and the zombie nautilus are no enemies, though they spawn as
+        /// monsters do.
+        enemy,
+        /// `Monster`: the enemies built on that class.
+        monster,
+        /// `Animal`: what breeds, the undead mounts too.
+        animal,
+        /// `AgeableMob`: animals, villagers and traders, squids, dolphins, slimes and other cubes.
+        ageable,
+        /// `TamableAnimal`: wolves, cats, parrots and nautiluses; not horses, llamas and camels.
+        tameable,
+        /// `Projectile`: arrows, tridents, snowballs, fireballs, potions, fishing bobbers, rockets.
+        projectile,
+        /// `VehicleEntity`: boats, rafts and minecarts.
+        vehicle,
+    }
+
+    /// What a kind of entity is (API 0.4.229), one of the game or of a mod: `minecraft:zombie`. One of a
+    /// mod is what the kind it is `like` is; but one with a `category` of its own is an enemy and a
+    /// monster when that is `monster`, and else neither. None for a kind nobody knows. On the client
+    /// too.
+    traits-of: func(kind: identifier) -> option<kind-traits>;
     /// Sets that time (API 0.4.179), 200 at most: 0 lets the next hit land in full at once. False for
     /// what is not there or does not live, and on the client.
     set-hurt-cooldown: func(uuid: string, ticks: u32) -> bool;
@@ -278,6 +334,12 @@ interface entities {
     /// player that rides what carries it, of others their velocity. None for what is not there,
     /// and on the client.
     known-movement: func(uuid: string) -> option<vec3>;
+    /// Whether an entity or a player swings an arm now (API 0.4.229), as the server of the game counts it
+    /// (`swinging`): from the tick of the swing, 7 ticks in all; fewer with haste, more with mining
+    /// fatigue, and as many as the item says after a blow with one that has its own
+    /// (`minecraft:attack_animation`). Digging swings all the time. False for what does not live or
+    /// is not there, and on the client.
+    swinging: func(uuid: string) -> bool;
     /// API 0.4.194: a player spins for `ticks` as with a trident of Riptide (`startAutoSpinAttack` of
     /// 1.20), and strikes the first living thing it touches as with a click: with what it holds in
     /// the main hand. It does not move by that: give it a velocity. Every client sees the spin. 0
@@ -292,6 +354,14 @@ interface entities {
     /// none: as ever. Kept while the entity is loaded or the player online, not saved. False when it
     /// is not there, for a step not above 0, and on a client.
     snap-knockback: func(uuid: string, step: option<f64>) -> bool;
+    /// An entity or a player as chat names it (API 0.4.229), the game's `Entity.getDisplayName`: the name
+    /// of the player, or the one somebody gave the entity, or that of its kind, with the prefix, the
+    /// suffix and the colour of its team (`/team`). A click with Shift puts the player's name or the
+    /// entity's UUID into the line being typed, a click on a player starts a `/tell` to them, and
+    /// with advanced tooltips (F3+H) the name tells under the mouse who that is. A text component to
+    /// put into a message (`with` of a `translate`), as the game's commands name whom they changed.
+    /// None for what is not there, and on the client.
+    display-name-of: func(uuid: string) -> option<text>;
 }
 
 /// Slots of entities and of block containers, numbered as `/item` numbers them: 0 to 53 a
@@ -327,7 +397,8 @@ interface inventory {
     contents: func(owner: owner) -> list<slot>;
     /// None when there is no such slot; an empty slot holds `minecraft:air`.
     get: func(owner: owner, index: s32) -> option<item-stack>;
-    /// Replaces what a slot holds; whether the slot took it.
+    /// Replaces what a slot holds; whether the slot took it. What is put on sounds as in the game,
+    /// but not the same item with other data: that is changed where it is worn, in silence (API 0.4.229).
     set: func(owner: owner, index: s32, item: item-stack) -> result<bool, string>;
     /// Adds a stack to a container or a player's inventory; how many did not fit.
     insert: func(owner: owner, item: item-stack) -> result<u32, string>;
@@ -335,6 +406,14 @@ interface inventory {
     /// inventory and off hand (armor stays on); how many it took. A mod's item matches its own
     /// id only.
     take: func(owner: owner, item: string, count: u32) -> u32;
+    /// The hotbar slot, 0 to 8, a picked block goes to, as the game chooses it: the next empty one
+    /// from the selected slot on, else the next that holds nothing enchanted, else the selected
+    /// one. None when the player is not online. On the server only. API 0.4.230.
+    slot-to-pick: func(player: string) -> option<u32>;
+    /// Selects a slot of a player's hotbar, 0 to 8, on the player's screen too; whether it did. A
+    /// player who carries something in both arms (`carrying`) keeps the slot. On the server only.
+    /// API 0.4.230.
+    select-slot: func(player: string, slot: u32) -> bool;
 
     /// A face of a block with a container, as a hopper or a pipe reaches the container from there:
     /// a furnace takes what it smelts from above and fuel from the sides and gives what it made
@@ -570,6 +649,17 @@ interface lying {
     /// moved, not the number accepted. Pickup rules and experience hooks still apply.
     attract: func(player: string, items: u32, experience: u32, ignored: list<identifier>) -> u32;
 
+    /// A player touches things wherever they lie (API 0.4.230), as if they stood on them: those of the UUIDs that may
+    /// be picked up now go into the inventory, by way of `pickup-handler`, at the end of the tick. A
+    /// thing whose pickup delay runs, or that is another player's, stays. How many things there were,
+    /// at most 1024. A magnet that moves nothing: `in-box` says what is near.
+    touch: func(player: string, things: list<string>) -> u32;
+
+    /// For `pickup-handler.take` alone (API 0.4.230): when the mod takes all of the stack it hears of
+    /// now, the thing just goes away. Without this it flies to the player with the sound of picking
+    /// up, as if it had come into the inventory.
+    quietly: func();
+
     /// Damage this explosion would inflict on one of the watched things in the current
     /// lying-handler.blasted call. Zero outside the call and for any other UUID. API 0.4.204.
     blast-damage: func(uuid: string) -> f32;
@@ -650,7 +740,8 @@ interface projectiles {
     shoot-from: func(shooter: string, projectile: identifier, speed: option<f32>, spread: option<f32>) -> result<entity, string>;
     /// Sends a flying projectile with `homing` after `target`, which must be in its dimension, or
     /// with none after the nearest it sees. False when it does not home, is gone or the target
-    /// is not there. Since 0.4.54.
+    /// is not there. Since 0.4.54. API 0.4.229: one like an arrow too; with none it looks at once,
+    /// whatever its `every`.
     home-on: func(projectile: string, target: option<string>) -> bool;
     /// Makes a flying projectile of `[[projectiles]]` like a snowball go off near `target` without striking
     /// it, as a fuse does (API 0.4.210): within a block of its feet, or as soon as it begins to move away
@@ -830,6 +921,14 @@ interface projectiles {
     /// Without it, as before, it never strikes the one it went through last. Not saved. False for
     /// no projectile and on the client.
     strikes-again: func(projectile: string, again: bool) -> bool;
+    /// API 0.4.229: with `on`, a projectile without a shooter hits as a player's, as the arrow of a
+    /// `FakePlayer` of Forge that a machine fires: whom it kills leaves experience and what only a
+    /// player's kill leaves, and it hurts the ender dragon. Nobody is that player: no mob is angry at
+    /// anybody, nobody gets an advancement, the messages and events name no attacker. An arrow or a
+    /// trident flies through players (`canHarmPlayer` of such a player is always false). A shooter who
+    /// is there comes first: then it changes nothing. Its explosion stays nobody's. Not saved. False
+    /// for no projectile and on the client.
+    as-player: func(projectile: string, on: bool) -> bool;
 
     /// API 0.4.194: how a projectile pulls dropped items to itself (`rest.pull`).
     record pull {
@@ -924,4 +1023,35 @@ interface launch-handler {
     }
 
     launched: func(shot: launched-shot);
+}
+
+/// Optional, on the server (API 0.4.229): the projectiles of this mod's `[[projectiles]]` with
+/// `tick = true`, every tick after each had its own (flew, struck, stuck or lay), as the `tick` of
+/// a projectile of a Forge mod runs its code after `super.tick()`: the water and lava orbs of
+/// ProjectE. The world `shot-tick-mod`. Only the mod that declared a projectile hears of it, and only
+/// while its chunk has entities that tick; one that ended in its tick (a hit, its `lifetime`) or
+/// before the call does not come. Those of one tick in one call for each dimension, at most 1024 at
+/// once; no call without any, and nothing is looked at while no mod has the handler. A mod that is
+/// over its time for the tick misses them. The mod changes them with `entities` and `projectiles`:
+/// `entities.remove` ends one where it is, without a hit; `entities.set-velocity` turns it.
+interface shot-tick-handler {
+    use types.{entity};
+
+    record ticked-shot {
+        /// As it is after its tick: its dimension, place and velocity (blocks a tick).
+        projectile: entity,
+        /// Ticks since it appeared or was loaded, as `scheduler.at-age` counts them: one loaded again
+        /// begins at 0, as `tickCount` of the game does.
+        age: u32,
+        /// Water touches it.
+        in-water: bool,
+        /// Lava touches it.
+        in-lava: bool,
+        /// One like an arrow sticks in a block; one like a snowball lies on one, waiting for its `fuse`.
+        resting: bool,
+        /// The UUID of whom one with `homing` chases now; none while it has found nobody.
+        target: option<string>,
+    }
+
+    ticked: func(shots: list<ticked-shot>);
 }

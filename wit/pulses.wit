@@ -1,0 +1,112 @@
+// Part of the package tachyon:api (its description is in api.wit): lights that run along the cables of mods.
+
+/// Lights running along cables, as AE2 Traffic Monitor shows what moves through a network (API 0.4.230).
+/// A mod gives the way once: the blocks it goes through and how thick the cable is in each. The engine
+/// moves the light, finds it a lane beside the others, draws it with its halo and forgets it at the end,
+/// so a light costs the mod nothing while it runs. Only our clients see them; clients of the game are told
+/// nothing.
+///
+/// Called on the server for the players near the way, on the client for its own player.
+interface pulses {
+    use types.{block-pos, identifier};
+
+    /// How a light looks.
+    enum effect {
+        /// A short light of one color on one of eight lanes of the cable.
+        plain,
+        /// The colors of the rainbow, along the cable and in time.
+        rgb,
+        fire,
+        aurora,
+        ocean,
+        twinkle,
+        synthwave,
+        /// From blue to red by `heat`.
+        heat,
+        glitch,
+    }
+
+    /// A block of a way.
+    record stop {
+        /// Its number in `run.dimensions`.
+        dimension: u32,
+        pos: block-pos,
+        /// Half as thick as the cable, in blocks; with 0 the light does not show in this block.
+        half: f32,
+        /// The sides the cable goes to from its middle: 1 down, 2 up, 4 north, 8 south, 16 west, 32 east.
+        arms: u32,
+        /// The two arms are one straight piece without a core: the light shows in the middle too.
+        straight: bool,
+        /// `0xRRGGBB`: the color of a light here that has none of its own.
+        color: u32,
+    }
+
+    /// A run over the whole way at once instead of one light, as a network that wakes: red flicker spreads
+    /// from the first block, flashes green when `seconds` are over and fades. Runs from one block share
+    /// their caption and flash together.
+    record sweep {
+        /// 1 to 60.
+        seconds: f32,
+        /// Blocks a second, 0.1 to 1000.
+        speed: f32,
+        /// So many blocks from the first one another run shows already.
+        skip: u32,
+        /// Three lines over the first block or none: one typed letter by letter at the start, one with how
+        /// much is done (`%s` is the percent), one typed at the end.
+        caption: list<string>,
+    }
+
+    record run {
+        /// `minecraft:overworld`; 1 to 16.
+        dimensions: list<identifier>,
+        /// 2 to 1024. Between blocks that do not touch, and between dimensions, the light jumps.
+        stops: list<stop>,
+        /// `0xRRGGBB`, or none for the colors of the stops.
+        color: option<u32>,
+        effect: effect,
+        /// 0 to 255, for `effect.heat`.
+        heat: u32,
+        /// `effect` and `color` do nothing then.
+        sweep: option<sweep>,
+    }
+
+    /// Shows a run to the players of its dimensions who are at most `range` blocks (up to 1024) from the box
+    /// around its stops there. How many were told.
+    show: func(run: run, range: f64) -> result<u32, string>;
+    /// Ends the sweeps from this block, with their captions, for all players of the dimension.
+    cancel: func(dimension: identifier, pos: block-pos) -> result<_, string>;
+
+    /// Lights of this mod light up the blocks around them.
+    record spill {
+        /// 0 to 2.
+        strength: f32,
+        /// Blocks, 0.5 to 8.
+        radius: f32,
+    }
+
+    /// How this client shows the runs of this mod: its settings.
+    record look {
+        shown: bool,
+        /// Sweeps show too.
+        sweeps: bool,
+        /// Blocks a second, 1 to 200.
+        speed: f32,
+        /// Of a plain light, in blocks, 0.0625 to 0.25.
+        length: f32,
+        /// Lights without a color of their own take that of the cable, else a pale blue one.
+        cable-color: bool,
+        glow: bool,
+        spill: option<spill>,
+        /// A run starts up to so many ticks later, so that not all start together; 0 to 20.
+        jitter: u32,
+        /// Lights at once, 8 to 4096; the oldest go.
+        most: u32,
+    }
+
+    /// How this client shows the runs of this mod, until the next call. Without one: speed 24, length 0.125, the
+    /// colors of the cables, glow without spill, jitter 4, at most 256. Ignored on the server.
+    set-look: func(look: look);
+    /// The color of an effect, `0xAARRGGBB`, `behind` the head of the light (0 to 1) and `along` blocks along the
+    /// cable after `seconds`: for a sample in a window. `base` is the color of the light.
+    sample: func(effect: effect, behind: f32, along: f32, seconds: f32, base: u32, heat: u32) -> u32;
+}

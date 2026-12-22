@@ -19,10 +19,12 @@ use crate::snbt::Compound;
 /// The component the keys are in.
 pub const CUSTOM_DATA: &str = "minecraft:custom_data";
 
-/// The charge of a stack of an item with `[items.charge]`; without it the stack has `start`.
+/// The charge of a stack of an item with `[items.charge]`; without it the stack has `start`. An int,
+/// or a long above 2147483647 (API 0.4.229: `tachyon_charge:5000000000L`), up to 2^53.
 pub const CHARGE: &str = "tachyon_charge";
 /// The most charge this stack has, in place of `max` of `[items.charge]` (0.4.16); without that table
 /// it gives a charge to this one stack, a vanilla armour with a jetpack built in (API 0.4.226).
+/// An int or a long, as `CHARGE`.
 pub const CHARGE_MAX: &str = "tachyon_charge_max";
 /// The id of the fluid in a stack of an item with `[items.fluid]`, as a string (0.4.50).
 pub const FLUID: &str = "tachyon_fluid";
@@ -46,10 +48,15 @@ pub const USE_ANIMATION: &str = "tachyon_use_animation";
 pub const USE_TICK: &str = "tachyon_use_tick";
 /// The length of the durability bar of this stack, 0 to 13 pixels, drawn in place of the one of
 /// its damage, and also when it has none (API 0.4.179). The game's clients draw the one of the
-/// damage.
+/// damage. In the `custom_data` among the `components` of the item it is the bar of the stacks
+/// without data of their own (API 0.4.226), and with [`BAR_STAYS`] beside it of all that do not have the
+/// key; so is [`BAR_COLOR`].
 pub const BAR_WIDTH: &str = "tachyon_bar_width";
 /// The colour of that bar, `0xrrggbb`; green without it.
 pub const BAR_COLOR: &str = "tachyon_bar_color";
+/// Beside the two in the `custom_data` among the `components` of the item, not 0: other data of a stack
+/// does not take the bar of its item away, and a stack changes each of the two keys by itself (API 0.4.229).
+pub const BAR_STAYS: &str = "tachyon_bar_stays";
 /// API 0.4.191: the id of a head or skull item (`minecraft:zombie_head`, a head of a mod) that this
 /// stack shows over the layers of its armour when worn on the head, as Tinkers' Construct's
 /// slimeskull wears the head of its mob. The game's clients show the armour alone.
@@ -66,7 +73,14 @@ pub const SNOW_WALK: &str = "tachyon_snow_walk";
 pub const INDESTRUCTIBLE: &str = "tachyon_indestructible";
 /// API 0.4.194: not 0: the stack stays with the player who dies with it, in its slot, as soulbound things
 /// of mods do; without it, and without `living.keep-slots-on-death`, it falls like any other.
+/// In the default components of an item it goes for all its stacks (API 0.4.229).
 pub const KEEP_ON_DEATH: &str = "tachyon_keep_on_death";
+/// API 0.4.229: three numbers `[x, y, z]`, each 0 to 16: the sweep of a sword with this stack reaches
+/// those in the box of the one struck grown by so much to each side along each axis, in place of the
+/// game's 1, 0.25 and 1, as the swords of ProjectE widen theirs with their charge. Anything else there
+/// leaves the game's box. In the default components of an item it goes for all its stacks but those with
+/// a word of their own.
+pub const SWEEP: &str = "tachyon_sweep";
 
 /// The text of the value under a key of the `custom_data` in the components of a stack, as
 /// `item-stack.components` has them.

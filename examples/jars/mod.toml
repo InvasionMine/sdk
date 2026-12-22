@@ -1,0 +1,41 @@
+# Jars: honey in jars, and recipes whose result the code of the mod makes (API 0.4.229). What a jar holds is a
+# number in the data of its stack. The recipes are files as any other, so the recipe book shows, unlocks
+# and lays them out and crafters make them; only what comes out says the code, with the grid in hand: a
+# jar with all the honey that lay there, or nothing when it does not fit.
+[mod]
+id = "jars"
+name = "Jars"
+version = "0.1.0"
+# [[recipe_types]] with like and assembled, assembled of [[items]], assembly-handler
+api = "^0.4.229"
+# On the client too: there the code answers other mods that craft in thought (`recipes::craft`).
+environment = "both"
+entry = "jars.wasm"
+description = "Банки с мёдом: рецепты лежат файлами, а что выйдет из сетки, говорит код мода"
+authors = ["tachyon"]
+
+# Files in data/*/recipe with "type": "jars:gathering" have the fields of the game's shapeless recipe and are
+# that in all but the result, as a recipe class of a Forge mod with an `assemble` of its own.
+[[recipe_types]]
+id = "gathering"
+like = "minecraft:crafting_shapeless"
+assembled = true
+
+# Holds 1000.
+[[items]]
+id = "jar"
+like = "minecraft:gunpowder"
+name = "Jar"
+model = "minecraft:glass_bottle"
+components = { max_stack_size = 1 }
+
+# Holds 9000. The code is asked whatever recipe makes it, one of the game's types and one of another
+# pack too, as a handler of Forge's `ItemCraftedEvent` hears of every item crafted:
+# `big_jar_in_wood.json` is a shaped recipe of the game.
+[[items]]
+id = "big_jar"
+like = "minecraft:gunpowder"
+name = "Big Jar"
+model = "minecraft:honey_bottle"
+components = { max_stack_size = 1 }
+assembled = true

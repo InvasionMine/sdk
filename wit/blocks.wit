@@ -188,6 +188,55 @@ interface pickup-handler {
     take: func(pickup: pickup) -> u32;
 }
 
+/// What the hands of players just did (API 0.4.230), as the wireless terminals of AE2 keep the hand full from
+/// their network: a mod may say how many of the stack are there from now on. On the server, for
+/// players in survival and adventure; only stacks with something in them. A mod that is in the middle
+/// of another call, or over its time for the tick, is not asked. The world `hands-mod`.
+interface hands-handler {
+    use types.{item-stack};
+
+    /// When it is.
+    enum hand-moment {
+        /// A click on a block, after the mods let it through and before the block and the item have
+        /// their turn (`RightClickBlock` of NeoForge).
+        before-block,
+        /// The same click, when all is done.
+        after-block,
+        /// A click on an entity, before it has its turn (`EntityInteract`).
+        before-entity,
+        /// Food or a drink is used up (`LivingEntityUseItemEvent.Finish`): `item` is the stack as it was
+        /// before, `left` what is in the hand now.
+        finished,
+        /// Some of the stack was dropped with the drop key.
+        dropped,
+        /// A bow is drawn: the stack its arrow will come from (`ArrowNockEvent`).
+        nocks,
+        /// The string is let go, before the arrow leaves its stack (`ArrowLooseEvent`).
+        looses,
+    }
+
+    record hand-use {
+        /// The player's UUID.
+        player: string,
+        moment: hand-moment,
+        /// The slot of the player's inventory, as in `inventory`: 0 to 8 is the hotbar, 40 the second
+        /// hand. Arrows may lie anywhere.
+        slot: u32,
+        item: item-stack,
+        /// What is there now: the same stack, except after `finished`.
+        left: item-stack,
+    }
+
+    /// How many of `item` are in the slot from now on, 0 to a stack; `none` changes nothing. The mod takes
+    /// what is added from somewhere, and keeps what is taken off. Not when something else is in the
+    /// slot by now. The first mod that says a number is the only one.
+    spent: func(used: hand-use) -> option<u32>;
+
+    /// The player picked a block or an entity with the middle button and does not carry its item: the game
+    /// does nothing then. The mod may put the item into the inventory and select its slot.
+    not-carried: func(player: string, item: item-stack);
+}
+
 /// How fast players dig blocks, as `PlayerEvent.BreakSpeed` of Forge: when a player starts to dig
 /// a block, the mods say a factor of the speed. On the server; mods are asked in load order and
 /// their factors multiply. The engine gives the player a modifier of the attribute

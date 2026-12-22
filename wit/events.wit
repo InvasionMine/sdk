@@ -160,8 +160,8 @@ interface events {
         mod-message(mod-message),
         /// Always delivered. Since 0.3.
         channel-message(channel-message),
-        /// Client: a key this mod registered with `keys.register` was pressed. Always
-        /// delivered. Since 0.3.
+        /// Client: a key this mod registered with `keys.register` was pressed, with the modifier
+        /// key that `keys.register-with` asks for (API 0.4.229). Always delivered. Since 0.3.
         key-pressed(string),
         /// Client: a button on this mod's screen was clicked; carries the button's id. Always
         /// delivered. Since 0.3.
@@ -451,7 +451,9 @@ interface motion-handler {
 /// when the server's files of `pack-files` and the recipes of the mod's kinds (`recipes`) came:
 /// after joining and after every `/reload`.
 interface data-reload-handler {
-    /// The data packs are loaded again: what the mod read of recipes and tags may be old.
+    /// The data packs are loaded again: what the mod read of recipes and tags may be old. A mod
+    /// that has spent its time for the tick, or that asked for `/reload` itself, hears it as the
+    /// next tick begins (API 0.4.229).
     data-reloaded: func();
 }
 
@@ -460,6 +462,7 @@ interface data-reload-handler {
 /// the mod read with `resource-files` may be old (API 0.4.179). A mod that exports it is built for
 /// the world `resource-reload-mod`.
 interface resource-reload-handler {
+    /// As `data-reloaded`, for the resource packs.
     resources-reloaded: func();
 }
 

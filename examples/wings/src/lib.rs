@@ -17,7 +17,8 @@
 //! boots (`game::set_bounce`), with `Motion::landed` sparing the fall unless it sneaks; `/steady`
 //! keeps the player's pace while it eats or draws a bow (`game::set_use_speed`). `/stride` pushes the
 //! player while it walks forward, lets it step a block high and steer in the air, as the Boots of the
-//! Traveller of Thaumcraft (`game::set_walk_push`, API 0.4.201), and leap while it jumps with the sprint key
+//! Traveller of Thaumcraft (`game::set_walk_push`, API 0.4.201), see a little wider as the speed shows
+//! (`game::set_fov_shift`, API 0.4.229), and leap while it jumps with the sprint key
 //! held and run faster while it sprints, as the quantum boots and leggings of IndustrialCraft
 //! (`game::set_jump_push`, `game::set_sprint_push`, API 0.4.226). `/jetpack` makes whatever charged item the player
 //! wears on the chest a jetpack that hovers (`game::set_jetpack`, API 0.4.226), and says so when the ground ends
@@ -261,6 +262,7 @@ fn stride(player: &str) -> Result<i32, String> {
         step: 1.0,
     };
     game::set_walk_push(player, (!has).then_some(boots))?;
+    game::set_fov_shift(player, if has { 0.0 } else { 0.05 })?;
     let leap = game::JumpPush {
         key: "key.sprint".into(),
         up: 0.3,

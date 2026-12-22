@@ -1,0 +1,22 @@
+# Prices: an item, or every item of a tag, costs something. `/prices of <item or #tag>` tells anybody,
+# `/prices set <item or #tag> <price>` and `/prices color <color>` are for operators and for whoever
+# a permissions mod granted `prices.edit` (API 0.4.229): part of a command behind a permission, an item or
+# a tag and a number of 64 bits as arguments, an error that shows its place in the line, and answers
+# as the game's commands give them. `/prices worth` adds up what the player carries, and objectives of
+# the criterion `prices:worth` show it (API 0.4.229).
+[mod]
+id = "prices"
+name = "Prices"
+version = "0.1.0"
+# commands::{require_permission, accept_long, accept_item_or_tag, blame, succeed}, [[criteria]], game::set_criterion
+api = "^0.4.229"
+environment = "server"
+entry = "prices.wasm"
+description = "Цены предметов и тегов: команда с правом, предметом или тегом и большим числом, свой критерий табло"
+authors = ["tachyon"]
+
+# What the things of a player cost: `/scoreboard objectives add rich prices:worth`, then
+# `/scoreboard objectives setdisplay list rich`. No command changes such a score.
+[[criteria]]
+id = "worth"
+read_only = true

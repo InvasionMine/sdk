@@ -1,0 +1,6 @@
+{
+  "type": "jars:gathering",
+  "category": "misc",
+  "ingredients": ["jars:jar", "minecraft:honey_bottle"],
+  "result": { "id": "jars:jar" }
+}

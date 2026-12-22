@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": { "B": "minecraft:glass_bottle" },
+  "pattern": ["B B", " B "],
+  "result": { "id": "jars:jar" }
+}

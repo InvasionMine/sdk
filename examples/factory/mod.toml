@@ -4,7 +4,9 @@
 id = "factory"
 name = "Factory"
 version = "0.1.0"
-api = "^0.4.189"  # API 0.4.190: ingredients and item predicates of code, recipes::remove
+# menu-slot-handler for player menus, machines::open_game_menu and open_menu_of,
+# click-guess-handler, transfer-handler
+api = "^0.4.229"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -52,6 +54,14 @@ color = "#40c0f0"
 id = "speed_upgrade"
 like = "minecraft:stick"
 name = "Speed Upgrade"
+
+# API 0.4.229: grinds raw iron in a crafting grid (`mortar_dust.json`) and stays there with all its data,
+# as an item of Forge whose `getCraftingRemainingItem` is itself.
+[[items]]
+id = "mortar"
+like = "minecraft:stick"
+name = "Mortar"
+crafting_remainder = "mortar"
 
 # Glazed terracotta gives the block its `facing`; `lit` is the mod's own.
 [[blocks]]
@@ -364,6 +374,27 @@ amounts = true
 max_items = 64
 [machines.menu]
 
+# A hand crusher without a block (API 0.4.229): `/factory pocket` opens it for the caller. The ore in it
+# is the player's own and stays when the menu closes; the slot on the right shows what the ore will
+# become while the menu is open, and a click there crushes one, as in the hand crusher above
+# (`menu-slot-handler` hears clicks on menus of `[[player_menus]]` too). It takes nothing that it
+# cannot crush, and a name typed in its field goes to the dust (`menu-text-handler`).
+# `/factory pocket <name or UUID>` shows an operator that of another player
+# (`machines::open_menu_of`).
+[[player_menus]]
+id = "pocket_crusher"
+name = "Pocket Crusher"
+[player_menus.menu]
+name = [44, 58, 88, 12]
+[[player_menus.slots]]
+kind = "input"
+x = 56
+y = 35
+[[player_menus.slots]]
+kind = "shown"
+x = 116
+y = 35
+
 # API 0.4.129: a frame, a bus of the mod's own without AE2 (a block with `bus`, the `[machines.on_bus]`
 # of its machine is its middle), and a sensor, a part that stands on a side of a bus and makes a
 # frame where none stands. `/factory part` puts one on through the code, names the parts and takes
@@ -438,6 +469,31 @@ name = "Fountain"
 [[machines]]
 id = "fountain"
 inventory = true
+
+# API 0.4.229: a chest whose slots the engine keeps, while the code says what hoppers and pipes put into
+# them and take out (`inventory = true` beside `slots`). The picture in the first slot names the one
+# thing that comes in, and the last of it stays. Any click on the picture takes it away
+# (`machines::clicked`); Shift does not set it (`shift = false`), and takes things out to the hotbar
+# first (`shift_out`).
+[[blocks]]
+id = "sorter"
+like = "minecraft:white_glazed_terracotta"
+name = "Sorter"
+
+[[machines]]
+id = "sorter"
+inventory = true
+[[machines.slots]]
+kind = "config"
+x = 26
+y = 35
+shift = false
+[[machines.slots]]
+x = 80
+y = 17
+grid = [4, 3]
+[machines.menu]
+shift_out = "hotbar"
 
 # API 0.4.147: a silo, whose code counts in its own memory what goes in and writes the number down when
 # somebody looks (`settles`, `machine-settle-handler`). The first thing stays in the slot and says

@@ -1,8 +1,10 @@
 //! Commands as a tree, and their arguments by name.
 
+use std::ops::{Bound, RangeBounds};
+
 use crate::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, MoreKind, MoreKindOf,
-    register, register_typed,
+    accept_item_or_tag, accept_long, blame, register, register_typed, require_permission,
 };
 use crate::api::types::{BlockPos, Entity, ItemStack, Player, Vec3};
 
@@ -13,10 +15,41 @@ pub struct Node {
     argument: Option<ArgumentKind>,
     /// One of the kinds of `register-typed` (API 0.4.179).
     more: Option<MoreKind>,
+    /// A kind said after the command is registered (API 0.4.229).
+    later: Option<LaterKind>,
+    /// The permission of the mod it is behind (API 0.4.229).
+    needs: Option<String>,
     runs: bool,
     permission: u8,
     suggestions: Vec<String>,
     children: Vec<Node>,
+}
+
+/// The kinds of `accept-long` and `accept-item-or-tag` (API 0.4.229).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LaterKind {
+    Long {
+        least: Option<i64>,
+        most: Option<i64>,
+    },
+    ItemOrTag,
+}
+
+/// What is said of a node of a command once it is registered (API 0.4.229).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Rule {
+    Kind(LaterKind),
+    Needs(String),
+}
+
+impl Rule {
+    fn say(&self, path: &[String]) -> Result<(), String> {
+        match self {
+            Self::Kind(LaterKind::Long { least, most }) => accept_long(path, *least, *most),
+            Self::Kind(LaterKind::ItemOrTag) => accept_item_or_tag(path),
+            Self::Needs(permission) => require_permission(path, permission),
+        }
+    }
 }
 
 /// A word of a command.
@@ -25,6 +58,8 @@ pub fn literal(word: &str) -> Node {
         name: word.to_owned(),
         argument: None,
         more: None,
+        later: None,
+        needs: None,
         runs: false,
         permission: 0,
         suggestions: Vec::new(),
@@ -58,6 +93,34 @@ pub fn snbt_argument(name: &str) -> Node {
     }
 }
 
+/// An argument that is a whole number of 64 bits in `range` (API 0.4.229), `0..` or `..=100`, with the
+/// errors of the game for others; [`Invocation::long_at`] reads it.
+pub fn long_argument(name: &str, range: impl RangeBounds<i64>) -> Node {
+    let least = match range.start_bound() {
+        Bound::Included(least) => Some(*least),
+        Bound::Excluded(below) => Some(below.saturating_add(1)),
+        Bound::Unbounded => None,
+    };
+    let most = match range.end_bound() {
+        Bound::Included(most) => Some(*most),
+        Bound::Excluded(above) => Some(above.saturating_sub(1)),
+        Bound::Unbounded => None,
+    };
+    Node {
+        later: Some(LaterKind::Long { least, most }),
+        ..argument(name, ArgumentKind::Word)
+    }
+}
+
+/// An argument that is an item, with components or without, or a tag of items (API 0.4.229):
+/// [`Invocation::item_at`] has the item, [`Invocation::text_at`] the tag (`#minecraft:planks`).
+pub fn item_or_tag(name: &str) -> Node {
+    Node {
+        later: Some(LaterKind::ItemOrTag),
+        ..argument(name, ArgumentKind::Word)
+    }
+}
+
 impl Node {
     /// The command may end here.
     pub fn runs(mut self) -> Self {
@@ -71,6 +134,14 @@ impl Node {
         self
     }
 
+    /// The permission of the mod this part needs (API 0.4.229), declared before the command is registered
+    /// (`permissions::declare("edit", 2)`), in place of a level: who was granted it sees and uses
+    /// the part whatever their level.
+    pub fn needs(mut self, permission: &str) -> Self {
+        self.needs = Some(permission.to_owned());
+        self
+    }
+
     /// Words to offer for an argument.
     pub fn suggest(mut self, words: &[&str]) -> Self {
         self.suggestions = words.iter().map(|&w| w.to_owned()).collect();
@@ -81,6 +152,23 @@ impl Node {
     pub fn then(mut self, child: Node) -> Self {
         self.children.push(child);
         self
+    }
+
+    /// What is said of this node and those after it once the command is registered, each with the
+    /// names that lead to it.
+    fn rules(&self, above: &[String], out: &mut Vec<(Vec<String>, Rule)>) {
+        let mut path = above.to_vec();
+        path.push(self.name.clone());
+        let kind = self.later.map(Rule::Kind);
+        let needs = self.needs.clone().map(Rule::Needs);
+        out.extend(
+            kind.into_iter()
+                .chain(needs)
+                .map(|rule| (path.clone(), rule)),
+        );
+        for child in &self.children {
+            child.rules(&path, out);
+        }
     }
 
     fn flatten(self, parent: Option<u32>, out: &mut Vec<CommandNode>, kinds: &mut Vec<MoreKindOf>) {
@@ -136,6 +224,12 @@ impl Command {
         self
     }
 
+    /// The permission of the mod the command needs (API 0.4.229), see [`Node::needs`].
+    pub fn needs(mut self, permission: &str) -> Self {
+        self.root = self.root.needs(permission);
+        self
+    }
+
     /// Adds something that can follow the name.
     pub fn then(mut self, child: Node) -> Self {
         self.root = self.root.then(child);
@@ -159,12 +253,16 @@ impl Command {
     }
 
     /// Registers it; with [`identifier`] or [`snbt_argument`] in it through `register-typed`
-    /// (API 0.4.179).
+    /// (API 0.4.179). What [`long_argument`], [`item_or_tag`] and [`Node::needs`] say goes after it
+    /// (API 0.4.229).
     pub fn register(self) -> Result<(), String> {
+        let mut rules = Vec::new();
+        self.root.rules(&[], &mut rules);
         match self.typed_spec() {
             (spec, kinds) if kinds.is_empty() => register(&spec),
             (spec, kinds) => register_typed(&spec, &kinds),
-        }
+        }?;
+        rules.iter().try_for_each(|(path, rule)| rule.say(path))
     }
 }
 
@@ -193,6 +291,20 @@ impl Invocation {
             ArgumentValue::Integer(value) => Some(*value),
             _ => None,
         }
+    }
+
+    /// The number of a [`long_argument`] (API 0.4.229).
+    pub fn long_at(&self, name: &str) -> Option<i64> {
+        self.text_at(name)?.parse().ok()
+    }
+
+    /// The error of an argument the mod reads itself (API 0.4.229): whoever ran the command sees `why`
+    /// and under it what they typed, red from the argument on, with `<--[HERE]`, as for a command the
+    /// game cannot read. `return call.wrong("color", "no such color");`
+    pub fn wrong<T>(&self, argument: &str, why: impl Into<String>) -> Result<T, String> {
+        // Without the place the error still says what is wrong.
+        let _ = blame(argument, 0);
+        Err(why.into())
     }
 
     pub fn number_at(&self, name: &str) -> Option<f64> {
@@ -279,6 +391,43 @@ mod tests {
             ]
         );
         assert_eq!(spec.nodes[3].suggestions, ["home"]);
+    }
+
+    #[test]
+    fn what_is_said_later_knows_its_place() {
+        let price = long_argument("price", 0..).runs();
+        let set = literal("set")
+            .needs("edit")
+            .then(item_or_tag("what").then(price));
+        let command = Command::new("prices", "Prices").needs("use").then(set);
+        let mut rules = Vec::new();
+        command.root.rules(&[], &mut rules);
+        let rules: Vec<_> = rules
+            .into_iter()
+            .map(|(path, rule)| (path.join(" "), rule))
+            .collect();
+        let long = |least, most| Rule::Kind(LaterKind::Long { least, most });
+        assert_eq!(
+            rules,
+            [
+                ("prices".to_owned(), Rule::Needs("use".into())),
+                ("prices set".into(), Rule::Needs("edit".into())),
+                ("prices set what".into(), Rule::Kind(LaterKind::ItemOrTag)),
+                ("prices set what price".into(), long(Some(0), None)),
+            ]
+        );
+        // The kind the list has stands for whatever is said later.
+        let (spec, kinds) = command.typed_spec();
+        assert_eq!(spec.nodes[3].argument, Some(ArgumentKind::Word));
+        assert!(kinds.is_empty());
+        for (node, bounds) in [
+            (long_argument("n", ..), (None, None)),
+            (long_argument("n", -5..=5), (Some(-5), Some(5))),
+            (long_argument("n", 1..10), (Some(1), Some(9))),
+        ] {
+            let (least, most) = bounds;
+            assert_eq!(node.later, Some(LaterKind::Long { least, most }));
+        }
     }
 
     #[test]

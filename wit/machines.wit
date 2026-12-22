@@ -5,7 +5,7 @@
 /// shows their menu; what a machine does is up to the mod, see `machine-handler`. The slots are
 /// those of a container: `inventory` reads and changes them. Since 0.4.2.
 interface machines {
-    use types.{identifier, block-pos, direction, item-stack, vec3};
+    use types.{identifier, block-pos, direction, item-stack, vec3, text};
     use inventory.{block-ref, slot};
 
     /// A machine in a loaded chunk.
@@ -248,19 +248,22 @@ interface machines {
     /// numbers of their slots as `inventory` has them: 0 to 35, and 99 for the other hand (API 0.4.171).
     /// No click, no key and no Shift moves them, as it is with the item whose own menu is open: a tool
     /// with a panel beside other menus cannot leave meanwhile. Each call takes the place of the one
-    /// before, and an empty list lets all go. False when no menu of a mod is open. On the server
-    /// only.
+    /// before, and an empty list lets all go. The player's game knows of them since API 0.4.229 and shows no
+    /// click on them; before, it moved the thing and put it back when the server answered. False when
+    /// no menu of a mod is open. On the server only.
     hold-slots: func(player: string, slots: list<s32>) -> bool;
     /// What the mouse of a player with an open menu carries (API 0.4.194); none when no menu is open or there
     /// is no such player, air when it carries nothing. On the server only.
     carried-stack: func(player: string) -> option<item-stack>;
     /// Puts something else on the mouse of a player with an open menu, or nothing with air (API 0.4.194): what
     /// it carried is gone. For windows that do with it what no slot does, as a tank a bucket is
-    /// emptied into. False without an open menu. Refused for an item nobody knows. On the server only.
+    /// emptied into. False without an open menu, and for a spectator, whose clicks the game does not
+    /// carry out (API 0.4.229). Refused for an item nobody knows. On the server only.
     set-carried-stack: func(player: string, item: item-stack) -> result<bool, string>;
     /// Takes back the click that `changed` of `menu-slot-handler` is told of (API 0.4.174): the slots of
-    /// the machine or the item, the player's inventory and what the mouse carries are as they were
-    /// before it, and the answer of `changed` counts for nothing. For slots whose rules only the code
+    /// the machine, the item or the player's menu of `[[player_menus]]` (API 0.4.229), the player's
+    /// inventory and what the mouse carries are as they were before it, and the answer of `changed`
+    /// counts for nothing. For slots whose rules only the code
     /// knows, what `accepts`, `most` and `when` cannot say. False outside of `changed`, and for a click
     /// that threw something out of the menu: that stays done. On the server only.
     refuse-click: func(player: string) -> bool;
@@ -270,6 +273,47 @@ interface machines {
     /// is placed against it. For a machine that refuses a player. False outside of `used` and for a
     /// player who did not click. On the server only.
     pass-click: func(player: string) -> bool;
+
+    /// How a player clicked in a menu (API 0.4.229), as the game names it.
+    enum menu-click-kind {
+        /// Button 0 takes or puts everything, button 1 half or one.
+        pickup,
+        /// With Shift.
+        quick-move,
+        /// A key that swaps with a slot of the player: button 0 to 8 for the hotbar, 40 for the
+        /// other hand.
+        swap,
+        /// The middle button of a player in creative mode.
+        clone,
+        /// The drop key: button 0 throws one, button 1 (with Ctrl) all.
+        throw,
+        /// A drag over several slots: what it puts comes with its end, which names no slot.
+        quick-craft,
+        /// A double click: collects things like the carried ones.
+        pickup-all,
+    }
+
+    /// A click of a player in the open menu (API 0.4.229).
+    record menu-click {
+        /// The slot of the machine, the item or the menu of `[[player_menus]]`, counting from 0 as
+        /// `update.slots` does; none when another place was clicked.
+        slot: option<u32>,
+        /// The slot of the player's inventory, as `inventory` numbers them; none when another
+        /// place was clicked.
+        player-slot: option<s32>,
+        kind: menu-click-kind,
+        button: u32,
+        /// What the slot showed before the click, air for nothing: `changed` comes after it, when a
+        /// picture (`config`) is another one already.
+        before: item-stack,
+    }
+
+    /// The click a player made that the server is at now (API 0.4.229): `changed` and `take-shown` of
+    /// `menu-slot-handler` ask which slot it was, and how. So the picture of a machine goes away
+    /// with any click on it, even one with the same thing, as the target of the condenser of
+    /// ProjectE does. None at any other time: a menu that opens and `arrange` are no clicks, nor is
+    /// one that a busy mod hears of a tick later. On the server only.
+    clicked: func(player: string) -> option<menu-click>;
 
     /// What one slot of a menu takes from one player (API 0.4.194).
     record slot-limit {
@@ -296,15 +340,31 @@ interface machines {
         most: u32,
     }
 
-    /// As `limit-slots`, but by what slots refuse (API 0.4.195): for a menu inside an item or of a machine
-    /// whose slots have rules only the code knows, as those of the modifiers in a tool of Tinkers'
-    /// Construct. Name the items among those the player has that a slot does not take: Shift then
+    /// As `limit-slots`, but by what slots refuse (API 0.4.195): for a menu inside an item, of a machine
+    /// or of `[[player_menus]]` (API 0.4.229) whose slots have rules only the code knows, as those of
+    /// the modifiers in a tool of Tinkers' Construct. Name the items among those the player has that a slot does not take: Shift then
     /// goes past it to one that does, and leaves in the hand what is over `most`. A thing that came
     /// since goes in: `changed` hears of it, says its new rules and refuses the click
     /// (`refuse-click`), and the click is done once more by them. Holds together with
     /// `limit-slots`. Each call takes the place of the one before. False when no such menu is open.
     /// On the server only.
     rule-slots: func(player: string, rules: list<slot-rule>) -> bool;
+
+    /// Stacks one slot of a menu refuses one player (API 0.4.229).
+    record slot-refusal {
+        slot: u32,
+        /// Stacks of the same item with the same data do not go in, whatever their count.
+        stacks: list<item-stack>,
+    }
+
+    /// As `rule-slots`, but by the data of a thing as well (API 0.4.229): for a slot that takes one potion
+    /// and not another, as the input of the condenser of ProjectE takes all but its target. Name the
+    /// stacks among those the player has that a slot does not take; it holds together with `rule-slots`
+    /// and `limit-slots`, and what is said there of a thing that came since goes for this, too. Each
+    /// call takes the place of the one before, an empty list lets all go. False when no menu of a
+    /// machine, an item or `[[player_menus]]` is open; an error for a stack nobody knows. On the
+    /// server only.
+    refuse-stacks: func(player: string, refusals: list<slot-refusal>) -> result<bool, string>;
 
     /// Machines of one kind in a network, for its status window (API 0.4.117).
     record status-group {
@@ -365,16 +425,22 @@ interface machines {
         /// Its model, by its place among the cells of AE2 from 0: `cell` (any other), `1k_item_cell`,
         /// `4k_item_cell`, `16k_item_cell`, `64k_item_cell`, `256k_item_cell`, `1k_fluid_cell` and
         /// so on to `256k_fluid_cell`, then `creative_cell`; drawn as `block/drive_<name>` of the
-        /// block's mod.
+        /// block's mod. After those come the models of items with `bay_model` (API 0.4.230), see
+        /// `bay-model`.
         model: u8,
         light: cell-light,
     }
 
     /// Sets what the bays of a machine of a mod show, all of them at once, the first bay first,
     /// none for an empty one (API 0.4.118). Players near see it at once, and it is saved with the
-    /// machine. Refused: a block without `bays`, more cells than it has bays, a model past the
-    /// twelve. On the server only.
+    /// machine. Refused: a block without `bays`, more cells than it has bays, a model there is
+    /// not. On the server only.
     set-bays: func(block: block-ref, cells: list<option<bay-cell>>) -> result<_, string>;
+
+    /// The number of the model an item has in bays (`bay_model` of `[[items]]` of any mod, API 0.4.230),
+    /// for `bay-cell`; none for an item without one. It stays the same until the server stops: ask
+    /// once and keep it, but not in a save. On the server only.
+    bay-model: func(item: string) -> option<u8>;
 
     /// A small picture flat on the inside of a side of a machine's block (API 0.4.158): paint on the
     /// walls around an empty block, a label, a scratch.
@@ -661,6 +727,23 @@ interface machines {
     /// often, and it is saved with the part. Refused: no part of a mod there, both an item and a
     /// fluid, an item or a fluid nobody knows, a longer line.
     set-part-screen: func(place: block-ref, screen: option<part-screen>) -> result<_, string>;
+    /// Words of a line on the front of a part (API 0.4.230).
+    record screen-piece {
+        /// The key of a translation, which each client looks up in its own language, or a text that is
+        /// shown as it is; at most 64 characters.
+        text: string,
+        /// What the translation has in the places of its `%s`: at most 4, of at most 32 characters.
+        args: list<string>,
+        /// Its colour, `0xrrggbb`.
+        color: u32,
+    }
+
+    /// Shows lines of coloured text in the middle of the front of the part of a mod at its place, in
+    /// place of what `set-part-screen` showed there, or nothing with none (API 0.4.230): at most 4 lines of
+    /// at most 8 pieces. Letters are as large as fits, a pixel of them 0.016 of a block at most. For
+    /// the rest it is the same as `set-part-screen`: it glows, turns with the part, may change often and
+    /// is saved. Refused: no part of a mod there, or more or longer lines, pieces or texts.
+    set-part-lines: func(place: block-ref, lines: list<list<screen-piece>>) -> result<_, string>;
     /// Puts a facade on a side of the bus of a mod at `bus` (API 0.4.141): a thin plate with the
     /// look of `block` (`minecraft:stone`, or a state with properties), as AE2 puts them on its
     /// cables; `none` takes it off. The bus draws it, is bumped into and selected by it, and it
@@ -791,11 +874,60 @@ interface machines {
     /// API 0.4.174) with the client of the game, which has none. Since 0.4.92.
     open-player-menu: func(player: string, menu: identifier) -> bool;
     /// The slots of a player's menu of `[[player_menus]]` that hold something; none for no such
-    /// player or menu. Since 0.4.92.
+    /// player or menu. Since 0.4.92. Of a player who is not online too (API 0.4.229), as the
+    /// player's file keeps them; none when the world has no file of the player. What its `shown`
+    /// slots show while the menu is open is not among them.
     player-menu-contents: func(player: string, menu: identifier) -> option<list<slot>>;
     /// Replaces what a slot of a player's menu of `[[player_menus]]` holds, by its number in the
-    /// menu; whether it took it. Kinds and filters of the slot do not count. Since 0.4.92.
+    /// menu; whether it took it. Kinds and filters of the slot do not count. Since 0.4.92. In a
+    /// `shown` slot of the menu the player has open, it shows the item while the menu is open, as
+    /// `menu-slot-handler.changed` does, and nothing of it is kept (API 0.4.229).
     set-player-menu-slot: func(player: string, menu: identifier, index: u32, item: item-stack) -> result<bool, string>;
+    /// Opens a menu of the game for a player, with no block behind it, wherever the player is
+    /// (API 0.4.229): for now only `minecraft:crafting`, the grid of a crafting table, as the
+    /// Philosopher's Stone of ProjectE opens it from the hand. The title, or the game's. The menu
+    /// before it closes, as when the player opens a block; this one stays open however far the
+    /// player goes, and what lies in the grid goes back to the player when it closes. It is a menu
+    /// of the game: `menu-handler` of no mod hears of it, and `menu-of` shows it without a block.
+    /// False for another menu, no such player, or a player who cannot open a menu now (dead, a
+    /// spectator). On the server only.
+    open-game-menu: func(player: string, menu: identifier, title: option<text>) -> bool;
+
+    /// Opens a menu of `[[player_menus]]` of this mod with the slots of another player (API 0.4.229), as
+    /// `/projecte showbag` shows an operator somebody's bag: `viewer` sees what `owner` has there.
+    /// Of an owner who is online, in any dimension, they are the slots themselves: the owner and
+    /// everybody who looks change the same, and the menu closes when the owner dies or leaves. Of
+    /// one who is not online they come from the player's file, as `player-menu-contents` reads it,
+    /// and only show what was there: no click does anything. The title, or the menu's own. A
+    /// spectator may look too, and moves nothing. With one player as both it is the player's own
+    /// menu under that title.
+    ///
+    /// The mod hears of it as of its other menus (`menu-handler`, `menu-slot-handler`,
+    /// `menu-text-handler`), and `viewing.player` is whoever looks and clicks: `menu-owner-of` says
+    /// whose the slots are, and `player-menu-contents` of the owner what is in them. What `changed`
+    /// and `take-shown` answer goes into the slots of the owner; what a `shown` slot shows is for the
+    /// viewer alone, and after a click of one `changed` comes in the next tick for the others who
+    /// look at the same slots. Of the slots of an owner who is not online the mod hears `changed`
+    /// when the menu opens, no clicks and no text, and only `shown` slots of the answer count.
+    ///
+    /// An error for a menu that this mod does not declare, for a viewer who is dead or not online,
+    /// for an owner who is dead or who is not online and has no file in the world, and for the window
+    /// of an order (`window = "order"`) with the client of the game. On the server only.
+    open-menu-of: func(viewer: string, owner: string, menu: identifier, title: option<text>) -> result<_, string>;
+
+    /// Whose slots an open menu of `[[player_menus]]` shows (API 0.4.229).
+    record menu-owner {
+        /// UUID of the player who has the things.
+        player: string,
+        /// The player was not online when the menu opened: it shows a copy, in which nothing can be
+        /// moved.
+        read-only: bool,
+    }
+
+    /// Whose slots the menu of `[[player_menus]]`, of any mod, that a player has open shows (API 0.4.229):
+    /// the player's own, unless `open-menu-of` opened it. None when no such menu is open or there is
+    /// no such player. On the server only.
+    menu-owner-of: func(player: string) -> option<menu-owner>;
 }
 
 /// The machines of a mod (`interface machines`), a second handler for mods that have some. Build
@@ -844,7 +976,9 @@ interface machine-handler {
     }
 
     /// The machines whose turn it is in this tick, at most 1024 at a time, all in one dimension.
-    /// Machines left out of the answer do not change.
+    /// Since API 0.4.229 fewer of those with many full slots, or when the turns before were dear, so
+    /// that a mod with many machines does not run into the limit of a call; the others come in the
+    /// calls after it. Machines left out of the answer do not change.
     tick: func(machines: list<ticking>) -> list<update>;
     /// Only `used` looks at the answer.
     on-machine: func(event: machine-event) -> bool;
@@ -897,7 +1031,9 @@ interface machine-settle-handler {
 
     /// The machines somebody is about to look at, at most 64 of one dimension. Those left out of
     /// the answer are as the engine has them. Nobody is told of the change: hoppers, comparators
-    /// and the machine itself see nothing new in it.
+    /// and the machine itself see nothing new in it. An empty list says that the world is about to be
+    /// saved (API 0.4.230): what the mod keeps in memory and saves in its `storage` it writes there now,
+    /// not after every change. The answer is an empty list then.
     settle: func(machines: list<block-ref>) -> list<settled>;
 }
 
@@ -988,7 +1124,12 @@ interface menu-handler {
 /// its time for the tick misses them, and its machine still gets a turn for the changed slots next
 /// tick. Of the menus inside items of the mod too (API 0.4.157): there `viewing` has the slot of the
 /// player with the item and no block, `changed` comes after every click and when the menu opens,
-/// and what the mod says goes into the slots of the item. On the server only.
+/// and what the mod says goes into the slots of the item. Of its `[[player_menus]]` too (API 0.4.229):
+/// `viewing` has neither block nor slot, `changed` comes after every click and in the tick after the
+/// menu opens, after `menu-handler.opened`, and what the mod says goes into the player's own slots
+/// of the menu. There a mod that missed a click hears `changed` in the next tick, when no click can
+/// be taken back any more. What `shown` slots of an item or a player's menu show is not kept with
+/// them: it stays while the menu is open. On the server only.
 interface menu-slot-handler {
     use types.{item-stack};
     use inventory.{slot};
@@ -996,7 +1137,9 @@ interface menu-slot-handler {
 
     /// How a click takes from a `shown` slot.
     enum shown-take-kind {
-        /// A left click: onto the mouse.
+        /// A left click: onto the mouse. A key over the slot too (API 0.4.229): what the drop key
+        /// takes falls at the player's feet, what a number key or that of the other hand takes goes
+        /// into that slot of the player.
         one,
         /// A right click: onto the mouse as well, as many as fit.
         stack,
@@ -1004,7 +1147,9 @@ interface menu-slot-handler {
         move,
     }
 
-    /// A click on a `shown` slot of the menu of a machine of the mod.
+    /// A click on a `shown` slot of the menu of a machine of the mod, or a key over it (API 0.4.229).
+    /// The drop key does nothing while the mouse carries something, a number key and that of the
+    /// other hand do nothing while that slot of the player holds something.
     record shown-take {
         viewing: viewing,
         /// The slot, counting from 0 as `update.slots` does.
@@ -1013,7 +1158,7 @@ interface menu-slot-handler {
         /// What the slot shows now.
         shown: item-stack,
         /// How many of it fit where they go: with what the mouse carries, or into the player's
-        /// inventory.
+        /// inventory. For the drop key (API 0.4.229) how many it takes: 1, with Ctrl a full stack.
         room: u32,
     }
 
@@ -1029,7 +1174,8 @@ interface menu-slot-handler {
     /// A click, a drag or a recipe viewer's `arrange` changed slots of the menu of a machine of
     /// the mod: slots of the machine to change at once, as `update.slots` does, `shown` ones
     /// too. The player sees them with the result of the click. `machines.refuse-click` takes the
-    /// click back instead (API 0.4.174).
+    /// click back instead (API 0.4.174). A click on a `config` slot of a machine comes here even when
+    /// it changed nothing (API 0.4.229); `machines.clicked` tells which slot it was.
     changed: func(viewing: viewing) -> list<slot>;
     /// A click on a `shown` slot: what it gives, or none for nothing.
     take-shown: func(take: shown-take) -> option<shown-taken>;
@@ -1133,6 +1279,10 @@ interface networks {
     /// with `simulate` nothing changes and the answer is how much would. Refused for a fluid
     /// nobody declared or a side that reaches no tank. On the server only. Since API 0.4.112.
     pour-at: func(at: block-face, fluid: identifier, amount: u32, simulate: bool) -> result<u32, string>;
+    /// As `pour-at`, all at once (API 0.4.229), as from a bucket and not through a pipe: the `rate` of the
+    /// ports holds nothing back, and what goes in does not count toward it. For an item that fills a
+    /// tank with a click: `IFluidHandler.fill` of Forge. On the server only.
+    fill-at: func(at: block-face, fluid: identifier, amount: u32, simulate: bool) -> result<u32, string>;
     /// Draws up to `amount` of a fluid out through a side, from the tanks that give it there,
     /// those of machines that make it first, as much as they hold and their `rate` lets out in
     /// this tick; a cauldron gives whole layers. How much came out; with `simulate` nothing
@@ -1256,8 +1406,9 @@ interface fluid-offer-handler {
 /// ingredient that wants data never takes it, and a fluid with data a recipe makes has the number
 /// the server told of one that looks the same, else that of its fluid. Recipes of code
 /// (`crafting-handler`) come only from the mods that run on that client: a mod the client does not
-/// have, or a handler that answers nothing there, makes nothing on the client. On a server that is
-/// not ours the client has no recipes of packs.
+/// have, or a handler that answers nothing there, makes nothing on the client. So it is with the
+/// results that a mod assembles (`assembly-handler`, API 0.4.229). On a server that is not ours the
+/// client has no recipes of packs.
 interface recipes {
     use types.{identifier, item-stack};
 
@@ -1295,6 +1446,11 @@ interface recipes {
     get: func(id: identifier) -> option<recipe>;
     /// Every recipe of a type, by id.
     of-kind: func(kind: identifier) -> list<recipe>;
+    /// Every type `of-kind` has recipes of, sorted (API 0.4.229): the game's, those of mods and the
+    /// engine's own, so a mod can walk all recipes. A type no file has a recipe of, or whose recipes
+    /// `remove` took away, is not here. Recipes that `crafting-handler` code answers are not files,
+    /// and their types are not here unless files have them too.
+    kinds: func() -> list<identifier>;
     /// The recipe of a type these inputs are enough for. Its `ingredient` or `ingredients` each
     /// take from one input: an item id, a `#tag`, a list of ids, or an object with `item`, `tag`
     /// or `ingredient` and a `count`. Of several recipes that fit, the one with more ingredients
@@ -1304,7 +1460,10 @@ interface recipes {
     /// `results`: see `find-with-fluids`.
     find: func(kind: identifier, inputs: list<item-stack>) -> option<found>;
     /// Crafts in a grid of `width` times `height` slots (81 at most), row by row, as a crafting
-    /// table does. An empty slot is `minecraft:air`. On the client too since API 0.4.184.
+    /// table does. An empty slot is `minecraft:air`. On the client too since API 0.4.184. Where a
+    /// mod assembles the result (`assembly-handler`, API 0.4.229) that mod is asked, here and in
+    /// `craft-by`; none when it makes nothing and when it cannot answer now, as in a call of its
+    /// own: a mod does not get its own assembled results here while its code runs.
     craft: func(width: u32, height: u32, grid: list<item-stack>) -> option<crafted>;
     /// What a workstation makes, and by which recipe (API 0.4.135).
     record made {
@@ -1333,7 +1492,8 @@ interface recipes {
         /// recipe.
         ingredients: list<list<identifier>>,
         /// Whether only the items count, whatever their components: so for shaped and shapeless
-        /// recipes and for stonecutters, not where the result takes something over from an item.
+        /// recipes and for stonecutters, not where the result takes something over from an item
+        /// nor where a mod assembles it (`assembly-handler`, API 0.4.229).
         items-only: bool,
     }
 
@@ -1341,6 +1501,26 @@ interface recipes {
     /// (API 0.4.151); none for one of another kind and for an id nobody knows. On the client too
     /// since API 0.4.184.
     needs-of: func(recipe: identifier) -> option<needs>;
+
+    /// What one ingredient takes (API 0.4.229).
+    record ingredient-needs {
+        /// Every item that will do, those of its tags too.
+        items: list<identifier>,
+        /// Whether only the item counts, whatever its components.
+        items-only: bool,
+    }
+
+    /// The items an ingredient takes, written as JSON as recipe files have it (API 0.4.229). `needs-of`
+    /// knows the workstations of the game; this is for a mod that reads recipes of other kinds in
+    /// `json` itself: cooking recipes and those of other mods' types. An ingredient is an item id,
+    /// a `#tag`, a list of ingredients, an object with an `ingredient`, a `tag` or an `item`,
+    /// whatever stands beside it (a `count`, say), or one with a `type`: those of NeoForge and Forge
+    /// (`compound`, `difference`, `intersection`, `components`, `nbt`, `partial_nbt`), and those a
+    /// mod answers in `ingredient-handler`, whom the engine asks. A tag nobody filled takes nothing.
+    /// An error says why the text is no ingredient of items, names an item nobody has, or says that
+    /// the mod of such a type cannot answer now: none can about its own types inside this call. On
+    /// the client the same, by the recipes and tags the client has from our server.
+    needs-of-ingredient: func(json: string) -> result<ingredient-needs, string>;
 
     /// A fluid and how much of it, in thousandths of a bucket. Since 0.4.30.
     record fluid-amount {
@@ -1414,6 +1594,64 @@ interface crafting-handler {
     /// A recipe of code is special, as `CustomRecipe` is: it needs no unlocking where crafting is
     /// limited to the recipes a player knows, and the recipe book does not show it.
     craft: func(grid: crafting-grid) -> option<grid-craft>;
+}
+
+/// What crafting recipes make where the code of a mod assembles the result (API 0.4.229), as a recipe
+/// class with an `assemble` of its own and a handler of Forge's `ItemCraftedEvent` do: a battery
+/// made of batteries takes over what they hold. The recipes are files all the same: they are in
+/// the recipe book, they unlock, crafters make them. `mod.toml` says what the engine asks about,
+/// and without that nothing is asked:
+///
+/// - `[[recipe_types]]` with `like = "minecraft:crafting_shapeless"` (or `minecraft:crafting_shaped`)
+///   and `assembled = true`: the files of the type have the fields of that type, the engine treats
+///   them as its recipes in everything, and what a grid makes by them the mod of the type says;
+/// - `[[items]]` with `assembled = true`: when any other crafting recipe makes the item, one of the
+///   game's types, of a pack or of another mod, the mod of the item says what comes out. Of
+///   another mod's assembled type that mod is asked first, and this one about its answer.
+///
+/// The engine asks when it needs to know what the grid makes, before anybody takes it: for the
+/// result slot of a crafting table and of the inventory whenever what lies in the grid changes,
+/// between the crafts of one click with Shift too, for a crafter when it crafts and in every tick
+/// while a player has it open, for compacting drawers, and in `recipes.craft` and `craft-by`. The
+/// player takes the very stack that was shown.
+/// So answer from the question alone and change nothing of the mod's own: nobody may ever take
+/// it, and equal questions of one click are asked once. What players took, `item-crafted` tells
+/// (`happenings`).
+///
+/// Where the mod does not answer, the grid makes nothing, never what the file says: when it says
+/// none, is off or crashed, has no such handler, names an unknown item or component or more than
+/// the item stacks to. In a call of its own or over its budget for the tick it is asked again in
+/// the next tick for the menus players have open; the ingredients stay where they are. The recipe
+/// book, the recipe viewer and `recipes.needs-of` go by the file: they show its `result`.
+///
+/// It runs without the world, as `crafting-handler` does: what the code asks of the game gets
+/// nothing back, so read what it needs beforehand (fields of its own in the recipe files, say, with
+/// `recipes.of-kind` in `data-reloaded`). Recipes of `crafting-handler` are not asked about: their
+/// mod says the whole result itself. On the client the client half of the mod is asked for
+/// `recipes` there.
+interface assembly-handler {
+    use types.{identifier, item-stack};
+
+    /// A grid whose recipe is found.
+    record assembling {
+        /// The id of the recipe.
+        recipe: identifier,
+        /// Its `type`: that of the mod, or any other when the mod is asked about its item.
+        kind: identifier,
+        /// The grid without its empty rows and columns at the edges, as recipes see it.
+        width: u32,
+        height: u32,
+        /// Row by row, `width` times `height` of them. Each cell has the one item a craft takes of
+        /// it, with all its data, however many lie there; an empty cell is air with count 0.
+        grid: list<item-stack>,
+        /// What the recipe makes without the mod: the `result` of its file, with what the engine
+        /// itself carries over (`[items.charge]`), or what the mod of the type said before.
+        %result: item-stack,
+    }
+
+    /// What the grid makes; none makes nothing. What stays in the cells (a bucket, an item with
+    /// `crafting_remainder`) the engine sees to, whatever the answer.
+    assemble: func(what: assembling) -> option<item-stack>;
 }
 
 /// Ingredients of recipes of the game's types that the code of a mod tests (API 0.4.190), as the

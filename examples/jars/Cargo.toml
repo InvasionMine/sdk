@@ -1,0 +1,13 @@
+[package]
+name = "jars"
+description = "Example tachyon mod (jars), a WebAssembly component; what of the mod API it shows is in mod.toml"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tachyon-sdk.workspace = true

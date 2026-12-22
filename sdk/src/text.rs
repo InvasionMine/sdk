@@ -22,6 +22,22 @@ impl From<Styled> for Text {
     }
 }
 
+/// A text the game made (`items::display_name_of`), to go into another or to be followed by one:
+/// `Styled::from(name).then(Styled::new(" costs 5"))`.
+impl From<Text> for Styled {
+    fn from(text: Text) -> Self {
+        match text {
+            Text::Plain(text) => Self::new(&text),
+            // Inside an empty text, whose style and parts do not get in its way.
+            Text::Formatted(made) => Self::new("").then(Self {
+                fields: String::new(),
+                parts: Vec::new(),
+                made: Some(made),
+            }),
+        }
+    }
+}
+
 /// A text component: `Styled::new("Home").color("gold").bold().run("/home")`. It becomes a
 /// [`Text`] with `into()`.
 #[derive(Debug, Clone)]
@@ -29,6 +45,8 @@ pub struct Styled {
     /// The fields of the component, without the braces.
     fields: String,
     parts: Vec<Styled>,
+    /// A whole component somebody else wrote, in place of the others.
+    made: Option<String>,
 }
 
 fn quoted(text: &str) -> String {
@@ -51,9 +69,14 @@ fn quoted(text: &str) -> String {
 
 impl Styled {
     pub fn new(text: &str) -> Self {
+        Self::of(format!("\"text\":{}", quoted(text)))
+    }
+
+    fn of(fields: String) -> Self {
         Self {
-            fields: format!("\"text\":{}", quoted(text)),
+            fields,
             parts: Vec::new(),
+            made: None,
         }
     }
 
@@ -61,24 +84,15 @@ impl Styled {
     /// stand for.
     pub fn translated(key: &str, with: &[&str]) -> Self {
         let with: Vec<String> = with.iter().map(|w| quoted(w)).collect();
-        Self {
-            fields: format!(
-                "\"translate\":{},\"with\":[{}]",
-                quoted(key),
-                with.join(",")
-            ),
-            parts: Vec::new(),
-        }
+        let key = quoted(key);
+        Self::of(format!("\"translate\":{key},\"with\":[{}]", with.join(",")))
     }
 
     /// Like [`Styled::translated`] with texts of any kind for the `%s` (API 0.4.174).
     pub fn translated_with(key: &str, with: &[Styled]) -> Self {
         let with: Vec<String> = with.iter().map(Styled::json).collect();
         let key = quoted(key);
-        Self {
-            fields: format!("\"translate\":{key},\"with\":[{}]", with.join(",")),
-            parts: Vec::new(),
-        }
+        Self::of(format!("\"translate\":{key},\"with\":[{}]", with.join(",")))
     }
 
     /// The head of a player by its UUID, as high as the letters around it (API 0.4.174).
@@ -86,10 +100,9 @@ impl Styled {
         let digits: String = uuid.chars().filter(|c| *c != '-').collect();
         let id = u128::from_str_radix(&digits, 16).unwrap_or(0);
         let [a, b, c, d] = [96, 64, 32, 0].map(|shift| (id >> shift) as i32);
-        Self {
-            fields: format!("\"object\":\"player\",\"player\":{{\"id\":[{a},{b},{c},{d}]}}"),
-            parts: Vec::new(),
-        }
+        Self::of(format!(
+            "\"object\":\"player\",\"player\":{{\"id\":[{a},{b},{c},{d}]}}"
+        ))
     }
 
     fn field(mut self, name: &str, value: &str) -> Self {
@@ -138,14 +151,31 @@ impl Styled {
         self.field("click_event", &value)
     }
 
+    /// A click puts the text into the clipboard of the player (API 0.4.230).
+    pub fn copy(self, text: &str) -> Self {
+        let value = format!(
+            "{{\"action\":\"copy_to_clipboard\",\"value\":{}}}",
+            quoted(text)
+        );
+        self.field("click_event", &value)
+    }
+
+    /// A click with Shift puts the text into what the player types (API 0.4.230).
+    pub fn insertion(self, text: &str) -> Self {
+        self.field("insertion", &quoted(text))
+    }
+
     /// What follows; it takes the style of this text where it has none of its own.
     pub fn then(mut self, text: Styled) -> Self {
         self.parts.push(text);
         self
     }
 
-    /// The component as JSON.
+    /// The component as JSON; texts the game made stand in it as the game wrote them, in SNBT.
     pub fn json(&self) -> String {
+        if let Some(made) = &self.made {
+            return made.clone();
+        }
         let mut out = format!("{{{}", self.fields);
         if !self.parts.is_empty() {
             let parts: Vec<String> = self.parts.iter().map(Styled::json).collect();
@@ -168,6 +198,18 @@ mod tests {
             text.json(),
             r#"{"translate":"key.x","with":[{"object":"player","player":{"id":[1,2,-1,4]}},{"text":"a","bold":true}]}"#
         );
+    }
+
+    #[test]
+    fn a_text_the_game_made_goes_in_whole() {
+        let name = Text::Formatted(r#"{translate:"item.x",color:"aqua"}"#.into());
+        let line = Styled::from(name).color("gray").then(Styled::new("!"));
+        assert_eq!(
+            line.json(),
+            r#"{"text":"","color":"gray","extra":[{translate:"item.x",color:"aqua"},{"text":"!"}]}"#
+        );
+        let plain = Styled::from(Text::Plain("a".into()));
+        assert_eq!(plain.json(), r#"{"text":"a"}"#);
     }
 
     #[test]

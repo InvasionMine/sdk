@@ -3,8 +3,14 @@
 id = "selftest"
 name = "Selftest"
 version = "0.1.0"
-api = "^0.4.187"
+# game::set_fov_shift, commands::require_permission and what goes with it, [[criteria]]
+api = "^0.4.229"
 environment = "server"
 entry = "selftest.wasm"
 description = "Команда /selftest проверяет вызовы API 0.4 на работающем сервере"
 authors = ["tachyon"]
+
+# A criterion of scoreboard objectives that only this mod gives scores of (API 0.4.229).
+[[criteria]]
+id = "runs"
+read_only = true

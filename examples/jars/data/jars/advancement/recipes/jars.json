@@ -1,0 +1,11 @@
+{
+  "criteria": {
+    "has_bottle": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "minecraft:glass_bottle" }] }
+    }
+  },
+  "rewards": {
+    "recipes": ["jars:jar", "jars:honey_jar", "jars:big_jar", "jars:big_jar_in_wood"]
+  }
+}

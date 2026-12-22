@@ -8,22 +8,24 @@ use crate::api::commands::Invocation;
 use crate::api::events::{Event, Outcome};
 use crate::api::inventory::{BlockRef, Slot};
 use crate::api::machines::{Machine, Ticking, Update, Viewing};
+use crate::api::menus::Refusal;
 use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::api::world::BlockChange;
 use crate::events::{
-    Aim, AimedBlocks, Arrival, Ask, BiomeRequest, BlockClick, BlockHit, BlockLift, BlockPick,
-    BlowAnswer, BookChange, BrokenBlock, Carried, CarveRequest, ChunkRequest, Click, CraftingGrid,
-    DamageBlow, DealtHit, Death, Deed, DigChange, DigStart, Dispensed, Dispensing, EffectMoment,
-    Ending, EntityLift, ExperienceDrop, FeaturePlace, FluidOffer, GridCraft, GuiEvent, Happening,
-    Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress,
-    ItemReaction, ItemUse, Jump, Keyframe, Kill, Landing, LaunchedShot, LiftedLoad, LitTnt,
-    LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook, MapEvent,
-    MenuPress, MobLoot, OldEntity, OldMachine, Pickup, PlayedNote, PortalAnswer, PortalTrip,
-    ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit,
-    ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Step, Strike,
-    StructureBlock, StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting,
-    ThingsRow, Tooltip, Touch, TreeGrowth, UseResult, Verdict, Wearing, WorldInput,
+    Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, BiomeRequest, BlockClick, BlockHit,
+    BlockLift, BlockPick, BlowAnswer, BookChange, BrokenBlock, Carried, CarveRequest, ChunkRequest,
+    Click, ClickGuess, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange, DigStart,
+    Dispensed, Dispensing, EffectMoment, Ending, EntityLift, ExperienceDrop, FeaturePlace,
+    FluidOffer, GridCraft, GuiEvent, HandUse, Happening, Harvest, Hit, Holder, HurtHit,
+    ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Keyframe,
+    Kill, Landing, LaunchedShot, LiftedLoad, LitTnt, LoginAttempt, LoginVerdict, LootCall,
+    LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, OldEntity, OldMachine,
+    OwnClick, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick,
+    Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken,
+    SlotAnswer, SlotEvent, StackClick, Stacked, Step, Strike, StructureBlock, StructureBuild,
+    Suggestion, SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, TickedShot, Tooltip, Touch,
+    Transfer, TreeGrowth, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -171,6 +173,29 @@ pub trait Aims: Mod {
     fn aimed(&mut self, aim: Aim) -> AimedBlocks;
 }
 
+/// Hears of every attack of the player, on the client, also of one in the air: `run!(MyMod, attacks)`
+/// (API 0.4.229). The mod's world is `attack-mod`.
+pub trait Attacks: Mod {
+    /// Once for a press of the attack key the game acts on, whatever is held.
+    fn attacked(&mut self, attack: Attack);
+}
+
+/// Says at once what a click with an item of the mod comes to, on the client:
+/// `run!(MyMod, click_guesses)` (API 0.4.229). The mod's world is `click-guess-mod`.
+pub trait ClickGuesses: Mod {
+    /// Asked before the player clicks, over and over: only look, and change nothing. The server decides
+    /// all the same; [`ClickGuess::Done`] swings the arm without waiting for it.
+    fn guess(&mut self, click: OwnClick) -> ClickGuess;
+}
+
+/// Lays out in the mod's menus what a recipe viewer wants there, on the client:
+/// `run!(MyMod, transfers)` (API 0.4.229). The mod's world is `transfer-mod`.
+pub trait Transfers: Mod {
+    /// `Some(Ok(()))` when the mod does it itself, `Some(Err(_))` for why it cannot be, `None` to leave
+    /// it to the engine, which moves things between the player's slots and those of the menu.
+    fn transfer(&mut self, transfer: Transfer) -> Option<Result<(), Refusal>>;
+}
+
 /// The mouse over the slots of menus, on the client: `run!(MyMod, slots)`.
 pub trait Slots: Mod {
     /// What a gesture comes to, with all the slots on the screen. [`SlotAnswer::pass`] leaves it
@@ -286,6 +311,15 @@ pub trait Steps: Mod {
 /// `projectiles::tune` and `set_carried`.
 pub trait Launches: Mod {
     fn launched(&mut self, shot: LaunchedShot);
+}
+
+/// Hears its projectiles of `[[projectiles]]` with `tick = true` after every tick they had, on the
+/// server: `run!(MyMod, shot_ticks)`. The mod's world is `shot-tick-mod` (API 0.4.229), as the `tick` of a
+/// projectile of a Forge mod; it ends one with `entities::remove` and turns it with
+/// `entities::set_velocity`.
+pub trait ShotTicks: Mod {
+    /// Those of the last tick in one dimension, at most 1024 at once.
+    fn ticked(&mut self, shots: Vec<TickedShot>);
 }
 
 /// Lends tools enchantments for the loot of blocks and changes the experience players get, on the
@@ -623,6 +657,19 @@ pub trait Crafting: Mod {
     fn craft(&mut self, grid: CraftingGrid) -> Option<GridCraft>;
 }
 
+/// Says what crafting recipes make where `mod.toml` says `assembled = true`: of a type in
+/// `[[recipe_types]]` that is `like` one of the game's, or of an item in `[[items]]`, whatever recipe
+/// makes it: `run!(MyMod, assembly)`. The mod's world is `assembly-mod` (API 0.4.229), as a recipe class
+/// with an `assemble` of its own and a handler of `ItemCraftedEvent` of a Forge mod. The recipes
+/// are files all the same, in the recipe book and for crafters too. Asked when the grid shows what
+/// it makes, before anybody takes it, so the answer comes from `what` alone; it runs without the
+/// world, so what it asks of the game gets nothing back.
+pub trait Assembly: Mod {
+    /// What the grid makes; `None` makes nothing. `what.result` is what the file of the recipe says,
+    /// `what.grid` has the one item a craft takes of each cell.
+    fn assemble(&mut self, what: Assembling) -> Option<ItemStack>;
+}
+
 /// Tests ingredients of recipes of the game's types that 26.3 does not know:
 /// `run!(MyMod, ingredients)`. The mod's world is `ingredient-mod` (API 0.4.190), as an `Ingredient`
 /// with a serializer of its own of a Forge or NeoForge mod: an object of a crafting, furnace,
@@ -675,6 +722,18 @@ pub trait Pickups: Mod {
     fn take(&mut self, pickup: Pickup) -> u32;
 }
 
+/// Hears what the hands of players did and may fill up what they used, on the server:
+/// `run!(MyMod, hands)`. The mod's world is `hands-mod` (API 0.4.230).
+pub trait Hands: Mod {
+    /// How many of `used.item` are in its slot from now on; `None` changes nothing.
+    fn spent(&mut self, used: HandUse) -> Option<u32>;
+
+    /// The player picked a block or an entity whose item they do not carry.
+    fn not_carried(&mut self, player: String, item: crate::api::types::ItemStack) {
+        let _ = (player, item);
+    }
+}
+
 /// Hears when the mod's machines come and go with their chunks, on the server:
 /// `run!(MyMod, machines, machine_life)`. The mod's world is `machine-life-mod` (API 0.4.110). For a
 /// mod that keeps its machines in memory of its own (a network, a multiblock): it hears of each
@@ -698,7 +757,8 @@ pub trait MachineLife: Mod {
 pub trait MachineSettle: Mod {
     /// The machines somebody is about to look at, at most 64 of one dimension. Leave out those
     /// that are as the engine has them. After this, look at their slots again before you count on
-    /// what you keep of them; `inventory::revision` tells whether they are others now.
+    /// what you keep of them; `inventory::revision` tells whether they are others now. An empty list
+    /// says that the world is about to be saved (API 0.4.230): write what you keep for your `storage`.
     fn settle_machines(&mut self, machines: Vec<BlockRef>) -> Vec<Settled>;
 }
 
@@ -1089,14 +1149,14 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `tooltip_things`, `aims` (API 0.4.194, `aim-mod`), `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
-/// `carvers`, `features`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
+/// `tooltip_things`, `aims` (API 0.4.194, `aim-mod`), `attacks`, `click_guesses` and `transfers` (API 0.4.229), `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
+/// `carvers`, `features`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `hands` (API 0.4.230), `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `clicks` and `lootings` (API 0.4.194), `carries` (API 0.4.225, `carry-mod`),
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`, `machine_world` (API 0.4.226),
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
 /// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
-/// `item_predicates` (API 0.4.190), `steps` (API 0.4.194).
+/// `item_predicates` (API 0.4.190), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1312,6 +1372,44 @@ macro_rules! __part {
 
         $crate::exports::aims::export_aims!($component with_types_in $crate::exports::aims);
     };
+    (attacks, $component:ident, $state:ident) => {
+        impl $crate::exports::attacks::exports::tachyon::api::attack_handler::Guest for $component {
+            fn on_attack(attack: $crate::events::Attack) {
+                $state.with(|m| m.call(|m| $crate::Attacks::attacked(m, attack), || ()));
+            }
+        }
+
+        $crate::exports::attacks::export_attacks!($component with_types_in $crate::exports::attacks);
+    };
+    (click_guesses, $component:ident, $state:ident) => {
+        impl $crate::exports::click_guesses::exports::tachyon::api::click_guess_handler::Guest
+            for $component
+        {
+            fn guess(click: $crate::events::OwnClick) -> $crate::events::ClickGuess {
+                let pass = || $crate::events::ClickGuess::Pass;
+                $state.with(|m| m.call(|m| $crate::ClickGuesses::guess(m, click), pass))
+            }
+        }
+
+        $crate::exports::click_guesses::export_click_guesses!(
+            $component with_types_in $crate::exports::click_guesses
+        );
+    };
+    (transfers, $component:ident, $state:ident) => {
+        impl $crate::exports::transfers::exports::tachyon::api::transfer_handler::Guest
+            for $component
+        {
+            fn on_transfer(
+                transfer: $crate::events::Transfer,
+            ) -> ::std::option::Option<::std::result::Result<(), $crate::api::menus::Refusal>> {
+                $state.with(|m| m.call(|m| $crate::Transfers::transfer(m, transfer), || None))
+            }
+        }
+
+        $crate::exports::transfers::export_transfers!(
+            $component with_types_in $crate::exports::transfers
+        );
+    };
     (slots, $component:ident, $state:ident) => {
         impl $crate::exports::slots::exports::tachyon::api::slot_handler::Guest for $component {
             fn on_slot(
@@ -1454,6 +1552,19 @@ macro_rules! __part {
 
         $crate::exports::launch::export_launch!(
             $component with_types_in $crate::exports::launch
+        );
+    };
+    (shot_ticks, $component:ident, $state:ident) => {
+        impl $crate::exports::shot_tick::exports::tachyon::api::shot_tick_handler::Guest
+            for $component
+        {
+            fn ticked(shots: ::std::vec::Vec<$crate::events::TickedShot>) {
+                $state.with(|m| m.call(|m| $crate::ShotTicks::ticked(m, shots), || ()))
+            }
+        }
+
+        $crate::exports::shot_tick::export_shot_tick!(
+            $component with_types_in $crate::exports::shot_tick
         );
     };
     (harvests, $component:ident, $state:ident) => {
@@ -1599,6 +1710,21 @@ macro_rules! __part {
 
         $crate::exports::pickup::export_pickup!(
             $component with_types_in $crate::exports::pickup
+        );
+    };
+    (hands, $component:ident, $state:ident) => {
+        impl $crate::exports::hands::exports::tachyon::api::hands_handler::Guest for $component {
+            fn spent(used: $crate::events::HandUse) -> Option<u32> {
+                $state.with(|m| m.call(|m| $crate::Hands::spent(m, used), || None))
+            }
+
+            fn not_carried(player: String, item: $crate::api::types::ItemStack) {
+                $state.with(|m| m.call(|m| $crate::Hands::not_carried(m, player, item), || ()))
+            }
+        }
+
+        $crate::exports::hands::export_hands!(
+            $component with_types_in $crate::exports::hands
         );
     };
     (machine_life, $component:ident, $state:ident) => {
@@ -1837,6 +1963,21 @@ macro_rules! __part {
 
         $crate::exports::crafting::export_crafting!(
             $component with_types_in $crate::exports::crafting
+        );
+    };
+    (assembly, $component:ident, $state:ident) => {
+        impl $crate::exports::assembly::exports::tachyon::api::assembly_handler::Guest
+            for $component
+        {
+            fn assemble(
+                what: $crate::events::Assembling,
+            ) -> Option<$crate::api::types::ItemStack> {
+                $state.with(|m| m.call(|m| $crate::Assembly::assemble(m, what), || None))
+            }
+        }
+
+        $crate::exports::assembly::export_assembly!(
+            $component with_types_in $crate::exports::assembly
         );
     };
     (ingredients, $component:ident, $state:ident) => {

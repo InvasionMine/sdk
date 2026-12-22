@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "big_jar",
+  "key": { "J": "jars:jar", "W": "#minecraft:planks" },
+  "pattern": ["WWW", "WJW", "WWW"],
+  "result": { "id": "jars:big_jar" }
+}

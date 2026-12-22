@@ -1,5 +1,5 @@
 //! A mod as one file: `<id>-<version>.tachyonmod` is a zip with `mod.toml` in its root, the component, `assets/`,
-//! `data/` and the folders of its guides. Only what packing needs is read from the manifest; the game checks the rest
+//! `data/` and the folders of its guides and resource packs. Only what packing needs is read from the manifest; the game checks the rest
 //! when it loads the mod, and editors do with the schema of `mod.toml`.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,8 +25,8 @@ pub struct Manifest {
     pub entry: Option<String>,
     /// More files of the manifest.
     included: Vec<String>,
-    /// The folders of the guides.
-    guides: Vec<String>,
+    /// The folders of the guides and of the resource packs.
+    folders: Vec<String>,
 }
 
 fn read(root: &Path, name: &str) -> Result<Vec<u8>, String> {
@@ -69,22 +69,24 @@ impl Manifest {
                 }
             }
         }
-        manifest.add_guides(&main)?;
+        manifest.add_folders(&main)?;
         for name in manifest.included.clone() {
-            manifest.add_guides(&table(root, &name)?)?;
+            manifest.add_folders(&table(root, &name)?)?;
         }
         Ok(manifest)
     }
 
-    fn add_guides(&mut self, from: &toml::Table) -> Result<(), String> {
-        let guides = from.get("guides").and_then(toml::Value::as_array);
-        for guide in guides.into_iter().flatten() {
-            let folder = guide.get("folder").and_then(toml::Value::as_str);
-            let folder = folder.ok_or("a [[guides]] has no folder")?;
-            if !is_safe_name(folder) {
-                return Err(format!("`{folder}` is not a folder of the mod"));
+    fn add_folders(&mut self, from: &toml::Table) -> Result<(), String> {
+        for list in ["guides", "packs"] {
+            let entries = from.get(list).and_then(toml::Value::as_array);
+            for entry in entries.into_iter().flatten() {
+                let folder = entry.get("folder").and_then(toml::Value::as_str);
+                let folder = folder.ok_or_else(|| format!("a [[{list}]] has no folder"))?;
+                if !is_safe_name(folder) {
+                    return Err(format!("`{folder}` is not a folder of the mod"));
+                }
+                self.folders.push(folder.to_owned());
             }
-            self.guides.push(folder.to_owned());
         }
         Ok(())
     }
@@ -163,7 +165,7 @@ pub fn collect(root: &Path, of: &Manifest, component: Option<Vec<u8>>) -> Result
         files.insert(entry.clone(), bytes);
     }
     let folders = ["assets", "data"].into_iter();
-    for folder in folders.chain(of.guides.iter().map(String::as_str)) {
+    for folder in folders.chain(of.folders.iter().map(String::as_str)) {
         if root.join(folder).is_dir() {
             add_folder(&root.join(folder), folder, &mut files)?;
         }
@@ -321,12 +323,13 @@ mod tests {
         );
         put(
             "manifest/b.toml",
-            "[[guides]]\nid = \"book\"\nfolder = \"guide\"\n",
+            "[[guides]]\nid = \"book\"\nfolder = \"guide\"\n[[packs]]\nid = \"old\"\nfolder = \"packs/old\"\n",
         );
         put("manifest/a.toml", "");
         put("manifest/notes.txt", "");
         for name in [
             "guide/index.md",
+            "packs/old/pack.mcmeta",
             "assets/gems/x.json",
             "README.md",
             "src/lib.rs",
@@ -347,6 +350,7 @@ mod tests {
             "manifest/a.toml",
             "manifest/b.toml",
             "mod.toml",
+            "packs/old/pack.mcmeta",
         ];
         assert_eq!(names, expected);
         assert_eq!(write(&files).unwrap(), write(&files).unwrap());

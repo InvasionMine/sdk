@@ -52,6 +52,17 @@ interface living {
     /// Swings an arm for everyone who sees it, and with `to-self` on the player's own screen as well.
     /// With `keep-strength` the strength of the player's next blow stays, as TC's `swingHand` has it.
     swing: func(uuid: string, hand: hand, to-self: bool, keep-strength: bool) -> bool;
+    /// The strength of an online player's next blow, 0 to 1 (API 0.4.229), as the game reckons it
+    /// (`getAttackStrengthScale`): the ticks since its last blow, swing or change of what the main
+    /// hand holds, and `partial` of a tick more, over the ticks its attack speed needs (20 over the
+    /// speed). The game's own blows take it at 0.5. None when the player is not online or `partial`
+    /// is no number.
+    attack-strength: func(player: string, partial: f32) -> option<f32>;
+    /// Starts the strength of an online player's next blow over from 0, as a blow of the game does
+    /// (`resetAttackStrengthTicker`) (API 0.4.229). Tachyon's client starts its indicator and the rise of
+    /// the hand over too; the game's client knows nothing of it and shows its own strength until its
+    /// next blow, though the server reckons the blow with this one.
+    reset-attack-strength: func(player: string) -> result<_, string>;
     /// The value an attribute of an online player would have with `item` in the main hand in place of
     /// what is there: its `attribute_modifiers` and enchantments for the main hand count, those of the
     /// thing there do not. So code knows how hard a thing in the other hand would hit; with air, how
@@ -83,7 +94,8 @@ interface living {
     keep-speed: func(player: string, keep: f32) -> result<_, string>;
     /// What these slots of a player hold stays with it when it dies, in its place, until the mod
     /// gives another list; numbered as in `inventory`: 0 to 35, 99 the off hand, 100 to 103 the armor. A
-    /// stack with `tachyon_keep_on_death` in `minecraft:custom_data` stays from any slot without this.
+    /// stack with `tachyon_keep_on_death` in `minecraft:custom_data` stays from any slot without this;
+    /// so does every stack of an item whose own components have it there (API 0.4.229).
     /// Not saved: give it again when the player joins.
     keep-slots-on-death: func(player: string, slots: list<s32>) -> result<_, string>;
 }

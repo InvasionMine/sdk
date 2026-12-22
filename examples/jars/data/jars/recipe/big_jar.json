@@ -1,0 +1,7 @@
+{
+  "type": "jars:gathering",
+  "category": "misc",
+  "group": "big_jar",
+  "ingredients": ["jars:jar", "jars:jar", "jars:jar"],
+  "result": { "id": "jars:big_jar" }
+}

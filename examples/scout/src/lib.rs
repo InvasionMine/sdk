@@ -9,8 +9,11 @@
 //!   moves it in every frame; the mod draws it once.
 //! - `K` turns a compass in the hand into a scanner (API 0.4.153): the height and the biome stand on it
 //!   and tilt with it.
+//! - A blow with a compass puts the marker into the block it hits, one in the air where the player
+//!   stands (`Attacks`, API 0.4.229).
 //! - What the crosshair is on stands on the HUD.
-//! - The tooltips of items get their id and, with Shift, how the item is called in the API.
+//! - The tooltips of items get their id and, with Shift, how the item is called in the API; how many
+//!   there are stands right under the name (API 0.4.226).
 //! - Its settings are declared in `mod.toml`, so the game has a screen for them. The mod hears
 //!   of changes (`Settings`) and writes some itself: the keys and the marker's place.
 //!
@@ -181,9 +184,10 @@ impl Scout {
         };
     }
 
-    fn set_marker(&mut self) -> Result<(), String> {
+    /// Puts the marker into a block, without one where the player stands.
+    fn set_marker(&mut self, at: Option<BlockPos>) -> Result<(), String> {
         let player = own_player().ok_or("there is no world")?;
-        let at = player.position.block();
+        let at = at.unwrap_or_else(|| player.position.block());
         let text = format!("{} {} {} {}", player.dimension, at.x, at.y, at.z);
         self.set("marker", text.into())?;
         self.read_marker();
@@ -300,7 +304,7 @@ impl Mod for Scout {
                     self.set("dark.show", on.into())
                         .and_then(|()| self.draw_dark())
                 }
-                "marker" => self.set_marker(),
+                "marker" => self.set_marker(None),
                 "beam" => self.turn_beam(),
                 "scanner" => {
                     self.scanner = !self.scanner;
@@ -335,18 +339,37 @@ impl Settings for Scout {
     }
 }
 
+impl Attacks for Scout {
+    fn attacked(&mut self, attack: Attack) {
+        if attack.item.item != "minecraft:compass" {
+            return;
+        }
+        let done = match attack.target {
+            Attacked::Block(struck) => self.set_marker(Some(struck.pos)),
+            Attacked::Nothing => self.set_marker(None),
+            Attacked::Entity(_) => Ok(()),
+        };
+        if let Err(problem) = done {
+            info!("{problem}");
+        }
+    }
+}
+
 impl Tooltips for Scout {
     fn tooltip(&mut self, of: Tooltip) -> Vec<Text> {
-        let mut lines = vec![Text::from(format!("§8{}", of.item.item))];
-        if of.shift && !of.item.components.is_empty() {
-            lines.push(format!("§8{}", of.item.components).into());
-        }
+        let mut lines = Vec::new();
         if of.item.count >= 2 {
             let pieces = format!("{} pieces", of.item.count);
             lines.push(Styled::new(&pieces).color("dark_aqua").into());
+            // Above the enchantments and attributes; the rest stands below them.
+            keys::first_in_tooltip(1);
+        }
+        lines.push(Text::from(format!("§8{}", of.item.item)));
+        if of.shift && !of.item.components.is_empty() {
+            lines.push(format!("§8{}", of.item.components).into());
         }
         lines
     }
 }
 
-tachyon_sdk::run!(Scout, settings, tooltips);
+tachyon_sdk::run!(Scout, settings, tooltips, attacks);

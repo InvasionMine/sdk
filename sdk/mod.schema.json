@@ -341,6 +341,18 @@
             "null"
           ]
         },
+        "texture": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BarTextureDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The picture `sprite` is a part of, when that is not the one of the menu (API 0.4.231)."
+        },
         "tooltip": {
           "default": null,
           "description": "Shown under the mouse; `{energy}` stands for a value, `{energy%max}` for how many percent it\nis of another one or of a number (API 0.4.167).",
@@ -426,6 +438,31 @@
           "type": "string"
         }
       ]
+    },
+    "BarTextureDef": {
+      "additionalProperties": false,
+      "description": "A picture and how large all of it is (API 0.4.231).",
+      "properties": {
+        "name": {
+          "description": "`factory:textures/gui/bars.png`",
+          "type": "string"
+        },
+        "size": {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "size"
+      ],
+      "type": "object"
     },
     "BaysDef": {
       "description": "Bays for storage cells in the front of a block.",
@@ -569,6 +606,19 @@
           "format": "float",
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "even": {
+          "default": null,
+          "description": "Properties of its own that are `true` where x, y and z are even, one for each of them in this order\n(API 0.4.231): a block of eight looks that make a picture two blocks wide.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -2758,6 +2808,15 @@
           "description": "The group whose limit it counts for and which it spawns with: `monster`, `creature`,\n`ambient`, `water_creature`, ...",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "drawn_around": {
+          "default": null,
+          "description": "How far its model reaches beyond its box, in blocks, up to 64 (API 0.4.231): it is drawn while\nany of that is in view, from as far as the server tells of it. For a model that its script\nmakes much larger than `size`.",
+          "format": "float",
+          "type": [
+            "number",
             "null"
           ]
         },
@@ -5701,6 +5760,11 @@
             "null"
           ]
         },
+        "shadow": {
+          "default": false,
+          "description": "With a shadow (API 0.4.231).",
+          "type": "boolean"
+        },
         "text": {
           "description": "A text or a translation key.",
           "type": "string"
@@ -6119,6 +6183,11 @@
         "angers_piglins": {
           "default": false,
           "description": "Piglins who see a player open its menu get angry at the player, as with the chests of the\ngame (API 0.4.229).",
+          "type": "boolean"
+        },
+        "blank_numbers": {
+          "default": false,
+          "description": "A machine with nothing but numbers in it leaves a plain item (API 0.4.231): its charge and its modes are\nlost then, and stay with it only beside things or data. Goes with `keep`.",
           "type": "boolean"
         },
         "blocks": {
@@ -10786,6 +10855,23 @@
             "null"
           ]
         },
+        "endless": {
+          "default": false,
+          "description": "Holds any number of a thing, up to 2 147 483 647, whatever its stacks are (API 0.4.231), as the slots\nof an infinity chest: a thing goes where it is already in the grid, else into the first empty slot,\nwherever the player puts it. A click takes a stack, one with the other button half of it; Shift\nand the keys take it onto the mouse as well. Numbers past 999 are drawn as `12K`, `3M` and `1B`, and\nthe tooltip has the whole one. Goes without `limit`, `stacks`, `most`, `unique` and `own`.",
+          "type": "boolean"
+        },
+        "filled_tooltip": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WordDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the tooltip of a slot with a thing in it says in place of the thing's own (API 0.4.231). Lines\nend with `\\n`."
+        },
         "frame": {
           "anyOf": [
             {
@@ -10867,6 +10953,18 @@
           },
           "type": "array"
         },
+        "more_tooltip": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WordDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What stands below the thing's own tooltip here (API 0.4.231)."
+        },
         "most": {
           "additionalProperties": {
             "format": "uint32",
@@ -10945,6 +11043,11 @@
           "description": "Shift puts things of the player into the slot (API 0.4.195): `false` passes it over, for the grid\nof a menu whose other slots Shift fills.",
           "type": "boolean"
         },
+        "shift_clears": {
+          "default": false,
+          "description": "The same for a slot whose thing the code of the mod answers (API 0.4.231): an empty one takes the thing\nof the mouse, and then only Shift clears it. Goes without `amounts` and `toggles`.",
+          "type": "boolean"
+        },
         "shows": {
           "default": false,
           "description": "What lies here is drawn as the thing inside it that it shows with Shift elsewhere (`shows`\nof `[[items]]`, API 0.4.170).",
@@ -10968,6 +11071,11 @@
         "tells": {
           "default": false,
           "description": "While it is empty, its tooltip lists what it takes (API 0.4.167): the things of `accepts`, with\ntheir `most`, under the text `takes` of `[terminals.texts]`, or what `tooltips` say. It is\nshown over the picture the slot stands on as well, as the panel around upgrades.",
+          "type": "boolean"
+        },
+        "toggles": {
+          "default": false,
+          "description": "How a click turns a `config` slot (API 0.4.231): an empty one takes the thing of the mouse, one of it;\na click with the same thing or with nothing clears it, and so does Shift; with another thing it\nstays as it is. Goes without `amounts`.",
           "type": "boolean"
         },
         "tooltip_by": {
@@ -12481,6 +12589,11 @@
           "format": "float",
           "type": "number"
         },
+        "shadow": {
+          "default": false,
+          "description": "With a shadow (API 0.4.231), as the texts of a button.",
+          "type": "boolean"
+        },
         "text": {
           "type": "string"
         },
@@ -13260,6 +13373,11 @@
         },
         {
           "properties": {
+            "colored": {
+              "default": false,
+              "description": "In the colour of the thing's rarity (API 0.4.231).",
+              "type": "boolean"
+            },
             "slot": {
               "format": "uint32",
               "minimum": 0,
@@ -13418,6 +13536,26 @@
       ],
       "type": "object"
     },
+    "WornLight": {
+      "description": "How a picture over a worn model is lit (API 0.4.231).",
+      "oneOf": [
+        {
+          "const": "place",
+          "description": "By its place and solid, as the model.",
+          "type": "string"
+        },
+        {
+          "const": "full",
+          "description": "Fully bright.",
+          "type": "string"
+        },
+        {
+          "const": "added",
+          "description": "Fully bright, and its colour is added to what is behind it, as much as its alpha says.",
+          "type": "string"
+        }
+      ]
+    },
     "WornLookDef": {
       "additionalProperties": false,
       "description": "What a worn item shows on its wearer: a model of the mod's `.mdl` files with a picture, or the\nitem's own model on a part of the body. Without it an item with an `equippable` asset shows as\narmor, and others show nothing.",
@@ -13460,6 +13598,13 @@
             "null"
           ]
         },
+        "over": {
+          "description": "Pictures over that of the model, drawn after it in this order (API 0.4.231): `[[items.worn.over]]`.",
+          "items": {
+            "$ref": "#/definitions/WornOverDef"
+          },
+          "type": "array"
+        },
         "part": {
           "default": null,
           "description": "The part of the body it hangs on: the whole model, or the item itself without `model`.",
@@ -13497,6 +13642,44 @@
           ]
         }
       },
+      "type": "object"
+    },
+    "WornOverDef": {
+      "additionalProperties": false,
+      "description": "A picture over the model of a worn item (API 0.4.231): what glows on it, or a hole into a sky of\nstars.",
+      "properties": {
+        "fronts": {
+          "default": false,
+          "description": "Only the outer sides of its boxes are drawn, as of the body itself: a flat wing is seen from\none side. By default both sides, as of the model.",
+          "type": "boolean"
+        },
+        "light": {
+          "$ref": "#/definitions/WornLight"
+        },
+        "model": {
+          "default": null,
+          "description": "A model of its own; by default that of the item.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stars": {
+          "default": null,
+          "description": "The start of the names of ten pictures of stars under `assets/<mod>/textures/`:\n`shader/cosmic_` for `shader/cosmic_0.png` to `shader/cosmic_9.png`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "texture": {
+          "description": "The picture under `assets/<mod>/textures/entity/`, without `.png`. With `stars` it is the\nmask: as red as it is there, so much of the sky shows.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "texture"
+      ],
       "type": "object"
     }
   },

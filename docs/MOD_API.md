@@ -639,6 +639,20 @@ What a player gets while it sprints with the forward key held, as the leggings o
 
 Gives a player a push while it sprints (`sprint-push`), or with none takes it away (API 0.4.226). Each number is 0 to 10. Give it for as long as it may act, not when a sprint begins: then no tick of one is lost on the way to the client. Only Tachyon's client runs so: the game's own runs as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
+### record `key-push`
+
+What a player gets by the keys of movement, as the infinity boots of Avaritia give it in Minecraft 1.12.2 (API 0.4.231). It acts on the ground, in water and in flight, not in a jump or a fall, and goes by the keys of the tick before.
+
+- `forward: f32` — Added to its speed along its look with the forward key, in blocks a tick; the boots: 0.15.
+- `back: f32` — The other way with the key for back; the boots: 0.045.
+- `sideways: f32` — To the side with the keys for left and right; the boots: 0.075.
+- `flying: f32` — All of them times this while it flies; the boots: 1.1, 0 does nothing in flight.
+- `sneaking: f32` — All of them times this while it holds the sneak key; the boots: 0.1.
+
+### `set-key-push: func(player: string, push: option<key-push>) -> result<_, string>`
+
+Gives a player a push by the keys of movement (`key-push`), or with none takes it away (API 0.4.231). Each number is 0 to 10. The speed attribute and the field of view stay as they are. Only Tachyon's client moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+
 ### `set-air-jumps: func(player: string, jumps: u32) -> result<_, string>`
 
 Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies, glides or rides. 0 takes it away; at most 16. Tachyon's client jumps at once when the key goes down; the game's own is told the motion by the server and jumps a moment later. `motion-handler.jumped` tells of each jump, for its sound and particles. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
@@ -1145,6 +1159,26 @@ Breaks a block as the player would by digging it out with what they hold in the 
 ### `break-many-as: func(player: string, positions: list<block-pos>) -> list<option<list<item-stack>>>`
 
 `break-as` for many blocks in one call (API 0.4.190), in their order, at most 1024: what each left, none for one that did not break. Each block breaks as with `break-as`, so the tool wears by each and one that broke on the way digs the rest as the hand does. Cheaper than a call a block: the area of a hammer of three by three, the vein of a vein hammer.
+
+### record `area-ways`
+
+How `break-area-as` breaks (API 0.4.231).
+
+- `quiet: bool` — Without the crumbs and the sound of each block, for anybody.
+- `experience: bool` — Whether ores and the like give their experience.
+- `unbreakable: bool` — Blocks nothing digs (bedrock) go too. They leave what their loot table says: bedrock nothing.
+
+### record `area-kind`
+
+What all blocks of one kind of an area left.
+
+- `block: identifier`
+- `broken: u32` — How many of them broke.
+- `drops: list<item-stack>` — Like things together, each `count` maybe more than a stack holds.
+
+### `break-area-as: func(player: string, positions: list<block-pos>, ways: area-ways) -> list<area-kind>`
+
+Breaks an area at once (API 0.4.231): `break-as` for at most 32768 blocks, told by the kinds of blocks that broke and not block by block, so a tool that takes thousands of them hears a short answer. Air, water and what may not go are passed over. Nothing for more blocks than that. On the server only.
 
 ### `brush-as: func(player: string, pos: block-pos, face: direction) -> option<bool>`
 
@@ -7583,7 +7617,7 @@ A GUI sprite that fills up over the ticks the recipe takes (two seconds when it 
 How recipe viewers draw every recipe of a kind, in place of their own way: the recipe category of a mod. Since 0.4.66.
 
 - `kind: string` — The kind, a line of `recipe-table.kinds`: `mymod:grinding`.
-- `width: s32` — The size of one recipe, from 1 by 1 to 160 by 120.
+- `width: s32` — The size of one recipe, from 1 by 1 to 240 by 200 (API 0.4.231), 160 by 120 before.
 - `height: s32`
 - `ops: list<u32>` — What is under the items: operations of `gui.draw` from the top left corner of the recipe and their texts. Without areas, buttons, fields, maps and the operations 18 and 19, items and groups only with area 0, every clip closed again. At most 4096 numbers and 16 KiB of text.
 - `text: string`
@@ -7657,7 +7691,7 @@ A recipe a mod gives the catalogue from its code, for what no recipe file says i
 
 ### `set-recipes: func(recipes: list<code-recipe>) -> result<_, string>`
 
-Replaces the recipes this mod gives the catalogue, at most 16384, with at most 64 inputs and 64 outputs each. The catalogue is built again in the background, and `catalog-ready` tells when it is there; until then the numbers are those of the last one. The recipes stay while the mod runs, also over worlds. Refused as a whole when one breaks the rules. (API 0.4.179) A recipe with the id of a recipe file takes the place of what the catalogue read of the file. (API 0.4.191)
+Replaces the recipes this mod gives the catalogue, at most 16384, with at most 128 inputs and 128 outputs each (API 0.4.231), 64 before. The catalogue is built again in the background, and `catalog-ready` tells when it is there; until then the numbers are those of the last one. The recipes stay while the mod runs, also over worlds. Refused as a whole when one breaks the rules. (API 0.4.179) A recipe with the id of a recipe file takes the place of what the catalogue read of the file. (API 0.4.191)
 
 ### `kind-looks: func() -> list<kind-look>`
 
@@ -7930,7 +7964,7 @@ Clicks outside the window of the open menu with the stack on the mouse, which th
 
 ### `arrange: func(wishes: list<wish>, times: u32, clicks: bool) -> result<_, refusal>`
 
-Fills slots of the open menu from the player's inventory, each with the items and the count it wishes for, `times` times as often if the items last and fit; what was in the slots goes back first. Nothing moves when the items are not enough for once. Tachyon servers do it in one go. Other servers get clicks, as many as a player would need, and only with `clicks`: some have rules against that. While a menu of another mod with a `transfer-handler` is open (API 0.4.229), that mod is asked first and may lay the recipe out itself: it learns which one from the last `recipe-slots` of the same call.
+Fills slots of the open menu from the player's inventory, each with the items and the count it wishes for, `times` times as often if the items last and fit; what was in the slots goes back first. Nothing moves when the items are not enough for once. Tachyon servers do it in one go. Other servers get clicks, as many as a player would need, and only with `clicks`: some have rules against that. Slots that are all `config` get pictures of the things instead (API 0.4.231): nobody needs to have them, and `times` does nothing. While a menu of another mod with a `transfer-handler` is open (API 0.4.229), that mod is asked first and may lay the recipe out itself: it learns which one from the last `recipe-slots` of the same call.
 
 ### `can-give: func() -> bool`
 
@@ -8018,7 +8052,7 @@ Where the inputs of recipes go in the open menu (API 0.4.180): for a station who
 
 - `kind: string` — A kind of recipes, as `catalog.recipe-table.kinds` names it: `tconstruct:tool_building`.
 - `recipe: string` — One recipe of it, its line of `catalog.recipe-table.ids`; empty for every recipe of the kind.
-- `inputs: list<u32>` — The slots its inputs go to, in their order, as `slots` counts them; an input past their end has no place. At most 64.
+- `inputs: list<u32>` — The slots its inputs go to, in their order, as `slots` counts them; an input past their end has no place. At most 128 (API 0.4.231), 64 before.
 
 ### `set-recipe-slots: func(places: list<recipe-place>) -> result<_, string>`
 
@@ -8026,7 +8060,7 @@ Says where the inputs of recipes go in the open menu of a machine of this mod (A
 
 ### `recipe-slots: func(kind: string, recipe: string) -> option<list<u32>>`
 
-The slots of the open menu the inputs of a recipe go to now, in their order (API 0.4.180): those `set-recipe-slots` gave for the recipe, else for its kind; else, in the menu of a machine that makes the kind (`recipes` in `mod.toml`), its `input` slots that show now (`when`). None when the open menu has no place for the kind: the menus of the game, for one, where a recipe viewer knows the slots itself.
+The slots of the open menu the inputs of a recipe go to now, in their order (API 0.4.180): those `set-recipe-slots` gave for the recipe, else for its kind; else, in the menu of a machine that makes the kind (`recipes` in `mod.toml`), its `input` slots that show now (`when`), or its `config` slots when it has no such ones (API 0.4.231). None when the open menu has no place for the kind: the menus of the game, for one, where a recipe viewer knows the slots itself.
 
 ## Интерфейс `files`
 

@@ -246,7 +246,7 @@ interface catalog {
     record kind-look {
         /// The kind, a line of `recipe-table.kinds`: `mymod:grinding`.
         kind: string,
-        /// The size of one recipe, from 1 by 1 to 160 by 120.
+        /// The size of one recipe, from 1 by 1 to 240 by 200 (API 0.4.231), 160 by 120 before.
         width: s32,
         height: s32,
         /// What is under the items: operations of `gui.draw` from the top left corner of the
@@ -342,8 +342,8 @@ interface catalog {
         note: string,
     }
 
-    /// Replaces the recipes this mod gives the catalogue, at most 16384, with at most 64 inputs and
-    /// 64 outputs each. The catalogue is built again in the background, and `catalog-ready` tells
+    /// Replaces the recipes this mod gives the catalogue, at most 16384, with at most 128 inputs and
+    /// 128 outputs each (API 0.4.231), 64 before. The catalogue is built again in the background, and `catalog-ready` tells
     /// when it is there; until then the numbers are those of the last one. The recipes stay while
     /// the mod runs, also over worlds. Refused as a whole when one breaks the rules. (API 0.4.179)
     /// A recipe with the id of a recipe file takes the place of what the catalogue read of the
@@ -765,7 +765,8 @@ interface menus {
     /// count it wishes for, `times` times as often if the items last and fit; what was in the
     /// slots goes back first. Nothing moves when the items are not enough for once. Tachyon
     /// servers do it in one go. Other servers get clicks, as many as a player would need, and
-    /// only with `clicks`: some have rules against that.
+    /// only with `clicks`: some have rules against that. Slots that are all `config` get pictures of
+    /// the things instead (API 0.4.231): nobody needs to have them, and `times` does nothing.
     /// While a menu of another mod with a `transfer-handler` is open (API 0.4.229), that mod is asked
     /// first and may lay the recipe out itself: it learns which one from the last `recipe-slots`
     /// of the same call.
@@ -879,7 +880,7 @@ interface menus {
         /// kind.
         recipe: string,
         /// The slots its inputs go to, in their order, as `slots` counts them; an input past their
-        /// end has no place. At most 64.
+        /// end has no place. At most 128 (API 0.4.231), 64 before.
         inputs: list<u32>,
     }
 
@@ -890,7 +891,8 @@ interface menus {
     set-recipe-slots: func(places: list<recipe-place>) -> result<_, string>;
     /// The slots of the open menu the inputs of a recipe go to now, in their order (API 0.4.180): those
     /// `set-recipe-slots` gave for the recipe, else for its kind; else, in the menu of a machine
-    /// that makes the kind (`recipes` in `mod.toml`), its `input` slots that show now (`when`).
+    /// that makes the kind (`recipes` in `mod.toml`), its `input` slots that show now (`when`), or its
+    /// `config` slots when it has no such ones (API 0.4.231).
     /// None when the open menu has no place for the kind: the menus of the game, for one, where a
     /// recipe viewer knows the slots itself.
     recipe-slots: func(kind: string, recipe: string) -> option<list<u32>>;

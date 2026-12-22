@@ -256,6 +256,29 @@ interface %world {
     /// wears by each and one that broke on the way digs the rest as the hand does. Cheaper than a
     /// call a block: the area of a hammer of three by three, the vein of a vein hammer.
     break-many-as: func(player: string, positions: list<block-pos>) -> list<option<list<item-stack>>>;
+
+    /// How `break-area-as` breaks (API 0.4.231).
+    record area-ways {
+        /// Without the crumbs and the sound of each block, for anybody.
+        quiet: bool,
+        /// Whether ores and the like give their experience.
+        experience: bool,
+        /// Blocks nothing digs (bedrock) go too. They leave what their loot table says: bedrock nothing.
+        unbreakable: bool,
+    }
+    /// What all blocks of one kind of an area left.
+    record area-kind {
+        block: identifier,
+        /// How many of them broke.
+        broken: u32,
+        /// Like things together, each `count` maybe more than a stack holds.
+        drops: list<item-stack>,
+    }
+    /// Breaks an area at once (API 0.4.231): `break-as` for at most 32768 blocks, told by the kinds of blocks
+    /// that broke and not block by block, so a tool that takes thousands of them hears a short answer.
+    /// Air, water and what may not go are passed over. Nothing for more blocks than that. On the server
+    /// only.
+    break-area-as: func(player: string, positions: list<block-pos>, ways: area-ways) -> list<area-kind>;
     /// One stroke of a brush on a block, as the player would with a brush, from the side `face`
     /// (API 0.4.190): suspicious sand and gravel lose a layer of dust with their sound, the first stroke
     /// rolls what is inside, the last one lets it out. None for a block a brush does nothing to, a

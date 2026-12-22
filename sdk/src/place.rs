@@ -48,6 +48,13 @@ impl Vec3 {
     }
 }
 
+/// The same item with the same components, and as many of them (API 0.4.231).
+impl PartialEq for ItemStack {
+    fn eq(&self, other: &Self) -> bool {
+        self.same_item(other) && self.count == other.count
+    }
+}
+
 impl ItemStack {
     pub fn new(item: &str, count: u32) -> Self {
         Self {

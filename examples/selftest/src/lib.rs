@@ -1431,6 +1431,23 @@ fn flight(c: &mut Checks, uuid: &str) -> Result<(), String> {
         run(11.0, 0.1).is_err() && run(0.22, f32::NAN).is_err(),
     )?;
     game::set_sprint_push(uuid, None)?;
+    // The push of the keys of movement (API 0.4.231).
+    let keys = |back: f32| {
+        let boots = game::KeyPush {
+            forward: 0.15,
+            back,
+            sideways: 0.075,
+            flying: 1.1,
+            sneaking: 0.1,
+        };
+        game::set_key_push(uuid, Some(boots))
+    };
+    keys(0.045)?;
+    c.is(
+        "no push of the keys past 10",
+        keys(11.0).is_err() && keys(f32::NAN).is_err(),
+    )?;
+    game::set_key_push(uuid, None)?;
     // Jumps in the air, the walk with an item, bounces (API 0.4.179).
     game::set_air_jumps(uuid, 3)?;
     game::set_use_speed(uuid, 2.5)?;

@@ -339,6 +339,27 @@ interface game {
     /// One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it
     /// is not saved, so give it again when the player joins. On the server only.
     set-sprint-push: func(player: string, push: option<sprint-push>) -> result<_, string>;
+    /// What a player gets by the keys of movement, as the infinity boots of Avaritia give it in Minecraft
+    /// 1.12.2 (API 0.4.231). It acts on the ground, in water and in flight, not in a jump or a fall, and goes by
+    /// the keys of the tick before.
+    record key-push {
+        /// Added to its speed along its look with the forward key, in blocks a tick; the boots: 0.15.
+        forward: f32,
+        /// The other way with the key for back; the boots: 0.045.
+        back: f32,
+        /// To the side with the keys for left and right; the boots: 0.075.
+        sideways: f32,
+        /// All of them times this while it flies; the boots: 1.1, 0 does nothing in flight.
+        flying: f32,
+        /// All of them times this while it holds the sneak key; the boots: 0.1.
+        sneaking: f32,
+    }
+    /// Gives a player a push by the keys of movement (`key-push`), or with none takes it away (API 0.4.231). Each
+    /// number is 0 to 10. The speed attribute and the field of view stay as they are. Only Tachyon's client
+    /// moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod
+    /// changes it or the player leaves; it is not saved, so give it again when the player joins. On the
+    /// server only.
+    set-key-push: func(player: string, push: option<key-push>) -> result<_, string>;
     /// Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the
     /// double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with
     /// the push of a sprint, and it tires as one; not on a ladder, in water or lava, while it flies,

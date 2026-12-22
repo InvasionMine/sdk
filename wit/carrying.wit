@@ -1,0 +1,195 @@
+// Part of the package tachyon:api (its description is in api.wit): players carry blocks, entities and each other.
+
+/// Loads in the arms of players, as the mod Carry On has them (API 0.4.225). A player with empty
+/// hands who holds a key down and clicks lifts a block with all it holds, an entity or another
+/// player, walks about with it in sight of everybody and puts it down with the next click. The
+/// engine does it, so a load costs nothing while nobody clicks: it lifts and places, draws the load
+/// and the arms, keeps the chosen slot, closes chests, saves the load with the player and puts it
+/// down when its bearer dies. The mod says what may be lifted (`carry-handler`) and by which rules.
+///
+/// Only players of our client lift something: the key is theirs. Clients of the game see nothing of
+/// a load, but nothing is wrong for them either.
+interface carrying {
+    use types.{identifier, vec3};
+
+    /// How loads behave, for the whole server.
+    record rules {
+        /// How far the middle of a block or the feet of an entity may be to lift it, in blocks.
+        reach: f64,
+        /// The reach grows and shrinks with the player's interaction range.
+        reach-grows: bool,
+        /// Players with a load hit blocks and entities all the same.
+        strikes: bool,
+        /// Any hit makes a player put the load down; suffocating always does.
+        falls-when-hurt: bool,
+        /// The effect that weighs a player down (`carry-handler.lifted` says how much), without
+        /// particles and icon; it goes with the load.
+        burden: identifier,
+        /// Blocks keep their state when they are put down, except for which way they look. Of these
+        /// properties the state is new as well: `minecraft:chest[type]`, and it counts for every
+        /// block with a property of this name and these values.
+        turned: list<string>,
+        /// How many entities may stand on each other, the lowest one included; 0 does not let a
+        /// load onto an entity.
+        stack-limit: u32,
+        /// Only a load that is no bigger than what it is put on.
+        stack-by-size: bool,
+    }
+
+    /// Sets the rules, on the server, at any time; from then on `carry-handler` of this mod is asked,
+    /// and the clients hear that there is something to lift. Of several mods the first one in load
+    /// order counts. An error for numbers that make no sense, and on the client.
+    set-rules: func(rules: rules) -> result<_, string>;
+
+    /// Which way an arm of the bearer goes.
+    variant arm {
+        /// Around the load.
+        around,
+        /// As without a load, and it is drawn in first person too.
+        free,
+        /// Turned about x, y and z, in radians; as around the load where there is none.
+        turned(tuple<option<f32>, option<f32>, option<f32>>),
+    }
+
+    /// Another look for a load than the usual one.
+    record look {
+        /// Shown in place of the block lifted: the id of a block.
+        block: option<identifier>,
+        /// Shown in place of the entity lifted: an entity type.
+        entity: option<identifier>,
+        /// Data merged into the entity shown, as SNBT.
+        nbt: option<string>,
+        /// Degrees about x, y and z.
+        turn: vec3,
+        shift: vec3,
+        size: vec3,
+        right-arm: arm,
+        left-arm: arm,
+    }
+
+    /// What goes with a load.
+    record lift {
+        /// Kept and saved with the load, an SNBT compound; `carry-handler.recall` gets it back when
+        /// the load comes from the save.
+        tag: option<string>,
+        look: option<look>,
+        /// Commands the server runs as the bearer, without output: when the load is lifted, every
+        /// tick, and when it is put down by a click.
+        on-lift: option<string>,
+        each-tick: option<string>,
+        on-place: option<string>,
+    }
+
+    /// What a player carries, as SNBT, on the server: `type` is `BLOCK`, `ENTITY` or `PLAYER`, with
+    /// the `block` and its `tile`, the `entity`, or the UUID of the `player`. None without a load.
+    carried: func(player: string) -> option<string>;
+    /// Takes the load away for good; whether there was one. What a player carries of another player
+    /// is let go.
+    clear: func(player: string) -> bool;
+    /// Puts the load down beside the player, wherever there is room; whether there was one.
+    put-down: func(player: string) -> bool;
+
+    /// What is shown instead of a block.
+    variant shown-as {
+        item(identifier),
+        block(identifier),
+    }
+
+    record shown-block {
+        /// The block, with properties if need be: `minecraft:lantern[hanging=true]`. They are those of
+        /// its default state, for that is how a load looks.
+        block: string,
+        /// SNBT the state lifted (`id` and `properties`) must contain.
+        nbt: option<string>,
+        shown: shown-as,
+    }
+
+    /// How this client shows loads.
+    record view {
+        /// The key of the mod (`keys.register`) that has to be held to lift; without one, or while
+        /// nothing is bound to it, sneaking counts.
+        key: option<string>,
+        /// Blocks show their front to the bearer instead of their back.
+        front-inwards: bool,
+        /// Entities lie across the arms.
+        sideways: bool,
+        /// The arms go around the load.
+        arms: bool,
+        shown: list<shown-block>,
+    }
+
+    /// Sets how loads look and which key lifts, on the client. Without a call everything is as in
+    /// `view` with nothing set, but with arms.
+    set-view: func(view: view) -> result<_, string>;
+}
+
+/// What may be lifted, on the server (API 0.4.225). A mod that exports it is built for the world
+/// `carry-mod` and calls `carrying.set-rules`. It is asked only when a player could lift: with
+/// the key held, empty hands, no load, within reach, not in adventure or spectator mode; not for
+/// halves of doors and plants, containers whose data have a `Lock`, entities that nothing hurts for a
+/// moment after a hit, pets of others and, in survival, players in creative mode.
+interface carry-handler {
+    use types.{identifier, block-pos};
+    use carrying.{lift};
+
+    record block-lift {
+        /// The player's UUID.
+        player: string,
+        creative: bool,
+        dimension: identifier,
+        pos: block-pos,
+        /// The state: `minecraft:chest[facing=north,type=single,waterlogged=false]`.
+        block: string,
+        /// How hard it is to dig, -1 for what cannot be.
+        hardness: f32,
+        resistance: f32,
+        /// It has a block entity (`world.block-data`).
+        has-data: bool,
+    }
+
+    record entity-lift {
+        player: string,
+        creative: bool,
+        /// The size of the player: its attribute `scale`.
+        player-scale: f64,
+        uuid: string,
+        kind: identifier,
+        /// Of the category of monsters.
+        hostile: bool,
+        baby: bool,
+        /// 0 for what does not live.
+        health: f32,
+        width: f32,
+        height: f32,
+    }
+
+    /// What was lifted.
+    variant load {
+        block,
+        /// Its width and height.
+        entity(tuple<f32, f32>),
+        player,
+    }
+
+    record lifted-load {
+        player: string,
+        creative: bool,
+        player-scale: f64,
+        load: load,
+        /// How long all that is kept of it is as SNBT text.
+        length: u32,
+    }
+
+    /// Whether a player may lift a block; none lets the click go on. Mods that hear
+    /// `block-break` are asked afterwards.
+    lift-block: func(ask: block-lift) -> option<lift>;
+    /// The same for an entity or, with the kind `minecraft:player`, a player.
+    lift-entity: func(ask: entity-lift) -> option<lift>;
+    /// Something was lifted: the level of `rules.burden` for the bearer, 0 is level I; none is no
+    /// burden.
+    lifted: func(load: lifted-load) -> option<u8>;
+    /// Whether loads may be put on an entity of this kind.
+    stands-under: func(kind: identifier) -> bool;
+    /// A load with a tag came from the save: what goes with it.
+    recall: func(tag: string) -> option<lift>;
+}

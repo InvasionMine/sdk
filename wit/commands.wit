@@ -135,6 +135,11 @@ interface commands {
     /// back. `path` names the nodes as for `set-suggestions`, at any time. Refused for an argument
     /// `set-suggestions` refuses and for a mod without `suggestion-handler`.
     ask-suggestions: func(path: list<string>, asks: bool) -> result<_, string>;
+    /// What the current command did, as the commands of the game tell it (`sendSuccess`): whoever runs
+    /// it reads the text only while the game rule `send_command_feedback` is on, and with `broadcast`
+    /// the operators online and the log get it too, as `[Steve: …]`. `reply` is for answers that were
+    /// asked for. (API 0.4.225)
+    report: func(text: text, broadcast: bool);
 }
 
 /// An optional export, on the server (API 0.4.180): suggestions an argument of the mod's commands works

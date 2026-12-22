@@ -8588,12 +8588,16 @@
           "type": "boolean"
         },
         "default": {
-          "description": "The value without one in the file. It says what kind of setting this is: `true`, a whole\nnumber, a number with a point or a text.",
+          "description": "The value without one in the file. It says what kind of setting this is: `true`, a whole\nnumber, a number with a point, a text or a list of texts (API 0.4.225).",
+          "items": {
+            "type": "string"
+          },
           "type": [
             "boolean",
             "integer",
             "number",
-            "string"
+            "string",
+            "array"
           ]
         },
         "description": {

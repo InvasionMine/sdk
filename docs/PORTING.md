@@ -448,6 +448,7 @@ claude mcp add tachyon -- C:\tachyon\cargo-tachyon.exe mcp
 | сканер руд, подсветка блоков и предметов сквозь стены (рендер без теста глубины) | `scene`, операции 7 и 8 с флагом 1 | MODS «`scene` — рисование в мире» |
 | экран, окно поверх меню | `gui` и `gui-handler`, простое окно — `screens` | MODS «Интерфейс над меню» |
 | мышь над слотами | `slot-handler` | MODS «Интерфейс над меню» |
+| ноша в руках: Carry On, поднятый `BlockEntity` с NBT, `Entity.save` и `EntityType.loadEntityRecursive` у игрока, `player.startRiding(other)` на руках, `RenderHandEvent` и `PlayerModel.setupAnim` ради рук вокруг ноши | `carrying` и `carry-handler` (API 0.4.225), трейт `Carries` | MODS «`carrying` — ноша в руках» |
 | `Item.useOn`, `Block.useItemOn`, `interactLivingEntity` с `InteractionResult.SUCCESS` (рука машет, вторая рука не идёт) | событие `block-interact`, `entity-interact` или `item-use` с отменой и `game::use_up_click` (API 0.4.123) | MODS, функции `game` |
 | меню, которое меняет вид, пока открыто (`AbstractContainerScreen` с `imageHeight` по размеру окна, `Slot` с изменяемыми `x`/`y`, `SlotDisabled`; ряды терминала растут с окном) | `menus::reshape` (API 0.4.121): сдвиг ниже строки, фон полосами, места слотов, другая картинка | MODS «`menus` — слоты» |
 | свой список вещей с компонентами в своём окне (`GuiGraphics.renderItem`, `renderItemDecorations` с количеством `1.2k`, `renderTooltip` со стаком; терминал сети, сумка) | `gui::set_stacks` и операция 20 у `gui::draw` (API 0.4.121) | MODS «Интерфейс над меню» |

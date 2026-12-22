@@ -56,12 +56,12 @@ pub use draw::{BeamLook, Drawing, Frames, Hook, flags};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Aims, Animations, Background, Biomes, BlockHits, Blocks, Blows, Books, Carvers, Clicks, Column,
-    Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects,
-    EntityMenus, Features, FluidOffers, Generators, Gui, Happenings, Harvests, Hurts, Impacts,
-    Ingredients, Input, Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lootings,
-    Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod,
-    Motion, Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload,
+    Aims, Animations, Background, Biomes, BlockHits, Blocks, Blows, Books, Carries, Carvers,
+    Clicks, Column, Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed,
+    Dispensers, Effects, EntityMenus, Features, FluidOffers, Generators, Gui, Happenings, Harvests,
+    Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items, Launches, Logins, Loot,
+    Lootings, Lying, MachineLife, MachineSettle, Machines, Maps, MenuSlots, MenuText, Menus, Mobs,
+    Mod, Motion, Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload,
     Schematics, Settings, Shots, Slots, Stacking, Steps, Structures, Suggestions, Teleports,
     Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn,
 };
@@ -104,6 +104,7 @@ pub mod api {
                 import tachyon:api/projectiles@0.4.0;
                 import tachyon:api/riding@0.4.0;
                 import tachyon:api/living@0.4.0;
+                import tachyon:api/carrying@0.4.0;
                 import tachyon:api/entity-menus@0.4.0;
                 import tachyon:api/terminals@0.4.0;
                 import tachyon:api/crafting-windows@0.4.0;
@@ -487,6 +488,20 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_block_hits",
+        });
+    }
+    pub mod carries {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-carries; world carries { export tachyon:api/carry-handler@0.4.0; }",
+            world: "tachyon:sdk-carries/carries",
+            with: {
+                "tachyon:api/types@0.4.0": crate::api::types,
+                "tachyon:api/carrying@0.4.0": crate::api::carrying,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_carries",
         });
     }
     pub mod notes {
@@ -1009,6 +1024,9 @@ pub mod events {
         AddedPages, AddedSection, Book as MantleBook, BookChange, BookFile, BookPage, BookSection,
         BookText, MadePage, PlacedPage, RemovedPage, ReplacedPage, SectionIcon, SectionPages,
     };
+    pub use crate::exports::carries::exports::tachyon::api::carry_handler::{
+        BlockLift, EntityLift, LiftedLoad, Load,
+    };
     pub use crate::exports::carvers::exports::tachyon::api::carver_handler::{
         CarveRequest, CarverStart,
     };
@@ -1115,7 +1133,7 @@ pub mod events {
 
 /// What most mods use.
 pub mod prelude {
-    pub use crate::api::commands::{ArgumentKind, Invocation, reply};
+    pub use crate::api::commands::{ArgumentKind, Invocation, reply, report};
     pub use crate::api::events::{
         Event, EventKind, Filter, Outcome, subscribe, subscribe_filtered,
     };
@@ -1125,24 +1143,24 @@ pub mod prelude {
         Side, Text, Vec3,
     };
     pub use crate::api::{
-        background, catalog, channel, crafting_windows, database, effects, entities, entity_menus,
-        files, food, game, gui, happenings, hud, inventory, items, keys, lenses, living, logins,
-        lying, machines, maps, menus, mobs, mods, networks, overlays, pack_files, permissions,
-        projectiles, recipes, registries, resource_files, riding, scene, scheduler, schematics,
-        screens, settings, storage, terminals, textures, view, world,
+        background, carrying, catalog, channel, crafting_windows, database, effects, entities,
+        entity_menus, files, food, game, gui, happenings, hud, inventory, items, keys, lenses,
+        living, logins, lying, machines, maps, menus, mobs, mods, networks, overlays, pack_files,
+        permissions, projectiles, recipes, registries, resource_files, riding, scene, scheduler,
+        schematics, screens, settings, storage, terminals, textures, view, world,
     };
     pub use crate::events::*;
     pub use crate::{
-        Aims, Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Carvers, Clicks, Column,
-        Command, Config, Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed,
-        Dispensers, Drawing, Effects, EntityMenus, Features, FluidOffers, Frames, Generators, Gui,
-        Happenings, Harvests, Hook, Hurts, Impacts, Ingredients, Input, Inventories,
-        ItemPredicates, Items, Launches, Logins, Loot, Lootings, Lying, MachineLife, MachineSettle,
-        Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
-        OldEntities, Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, Shots,
-        Slots, Stacking, Steps, Structures, Styled, Suggestions, Teleports, Terminals, Tnt,
-        TooltipThings, Tooltips, Touches, Trees, UseOn, argument, flags, identifier, literal,
-        snbt_argument,
+        Aims, Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Carries, Carvers, Clicks,
+        Column, Command, Config, Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress,
+        DigSpeed, Dispensers, Drawing, Effects, EntityMenus, Features, FluidOffers, Frames,
+        Generators, Gui, Happenings, Harvests, Hook, Hurts, Impacts, Ingredients, Input,
+        Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lootings, Lying, MachineLife,
+        MachineSettle, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
+        Notes, OldData, OldEntities, Picks, Pickups, Portals, Rails, ResourceReload, Schematics,
+        Settings, Shots, Slots, Stacking, Steps, Structures, Styled, Suggestions, Teleports,
+        Terminals, Tnt, TooltipThings, Tooltips, Touches, Trees, UseOn, argument, flags,
+        identifier, literal, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

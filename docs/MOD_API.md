@@ -2135,6 +2135,161 @@ Optional, on the server (API 0.4.194): hears when the living things of `living.w
 
 Those of the last tick, all in one call, at most 1024; no call without any.
 
+## Интерфейс `carrying`
+
+Loads in the arms of players, as the mod Carry On has them (API 0.4.225). A player with empty hands who holds a key down and clicks lifts a block with all it holds, an entity or another player, walks about with it in sight of everybody and puts it down with the next click. The engine does it, so a load costs nothing while nobody clicks: it lifts and places, draws the load and the arms, keeps the chosen slot, closes chests, saves the load with the player and puts it down when its bearer dies. The mod says what may be lifted (`carry-handler`) and by which rules.  Only players of our client lift something: the key is theirs. Clients of the game see nothing of a load, but nothing is wrong for them either.
+
+### record `rules`
+
+How loads behave, for the whole server.
+
+- `reach: f64` — How far the middle of a block or the feet of an entity may be to lift it, in blocks.
+- `reach-grows: bool` — The reach grows and shrinks with the player's interaction range.
+- `strikes: bool` — Players with a load hit blocks and entities all the same.
+- `falls-when-hurt: bool` — Any hit makes a player put the load down; suffocating always does.
+- `burden: identifier` — The effect that weighs a player down (`carry-handler.lifted` says how much), without particles and icon; it goes with the load.
+- `turned: list<string>` — Blocks keep their state when they are put down, except for which way they look. Of these properties the state is new as well: `minecraft:chest[type]`, and it counts for every block with a property of this name and these values.
+- `stack-limit: u32` — How many entities may stand on each other, the lowest one included; 0 does not let a load onto an entity.
+- `stack-by-size: bool` — Only a load that is no bigger than what it is put on.
+
+### `set-rules: func(rules: rules) -> result<_, string>`
+
+Sets the rules, on the server, at any time; from then on `carry-handler` of this mod is asked, and the clients hear that there is something to lift. Of several mods the first one in load order counts. An error for numbers that make no sense, and on the client.
+
+### variant `arm`
+
+Which way an arm of the bearer goes.
+
+- `around` — Around the load.
+- `free` — As without a load, and it is drawn in first person too.
+- `turned(tuple<option<f32>, option<f32>, option<f32>>)` — Turned about x, y and z, in radians; as around the load where there is none.
+
+### record `look`
+
+Another look for a load than the usual one.
+
+- `block: option<identifier>` — Shown in place of the block lifted: the id of a block.
+- `entity: option<identifier>` — Shown in place of the entity lifted: an entity type.
+- `nbt: option<string>` — Data merged into the entity shown, as SNBT.
+- `turn: vec3` — Degrees about x, y and z.
+- `shift: vec3`
+- `size: vec3`
+- `right-arm: arm`
+- `left-arm: arm`
+
+### record `lift`
+
+What goes with a load.
+
+- `tag: option<string>` — Kept and saved with the load, an SNBT compound; `carry-handler.recall` gets it back when the load comes from the save.
+- `look: option<look>`
+- `on-lift: option<string>` — Commands the server runs as the bearer, without output: when the load is lifted, every tick, and when it is put down by a click.
+- `each-tick: option<string>`
+- `on-place: option<string>`
+
+### `carried: func(player: string) -> option<string>`
+
+What a player carries, as SNBT, on the server: `type` is `BLOCK`, `ENTITY` or `PLAYER`, with the `block` and its `tile`, the `entity`, or the UUID of the `player`. None without a load.
+
+### `clear: func(player: string) -> bool`
+
+Takes the load away for good; whether there was one. What a player carries of another player is let go.
+
+### `put-down: func(player: string) -> bool`
+
+Puts the load down beside the player, wherever there is room; whether there was one.
+
+### variant `shown-as`
+
+What is shown instead of a block.
+
+- `item(identifier)`
+- `block(identifier)`
+
+### record `shown-block`
+
+- `block: string` — The block, with properties if need be: `minecraft:lantern[hanging=true]`. They are those of its default state, for that is how a load looks.
+- `nbt: option<string>` — SNBT the state lifted (`id` and `properties`) must contain.
+- `shown: shown-as`
+
+### record `view`
+
+How this client shows loads.
+
+- `key: option<string>` — The key of the mod (`keys.register`) that has to be held to lift; without one, or while nothing is bound to it, sneaking counts.
+- `front-inwards: bool` — Blocks show their front to the bearer instead of their back.
+- `sideways: bool` — Entities lie across the arms.
+- `arms: bool` — The arms go around the load.
+- `shown: list<shown-block>`
+
+### `set-view: func(view: view) -> result<_, string>`
+
+Sets how loads look and which key lifts, on the client. Without a call everything is as in `view` with nothing set, but with arms.
+
+## Интерфейс `carry-handler`
+
+What may be lifted, on the server (API 0.4.225). A mod that exports it is built for the world `carry-mod` and calls `carrying.set-rules`. It is asked only when a player could lift: with the key held, empty hands, no load, within reach, not in adventure or spectator mode; not for halves of doors and plants, containers whose data have a `Lock`, entities that nothing hurts for a moment after a hit, pets of others and, in survival, players in creative mode.
+
+### record `block-lift`
+
+- `player: string` — The player's UUID.
+- `creative: bool`
+- `dimension: identifier`
+- `pos: block-pos`
+- `block: string` — The state: `minecraft:chest[facing=north,type=single,waterlogged=false]`.
+- `hardness: f32` — How hard it is to dig, -1 for what cannot be.
+- `resistance: f32`
+- `has-data: bool` — It has a block entity (`world.block-data`).
+
+### record `entity-lift`
+
+- `player: string`
+- `creative: bool`
+- `player-scale: f64` — The size of the player: its attribute `scale`.
+- `uuid: string`
+- `kind: identifier`
+- `hostile: bool` — Of the category of monsters.
+- `baby: bool`
+- `health: f32` — 0 for what does not live.
+- `width: f32`
+- `height: f32`
+
+### variant `load`
+
+What was lifted.
+
+- `block`
+- `entity(tuple<f32, f32>)` — Its width and height.
+- `player`
+
+### record `lifted-load`
+
+- `player: string`
+- `creative: bool`
+- `player-scale: f64`
+- `load: load`
+- `length: u32` — How long all that is kept of it is as SNBT text.
+
+### `lift-block: func(ask: block-lift) -> option<lift>`
+
+Whether a player may lift a block; none lets the click go on. Mods that hear `block-break` are asked afterwards.
+
+### `lift-entity: func(ask: entity-lift) -> option<lift>`
+
+The same for an entity or, with the kind `minecraft:player`, a player.
+
+### `lifted: func(load: lifted-load) -> option<u8>`
+
+Something was lifted: the level of `rules.burden` for the bearer, 0 is level I; none is no burden.
+
+### `stands-under: func(kind: identifier) -> bool`
+
+Whether loads may be put on an entity of this kind.
+
+### `recall: func(tag: string) -> option<lift>`
+
+A load with a tag came from the save: what goes with it.
+
 ## Интерфейс `commands`
 
 Commands built from Brigadier-style nodes: literals and typed arguments.
@@ -2233,6 +2388,10 @@ Feedback for whoever runs the current command, a player or the console.
 ### `ask-suggestions: func(path: list<string>, asks: bool) -> result<_, string>`
 
 Lets the code of the mod work out what an argument of one of its commands suggests from what is typed, as a `SuggestionProvider` of Brigadier does (API 0.4.180): with `asks` the server asks the mod's `suggestion-handler` every time a player or the console wants suggestions for it, in place of the words `register` and `set-suggestions` gave; without it those words come back. `path` names the nodes as for `set-suggestions`, at any time. Refused for an argument `set-suggestions` refuses and for a mod without `suggestion-handler`.
+
+### `report: func(text: text, broadcast: bool)`
+
+What the current command did, as the commands of the game tell it (`sendSuccess`): whoever runs it reads the text only while the game rule `send_command_feedback` is on, and with `broadcast` the operators online and the log get it too, as `[Steve: …]`. `reply` is for answers that were asked for. (API 0.4.225)
 
 ## Интерфейс `suggestion-handler`
 
@@ -8377,6 +8536,13 @@ A mod that hears what players type into the fields of its menus (API 0.4.158).
 
 - include `game-mod`
 - export `menu-text-handler`
+## Мир `carry-mod`
+
+A mod that says what players may lift and carry about (API 0.4.225): `carrying`.
+
+- include `game-mod`
+- import `carrying`
+- export `carry-handler`
 ## Мир `menu-slot-mod`
 
 A mod that takes part in clicks on the menus of its machines (since API 0.4.115).

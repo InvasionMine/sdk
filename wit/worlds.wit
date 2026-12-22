@@ -370,6 +370,13 @@ world menu-text-mod {
     export menu-text-handler;
 }
 
+/// A mod that says what players may lift and carry about (API 0.4.225): `carrying`.
+world carry-mod {
+    include game-mod;
+    import carrying;
+    export carry-handler;
+}
+
 /// A mod that takes part in clicks on the menus of its machines (since API 0.4.115).
 world menu-slot-mod {
     include game-mod;

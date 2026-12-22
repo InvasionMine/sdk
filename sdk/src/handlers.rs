@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 
 use crate::Config;
+use crate::api::carrying::Lift;
 use crate::api::commands::Invocation;
 use crate::api::events::{Event, Outcome};
 use crate::api::inventory::{BlockRef, Slot};
@@ -11,18 +12,18 @@ use crate::api::mobs::Mob;
 use crate::api::types::{ItemStack, Text};
 use crate::api::world::BlockChange;
 use crate::events::{
-    Aim, AimedBlocks, Arrival, Ask, BiomeRequest, BlockClick, BlockHit, BlockPick, BlowAnswer,
-    BookChange, BrokenBlock, Carried, CarveRequest, ChunkRequest, Click, CraftingGrid, DamageBlow,
-    DealtHit, Death, Deed, DigChange, DigStart, Dispensed, Dispensing, EffectMoment, Ending,
-    ExperienceDrop, FeaturePlace, FluidOffer, GridCraft, GuiEvent, Happening, Harvest, Hit, Holder,
-    HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump,
-    Keyframe, Kill, Landing, LaunchedShot, LitTnt, LoginAttempt, LoginVerdict, LootCall,
-    LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, OldEntity, OldMachine,
-    Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick, Reaction,
-    SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken, SlotAnswer,
-    SlotEvent, StackClick, Stacked, Step, Strike, StructureBlock, StructureBuild, Suggestion,
-    SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, Tooltip, Touch, TreeGrowth, UseResult,
-    Verdict, Wearing, WorldInput,
+    Aim, AimedBlocks, Arrival, Ask, BiomeRequest, BlockClick, BlockHit, BlockLift, BlockPick,
+    BlowAnswer, BookChange, BrokenBlock, Carried, CarveRequest, ChunkRequest, Click, CraftingGrid,
+    DamageBlow, DealtHit, Death, Deed, DigChange, DigStart, Dispensed, Dispensing, EffectMoment,
+    Ending, EntityLift, ExperienceDrop, FeaturePlace, FluidOffer, GridCraft, GuiEvent, Happening,
+    Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress,
+    ItemReaction, ItemUse, Jump, Keyframe, Kill, Landing, LaunchedShot, LiftedLoad, LitTnt,
+    LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook, MapEvent,
+    MenuPress, MobLoot, OldEntity, OldMachine, Pickup, PlayedNote, PortalAnswer, PortalTrip,
+    ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit,
+    ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Step, Strike,
+    StructureBlock, StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting,
+    ThingsRow, Tooltip, Touch, TreeGrowth, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -401,6 +402,39 @@ pub trait Picks: Mod {
 pub trait BlockHits: Mod {
     /// True takes the hit: nothing is dug. False lets the digging begin as for any block.
     fn hit(&mut self, hit: BlockHit) -> bool;
+}
+
+/// Says what players may lift and carry about, on the server: `run!(MyMod, carries)`. The mod's world is
+/// `carry-mod` (API 0.4.225), and it calls `carrying::set_rules`.
+pub trait Carries: Mod {
+    /// Whether a player may lift a block, and what goes with it; `None` lets the click go on.
+    fn lift_block(&mut self, ask: BlockLift) -> Option<Lift>;
+
+    /// The same for an entity or a player.
+    fn lift_entity(&mut self, ask: EntityLift) -> Option<Lift>;
+
+    /// Something was lifted: the level of the burden, 0 is level I.
+    fn lifted(&mut self, load: LiftedLoad) -> Option<u8> {
+        let _ = load;
+        None
+    }
+
+    /// Whether loads may be put on an entity of this kind.
+    fn stands_under(&mut self, kind: String) -> bool {
+        let _ = kind;
+        true
+    }
+
+    /// A load with a tag came from the save.
+    fn recall(&mut self, tag: String) -> Option<Lift> {
+        Some(Lift {
+            tag: Some(tag),
+            look: None,
+            on_lift: None,
+            each_tick: None,
+            on_place: None,
+        })
+    }
 }
 
 /// Hears clicks on blocks nothing else hears, on the server: `run!(MyMod, clicks)`. The mod's world is
@@ -1048,7 +1082,7 @@ impl<M: Mod> State<M> {
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
 /// `tooltip_things`, `aims` (API 0.4.194, `aim-mod`), `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `features`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
-/// `clicks` and `lootings` (API 0.4.194),
+/// `clicks` and `lootings` (API 0.4.194), `carries` (API 0.4.225, `carry-mod`),
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`,
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
@@ -1878,6 +1912,39 @@ macro_rules! __part {
 
         $crate::exports::looting::export_looting!(
             $component with_types_in $crate::exports::looting
+        );
+    };
+    (carries, $component:ident, $state:ident) => {
+        impl $crate::exports::carries::exports::tachyon::api::carry_handler::Guest for $component {
+            fn lift_block(
+                ask: $crate::events::BlockLift,
+            ) -> ::std::option::Option<$crate::api::carrying::Lift> {
+                $state.with(|m| m.call(|m| $crate::Carries::lift_block(m, ask), || None))
+            }
+
+            fn lift_entity(
+                ask: $crate::events::EntityLift,
+            ) -> ::std::option::Option<$crate::api::carrying::Lift> {
+                $state.with(|m| m.call(|m| $crate::Carries::lift_entity(m, ask), || None))
+            }
+
+            fn lifted(load: $crate::events::LiftedLoad) -> ::std::option::Option<u8> {
+                $state.with(|m| m.call(|m| $crate::Carries::lifted(m, load), || None))
+            }
+
+            fn stands_under(kind: ::std::string::String) -> bool {
+                $state.with(|m| m.call(|m| $crate::Carries::stands_under(m, kind), || false))
+            }
+
+            fn recall(
+                tag: ::std::string::String,
+            ) -> ::std::option::Option<$crate::api::carrying::Lift> {
+                $state.with(|m| m.call(|m| $crate::Carries::recall(m, tag), || None))
+            }
+        }
+
+        $crate::exports::carries::export_carries!(
+            $component with_types_in $crate::exports::carries
         );
     };
     (block_hits, $component:ident, $state:ident) => {

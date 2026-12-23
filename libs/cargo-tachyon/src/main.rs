@@ -1,7 +1,18 @@
-//! `cargo tachyon`: starts a mod for the Tachyon engine and packs it into one file.
+//! `cargo tachyon`: starts a mod for the Tachyon engine, packs it into one file, builds it again after
+//! every change, and says what a Minecraft mod does before it is ported.
 
+// The engine's closed tool compiles these files too and asks more of them.
+#[allow(dead_code)]
+mod class;
+mod inspect;
+mod jar;
+#[allow(dead_code)]
+mod licence;
+mod names;
 mod pack;
 mod template;
+mod unzip;
+mod work;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -10,10 +21,33 @@ const USAGE: &str = "usage:
   cargo tachyon new <id> [--client | --server | --both] [--dir <folder>]
       makes a mod from the template
   cargo tachyon build [<mod folder>] [--install <mods folder>]
-      builds the mod and packs it into dist/<id>-<version>.tachyonmod";
+      builds the mod and packs it into dist/<id>-<version>.tachyonmod
+  cargo tachyon dev [<mod folder>] --install <mods folder>
+      builds and installs it again after every change of its files
+  cargo tachyon update [<mod folder>]
+      takes the newest tachyon-sdk that its Cargo.toml allows
+  cargo tachyon inspect <Minecraft mod, jar or folder> [--names <version or file>]...
+      says what the mod does, its licence, and what stands for it here";
+
+/// Where the documents are that `inspect` speaks of.
+const DOCUMENTS: &str = "The documents: mods is MODS.md, api MOD_API.md, porting PORTING.md and modding MODDING.md in https://gitlab.com/invasion-mc/sdk/-/tree/master/docs";
 
 /// The target components are built for.
 const TARGET: &str = "wasm32-wasip2";
+
+/// How cargo builds a mod for players, and for its author: then a crash names files and lines.
+const RELEASE: &[&str] = &["--release"];
+/// A profile of its own: the two builds do not throw away each other's work.
+const DEV: &[&str] = &[
+    "--profile",
+    "tachyon-dev",
+    "--config",
+    "profile.tachyon-dev.inherits='release'",
+    "--config",
+    "profile.tachyon-dev.debug='line-tables-only'",
+    "--config",
+    "profile.tachyon-dev.strip='none'",
+];
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -43,10 +77,13 @@ fn run(args: Vec<String>) -> Result<(), String> {
             return Ok(());
         }
         "new" => &["--client", "--server", "--both", "--dir"],
-        "build" => &["--install"],
+        "build" | "dev" => &["--install"],
+        "update" => &[],
+        "inspect" => &["--names"],
         other => return Err(format!("unknown command {other}\n{USAGE}")),
     };
     let (mut subject, mut side, mut folder) = (None, "both", None);
+    let mut tables = Vec::new();
     while let Some(arg) = args.next() {
         match arg.as_str() {
             option if option.starts_with('-') && !known.contains(&option) => {
@@ -59,9 +96,20 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 let next = args.next().ok_or_else(|| format!("{arg} needs a folder"))?;
                 folder = Some(PathBuf::from(next));
             }
+            "--names" => {
+                let next = args.next();
+                tables.push(next.ok_or("--names needs a version of the game or a file")?);
+            }
             _ if subject.is_some() => return Err(format!("what is {arg}?\n{USAGE}")),
             _ => subject = Some(arg),
         }
+    }
+    if command == "inspect" {
+        let path = subject.ok_or("give the mod's jar")?;
+        let names = names::Names::open(&tables)?;
+        let of = jar::Mod::open(Path::new(&path))?;
+        println!("{}\n{DOCUMENTS}", inspect::report(&of, &names));
+        return Ok(());
     }
     if command == "new" {
         let id = subject.ok_or("give the mod's id")?;
@@ -70,17 +118,63 @@ fn run(args: Vec<String>) -> Result<(), String> {
         println!("build it: cargo tachyon build {}", root.display());
         return Ok(());
     }
-    build(Path::new(subject.as_deref().unwrap_or(".")), folder)
+    let root = Path::new(subject.as_deref().unwrap_or("."));
+    match command.as_str() {
+        "update" => work::update(root),
+        "dev" => dev(
+            root,
+            &folder.ok_or("dev needs --install <mods folder of the game>")?,
+        ),
+        _ => build(root, folder.as_deref()),
+    }
 }
 
-fn build(root: &Path, install: Option<PathBuf>) -> Result<(), String> {
-    let manifest = pack::Manifest::read(root)?;
+/// Builds and installs until the program is stopped.
+fn dev(root: &Path, mods: &Path) -> Result<(), String> {
+    // These do not come right by themselves.
+    pack::Manifest::read(root)?;
+    is_folder(mods)?;
+    loop {
+        let before = work::look(root);
+        // A mistake in the code is not the end: the next change may put it right.
+        let built = pack::Manifest::read(root)
+            .and_then(|manifest| Ok((packed(root, &manifest, DEV)?, manifest)));
+        if let Err(problem) = built.and_then(|(packed, of)| put_into(mods, &of, &packed)) {
+            eprintln!("error: {problem}");
+        }
+        println!("waiting for changes in {} (Ctrl+C ends)", root.display());
+        work::wait_for_change(root, &before);
+    }
+}
+
+fn is_folder(mods: &Path) -> Result<(), String> {
+    match mods.is_dir() {
+        true => Ok(()),
+        false => Err(format!("{} is not a folder", mods.display())),
+    }
+}
+
+fn put_into(mods: &Path, manifest: &pack::Manifest, packed: &[u8]) -> Result<(), String> {
+    is_folder(mods)?;
+    let path = mods.join(format!("{}.tachyonmod", manifest.id));
+    put(&path, packed)?;
+    println!("installed {}", path.display());
+    Ok(())
+}
+
+/// The mod as one file, its component built as `how` says.
+fn packed(root: &Path, manifest: &pack::Manifest, how: &[&str]) -> Result<Vec<u8>, String> {
     // Data alone, or a component somebody else has built, is packed as it is.
     let component = match manifest.entry.is_some() && root.join("Cargo.toml").is_file() {
-        true => Some(compile(root)?),
+        true => Some(compile(root, how)?),
         false => None,
     };
-    let packed = pack::write(&pack::collect(root, &manifest, component)?)?;
+    pack::write(&pack::collect(root, manifest, component)?)
+}
+
+fn build(root: &Path, install: Option<&Path>) -> Result<(), String> {
+    let manifest = pack::Manifest::read(root)?;
+    let packed = packed(root, &manifest, RELEASE)?;
     let name = format!("{}-{}.tachyonmod", manifest.id, manifest.version);
     let path = root.join("dist").join(name);
     put(&path, &packed)?;
@@ -89,15 +183,10 @@ fn build(root: &Path, install: Option<PathBuf>) -> Result<(), String> {
         path.display(),
         packed.len().div_ceil(1024)
     );
-    if let Some(mods) = install {
-        if !mods.is_dir() {
-            return Err(format!("{} is not a folder", mods.display()));
-        }
-        let path = mods.join(format!("{}.tachyonmod", manifest.id));
-        put(&path, &packed)?;
-        println!("installed {}", path.display());
+    match install {
+        Some(mods) => put_into(mods, &manifest, &packed),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// Writes in one step: a game that looks at the folder never sees half a file.
@@ -110,10 +199,11 @@ fn put(path: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 /// Runs `cargo build`; the component it made.
-fn compile(root: &Path) -> Result<Vec<u8>, String> {
+fn compile(root: &Path, how: &[&str]) -> Result<Vec<u8>, String> {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let built = Command::new(cargo)
-        .args(["build", "--release", "--target", TARGET])
+        .args(["build", "--target", TARGET])
+        .args(how)
         .args(["--message-format", "json-render-diagnostics"])
         .current_dir(root)
         // They would win over the flags of the mod's .cargo/config.toml.
@@ -167,5 +257,11 @@ mod tests {
         assert!(told("new a b").contains("what is b?"));
         assert!(told("new x --dir").contains("--dir needs a folder"));
         assert!(told("new Bad").contains("not a mod id"));
+        assert!(told("dev x").contains("dev needs --install"));
+        assert!(told("dev no-such-mod --install .").contains("mod.toml"));
+        assert!(told("update --install x").contains("no option --install"));
+        assert!(told("inspect").contains("give the mod's jar"));
+        assert!(told("inspect x.jar --names").contains("--names needs"));
+        assert!(told("inspect no-such.jar").contains("no-such.jar"));
     }
 }

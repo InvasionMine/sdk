@@ -6,7 +6,7 @@
 id = "gear"
 name = "Gear"
 version = "0.1.0"
-api = "^0.4.157"
+api = "^0.4.232"
 environment = "server"
 entry = "gear.wasm"
 description = "Жезл, рюкзак, солнечный жилет, кольца и цилиндр: предметы с удержанием, зарядом, инвентарём, свои слоты экипировки, надетое видно на игроке"
@@ -118,6 +118,15 @@ components = { max_stack_size = 1, equippable = { slot = "head" } }
 [items.worn]
 model = "top_hat"
 part = "head"
+
+# It lies in the world for two seconds only and melts (API 0.4.232): the code hears of it (`expiry-handler`),
+# takes one of a stack each time and leaves water where the last one lay.
+[[items]]
+id = "ice_shard"
+like = "minecraft:amethyst_shard"
+name = "Ice Shard"
+model = "minecraft:amethyst_shard"
+lifespan = 40
 
 # Nine slots each player has of their own, wherever they are (API 0.4.92): `/stash` opens them.
 # What lies there stays with the player, as in an ender chest.

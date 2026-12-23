@@ -1,8 +1,10 @@
 //! Drawings in the world for `scene.draw`, whose operations are a list of numbers and one text
 //! they point into.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use crate::api::scene;
-use crate::api::types::Vec3;
+use crate::api::types::{ItemStack, Vec3};
 
 /// Flags of the operations of a [`Drawing`], joined with `|`.
 pub mod flags {
@@ -26,6 +28,12 @@ pub mod flags {
     /// Has no fog where it is fully bright (API 0.4.229), as what mods for Minecraft draw with the shader
     /// `position_color`: under water it keeps its color. Not for a beam whose texture repeats.
     pub const CLEAR: u32 = 128;
+    /// Does not show while the player hides the interface with F1 (API 0.4.232), as the outline of the
+    /// block looked at: marks and labels on what the player looks at. For every operation.
+    pub const WITH_HUD: u32 = 256;
+    /// Drawn after what [`GLOWS`], so that it covers that too (API 0.4.232): a pane in front of lights,
+    /// the picture of a wall in front of stars. It hides nothing behind it from what is drawn later.
+    pub const OVER: u32 = 512;
 }
 
 /// Where an end of a beam is, or what a drawing follows (API 0.4.150): a place, or an entity by its UUID
@@ -40,6 +48,12 @@ pub enum Hook<'a> {
     OffHand(&'a str, [f32; 3]),
     /// What the entity looks at: the first block up to so many blocks from its eyes.
     Aim(&'a str, f32),
+    /// The eyes of the entity with an offset that turns with its look (API 0.4.232): x to its left, y up, z
+    /// ahead, as the axes of the world for somebody who looks south. For what is a wand in a hand.
+    Sight(&'a str, [f32; 3]),
+    /// The feet of the entity with an offset that turns with its body in the same way (API 0.4.232): for
+    /// what is on its back.
+    Body(&'a str, [f32; 3]),
 }
 
 /// How a [`Drawing::beam`] looks (API 0.4.150).
@@ -68,12 +82,60 @@ pub struct Frames {
     pub spin: f32,
 }
 
+/// How the texture of a [`Drawing::tiled`] quad lies on its plane (API 0.4.232).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Tiles<'a> {
+    /// Blocks the plane is behind the quad, which is a window to it: near the quad the eye sees far
+    /// along it, and what is on it goes with the eye. With 0 the texture is on the quad itself.
+    pub depth: f32,
+    /// What u and v get for a block along x, y and z: `[0.25, 0.0, 0.0]` is a repeat of the texture
+    /// for four blocks along x. Turned and mirrored textures have more numbers and minuses here.
+    pub across: [f32; 3],
+    pub along: [f32; 3],
+    /// u and v where the positions of the drawing count from.
+    pub start: [f32; 2],
+    /// Repeats that u and v get in a second.
+    pub run: [f32; 2],
+    pub texture: &'a str,
+}
+
+/// A point of a [`Drawing::strip`] (API 0.4.232).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StripPoint {
+    /// Where the ribbon has its two edges.
+    pub sides: [[f32; 3]; 2],
+    /// How far along the texture it is, in lengths of it: u, which repeats.
+    pub along: f32,
+    /// v of the texture at the two edges, 0 to 1: `[0.0, 1.0]` is all of it. Other numbers show a part or
+    /// skew the picture, as the two triangles of an old `GL_QUADS` did where one of its ends is wider.
+    pub across: [f32; 2],
+    /// Goes over to that of the next point.
+    pub color: u32,
+}
+
+impl Default for StripPoint {
+    /// All of the texture from edge to edge, in white.
+    fn default() -> Self {
+        Self {
+            sides: [[0.0; 3]; 2],
+            along: 0.0,
+            across: [0.0, 1.0],
+            color: 0xFFFF_FFFF,
+        }
+    }
+}
+
+/// Points of one operation 16 at most.
+const MOST_POINTS: usize = 1024;
+
 /// What a layer of `scene` shows. Positions are in blocks from the origin given to
 /// [`Drawing::show`], colors `0xAARRGGBB`.
 #[derive(Debug, Clone, Default)]
 pub struct Drawing {
     ops: Vec<u32>,
     text: String,
+    /// The part that begins with the next operation.
+    part: Option<u64>,
 }
 
 impl Drawing {
@@ -85,14 +147,37 @@ impl Drawing {
         self.ops.is_empty()
     }
 
-    fn op(&mut self, code: u32, floats: &[f32]) {
+    /// Begins a part of the drawing (API 0.4.232) and names it by something that stays the same from tick
+    /// to tick: a place, the UUID of a mob. [`Drawing::glide`] finds the parts of the last drawing by
+    /// their names, so a thing that comes, goes or changes its look does not stop the motion of the
+    /// others. A part counts from the origin again, whatever the one before it followed, and lasts up
+    /// to the next one. One in which nothing is drawn leaves no trace.
+    pub fn part(&mut self, name: impl Hash) {
+        let mut hasher = DefaultHasher::new();
+        name.hash(&mut hasher);
+        self.part = Some(hasher.finish());
+    }
+
+    fn code(&mut self, code: u32) {
+        if let Some(part) = self.part.take() {
+            self.ops.extend([18, part as u32, (part >> 32) as u32]);
+        }
         self.ops.push(code);
+    }
+
+    fn op(&mut self, code: u32, floats: &[f32]) {
+        self.code(code);
         self.ops.extend(floats.iter().map(|v| v.to_bits()));
     }
 
+    /// Where the text of an operation is and how long. What is there already is not added again: the
+    /// texture of a thousand quads goes to the host once.
     fn string(&mut self, text: &str) {
-        self.ops.extend([self.text.len() as u32, text.len() as u32]);
-        self.text.push_str(text);
+        let at = self.text.find(text).unwrap_or_else(|| {
+            self.text.push_str(text);
+            self.text.len() - text.len()
+        });
+        self.ops.extend([at as u32, text.len() as u32]);
     }
 
     /// `width` is in pixels. Flags: `THROUGH`, `GLOWS`, `HIDDEN`, `UNDER`, `CLEAR`.
@@ -135,6 +220,67 @@ impl Drawing {
         self.string(texture);
     }
 
+    /// A quad whose texture repeats both ways, on it or some blocks behind it (API 0.4.232): walls with
+    /// one texture over many blocks, and with several layers of it the depth of an end portal, which
+    /// goes with the eye. `corners` counter-clockwise from the upper left one, flat. Flags: `THROUGH`,
+    /// `LIT`, `GLOWS`, `HIDDEN`.
+    pub fn tiled(&mut self, corners: [[f32; 3]; 4], tiles: Tiles<'_>, color: u32, flags: u32) {
+        self.op(15, &corners.concat());
+        self.ops.push(tiles.depth.to_bits());
+        let lies = [&tiles.across[..], &tiles.along, &tiles.start, &tiles.run].concat();
+        self.ops.extend(lies.into_iter().map(f32::to_bits));
+        self.ops.extend([color, flags]);
+        self.string(tiles.texture);
+    }
+
+    /// A ribbon through points (API 0.4.232), seen from both sides, as `GL_TRIANGLE_STRIP` drew one: a
+    /// trail that fades, a bolt. With fewer than two points nothing. Flags: `THROUGH`, `LIT`, `GLOWS`,
+    /// `HIDDEN`.
+    pub fn strip(&mut self, points: &[StripPoint], flags: u32, texture: &str) {
+        for piece in pieces(points) {
+            self.code(16);
+            self.ops.push(piece.len() as u32);
+            for point in piece {
+                self.point(point);
+            }
+            self.ops.push(flags);
+            self.string(texture);
+        }
+    }
+
+    /// A ribbon between two ends (API 0.4.232), which move with what they hang on in every frame: the
+    /// waving line from a node to the wand that drinks from it. A point has the part of the way from
+    /// the first end, 0 to 1, and its sides count from that place on the straight line. Flags as with
+    /// [`Drawing::strip`].
+    pub fn strip_between(
+        &mut self,
+        [from, to]: [Hook<'_>; 2],
+        points: &[(f32, StripPoint)],
+        flags: u32,
+        texture: &str,
+    ) {
+        for piece in pieces(points) {
+            self.code(17);
+            self.hook(from);
+            self.hook(to);
+            self.ops.push(piece.len() as u32);
+            for (part, point) in piece {
+                self.ops.push(part.to_bits());
+                self.point(point);
+            }
+            self.ops.push(flags);
+            self.string(texture);
+        }
+    }
+
+    fn point(&mut self, point: &StripPoint) {
+        let sides = point.sides.concat();
+        self.ops.extend(sides.iter().map(|v| v.to_bits()));
+        let [first, second] = point.across.map(f32::to_bits);
+        self.ops
+            .extend([point.along.to_bits(), first, second, point.color]);
+    }
+
     /// A picture that faces the camera. Flags: `THROUGH`, `LIT`, `CONSTANT`, `GLOWS`, `HIDDEN`,
     /// `UNDER`, `CLEAR`.
     pub fn picture(
@@ -174,6 +320,20 @@ impl Drawing {
         self.op(7, &[x, y, z, size, degrees]);
         self.ops.push(flags);
         self.string(item);
+    }
+
+    /// A stack (API 0.4.232), as [`Drawing::item`] draws an item: with what its components change, such as
+    /// the parts of a wand, the colour of a potion or the glint. Its count does not show. Give it the
+    /// components its look depends on and no more: every other text is another stack to the client.
+    pub fn stack(
+        &mut self,
+        middle: [f32; 3],
+        size: f32,
+        degrees: f32,
+        flags: u32,
+        stack: &ItemStack,
+    ) {
+        self.item(middle, size, degrees, flags, &described(stack));
     }
 
     /// A block: `minecraft:oak_stairs[facing=east]`. Flags: `THROUGH` (since 0.4.59, then fully
@@ -219,6 +379,19 @@ impl Drawing {
         self.string(item);
     }
 
+    /// A stack on a plane (API 0.4.232), as [`Drawing::flat_item`] draws an item and [`Drawing::stack`] a
+    /// stack.
+    pub fn flat_stack(
+        &mut self,
+        middle: [f32; 3],
+        plane: [[f32; 3]; 2],
+        size: f32,
+        flags: u32,
+        stack: &ItemStack,
+    ) {
+        self.flat_item(middle, plane, size, flags, &described(stack));
+    }
+
     fn hook(&mut self, hook: Hook<'_>) {
         let (code, entity, place) = match hook {
             Hook::At(place) => (0, "", place),
@@ -227,6 +400,8 @@ impl Drawing {
             Hook::Hand(entity, offset) => (3, entity, offset),
             Hook::OffHand(entity, offset) => (4, entity, offset),
             Hook::Aim(entity, reach) => (5, entity, [reach, 0.0, 0.0]),
+            Hook::Sight(entity, offset) => (6, entity, offset),
+            Hook::Body(entity, offset) => (7, entity, offset),
         };
         self.ops.push(code);
         self.string(entity);
@@ -236,7 +411,7 @@ impl Drawing {
     /// A ribbon between two ends that faces the camera (API 0.4.150), as the beam of a wand. Ends on
     /// entities move with them in every frame.
     pub fn beam(&mut self, from: Hook<'_>, to: Hook<'_>, look: BeamLook<'_>) {
-        self.ops.push(11);
+        self.code(11);
         self.hook(from);
         self.hook(to);
         let sizes = [look.width, look.length, look.speed];
@@ -246,9 +421,11 @@ impl Drawing {
     }
 
     /// What is drawn after it counts its positions from there (API 0.4.150) and moves along, until the
-    /// next `follow`; `Hook::At([0.0; 3])` goes back to the origin.
+    /// next `follow`; `Hook::At([0.0; 3])` goes back to the origin. With [`Hook::Sight`] and
+    /// [`Hook::Body`] it turns along too, all but what faces the camera and the ends of beams: x to
+    /// their left, y up, z ahead.
     pub fn follow(&mut self, hook: Hook<'_>) {
-        self.ops.push(12);
+        self.code(12);
         self.hook(hook);
     }
 
@@ -259,7 +436,7 @@ impl Drawing {
     /// of a flat item is at z 0.53. Shows [`Drawing::quad`], `cuboid`, `picture`, `moving_picture`,
     /// `label`, `flat_label` and `flat_item`; those that face the camera face the front of the item.
     pub fn on_item(&mut self, holder: &str, off_hand: bool, item: &str) {
-        self.ops.push(14);
+        self.code(14);
         self.string(holder);
         self.ops.push(off_hand.into());
         self.string(item);
@@ -276,8 +453,25 @@ impl Drawing {
         frames: Frames,
         texture: &str,
     ) {
+        self.moving_picture_from(0, middle, size, color, flags, frames, texture);
+    }
+
+    /// [`Drawing::moving_picture`] that shows another frame than the first at tick 0 (API 0.4.232), any
+    /// number modulo the count: things side by side with the same frames, each at its own.
+    #[allow(clippy::too_many_arguments)]
+    pub fn moving_picture_from(
+        &mut self,
+        first: u32,
+        middle: [f32; 3],
+        size: [f32; 2],
+        color: u32,
+        flags: u32,
+        frames: Frames,
+        texture: &str,
+    ) {
         self.op(13, &[&middle[..], &size].concat());
-        self.ops.extend([color, flags, frames.count]);
+        let first = first % frames.count.max(1);
+        self.ops.extend([color, flags, frames.count | first << 16]);
         self.ops
             .extend([frames.ticks, frames.spin].map(f32::to_bits));
         self.string(texture);
@@ -288,11 +482,62 @@ impl Drawing {
     pub fn show(&self, layer: u32, dimension: &str, origin: Vec3) -> Result<(), String> {
         scene::draw(layer, dimension, origin, &self.ops, &self.text)
     }
+
+    /// Like [`Drawing::show`], but the layer goes over from what it shows to this drawing in so many
+    /// ticks (API 0.4.232), 1 to 20: with 1, called every tick, what moves in it moves in every frame and
+    /// not twenty times a second. For that both drawings need the same operations in the same order;
+    /// otherwise this one shows at once. Where things come and go, give each of them its
+    /// [`Drawing::part`]: then that counts for each part alone.
+    pub fn glide(
+        &self,
+        layer: u32,
+        dimension: &str,
+        origin: Vec3,
+        ticks: u32,
+    ) -> Result<(), String> {
+        scene::glide(layer, dimension, origin, &self.ops, &self.text, ticks)
+    }
+}
+
+/// The parts of a ribbon that fit in one operation; each begins with the last point of the one before.
+fn pieces<T>(points: &[T]) -> impl Iterator<Item = &[T]> {
+    let mut rest = points;
+    std::iter::from_fn(move || {
+        let piece = rest
+            .get(..rest.len().min(MOST_POINTS))
+            .filter(|p| p.len() >= 2)?;
+        rest = &rest[piece.len() - 1..];
+        Some(piece)
+    })
+}
+
+/// A stack as the operations 7 and 10 name it: the id and right after it the components.
+fn described(stack: &ItemStack) -> String {
+    match stack.components.as_str() {
+        "" | "{}" => stack.item.clone(),
+        components => format!("{}{components}", stack.item),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stack_is_its_id_and_its_components() {
+        let stack = |components: &str| ItemStack {
+            item: "a:wand".into(),
+            count: 2,
+            components: components.into(),
+        };
+        let mut drawing = Drawing::new();
+        drawing.stack([0.0; 3], 1.0, 0.0, 0, &stack(""));
+        let plane = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+        drawing.flat_stack([0.0; 3], plane, 1.0, 0, &stack("{\"a:rod\":1}"));
+        assert_eq!(drawing.text, "a:wanda:wand{\"a:rod\":1}");
+        assert_eq!(drawing.ops[..3], [7, 0, 0]);
+        assert_eq!(drawing.ops[drawing.ops.len() - 2..], [6, 17]);
+    }
 
     #[test]
     fn operations_are_numbers_and_one_text() {
@@ -304,6 +549,35 @@ mod tests {
         let label = [6, one, one, one, two, 3, 4, flags::THROUGH, 3, 2];
         assert_eq!(drawing.ops, [&block[..], &label[..]].concat());
         assert_eq!(drawing.text, "a:bhi");
+    }
+
+    #[test]
+    fn a_text_is_kept_once() {
+        let mut drawing = Drawing::new();
+        for texture in ["a:b", "a:cd", "a:b", "", "a:c"] {
+            drawing.quad([[0.0; 3]; 4], 7, 0, texture);
+        }
+        assert_eq!(drawing.text, "a:ba:cd");
+        let one = drawing.ops.len() / 5;
+        let texts = drawing.ops.chunks(one).map(|op| [op[one - 2], op[one - 1]]);
+        let texts: Vec<[u32; 2]> = texts.collect();
+        assert_eq!(texts, [[0, 3], [3, 4], [0, 3], [0, 0], [3, 3]]);
+    }
+
+    #[test]
+    fn parts_begin_with_what_is_drawn_in_them() {
+        let mut drawing = Drawing::new();
+        drawing.part("nothing");
+        assert!(drawing.is_empty());
+        drawing.part([1, 2]);
+        drawing.follow(Hook::At([0.0; 3]));
+        let one = drawing.ops.clone();
+        assert_eq!((one[0], one[3], one.len()), (18, 12, 10));
+        drawing.part([1, 3]);
+        drawing.follow(Hook::At([0.0; 3]));
+        drawing.follow(Hook::At([0.0; 3]));
+        assert_ne!(drawing.ops[11..13], one[1..3]);
+        assert_eq!(drawing.ops[20], 12, "in the same part");
     }
 
     #[test]
@@ -320,10 +594,96 @@ mod tests {
         drawing.beam(Hook::Hand("id", [0.0; 3]), Hook::At([1.0, 0.0, 0.0]), look);
         let (one, half) = (1f32.to_bits(), 0.5f32.to_bits());
         let hand = [3, 0, 2, 0, 0, 0];
-        let place = [0, 2, 0, one, 0, 0];
+        // No entity: an empty text, which is anywhere.
+        let place = [0, 0, 0, one, 0, 0];
         let rest = [half, 0, 0, 7, 16, 2, 3];
         assert_eq!(drawing.ops, [&[11][..], &hand, &place, &rest].concat());
         assert_eq!(drawing.text, "ida:b");
+    }
+
+    #[test]
+    fn textures_lie_behind_quads() {
+        let mut drawing = Drawing::new();
+        let tiles = Tiles {
+            depth: 16.0,
+            across: [0.5, 0.0, 0.0],
+            along: [0.0, 0.0, 0.25],
+            start: [0.125, 1.0],
+            run: [0.0, 2.0],
+            texture: "a:b",
+        };
+        drawing.tiled([[0.0; 3]; 4], tiles, 7, flags::GLOWS);
+        let lies = [16.0f32, 0.5, 0.0, 0.0, 0.0, 0.0, 0.25, 0.125, 1.0, 0.0, 2.0];
+        let lies = lies.map(f32::to_bits);
+        assert_eq!(
+            drawing.ops,
+            [&[15][..], &[0; 12], &lies, &[7, 16, 0, 3]].concat()
+        );
+        assert_eq!(drawing.text, "a:b");
+    }
+
+    #[test]
+    fn strips_go_through_points() {
+        let mut drawing = Drawing::new();
+        let point = |x: f32| StripPoint {
+            sides: [[x, 1.0, 0.0], [x, 0.0, 0.0]],
+            along: x,
+            color: 7,
+            ..StripPoint::default()
+        };
+        drawing.strip(&[point(0.0), point(1.0)], flags::GLOWS, "a:b");
+        let one = 1f32.to_bits();
+        let points = [
+            [0, one, 0, 0, 0, 0, 0, 0, one, 7],
+            [one, one, 0, one, 0, 0, one, 0, one, 7],
+        ];
+        assert_eq!(
+            drawing.ops,
+            [&[16, 2][..], &points.concat(), &[16, 0, 3]].concat()
+        );
+        drawing = Drawing::new();
+        drawing.strip(&[point(0.0)], 0, "");
+        assert!(drawing.is_empty());
+        // Between two ends: they come first, and every point has its part of the way.
+        let ends = [Hook::At([0.0; 3]), Hook::Sight("id", [0.0, 0.0, 1.0])];
+        drawing.strip_between(ends, &[(0.0, point(0.0)), (1.0, point(1.0))], 0, "a:b");
+        let ends = [0, 0, 0, 0, 0, 0, 6, 0, 2, 0, 0, one];
+        let points = points.map(|p| [&[p[6]][..], &p].concat());
+        assert_eq!(
+            drawing.ops,
+            [&[17][..], &ends, &[2], &points.concat(), &[0, 2, 3]].concat()
+        );
+        assert_eq!(drawing.text, "ida:b");
+        drawing = Drawing::new();
+        // A longer one goes on from the last point of the piece before.
+        let long: Vec<StripPoint> = (0..1025).map(|x| point(x as f32)).collect();
+        drawing.strip(&long, 0, "");
+        let second = 2 + 1024 * 10 + 3;
+        assert_eq!(drawing.ops[second..second + 2], [16, 2]);
+        assert_eq!(drawing.ops[second + 2], 1023f32.to_bits());
+    }
+
+    #[test]
+    fn frames_may_begin_with_any() {
+        let frames = Frames {
+            count: 32,
+            ticks: 0.5,
+            spin: 0.0,
+        };
+        let numbers = |first: Option<u32>| {
+            let mut drawing = Drawing::new();
+            match first {
+                Some(n) => {
+                    drawing.moving_picture_from(n, [0.0; 3], [1.0; 2], 7, 0, frames, "a:b");
+                }
+                None => drawing.moving_picture([0.0; 3], [1.0; 2], 7, 0, frames, "a:b"),
+            }
+            drawing.ops[8]
+        };
+        assert_eq!((numbers(None), numbers(Some(0))), (32, 32));
+        assert_eq!(numbers(Some(31)), 31 << 16 | 32);
+        // Any number will do, such as the x of a block.
+        assert_eq!(numbers(Some(65)), 1 << 16 | 32);
     }
 
     #[test]

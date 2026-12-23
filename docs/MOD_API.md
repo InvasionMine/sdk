@@ -173,6 +173,10 @@ Values attached to one block position of a dimension. They stay when the block c
 
 What somebody else left with the world, as the text of NBT (API 0.4.162): the file `data/<namespace>/<path>.dat` of a dimension, or of the whole world without one. A port reads here once what the mod it was ported from kept there (`SavedData`), and from then on keeps its own with `set`. None without such a file, for one that is no NBT or longer than 32 MiB as text, and for ids of `minecraft` and `tachyon`: what those hold the engine has in memory. On the server only.
 
+### `old-player-file: func(name: string, extension: string) -> option<string>`
+
+What a mod of Minecraft 1.7.10 kept of a player in a file of its own beside that of the game (API 0.4.232), `playerdata/<name>.<extension>` of a world with mods of Forge, as the text of NBT. The things in it are those of now. Most mods took the name of the player (`Steve.thaum`), some the UUID. The file stays there, so the mod notes whom it has read. None where there is no such file or it is no NBT, for the game's own `dat`, in every other world and on the client.
+
 ## Интерфейс `scheduler`
 
 Delayed work. Tasks live in the engine, not in the instance.
@@ -675,6 +679,10 @@ Lets a player bounce off the ground, or with none lands it as in the game (API 0
 ### `set-speed-cap: func(player: string, cap: option<f32>) -> result<_, string>`
 
 Caps the speed of a player sideways, in blocks a tick, 0 to 100, or with none lets it be as in the game (API 0.4.223), as the `Player speed cap` of Draconic Evolution for 1.7.10: at the start of each tick, on the ground or in flight, a speed `s` above the cap loses `s - cap` times itself. Only Tachyon's client moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves, also in other dimensions; it is not saved, so give it again when the player joins. On the server only.
+
+### `set-flight-keep: func(player: string, keep: f32) -> result<_, string>`
+
+What part of its speed sideways a player keeps each tick while it flies, 0 to 1 (API 0.4.232): a drag of its own besides that of the air, 0.91, or of the ground when the flight stays on it (`flight-ways.stays`). 1 is as in the game. The speed is multiplied before the keys push, so a flight of the speed `a` (`set-flight`) goes at about `a / (1 - 0.91 * keep)` blocks a tick, and starts and stops sooner than in creative mode: the hover harness of Thaumcraft 4 keeps 0.7. Spectators fly as always. Only Tachyon's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
 ### record `fluid-walk`
 
@@ -1204,6 +1212,10 @@ A right click of a player on a block (API 0.4.194), as if their client had sent 
 
 What shears do to a block (API 0.4.194), as if the player clicked the side `face` of it with them, whatever it holds: a pumpkin is carved and gives its seeds, a full hive or nest its honeycombs, and its bees come out angry unless a campfire smokes below. No item wears and no statistic counts; the tool is the asking mod's. Whether there was something to shear. On the server only.
 
+### `press-block: func(dimension: identifier, pos: block-pos) -> bool`
+
+Presses a block with nobody behind it (API 0.4.232), as an empty hand would: a lever, a button, a repeater, a comparator or a note block answers, a door, a trapdoor or a fence gate that opens by hand swings, a jukebox lets its record out. Blocks that open a menu or need a player, and blocks of mods that hear clicks, do nothing. Whether something happened. On the server only.
+
 ### `use-item: func(dimension: identifier, pos: block-pos, face: direction, item: item-stack) -> result<option<item-stack>, string>`
 
 Uses an item on a block with nobody behind it (API 0.4.166), for a mob that works with what it holds and for anything else without slots: what `machines.use-on` does with the item of a slot. A hoe, an axe or a shovel changes the block and wears, a bucket pours or fills, flint and steel lights, bone meal grows, shears and a brush work as in a dispenser, honeycomb waxes copper; a bucket only alone. A spawn egg lets out its mob, an armor stand stands up and a firework rocket goes up (API 0.4.174). `face` is the face of the block it is used on. What the stack became, to put back where it came from (air when it is used up or broke); none when nothing happened. Refused for an item nobody knows. On the server only.
@@ -1279,7 +1291,11 @@ Merges an SNBT compound into the block entity's data, as `/data merge block` doe
 
 ### `set-biome: func(dimension: identifier, from: block-pos, to: block-pos, biome: identifier, replaces: list<identifier>) -> result<u32, string>`
 
-Makes the land from one corner to the other another biome (API 0.4.166), as `/fillbiome` does: taint that creeps, land that is cleansed. Biomes lie in cells of 4×4×4 blocks, so whole cells change, those of both corners too; at most 32768 cells in a call. With `replaces`, ids and `#tags` of biomes, only cells with one of those change. How many cells changed; players who see them hear of it at once, in one packet a call, so many cells in one call are better than many calls. Refused for a biome nobody knows and where a chunk is not loaded. On the server only.
+Makes the land from one corner to the other another biome (API 0.4.166), as `/fillbiome` does: taint that creeps, land that is cleansed. Biomes lie in cells of 4×4×4 blocks, so whole cells change, those of both corners too; at most 32768 cells in a call. With `replaces`, ids and `#tags` of biomes, only cells with one of those change. How many cells changed; players who see them hear of it at once, in one packet a call, so many cells in one call are better than many calls. Refused for a biome nobody knows and where a chunk is not loaded. On the server only. `place` of `feature-handler` may ask it as well (API 0.4.232): the cells change with the blocks of the feature, `biome` tells the old one until then, and only biomes the dimension's generator has are known there: those of its biome source and of `[[world_biomes]]`.
+
+### `generated-biome: func(dimension: identifier, pos: block-pos) -> option<identifier>`
+
+The biome the world's generator puts into the cell of 4×4×4 blocks a place is in (API 0.4.232), whatever stands there now: what a land that was changed was before (`getBiomeGenAt` of 1.7.10, `BiomeSource.getNoiseBiome`). In a world made by another version it is what today's generator would put. None for a dimension that is not there and one without a generator, and on the client. Works in `place` of `feature-handler` too.
 
 ### `light: func(dimension: identifier, pos: block-pos) -> option<light-level>`
 
@@ -1394,7 +1410,7 @@ Whether a block state hides what is behind it (`BlockState.canOcclude`, API 0.4.
 
 ### `full-block: func(state: string) -> option<bool>`
 
-Whether the outline of a block state is the whole block (`Block.isShapeFullBlock`, API 0.4.217): stone, glass and leaves are; slabs, stairs, fences and plants are not. The state and the side as for `block-info`; on the server only.
+Whether the outline of a block state is the whole block (`Block.isShapeFullBlock`, API 0.4.217): stone, glass and leaves are; slabs, stairs, fences and plants are not. The state and the side as for `block-info`; on the client since API 0.4.232, before that always none.
 
 ### record `block-sounds`
 
@@ -1558,6 +1574,14 @@ How a blast of `explode-with` goes off (API 0.4.191).
 ### `explode-with: func(blast: blast, ways: blast-ways) -> result<_, string>`
 
 An explosion as `explode`, gone off in the ways told (API 0.4.191).
+
+### `explode-soon: func(blast: blast, ways: blast-ways) -> result<_, string>`
+
+As `explode-with`, but the blast goes off when the mods' part of the tick is over, as the blow of `entities.strike-soon` lands (API 0.4.232): the mod that asked hears of it as of any other, in `event.explosion`, its `hurt-handler`, its armour and `event.entity-damage`. It is checked at once. Nothing goes off when its centre is not loaded any more by then; a source that is gone is left out. On the server only.
+
+### `hold-open: func(dimension: identifier, pos: block-pos, ticks: u32) -> result<bool, string>`
+
+The lid of a container stands open for `ticks` (1 to 1200), as if somebody looked in (API 0.4.232): a chest of any kind, both halves of a double one, an ender chest, a barrel, a shulker box and a machine with `[machines.lid]`. It is heard to open unless it stood open, and to shut when the time is over and nobody looks in; a trapped chest gives its signal. A second call sets the time anew, 0 lets go at once. A golem of a mod that takes from a chest shows it so (`IInventory.openInventory` of old mods). False where nothing has a lid or the block is not loaded; the time is not saved. On the server only.
 
 ### `explode-gathering: func(blast: blast, ways: blast-ways) -> result<list<item-stack>, string>`
 
@@ -1726,7 +1750,25 @@ The difficulty at a block (API 0.4.191), as a mob that appears there gets it. No
 
 ### `structures-at: func(dimension: identifier, pos: block-pos) -> list<identifier>`
 
-The structures with a piece that holds the place (a village, a fortress), as the `location_check` of advancements and loot sees them: only those whose start chunk is loaded. Empty on the client and where nothing is loaded. Since 0.4.80.
+The structures with a piece that holds the place (a village, a fortress), as the `location_check` of advancements and loot sees them: only those whose start chunk is loaded. Empty on the client and where nothing is loaded. Since 0.4.80. Works in `place` of `feature-handler` since API 0.4.232.
+
+### record `structure-start`
+
+A structure that starts in a chunk (API 0.4.232).
+
+- `structure: identifier` — `minecraft:desert_pyramid`, or one of a mod.
+- `from: block-pos` — The lowest and the highest corner of all its pieces, both within it.
+- `to: block-pos`
+- `first-from: block-pos` — The corners of its first piece: of a temple the whole of it, of a village the middle.
+- `first-to: block-pos`
+
+### `structure-starts: func(dimension: identifier, chunk-x: s32, chunk-z: s32) -> list<structure-start>`
+
+The structures that start in a chunk (API 0.4.232), by its chunk coordinates, as `StructureStart` of the chunk has them: a desert temple is known by its start chunk, whatever chunks its blocks reach. Empty where the chunk is not loaded and on the client. Works in `place` of `feature-handler` for the nine chunks there are, whose structures of earlier steps stand already.
+
+### `old-block: func(number: u32, data: u32) -> option<string>`
+
+The block state that stands now for a block of a world of Minecraft 1.7.10 with mods of Forge, by the number it had there and its data value, 0 to 15 (API 0.4.232): `minecraft:spruce_log[axis=x]`, and for a block of a mod what `[forge.blocks]` of the mods here has for it. Old blocks that stand in for another one keep it so, a hole in a wall or a ward, and `Forge` in `old-data-handler` has it as it was. None for a number that was no block there or that nobody has anything for, in every other world and on the client.
 
 ### `create-map: func(dimension: identifier, x: s32, z: s32, scale: u8, locked: bool) -> result<s32, string>`
 
@@ -1875,7 +1917,7 @@ Sets the velocity in blocks per tick. A player's own client moves it, and takes 
 
 ### `add-velocity: func(uuid: string, delta: vec3) -> bool`
 
-Adds `delta` to the velocity, in blocks per tick (API 0.4.201), as the game's `push` does: a pull or a push of every tick that leaves the entity's own motion be. A player's own client adds it to the velocity it has when the server's message comes (the knockback of an `explode` packet without a sound, so the game's clients take it too), and its jumps and falls go on as they were; `set-velocity` would put back the velocity of a moment ago. On the server only.
+Adds `delta` to the velocity, in blocks per tick (API 0.4.201), as the game's `push` does: a pull or a push of every tick that leaves the entity's own motion be. A player's own client adds it to the velocity it has when the server's message comes (the knockback of an `explode` packet without a sound, so the game's clients take it too), and its jumps and falls go on as they were; `set-velocity` would put back the velocity of a moment ago. A player that a mod throws up with either of the two is not taken for one who flies without leave (API 0.4.232): it may be kept in the air as long as the mod likes. On the server only.
 
 ### `set-fall-distance: func(uuid: string, blocks: f64) -> bool`
 
@@ -1975,6 +2017,10 @@ One blow of `strike` (API 0.4.179).
 
 Hurts an entity or a player with one blow (API 0.4.179): as `damage`, with who struck it with what, past the time it is spared after another hit, for how long it is spared after this one, and how hard it is pushed. Mods hear of it as of any hit (`event.entity-damage` with `direct`). Whether it landed. On the server only.
 
+### `strike-soon: func(uuid: string, blow: blow) -> result<_, string>`
+
+As `strike`, but the blow lands when the mods' part of the tick is over: at the end of this one when the mod is asked in its tick, else of the next (API 0.4.232). A mod is not asked anything while a call of its own runs, so its `hurt-handler`, its armour and its subscribers of `event.entity-damage` hear nothing of its own `strike` and `damage`; of this blow they hear as of any other. The ids are checked at once. Nothing lands when the victim is gone by then; an attacker or `direct` that is gone is left out. On the server only.
+
 ### `hurt-cooldown: func(uuid: string) -> option<u32>`
 
 The ticks an entity or a player is still spared after its last hit (`invulnerableTime`, API 0.4.179): 20 just after one; while more than 10 are left another hit lands only for what it has above the last one. None for what is not there or does not live, and on the client.
@@ -1982,6 +2028,19 @@ The ticks an entity or a player is still spared after its last hit (`invulnerabl
 ### `fire-immune: func(kind: identifier) -> bool`
 
 Whether entities of a kind do not burn (`fireImmune` of the entity type, API 0.4.194): the blaze, the wither, a mob of a mod with `fire_immune`. False for a kind nobody knows.
+
+### record `kind-facts`
+
+What an entity type is (API 0.4.232).
+
+- `category: string` — `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature`, `water_ambient` or `misc` (`MobCategory`); of a mob of a mod the `category` it declares.
+- `enemy: bool` — An enemy of players (`Enemy`, `IMob` of 1.7.10): every monster, slimes and ghasts too. Undead mounts and the sulfur cube are none, though their category is `monster`; a mob of a mod that declares the category `monster` is one.
+- `animal: bool` — An animal that breeds (`Animal`, `EntityAnimal`): a cow, a wolf, a horse.
+- `living: bool` — It lives (`LivingEntity`): a mob, a player, an armour stand; not a boat nor an arrow.
+
+### `facts-of: func(kind: identifier) -> option<kind-facts>`
+
+What an entity type is, the game's or one of any mod (API 0.4.232): whom a guard hunts and a butcher spares, where 1.7.10 asks `instanceof EntityMob` and `EntityAnimal`. None for a kind nobody knows. On the client too.
 
 ### flags `kind-traits`
 
@@ -2034,6 +2093,18 @@ How long an entity or a player has been freezing, in ticks (`TicksFrozen`, API 0
 ### `set-frozen: func(uuid: string, ticks: u32) -> result<_, string>`
 
 Sets it (API 0.4.179), as powder snow does, of players too: what is out of powder snow thaws by 2 a tick. Values above 140 hold longer. On the server only.
+
+### `fall-distance: func(uuid: string) -> option<f64>`
+
+How far an entity or a player has fallen since it last stood, in blocks (`fallDistance`, API 0.4.232): what the landing hurts it for; `set-fall-distance` changes it. 0 for who stands, swims, climbs or flies; none for what is not there, and on the client.
+
+### `show-only-to: func(uuid: string, players: option<list<string>>) -> bool`
+
+Shows an entity to these players alone, by UUID (API 0.4.232), from the next tick on: the clients of the others never hear of it, any client, so they neither see nor hit it. An empty list hides it from everybody, `none` shows it to all again. It lives, acts and is heard as before, and what it does to others stays. The entity keeps the list, in saves too. At most 64 players, the rest are left out. False for what is not there, for a player (`game.hide-player`) and on the client.
+
+### `shown-only-to: func(uuid: string) -> option<list<string>>`
+
+The players `show-only-to` shows it to; none when everyone sees it, and on the client.
 
 ### flags `entity-states`
 
@@ -2312,7 +2383,11 @@ A thing that lies there.
 
 ### `watch: func(soaking: list<string>, blasted: list<string>) -> result<_, string>`
 
-Says which items the handler hears of, ids and `#tags`: those of `soaking` while they are in a fluid, those of `blasted` when an explosion hits them. Each call takes the place of what the mod said before. Tags are looked up now: say it again after `/reload` (`data-reload-handler`). Refused: what is neither an id nor a tag, more than 4096 in a list.
+Says which items the handler hears of, ids and `#tags`: those of `soaking` while they are in a fluid, those of `blasted` when an explosion hits them. Each call takes the place of what the mod said before. Tags are looked up now: say it again after `/reload` (`data-reload-handler`). Refused: what is neither an id nor a tag, more than 4096 in a list, and while the mod starts, when there is no world yet: say it at `server-started`.
+
+### `watch-expiring: func(items: list<string>) -> result<_, string>`
+
+Says of which items the `expiry-handler` of the mod hears when their time in the world is up (API 0.4.232), ids and `#tags`, as `watch` takes them, and as late as that. Each call takes the place of what the mod said before.
 
 ### `in-box: func(dimension: identifier, min: vec3, max: vec3) -> list<thing>`
 
@@ -2345,6 +2420,14 @@ The things of `soaking` that are in a fluid, once a tick and dimension, at most 
 ### `blasted: func(things: list<thing>) -> list<string>`
 
 An explosion reaches things of `blasted`, which still lie there. The UUIDs of those it does not hurt: of what the mod made something else, say. All others it hurts as ever.
+
+## Интерфейс `expiry-handler`
+
+An optional export, on the server (API 0.4.232): hears of things whose time in the world is up, those the mod watches with `lying.watch-expiring`, before they vanish (`ItemExpireEvent` of Forge): salts that dissolve, ice that melts. A thing lies for 6000 ticks, one with `lifespan` in its `[[items]]` for so many. A mod that exports it is built for the world `expiry-mod`.
+
+### `expired: func(things: list<thing>) -> list<u32>`
+
+Things of one dimension that are about to vanish, at most 1024: for how many ticks more each of them stays, in their order. 0, and none in the list, lets it go. After those ticks the mod hears of it again.
 
 ## Интерфейс `old-entity-handler`
 
@@ -3619,11 +3702,11 @@ A place in a dimension.
 
 ## Интерфейс `block-handler`
 
-Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`, and of its fluids with `flows` that have it in `[[fluids]]` (API 0.4.193). Optional: a mod that exports it is built for the world `block-mod`. The game picks blocks for random ticks as it always does (`random_tick_speed` in each section of the chunks near players); the block it is `like` does what it does with them, and the mod hears of them besides: those of one game tick in one call during the next. At most 4096 a tick for all mods together; a mod that does not answer in time misses them, as a block misses a random tick. Since 0.4.78.
+Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`, and of its fluids with `flows` that have it in `[[fluids]]` (API 0.4.193); and the ticks the mod asked for with `world.schedule-tick` (API 0.4.232). Optional: a mod that exports it is built for the world `block-mod`. The game picks blocks for random ticks as it always does (`random_tick_speed` in each section of the chunks near players); the block it is `like` does what it does with them, and the mod hears of them besides: those of one game tick in one call during the next. At most 4096 a tick for all mods together; a mod that does not answer in time misses them, as a block misses a random tick. Since 0.4.78.
 
 ### record `random-tick`
 
-A block of the mod that got a random tick.
+A block of the mod that got a random tick, or the one asked for.
 
 - `dimension: identifier`
 - `pos: block-pos`
@@ -3631,7 +3714,7 @@ A block of the mod that got a random tick.
 
 ### `random-ticks: func(ticks: list<random-tick>)`
 
-The mod's blocks that got a random tick in this game tick, at most 1024 at a time; one may be there twice. The mod changes the world with `world`.
+The mod's blocks that got such a tick in this game tick, at most 1024 at a time; one may be there twice. The mod changes the world with `world`.
 
 ## Интерфейс `tree-handler`
 
@@ -3935,6 +4018,10 @@ API 0.4.204: move up to limit in total from one carried item to others, in order
 ### `wear: func(owner: owner, index: s32, amount: u32) -> option<bool>`
 
 Wears the item in a slot as its use does (API 0.4.158): Unbreaking may spare it, nothing of a player in creative mode wears, and one that bears no more goes with the sound of a breaking item. Whether it broke; none when nothing that wears is there. On the server only. An item with `breaks = false` (API 0.4.179) stays where it is, broken, at its `max_damage`: true when it broke just now, and it wears no further.
+
+### `mend: func(owner: owner, index: s32, amount: u32) -> option<u32>`
+
+Mends the item in a slot by so many points of its wear (API 0.4.232), as Mending does and armour that heals by itself: in place, so what is worn does not sound as if it were put on anew, as it does after `inventory.set`. How much it mended: 0 when it is whole. None when nothing that wears is there. On the server only.
 
 ### record `item-fluid`
 
@@ -4320,6 +4407,22 @@ What came of it.
 - `thrown` — What a dispenser does with any item: one of it flies out. After `items.fail-dispense` (API 0.4.229) with the click of a failure.
 
 ### `dispense: func(at: dispensing) -> dispensed`
+
+## Интерфейс `old-item-handler`
+
+An optional export, on the server (API 0.4.232): what single things of a mod of Minecraft 1.7.10 become, for the mod that says in `[forge.items]` or `[forge.blocks]` of `mod.toml` what stands for them now. The engine has made the item of the table of such a thing, brought over what the game knows of it (its count, name, wear and enchantments) and put the rest of what it had under `minecraft:custom_data`. Here the mod makes of that what it keeps itself now. A mod that exports it is built for the world `old-item-mod`.  Every thing comes here once, when it is read out of a world of Forge: in a chest, on a player, in a frame, in another thing, or in what an old machine or an old entity is given with. That happens on the threads of the world too, so the code runs as that of `feature-handler` does: in an instance of its own without `init`, where only `write` of `log`, `get` and `all` of `settings`, `block-info` and `block-properties` of `world` and all of `registries` have an answer. Every other call traps, and the thing stays as the table has it.
+
+### record `old-item`
+
+A thing 1.7.10 saved.
+
+- `name: string` — Its name there: `Thaumcraft:ItemEssence`.
+- `damage: s32` — Its damage there: the wear of a tool, or which of several things it is.
+- `item: item-stack` — What stands for it by the table. The things in its data are those of now.
+
+### `renew: func(old: old-item) -> option<item-stack>`
+
+The thing it is now: another item, another count, other components. None leaves it as the table has it, and so does what is no item here.
 
 ## Интерфейс `machines`
 
@@ -4907,6 +5010,10 @@ Uses the item in the slot on the block at `at`: a hoe, an axe or a shovel change
 
 Breaks the block at `at` with the item in the slot as a tool, or with an empty hand: the tool wears and its enchantments count, and a block that needs the right tool leaves nothing without it. What the block leaves comes back here and is not dropped; what a container in it held falls. None when the block does not break: air, fluids, bedrock and the like, or a slot that is not there.
 
+### `dig-part: func(hand: hand) -> option<f32>`
+
+How much of the block at `at` the item in the slot digs in a tick, 1 being all of it (API 0.4.232): the speed of the tool, its Efficiency, the hardness of the block and whether the tool is the right one, as for a player who stands on the ground with it in the main hand. For a machine that takes its time over a block: it adds the parts up, shows them with `world.set-cracks` and calls `dig` at 1. None where `dig` breaks nothing.
+
 ### record `blow`
 
 A machine's hit (API 0.4.33): the item in one of its slots, on an entity whose position is at most 16 blocks from the machine along each axis (its `reach` since 0.4.84), in its dimension.
@@ -5098,7 +5205,7 @@ A click on a `shown` slot of the menu of a machine of the mod, or a key over it 
 - `slot: u32` — The slot, counting from 0 as `update.slots` does.
 - `kind: shown-take-kind`
 - `shown: item-stack` — What the slot shows now.
-- `room: u32` — How many of it fit where they go: with what the mouse carries, or into the player's inventory. For the drop key (API 0.4.229) how many it takes: 1, with Ctrl a full stack.
+- `room: u32` — How many of it fit where they go: with what the mouse carries, or into the player's inventory. For the drop key (API 0.4.229) how many it takes: 1, with Ctrl a full stack. A mod that gives none of 1 is asked once more with all that the slot shows (API 0.4.232), as the game throws the whole result of a craft.
 
 ### record `shown-taken`
 
@@ -6068,6 +6175,14 @@ One of the `values` of a menu of the entity; 0 until something sets it. None for
 
 Sets one of the `values`; players who look see it at once. False for no such number.
 
+### `picture-at: func(entity: string, menu: identifier, slot: u32) -> option<picture>`
+
+What a `config` slot of a menu of the entity asks for, by its number in the menu (API 0.4.232), as `machines.picture-at` says it of a machine: a thing and how much of it. None for an empty slot, a slot of another kind, and no such entity or menu.
+
+### `set-pictures: func(entity: string, menu: identifier, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>`
+
+Sets what `config` slots of a menu of the entity ask for, or empties them with none (API 0.4.232), by the rules of `machines.set-pictures`: what the slot accepts, at most what it asks for, a `shown` slot shows anything, and all or nothing. Players who look see it at once.
+
 ## Интерфейс `entity-menu-handler`
 
 An optional export: hears of the buttons of the mod's `[[entity_menus]]` (API 0.4.150). A button with a `value` has switched the number before the call comes. A mod that exports it is built for the world `entity-menu-mod`. Opening and closing is told by `menu-handler`.
@@ -6210,7 +6325,7 @@ The blocks the starts cut into the chunk: 256 columns, x fastest, then z (index 
 
 ## Интерфейс `feature-handler`
 
-Features whose blocks the mod's code puts while the world is made (API 0.4.193): `{"type": "tachyon:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or Fabric in a `Feature` of its own.  It runs on threads of the world's own, as `generator-handler` does: each thread has an instance of the mod of its own, without `init`. But while `place` runs there is a world around it to look at: the chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any place in that chunk. These calls work then, for the dimension of the request: `write` of `log`; `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded. `get` and `all` of `settings` work always (API 0.4.218), with the config as the server started the world's code with it, so that a feature heeds the mod's settings; mark those `restart`. Every other call traps, and a call that traps puts nothing.  The server asks for the same place more than once and from any thread (a chunk is decorated again for its neighbours, and land seen from afar is asked for where nobody has been), so the same request with the same blocks around must give the same answer.
+Features whose blocks the mod's code puts while the world is made (API 0.4.193): `{"type": "tachyon:code", "feature": "<mod>:<name>"}` in `worldgen/feature` of its pack. Placed features, biomes, selectors, template pools, `/place feature` and `[blocks.grows]` take it as any other, in any dimension. What a mod for 1.7.10 does in an `IWorldGenerator` and one for NeoForge or Fabric in a `Feature` of its own.  It runs on threads of the world's own, as `generator-handler` does: each thread has an instance of the mod of its own, without `init`. But while `place` runs there is a world around it to look at: the chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any place in that chunk. These calls work then, for the dimension of the request: `write` of `log`; `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and `block-properties` of `world`, and since API 0.4.232 `set-biome`, `generated-biome`, `structures-at` and `structure-starts`; all of `registries`. Beyond those nine chunks nothing is loaded. `get` and `all` of `settings` work always (API 0.4.218), with the config as the server started the world's code with it, so that a feature heeds the mod's settings; mark those `restart`. Every other call traps, and a call that traps puts nothing.  The server asks for the same place more than once and from any thread (a chunk is decorated again for its neighbours, and land seen from afar is asked for where nobody has been), so the same request with the same blocks around must give the same answer.
 
 ### record `feature-place`
 
@@ -6226,6 +6341,26 @@ A place a feature of the mod was put at.
 ### `place: func(at: feature-place) -> option<list<block-change>>`
 
 The blocks of the feature at their places in the world, each written as for `world.set-block`, data of a block entity too, at most 32768; none when it does not fit there. They stand as they are written, and what was at these places goes, so look first. Blocks outside the nine chunks or the height of the world are left out. Leaves learn how far the nearest log of the feature is, as those of a tree do: within six steps of one, from leaf to leaf, they stay, and farther away they decay as any leaves do, unless they are `persistent=true` or a block of the mod with `decays = "touched"`. A block nobody knows puts nothing at all.
+
+## Интерфейс `chunk-handler`
+
+An optional export: hears when chunks come into the world and go out of it (API 0.4.232), as mods for NeoForge do from `ChunkEvent.Load` and `Unload` and mods for Fabric from `ServerChunkEvents`. Unlike the handlers above it is called on the game's own thread, with every call of the API there: `storage` says what the mod knows of the world. It hears of a chunk in the tick it comes in, before any player gets it, so what the mod puts there now is there from the first sight. So a mod builds what the generator cannot know of: the rooms of a labyrinth that a player opened. A mod that exports it is built for the world `chunk-mod`. On the server only.
+
+### record `chunk-arrival`
+
+A chunk that came in.
+
+- `x: s32` — Its coordinates: those of a block divided by 16, rounded down.
+- `z: s32`
+- `made: bool` — The generator made it just now; else it comes from the save.
+
+### `loaded: func(dimension: identifier, chunks: list<chunk-arrival>)`
+
+Chunks of one dimension that came in, at most 1024 at a time: the server starts, a player comes near, a chunk loader starts. Chunks beside them may still be on their way (`world.is-loaded`): what reaches over the border waits for them. A mod that starts again (`/mods reload`) hears of all the chunks there are.
+
+### `unloaded: func(dimension: identifier, chunks: list<tuple<s32, s32>>)`
+
+Chunks of one dimension that went, x and z of each, at most 1024 at a time. They are saved, and nothing of them can be read or changed until they come back. A chunk that went before the mod could hear of it is in neither call, and when the server stops nobody is told.
 
 ## Интерфейс `logins`
 
@@ -6560,6 +6695,10 @@ The item a block is picked as with the middle button (API 0.4.215), `minecraft:w
 
 The `[[machines.probe]]` lines of the machine of a mod the player looks at (API 0.4.216), as the engine shows them under the top of the screen, once the server has told its numbers; empty otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call the engine leaves out its own box. Empty on the server.
 
+### `show-outline: func(shown: bool)`
+
+Whether the block looked at has its outline (API 0.4.232): with `false` it does not show, until the next call or until the player leaves the world. For a mod that draws what its tool would do in place of the outline, as with `RenderHighlightEvent.setCanceled` of Forge. Each mod says it for itself: the outline shows while none has put it away. The blocks an `aim-handler` outlines with that block go with it, cracks stay. Ignored on the server.
+
 ### `side-color: func(pos: block-pos, side: direction) -> option<u32>`
 
 The color the place gives a side of a block, `0xRRGGBB` (API 0.4.226): that of the grass or the leaves of its biome as this client blends it, white for a side the place does not color. None for a block without a face that fills this side whole, where nothing is loaded and on the server. A mod that copies the look of a side puts it into the `texture` of a machine as `block@up#48b518`.
@@ -6592,7 +6731,11 @@ Drawing in the world, on the client. What a mod draws stays until it draws somet
 
 ### `draw: func(`
 
-Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows in one dimension. `ops` are drawing operations one after the other, a code and its numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`, so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at most 262144 numbers together.  Flags: 1 also shows through everything in front of it; 2 has the light of its place instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera; 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the operations 1 to 5, 11 and 13. With 1 it is added through everything in front of it too, fully bright and without fog (API 0.4.221; before it, it was drawn as without 16). Since API 0.4.209 what the operations 1 to 5, 11 and 13 of this mod or another one draw in a fully opaque color (alpha 255), neither glowing nor showing through, hides glowing ones behind it, as the cubes of an infusion matrix hide its halo inside them; the clear parts of its texture do not. Those with a see-through color hide nothing. 32 shows only where something is in front of it (API 0.4.174), fully bright and without fog, for the same operations: the edges of an area behind walls, fainter than those in sight. With a shader pack it does not show. 64 shows under water, ice and stained glass as blocks do (API 0.4.229): it is drawn before them, and they color it, as what Forge mods draw at the outline of a block (`RenderHighlightEvent`); without 64 it is drawn over them, and they hide what is behind them. For the same operations; 1, 16 and 32 come first. 128 keeps fog off it (API 0.4.229), as what mods for Minecraft draw with the shader `position_color`: under water, in lava and far away it has the color it was given. For the same operations, and with the others too, but not with 2, nor for a beam whose texture repeats; a shader pack puts its own fog over it.  - 1 line: from, to, color, width in pixels, flags (1) - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1) - 3 box: lower corner, upper corner, color, flags (1, 2) - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture, length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of `textures`. Without one (length 0) the quad has only its color, else the color tints it. - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture, length - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line breaks work. - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]` - 9 flat text (API 0.4.138): middle, right, up, scale, text color, color behind it, flags (1, 2), text, length. Its lines run along `right` and its top is towards `up`, `up` is made square to `right`, and it is seen from the side `right × up` points to: the amount on a storage monitor of AE2. - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage monitor of AE2. - 11 beam (API 0.4.150): two ends, width in blocks, blocks for one length of the texture (0 stretches it over the whole beam), lengths of the texture it runs on from the first end in a second, color, flags (1, 16), texture, length. A ribbon that faces the camera. An end is what it hangs on, an entity (text and length of its UUID, length 0 without one) and three numbers: 0 is the origin, the numbers are the place; 1 the feet of the entity, 2 its eyes, 3 its main hand, 4 its off hand, the numbers are added to the place; 5 what the entity looks at, the first block up to so many blocks (the first number, at most 256) from its eyes. - 12 follow (API 0.4.150): what it hangs on (0 to 5), an entity as above, three numbers. The operations after it count their positions from there instead of the origin, until another 12; with 0 from the origin again. They move with the entity, but do not turn with it. - 13 moving picture (API 0.4.150): middle, width, height, color, flags (1, 2, 4, 16), frames, ticks a frame, degrees it turns in a second, texture, length. Like 5; the texture is a strip of so many frames, one under another, shown in turn. - 14 on an item (API 0.4.153): an entity (text and length of its UUID), 1 for its off hand or 0, the id of the item it is for, length (0 for any item). The operations after it, until another 12 or 14, lie on the item in that hand and tilt, swing and bob with it, in the first person and on the body of the holder. Their positions and sizes are parts of the cell of the item's model, 0 to 1: x to the right, y up, z to the front; the front of a flat item is at z 0.53. It takes 3, 4, 5, 6, 9, 10 and 13; 5, 6 and 13 face the front of the item instead of the camera. The others do not show there, flag 1 does nothing.  What hangs on an entity moves smoothly with it in every frame, without a call into the mod, and shows only while the client sees that entity. The player of this client counts too; in the first person its hands are where they are on the screen.  Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then they are fully bright whatever flag 2 says, without the shading of their sides, and only their sides turned to the camera show, so a block that is not a box (stairs) may show a side through another one of its own. Ore scanners and highlights of machines draw so.
+Replaces one of this mod's 64 layers (0 to 63); without operations it is empty. It shows in one dimension. `ops` are drawing operations one after the other, a code and its numbers; a position is three numbers, the bits of `f32` counted in blocks from `origin`, so take an origin nearby. Sizes are `f32` as well. Texts are given by their first byte in `text` and their length in bytes. Colors are `0xAARRGGBB`. All layers of a mod have at most 262144 numbers together.  Flags: 1 also shows through everything in front of it; 2 has the light of its place instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera; 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the operations 1 to 5, 11, 13 and 15 to 17. With 1 it is added through everything in front of it too, fully bright and without fog (API 0.4.221; before it, it was drawn as without 16). Since API 0.4.209 what the operations 1 to 5, 11, 13 and 15 to 17 of this mod or another one draw in a fully opaque color (alpha 255), neither glowing nor showing through, hides glowing ones behind it, as the cubes of an infusion matrix hide its halo inside them; the clear parts of its texture do not. Those with a see-through color hide nothing. 32 shows only where something is in front of it (API 0.4.174), fully bright and without fog, for the same operations: the edges of an area behind walls, fainter than those in sight. With a shader pack it does not show. 64 shows under water, ice and stained glass as blocks do (API 0.4.229): it is drawn before them, and they color it, as what Forge mods draw at the outline of a block (`RenderHighlightEvent`); without 64 it is drawn over them, and they hide what is behind them. For the same operations; 1, 16 and 32 come first. 128 keeps fog off it (API 0.4.229), as what mods for Minecraft draw with the shader `position_color`: under water, in lava and far away it has the color it was given. For the same operations, and with the others too, but not with 2, nor for 15 or a beam whose texture repeats; a shader pack puts its own fog over it. 256 (API 0.4.232), for all operations but 12 and 14: it does not show while the player hides the interface with F1, as the outline of the block looked at, nor while a lens (`lenses`) hides it: marks and labels on what the player looks at. 512 (API 0.4.232), for the operations 3 to 5, 13 and 15 to 17: it is drawn after the glowing ones and covers them as far as its color and texture are not see-through, a pane in front of lights. Without it glowing ones shine through everything that hides nothing. It does nothing with 1, 16, 32 or 64, and with a shader pack it may be drawn before the glowing ones.  - 1 line: from, to, color, width in pixels, flags (1) - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1) - 3 box: lower corner, upper corner, color, flags (1, 2) - 4 quad: its four corners, counter-clockwise from the upper left one, u and v of the upper left corner, u and v of the lower right one (0 to 1), color, flags (1, 2), texture, length. Seen from both sides. The texture is an id: `minecraft:block/stone`, or one of `textures`. Without one (length 0) the quad has only its color, else the color tints it. - 5 picture that faces the camera: middle, width, height, color, flags (1, 2, 4), texture, length - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line breaks work. - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length. The components of a stack may follow the id (API 0.4.232), as `item-stack.components` has them: `minecraft:potion{"minecraft:potion_contents":"minecraft:healing"}` shows what such a stack does. At most 16 KiB; ones that cannot be read leave the plain item. - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]` - 9 flat text (API 0.4.138): middle, right, up, scale, text color, color behind it, flags (1, 2), text, length. Its lines run along `right` and its top is towards `up`, `up` is made square to `right`, and it is seen from the side `right × up` points to: the amount on a storage monitor of AE2. - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage monitor of AE2. The id may have components as in 7. - 11 beam (API 0.4.150): two ends, width in blocks, blocks for one length of the texture (0 stretches it over the whole beam), lengths of the texture it runs on from the first end in a second, color, flags (1, 16), texture, length. A ribbon that faces the camera. An end is what it hangs on, an entity (text and length of its UUID, length 0 without one) and three numbers: 0 is the origin, the numbers are the place; 1 the feet of the entity, 2 its eyes, 3 its main hand, 4 its off hand, the numbers are added to the place; 5 what the entity looks at, the first block up to so many blocks (the first number, at most 256) from its eyes; 6 (API 0.4.232) its eyes and 7 (API 0.4.232) its feet, with numbers that turn with its look and with its body: x to its left, y up, z ahead, as the axes of the world for one who looks south. - 12 follow (API 0.4.150): what it hangs on (0 to 7), an entity as above, three numbers. The operations after it count their positions from there instead of the origin, until another 12; with 0 from the origin again. They move with the entity, but do not turn with it. With 6 and 7 they turn as well and have the axes of those numbers: what floats behind somebody's back. The ends of beams and ribbons still count from the origin. - 13 moving picture (API 0.4.150): middle, width, height, color, flags (1, 2, 4, 16), frames, ticks a frame, degrees it turns in a second, texture, length. Like 5; the texture is a strip of so many frames, one under another, shown in turn. The upper 16 bits of the frames are the one that shows at tick 0 (API 0.4.232), 0 up to their count: pictures side by side that do not blink as one. - 14 on an item (API 0.4.153): an entity (text and length of its UUID), 1 for its off hand or 0, the id of the item it is for, length (0 for any item). The operations after it, until another 12 or 14, lie on the item in that hand and tilt, swing and bob with it, in the first person and on the body of the holder. Their positions and sizes are parts of the cell of the item's model, 0 to 1: x to the right, y up, z to the front; the front of a flat item is at z 0.53. It takes 3, 4, 5, 6, 9, 10 and 13; 5, 6 and 13 face the front of the item instead of the camera. The others do not show there, flag 1 does nothing. - 15 tiled quad (API 0.4.232): four corners as in 4, flat; blocks its texture is behind it; what u gets for a block along x, y and z, what v gets; u and v at the origin (of 12, if it follows); what u and v get in a second; color, flags (1, 2), texture, length. The texture repeats both ways. It lies on a plane as many blocks behind the quad, on the side the camera is not on, and the quad is a window to it: what the player sees there is what lies on the line of sight, so it goes with the eye as the stars of an end portal do. With 0 blocks it is on the quad itself: a wall with one texture over many blocks. At most 1024 repeats show on one quad each way, 32 with a shader pack; where there would be more the texture is that much bigger. - 16 strip (API 0.4.232): how many points it has (2 to 1024), for each of them the places of its first and of its second edge, how far along the texture it is, in lengths of it, v of the texture at the first and at the second edge (0 to 1; 0 and 1 show all of it), and its color; then flags (1, 2), texture, length. A ribbon through the points, seen from both sides, as `GL_TRIANGLE_STRIP` and `GL_QUAD_STRIP` drew one: the color goes over from point to point, u of the texture runs along the ribbon and repeats, v goes from edge to edge. Between two points the texture repeats at most 64 times. - 17 ribbon (API 0.4.232): two ends as those of a beam, how many points, for each of them the part of the way from the first end (0 to 1) and then its numbers as in 16; flags (1, 2), texture, length. A strip whose places count from the straight line between the ends, along the axes of the world, so it keeps its waves while the ends move in every frame: the line that `drawFloatyLine` of Thaumcraft drew from a node to a wand. - 18 part (API 0.4.232): two words of a number, the lower one first. What comes after it, up to the next one, is a part of the drawing with that number and counts from the origin again, whatever 12 or 14 said before. Draws nothing itself; `glide` finds the parts of the last drawing by it.  What hangs on an entity moves smoothly with it in every frame, without a call into the mod, and shows only while the client sees that entity. The player of this client counts too; in the first person its hands are where they are on the screen.  Items and blocks take flag 1 since 0.4.59 (before it they did not show through): then they are fully bright whatever flag 2 says, without the shading of their sides, and only their sides turned to the camera show, so a block that is not a box (stairs) may show a side through another one of its own. Ore scanners and highlights of machines draw so.
+
+### `glide: func(`
+
+Like `draw`, but what the layer shows goes over to the new drawing in so many ticks, 1 to 20 (API 0.4.232). A mod draws once a tick, so what moves in its drawings moves twenty times a second; a layer drawn with `glide` and 1 tick every tick moves in every frame, a tick late as entities are. The client pairs the operations of the two drawings by their order, without asking the mod. Places, sizes, colors, u and v and the degrees of items go over, degrees the shorter way round; flags, textures, texts and their colors, stacks, frames and what a place hangs on are the new ones at once.  The two drawings must be alike: the same operations in the same order, in one dimension, with what the operations 12 and 14 name unchanged; the origins may differ. If they are not, all of the new one shows at once. Where things come and go, give each of them a part of its own (operation 18): then each part goes over from the one with its number, wherever that was in the last drawing, and only a new part, or one that is not alike any more, shows at once. A number names one part of a drawing.  An operation whose place is more than 8 blocks from where it was shows at once too, and so do a strip with another number of points and u and v of a quad that change by more than half a texture; those of tiled quads and strips go over by the nearest repeat. A drawing that comes before the last one was reached goes on from what shows. `draw` changes the layer at once.
 
 ## Интерфейс `overlays`
 
@@ -7733,7 +7876,7 @@ What is on the screen.
 
 ### `draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>`
 
-Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge. A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip. - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down, 3 from the bottom up (API 0.4.226). - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are. - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's `set-stacks`, counted from 0, with all its components; the text is written where 6 writes the count, and an empty one writes nothing. Flags: 1, 2 and 4 as for 6; 8 writes the text small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it: the text is the count, and the bar of the damage is there. - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the markers of players, banners and structures turned as on it, without the names of banners; flag 1 leaves the markers out. A map the client has not been sent draws nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`. - 22 scaled text: x, y, color, flags, widest, scale, text, length (API 0.4.190). As 4, with letters `scale` thousandths as large, from 100 to 4000: 778 writes the small text of the panels of Tinkers' Construct. `widest` counts the pixels as drawn. - 23 keys: mask, want (API 0.4.191). What follows, until a 24, is there (drawn, hovered and clicked) only while of the keys in `mask` (1 Shift, 2 Control, 4 Alt) those in `want` are held and the others not. The client follows the keys every frame. Groups nest, and those left open close at the end; clips (8, 9) work inside hidden ones, fields and maps (13, 16) do not look at the keys. - 24 end of keys (API 0.4.191). - 25 under (API 0.4.191). What follows, until a 26, is drawn on the layer `menu` after the picture of the menu but under its slots and their items; on other layers as the rest. - 26 end of under (API 0.4.191). - 27 big item: x, y, size, stack, flags (API 0.4.191). A stack `size` pixels a side, 1 to 512: of `catalog` as for 6, or with flag 1 of this mod's `set-stacks` as for 20; no count and no tooltip. - 28 tinted part of a texture: x, y, width, height, u, v, texture width, texture height, color, text, length (API 0.4.191). As 15, times the color: its alpha makes it see-through. - 29 fluid: x, y, width, height, color, text, length (API 0.4.194). The still picture of a fluid, by its id in the text, `minecraft:lava`, over the place in tiles of 16 from its lower left corner, as tanks in menus draw it; times the color, white for the fluid's own. A fluid nobody knows draws nothing. - 30 fine fill: x, y of one corner, x, y of the other, color (API 0.4.215). The places are the bits of `f32`, in parts of GUI pixels: the lines half a pixel thick of Jade. - 31 fine sprite: x, y, width, height, sprite width, sprite height, u, v, part width, part height, color, text, length (API 0.4.215). The part `u, v` to `u + part width, v + part height` of a GUI sprite, seen as `sprite width × sprite height` units, over the place, times the color; all numbers but the color are the bits of `f32`. A sprite with `tile` or `nine_slice` scaling is drawn whole at its size and cut to the place. Jade's progress bars. - 32 colored button: x, y, width, height, area, flags, color, hover color, disabled color, text color, text, length (API 0.4.227). A flat filled button whose colour changes while hovered or disabled, with centred shadowed text. Flags: 1 cannot be pressed, 2 looks hovered. - 33 plain field: x, y, width, height, field, text, length (API 0.4.227). As 13, without the border and background box of a text field. - 34 two sprites: x, y, width, height, color, hovered color, text, length, hovered text, length (API 0.4.227). A sprite as 5, and another one in another color while the mouse is on the area before it (6, 7, 10, 12 or 32); without a second text the same sprite in the other color. - 35 label: x, y, width, height, middle, color, text, length (API 0.4.227). A text with a shadow in the middle of the height, as labels of buttons are: around `middle`, but inside its place, and running to and fro when it is wider. - 36 two parts of a texture: x, y, width, height, u, v, texture width, texture height, color, dx, dy, hovered u, hovered v, hovered color, text, length (API 0.4.230). As 28, and while the mouse is on the area before it (6, 7, 10, 12 or 32) another part of the same size in another color, moved by `dx` and `dy`: the buttons of the original mods that sink as they light up. - 42 tooltip: flags, text, length (API 0.4.229). As 11, and says how the tooltip shows. Flags: 1 it stands under or over the item, area or button before it and clear of it, as the tooltip of a button of the game (`MenuTooltipPositioner`), not beside the mouse; 2 it shows while the mouse carries a stack too. After a 6, 7 or 20 this holds for the whole tooltip of the item, and an empty text adds no lines to it. - 43 colored field: x, y, width, height, field, color, text, length (API 0.4.229). As 33, with its text in this color (`EditBox.setTextColor`), for a search field that is painted on the picture of a window: the text starts at `x`, `y` itself.  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
+Replaces what this mod shows on a layer. `ops` are drawing operations one after the other, a code and its numbers. Texts are given by their first byte in `text` and their length in bytes; `§` formatting codes work. Colors are `0xAARRGGBB`. Signed numbers are given as their bits.  - 1 fill: x, y, width, height, color - 2 gradient: x, y, width, height, top color, bottom color - 3 outline: x, y, width, height, color - 4 text: x, y, color, flags, widest, text, length. Flags: 1 a shadow, 2 x is the middle, 4 x is the right edge, 8 the letters of `minecraft:uniform` (API 0.4.232), 16 the runes of the enchanting table, `minecraft:alt` (API 0.4.232). A text wider than `widest` ends with three dots; 0 is no limit. - 5 sprite: x, y, width, height, color, text, length. The text is the id of a GUI sprite, `minecraft:widget/button`. - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts above 1 are written on it. An area above 0 can be hovered and clicked: it shows the item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip, 16 it does not light up under the mouse as a slot does (API 0.4.232). - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change together, and none does while Shift is held. - 8 clip: x, y, width, height. What follows shows only there, until - 9 unclip. - 10 area: x, y, width, height, area, flags. Something to hover and click without a look of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto it (`drop-stack`, since 0.4.62). - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those of the item. - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed, 2 looks hovered. - 13 field: x, y, width, height, field, text, length. A text field; the text is shown while it is empty. - 14 progress: x, y, width, height, flags, ticks, text, length. A sprite that appears over so many ticks, again and again. Flags: 0 from left to right, 1 from the top down, 2 disappears from the top down, 3 from the bottom up (API 0.4.226). - 15 texture: x, y, width, height, u, v, texture width, texture height, text, length. A part of a texture, `minecraft:textures/gui/container/furnace.png`. - 16 map: x, y, width, height, map. A map of `maps.set-sheet` that the player can move and zoom; only in a window. Since 0.4.14. - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole texture times a color, another one while the mouse is on the area before it (0 for the same). Flags: 1 smooth. Since 0.4.15. - 18 move: x, y. The places of what follows move by so much more, until another 18 moves them back. Since 0.4.66. - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not from its start. Since 0.4.66. With these two a recipe viewer puts the operations of a `catalog.kind-look` among its own as they are. - 20 own stack: x, y, stack, flags, area, text, length (API 0.4.121). A stack of this mod's `set-stacks`, counted from 0, with all its components; the text is written where 6 writes the count, and an empty one writes nothing. Flags: 1, 2, 4 and 16 as for 6; 8 writes the text small, as terminals write amounts (`1.2k`). The tooltip is the whole of the stack's, with the lines of mods, and those of an 11 after it. Not in looks of `catalog`. On the layer `hud` it shows what a player wears or carries over the hotbar, as a hotbar slot shows it: the text is the count, and the bar of the damage is there. - 21 game map: x, y, size, map, flags (API 0.4.179). A map of the game by its number, the `map_id` of a filled map, as the map in the hand shows it: `size` pixels a side, with the markers of players, banners and structures turned as on it, without the names of banners; flag 1 leaves the markers out. A map the client has not been sent draws nothing. On any layer, as a minimap in the HUD too; not in looks of `catalog`. - 22 scaled text: x, y, color, flags, widest, scale, text, length (API 0.4.190). As 4, with letters `scale` thousandths as large, from 100 to 4000: 778 writes the small text of the panels of Tinkers' Construct. `widest` counts the pixels as drawn. - 23 keys: mask, want (API 0.4.191). What follows, until a 24, is there (drawn, hovered and clicked) only while of the keys in `mask` (1 Shift, 2 Control, 4 Alt) those in `want` are held and the others not. The client follows the keys every frame. Groups nest, and those left open close at the end; clips (8, 9) work inside hidden ones, fields and maps (13, 16) do not look at the keys. - 24 end of keys (API 0.4.191). - 25 under (API 0.4.191). What follows, until a 26, is drawn on the layer `menu` after the picture of the menu but under its slots and their items; on other layers as the rest. - 26 end of under (API 0.4.191). - 27 big item: x, y, size, stack, flags (API 0.4.191). A stack `size` pixels a side, 1 to 512: of `catalog` as for 6, or with flag 1 of this mod's `set-stacks` as for 20; no count and no tooltip. - 28 tinted part of a texture: x, y, width, height, u, v, texture width, texture height, color, text, length (API 0.4.191). As 15, times the color: its alpha makes it see-through. - 29 fluid: x, y, width, height, color, text, length (API 0.4.194). The still picture of a fluid, by its id in the text, `minecraft:lava`, over the place in tiles of 16 from its lower left corner, as tanks in menus draw it; times the color, white for the fluid's own. A fluid nobody knows draws nothing. - 30 fine fill: x, y of one corner, x, y of the other, color (API 0.4.215). The places are the bits of `f32`, in parts of GUI pixels: the lines half a pixel thick of Jade. - 31 fine sprite: x, y, width, height, sprite width, sprite height, u, v, part width, part height, color, text, length (API 0.4.215). The part `u, v` to `u + part width, v + part height` of a GUI sprite, seen as `sprite width × sprite height` units, over the place, times the color; all numbers but the color are the bits of `f32`. A sprite with `tile` or `nine_slice` scaling is drawn whole at its size and cut to the place. Jade's progress bars. - 32 colored button: x, y, width, height, area, flags, color, hover color, disabled color, text color, text, length (API 0.4.227). A flat filled button whose colour changes while hovered or disabled, with centred shadowed text. Flags: 1 cannot be pressed, 2 looks hovered. - 33 plain field: x, y, width, height, field, text, length (API 0.4.227). As 13, without the border and background box of a text field. - 34 two sprites: x, y, width, height, color, hovered color, text, length, hovered text, length (API 0.4.227). A sprite as 5, and another one in another color while the mouse is on the area before it (6, 7, 10, 12 or 32); without a second text the same sprite in the other color. - 35 label: x, y, width, height, middle, color, text, length (API 0.4.227). A text with a shadow in the middle of the height, as labels of buttons are: around `middle`, but inside its place, and running to and fro when it is wider. - 36 two parts of a texture: x, y, width, height, u, v, texture width, texture height, color, dx, dy, hovered u, hovered v, hovered color, text, length (API 0.4.230). As 28, and while the mouse is on the area before it (6, 7, 10, 12 or 32) another part of the same size in another color, moved by `dx` and `dy`: the buttons of the original mods that sink as they light up. - 42 tooltip: flags, text, length (API 0.4.229). As 11, and says how the tooltip shows. Flags: 1 it stands under or over the item, area or button before it and clear of it, as the tooltip of a button of the game (`MenuTooltipPositioner`), not beside the mouse; 2 it shows while the mouse carries a stack too. After a 6, 7 or 20 this holds for the whole tooltip of the item, and an empty text adds no lines to it. - 43 colored field: x, y, width, height, field, color, text, length (API 0.4.229). As 33, with its text in this color (`EditBox.setTextColor`), for a search field that is painted on the picture of a window: the text starts at `x`, `y` itself. - 44 turn: x, y, degrees, scale, degrees a second, from tick, over ticks, degrees at first, scale at first (API 0.4.232). What follows, until a 45, counts its places from the point `x, y` and is drawn about it, turned clockwise and `scale` times as large (0 to 64): `translate`, `mulPose` and `scale` of a pose stack. The client moves it in every frame: it turns on by so many degrees a second, and over so many ticks from the tick with this number (`event.tick`) on it comes evenly from the degrees and the scale at first; 0 ticks, and it is there at once. What is hovered and clicked moves with it. All numbers but the tick are the bits of `f32`. Groups nest, so the things on a wheel stay upright, and those left open close at the end; a 18 inside counts until the 37. No fields and maps (13, 16, 33, 43) inside, and clips (8) only where nothing is turned: put the clip around. - 45 end of turn (API 0.4.232). - 46 tint: color (API 0.4.232). What follows, until a 47, is drawn times the color, items too: grey and half see-through what a table would make. Groups nest. - 47 end of tint (API 0.4.232). - 48 at the mouse: area, x, y, width, height (API 0.4.232). What follows, until a 49, is drawn only while the mouse is on the area with this number (0: while the layer can be clicked), and counts its places from the mouse, moved by `x, y`: a tooltip of the mod's own, with pictures, that the client moves with the mouse in every frame. A box `width × height` large stays on the screen as tooltips do: it goes to the other side of the mouse at the right edge and up from the lower one; 0 and 0 lets it leave. It is drawn in its turn, so put it last. Nothing in it can be hovered: no areas, buttons, fields and maps (10, 12, 13, 16, 32, 33, 43). Not in a group of 44, and not in looks of `catalog`. - 49 end of what is at the mouse (API 0.4.232).  At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers make no sense.
 
 ### `set-stacks: func(stacks: list<item-stack>) -> result<_, string>`
 
@@ -7886,6 +8029,18 @@ Opens a page of a guide (`[[guides]]`) over the mod's window, which is there aga
 ### `click-sound: func()`
 
 The sound of a pressed button.
+
+### record `mouse-place`
+
+Where the mouse is over the menus of the game and the windows of mods (API 0.4.232).
+
+- `x: s32` — In GUI pixels.
+- `y: s32`
+- `area: option<u32>` — The area of this mod under it, as `gui-handler` tells it with a click; none where another mod or nothing to click is.
+
+### `mouse: func() -> option<mouse-place>`
+
+The mouse in the last frame (API 0.4.232), for what depends on where it rests without a click: a wheel that takes the thing under the mouse when its key is let go, a picture that grows while the mouse is on it. None while the game has the mouse, and until the first frame of a menu or a window that has just opened.
 
 ### record `recipe-area`
 
@@ -9372,6 +9527,13 @@ A mod that makes something of things that lie in the world (API 0.4.159).
 - include `game-mod`
 - import `lying`
 - export `lying-handler`
+## Мир `expiry-mod`
+
+A mod that hears of things whose time in the world is up (API 0.4.232).
+
+- include `game-mod`
+- import `lying`
+- export `expiry-handler`
 ## Мир `tnt-mod`
 
 A mod whose TNT goes off in its own way (API 0.4.159).
@@ -9583,6 +9745,12 @@ A mod that hears of more than `events` has. Since 0.4.8.
 - include `game-mod`
 - import `happenings`
 - export `happening-handler`
+## Мир `chunk-mod`
+
+A mod that hears chunks come into the world and go out of it (API 0.4.232).
+
+- include `game-mod`
+- export `chunk-handler`
 ## Мир `machine-life-mod`
 
 A mod that hears its machines come and go with their chunks (since API 0.4.110).
@@ -9607,6 +9775,12 @@ A mod whose machines were saved in another way by its older versions (API 0.4.16
 
 - include `game-mod`
 - export `old-data-handler`
+## Мир `old-item-mod`
+
+A mod that says what single things of worlds of Forge become (API 0.4.232).
+
+- include `game-mod`
+- export `old-item-handler`
 ## Мир `old-entity-mod`
 
 A mod that reads what Forge saved of the entities it has others for now (API 0.4.193).

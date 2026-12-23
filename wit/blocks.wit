@@ -1,7 +1,8 @@
 // Part of the package tachyon:api (its description is in api.wit): blocks of mods: random ticks, trees, digging, picking up.
 
 /// Random ticks of the blocks a mod declared with `random_ticks = true` in `[[blocks]]`, and of its
-/// fluids with `flows` that have it in `[[fluids]]` (API 0.4.193). Optional:
+/// fluids with `flows` that have it in `[[fluids]]` (API 0.4.193); and the ticks the mod asked for
+/// with `world.schedule-tick` (API 0.4.232). Optional:
 /// a mod that exports it is built for the world `block-mod`. The game picks blocks for random
 /// ticks as it always does (`random_tick_speed` in each section of the chunks near players);
 /// the block it is `like` does what it does with them, and the mod hears of them besides: those
@@ -10,7 +11,7 @@
 interface block-handler {
     use types.{identifier, block-pos};
 
-    /// A block of the mod that got a random tick.
+    /// A block of the mod that got a random tick, or the one asked for.
     record random-tick {
         dimension: identifier,
         pos: block-pos,
@@ -20,7 +21,7 @@ interface block-handler {
         state: string,
     }
 
-    /// The mod's blocks that got a random tick in this game tick, at most 1024 at a time; one
+    /// The mod's blocks that got such a tick in this game tick, at most 1024 at a time; one
     /// may be there twice. The mod changes the world with `world`.
     random-ticks: func(ticks: list<random-tick>);
 }

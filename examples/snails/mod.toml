@@ -1,11 +1,13 @@
 # Snails: a mob with an id, a model and a behaviour of its own (API 0.4.3), and an empty shell, a
-# thing that is no mob (API 0.4.68). A snail carries a menu with slots (API 0.4.150). Both stand for the
-# entities of a mod of Forge in worlds of Minecraft 1.7.10 (API 0.4.193).
+# thing that is no mob (API 0.4.68). A snail carries a menu with slots (API 0.4.150), one of them a picture
+# with a number (API 0.4.232). Both stand for the entities of a mod of Forge in worlds of Minecraft 1.7.10
+# (API 0.4.193).
 [mod]
 id = "snails"
 name = "Snails"
 version = "0.1.0"
-api = "^0.4.193"
+# pictures with amounts in [[entity_menus]]
+api = "^0.4.232"
 environment = "server"
 entry = "snails.wasm"
 description = "Улитки: моб мода со своей моделью, который прячется в раковину и дружит за ягоды, и пустая раковина, которая смотрит на игрока"
@@ -62,6 +64,18 @@ values = ["stay"]
 x = 8
 y = 20
 grid = [4, 1]
+# What it keeps for itself while it stays (API 0.4.232): a picture, set with a thing in the hand and counted up
+# and down with an empty one. The code never uses more of its bone meal than that leaves.
+[[entity_menus.slots]]
+kind = "config"
+x = 84
+y = 20
+accepts = ["minecraft:bone_meal"]
+amounts = true
+max_items = 128
+clicks = "count"
+shift = false
+when = { value = "stay", from = 1 }
 [entity_menus.menu]
 height = 133
 inventory = [8, 51]
@@ -69,9 +83,9 @@ inventory = [8, 51]
 [[entity_menus.menu.buttons]]
 id = "stay"
 text = "gui.snails.stay"
-x = 90
+x = 104
 y = 20
-width = 78
+width = 64
 height = 18
 value = "stay"
 steps = 2

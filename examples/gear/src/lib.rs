@@ -4,7 +4,7 @@
 //! `/ears` gives the layer `gear:ears` and takes it away; `/twitch` plays `twitch` in its script
 //! with `mobs::play`, as for a mob's model (API 0.4.108). The right button with a stack on the
 //! backpack, or with the backpack on a stack, stuffs it, as the bundles of the game (`stacking`, API
-//! next).
+//! 0.4.157). An ice shard melts where it lies (`expiry`, API 0.4.232).
 
 use tachyon_sdk::api::inventory::{Owner, Slot};
 use tachyon_sdk::prelude::*;
@@ -18,6 +18,9 @@ const STASH: &str = "gear:stash";
 const RING: &str = "gear:speed_ring";
 const HAT: &str = "gear:top_hat";
 const EARS: &str = "gear:ears";
+const ICE: &str = "gear:ice_shard";
+/// `lifespan` of the ice in mod.toml.
+const ICE_LASTS: u32 = 40;
 
 /// The chest among the slots of `/item`, and what the mouse carries.
 const CHEST: i32 = 102;
@@ -136,6 +139,7 @@ impl Mod for Gear {
             entities: Vec::new(),
         };
         happenings::watch_filtered(HappeningKind::EquipmentChanged, &worn);
+        subscribe(&[EventKind::ServerStarted]);
         Command::new("backpack", "Opens the backpack you wear")
             .runs()
             .register()?;
@@ -159,8 +163,16 @@ impl Mod for Gear {
 
     /// The vest takes half of a hit, as far as its charge goes.
     fn event(&mut self, event: Event) -> Outcome {
-        let Event::EntityDamage(hit) = event else {
-            return Outcome::Pass;
+        let hit = match event {
+            Event::EntityDamage(hit) => hit,
+            Event::ServerStarted => {
+                // Only now there is a world to watch.
+                if let Err(why) = lying::watch_expiring(&[ICE.into()]) {
+                    warn!("the ice will not melt well: {why}");
+                }
+                return Outcome::Pass;
+            }
+            _ => return Outcome::Pass,
         };
         let wearer = owner(&hit.victim.uuid);
         let worn = inventory::get(&wearer, CHEST).is_some_and(|item| item.item == VEST);
@@ -378,4 +390,21 @@ impl Stacking for Gear {
     }
 }
 
-tachyon_sdk::run!(Gear, items, happenings, stacking);
+impl Expiry for Gear {
+    /// The ice melts, one after another: those that are left lie on, and the last leaves water.
+    fn things_expire(&mut self, things: Vec<LyingThing>) -> Vec<u32> {
+        let melts = |ice: LyingThing| {
+            if ice.item.count > 1 && entities::take_item(&ice.uuid, 1, false).is_some() {
+                return ICE_LASTS;
+            }
+            let at = ice.position.block();
+            if world::get_block(&ice.dimension, at).as_deref() == Some("minecraft:air") {
+                let _ = world::set_block(&ice.dimension, at, "minecraft:water");
+            }
+            0
+        };
+        things.into_iter().map(melts).collect()
+    }
+}
+
+tachyon_sdk::run!(Gear, items, happenings, stacking, expiry);

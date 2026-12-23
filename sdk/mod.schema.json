@@ -576,6 +576,17 @@
           ],
           "description": "False lets entities through; boxes like those of `shape` are what they collide with instead\nof it (API 0.4.174)."
         },
+        "dampening": {
+          "default": null,
+          "description": "API 0.4.232: light the block takes, 0 to 15, whatever `shape` and `transparent` make of it: glass 0,\nleaves 1, stone 15. The faces of the blocks behind it do not change.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "dangerous": {
           "default": false,
           "description": "Mobs find their way round it as round a cactus and do not spawn on it (API 0.4.179).",
@@ -718,6 +729,17 @@
             "boolean",
             "null"
           ]
+        },
+        "held_by": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HeldByDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`any` (API 0.4.232): whatever block is behind it holds it, glass, a fence and a slab too, and it breaks\nwhen that one becomes air, as blocks of 1.7.10 that ask `isAirBlock`. For `turns` `click`, which nothing\nholds otherwise, `held` and `onto`."
         },
         "hinge": {
           "anyOf": [
@@ -1972,6 +1994,21 @@
       ],
       "type": "object"
     },
+    "ClicksDef": {
+      "description": "What the buttons of the mouse do with a `config` slot (API 0.4.232).",
+      "oneOf": [
+        {
+          "const": "stack",
+          "description": "The left one sets the stack in the hand and empties the slot with an empty hand, the right\none takes off what the hand holds, or one.",
+          "type": "string"
+        },
+        {
+          "const": "count",
+          "description": "They count, as in the ghost slots of Thaumcraft 4: with an empty hand the left one takes one\noff and the right one adds one; with Shift the left one empties the slot and the right one\nadds 16. The key that throws takes one off, with Control all. With a thing in the hand the\nleft one sets or adds the stack, up to a stack, and the right one sets or adds one. Number\nkeys do nothing.",
+          "type": "string"
+        }
+      ]
+    },
     "Cog": {
       "description": "A cog around the axis of the block, which meshes with the cogs beside it.",
       "oneOf": [
@@ -2939,6 +2976,17 @@
           "description": "The name players see.",
           "type": "string"
         },
+        "navigation": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/NavigationDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`ground` (API 0.4.232): a mob `like` a spider walks only where there is a path, as other mobs do and\nspiders did in 1.7.10. By default it goes straight at a place it finds no way to, up the walls."
+        },
         "particle": {
           "default": null,
           "description": "API 0.4.190: the particle a mob like a slime or a magma cube scatters when it lands, in place of\nthe slime crumbs or the flames (`Slime.getParticleType`): the mod's own (`\"goo\"`) or the\ngame's (`\"minecraft:smoke\"`).",
@@ -3026,6 +3074,11 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "wears_armor": {
+          "default": false,
+          "description": "What it wears shows on a model of its own too (API 0.4.232), as on a zombie: armour, the worn\nlooks of mods and enchanted glints go with the parts `head`, `body`, `right_arm`, `left_arm`,\n`right_leg` and `left_leg` of the model, which it has all of. Without it such a mob shows the\nhelmet alone. A mob without a model of its own wears what `like` does.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -3684,6 +3737,22 @@
             "null"
           ]
         },
+        "light_by_amount": {
+          "default": null,
+          "description": "The light of its block by how much of the fluid is in it, for one part to all eight (API 0.4.232): for a\nfluid of Forge 1.7.10 with `setLuminosity(7)` `[0, 0, 1, 2, 3, 4, 5, 6]`, as its blocks counted it.\n`light` is then that of machines alone, by default the last of these. Needs `flows`.",
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 8,
+          "minItems": 8,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "name": {
           "type": "string"
         },
@@ -3746,6 +3815,13 @@
           "default": true,
           "description": "Two sources beside a block of it make a third where the game's rule lets them, as with the fluid it\nflows as; false: never, as with `BlockFluidClassic` of Forge (API 0.4.226). Needs `flows`.",
           "type": "boolean"
+        },
+        "sparks": {
+          "description": "Particles clients make where it is in the world near the player (API 0.4.232): `[[fluids.sparks]]`, as\n`[[blocks.sparks]]` of a block; `state` there is `level`: 0 is a source or a full block, 1 to 7\nwhat flows with 7 to 1 parts, 8 what falls. Needs `flows`.",
+          "items": {
+            "$ref": "#/definitions/SparkDef"
+          },
+          "type": "array"
         },
         "swim": {
           "default": null,
@@ -4715,6 +4791,16 @@
       ],
       "description": "The hatches of a structure."
     },
+    "HeldByDef": {
+      "description": "What a block that turns holds on to (API 0.4.232).",
+      "oneOf": [
+        {
+          "const": "any",
+          "description": "Any block that is there.",
+          "type": "string"
+        }
+      ]
+    },
     "HingeDef": {
       "description": "`hinge` of a block like a door (API 0.4.226): on which side its hinge is when a player places it.",
       "oneOf": [
@@ -5325,6 +5411,16 @@
           "default": false,
           "description": "A block that is picked never takes its place in the hotbar (API 0.4.230), as that of an enchanted\nitem: `isNotReplaceableByPickAction` of NeoForge. Only for an item with `like`.",
           "type": "boolean"
+        },
+        "lifespan": {
+          "default": null,
+          "description": "How many ticks it lies in the world before it vanishes (API 0.4.232), 6000 without it, as\n`Item.getEntityLifespan` of Forge says: 200 for salts that dissolve. An `expiry-handler` hears when the\ntime is up. Only for an item with `like`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "like": {
           "default": null,
@@ -7320,6 +7416,26 @@
       ],
       "type": "object"
     },
+    "MostPieces": {
+      "anyOf": [
+        {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      ],
+      "description": "How many of a piece a structure may have: always the same, or drawn for each."
+    },
     "MotionDef": {
       "additionalProperties": false,
       "description": "`[[blocks.motion]]` (API 0.4.226): what the block does to the speed of who is in its cell, every tick,\nbetween their move and its gravity and friction. The first entry whose `state` fits acts. Clients\nreckon with it for their players, so nothing lags.",
@@ -7469,6 +7585,16 @@
         "players"
       ],
       "type": "string"
+    },
+    "NavigationDef": {
+      "description": "How a mob finds its way (API 0.4.232).",
+      "oneOf": [
+        {
+          "const": "ground",
+          "description": "Along the ground.",
+          "type": "string"
+        }
+      ]
     },
     "NumberDef": {
       "additionalProperties": false,
@@ -8324,6 +8450,11 @@
             "null"
           ]
         },
+        "over": {
+          "default": false,
+          "description": "API 0.4.232: drawn as with `soft`, but after the particles that add their colour: a dark one lies\nover their light, as the second layer of the particles of Thaumcraft for 1.7.10 does.",
+          "type": "boolean"
+        },
         "pull": {
           "default": 0.0,
           "description": "API 0.4.218: each tick its speed grows by this part of its way to the place the option `to`\nof a spawn names, in blocks from where it was made: a spring that pulls it there, past\nand back, as `ParticleEnergy` of Draconic Evolution (0.000501). 0 to 1; 0 pulls nowhere.",
@@ -8704,6 +8835,20 @@
       ],
       "type": "object"
     },
+    "PieceTemplates": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "The template of a piece, or several looks of it."
+    },
     "PipeDef": {
       "additionalProperties": false,
       "description": "Blocks that join into networks and carry something between machines.",
@@ -8947,8 +9092,23 @@
       "description": "A piece the mod adds to a template pool (`[[pool_elements]]`, API 0.4.81), so that villages\nand other jigsaw structures of the game sometimes build it beside their own.",
       "properties": {
         "element": {
-          "description": "The structure template the piece is, `data/<namespace>/structure/<path>.nbt` of a pack;\nwithout a namespace the mod's.",
-          "type": "string"
+          "allOf": [
+            {
+              "$ref": "#/definitions/PieceTemplates"
+            }
+          ],
+          "description": "The structure template the piece is, `data/<namespace>/structure/<path>.nbt` of a pack;\nwithout a namespace the mod's. A list (API 0.4.232) is several looks of one piece."
+        },
+        "most": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MostPieces"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How many of the piece one structure has at most (API 0.4.232), 1 to 64, all its looks and all\npools together. With `[least, most]` every structure draws its own number between the two, as\nthe houses mods gave the villages of Minecraft 1.7.10. Without it there may be any number."
         },
         "pool": {
           "description": "The pool: `minecraft:village/plains/houses`.",
@@ -8969,7 +9129,7 @@
         },
         "weight": {
           "default": 1,
-          "description": "How often it comes beside the pool's other pieces, 1 to 150.",
+          "description": "How often it comes beside the pool's other pieces, 1 to 150; of a list, each of its looks.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -9526,6 +9686,11 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "ammo_first": {
+          "default": false,
+          "description": "Bows and crossbows shoot its `ammo` before any other arrow, wherever in the inventory it\nlies (API 0.4.232).",
+          "type": "boolean"
         },
         "at_once": {
           "default": false,
@@ -10458,6 +10623,11 @@
       "additionalProperties": false,
       "description": "The thing of a slot, drawn in or on the block.",
       "properties": {
+        "adds": {
+          "default": false,
+          "description": "API 0.4.232: its light is added to what is behind it, as much as its alpha says, as\n`glBlendFunc(SRC_ALPHA, ONE)` of 1.7.10 draws the thing over the deconstruction table of\nThaumcraft; with `fade` that much of it.",
+          "type": "boolean"
+        },
         "at": {
           "default": null,
           "description": "The thing's middle in blocks from the lower north-west corner of a block that faces\nnorth; with `part` from the part's pivot.",
@@ -10839,6 +11009,15 @@
             "null"
           ]
         },
+        "clicks": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/ClicksDef"
+            }
+          ],
+          "default": "stack",
+          "description": "What clicks do with a `config` slot (API 0.4.232): `stack`, or `count` for how many of a thing."
+        },
         "counted": {
           "default": null,
           "description": "The value that says how many slots of the grid are there, row by row (API 0.4.195): the others\nare as with a `when` that does not hold. For grids as large as a room, as the items of a\nsmeltery. Goes without `when`.",
@@ -11040,7 +11219,7 @@
         },
         "shift": {
           "default": true,
-          "description": "Shift puts things of the player into the slot (API 0.4.195): `false` passes it over, for the grid\nof a menu whose other slots Shift fills.",
+          "description": "Shift puts things of the player into the slot (API 0.4.195): `false` passes it over, for the grid\nof a menu whose other slots Shift fills, and for a `config` slot (API 0.4.232) that Shift with a\nthing of the player is not to set.",
           "type": "boolean"
         },
         "shift_clears": {
@@ -11227,7 +11406,7 @@
     },
     "SoundsDef": {
       "additionalProperties": false,
-      "description": "Sounds by id, the game's (`entity.pig.hurt`) or a mod's (`snails:snail.hurt`); `none` is\nsilence. Those of `like` by default.",
+      "description": "Sounds by id, the game's (`entity.pig.hurt`) or a mod's (`snails:snail.hurt`); `none` is\nsilence, and `step = \"block\"` the steps on the block it walks on (API 0.4.232). Those of `like` by default.",
       "properties": {
         "ambient": {
           "default": null,
@@ -11298,7 +11477,7 @@
     },
     "SparkDef": {
       "additionalProperties": false,
-      "description": "Particles a block or a part gives off around players.\n\nPlaces are in blocks from the middle of the block: to the right of somebody who stands in front of\nit, up, and toward that one, as in `[machines.working]`. They turn with the `facing` and the `spin`\nof the block, and with the side a part is on: what is in front of a part is outside.",
+      "description": "Particles a block, a fluid or a part gives off around players.\n\nPlaces are in blocks from the middle of the block: to the right of somebody who stands in front of\nit, up, and toward that one, as in `[machines.working]`. They turn with the `facing` and the `spin`\nof the block, and with the side a part is on: what is in front of a part is outside.",
       "properties": {
         "at": {
           "default": [
@@ -11445,11 +11624,16 @@
         },
         "state": {
           "default": null,
-          "description": "Of a block: only in states with these values, `lit=true`.",
+          "description": "Of a block or a fluid: only in states with these values, `lit=true`.",
           "type": [
             "string",
             "null"
           ]
+        },
+        "surface": {
+          "default": false,
+          "description": "Of a fluid (API 0.4.232): the height of `at` counts from the top of the fluid in the block, by how\nmuch of it is there, and not from the middle of the block.",
+          "type": "boolean"
         },
         "swerve": {
           "default": [
@@ -11805,8 +11989,60 @@
       },
       "type": "object"
     },
+    "StopsAbove": {
+      "additionalProperties": false,
+      "description": "A block one can go through from below and from the sides and stand on (API 0.4.232).",
+      "properties": {
+        "above": {
+          "description": "It is solid for those whose feet are more than this far above the bottom of its place, in\nblocks, -1 to 2.",
+          "format": "float",
+          "type": "number"
+        },
+        "others": {
+          "description": "The same for what is not alive (items, arrows, boats), `above` by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "players": {
+          "description": "The same for players, `above` by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sneak_through": {
+          "default": true,
+          "description": "False holds those who sneak as well; without it they fall through.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "above"
+      ],
+      "type": "object"
+    },
     "StopsDef": {
-      "description": "Whom a block stops (API 0.4.150).",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/StopsWho"
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/definitions/StopsAbove"
+            }
+          ],
+          "description": "Those who are above it (API 0.4.232)."
+        }
+      ],
+      "description": "Whom a block stops (API 0.4.150)."
+    },
+    "StopsWho": {
+      "description": "Whom a block stops, wherever they are.",
       "oneOf": [
         {
           "enum": [
@@ -13222,6 +13458,17 @@
             }
           ]
         },
+        "dampening": {
+          "default": null,
+          "description": "API 0.4.232.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "hardness": {
           "default": null,
           "format": "float",
@@ -13536,6 +13783,33 @@
       ],
       "type": "object"
     },
+    "WornLayerDef": {
+      "additionalProperties": false,
+      "description": "One of the pictures of a worn model (API 0.4.232).",
+      "properties": {
+        "dyed": {
+          "default": true,
+          "description": "Whether the dye of the stack (`dyed_color`) colours it.",
+          "type": "boolean"
+        },
+        "texture": {
+          "description": "Under `assets/<mod>/textures/entity/`, without `.png`.",
+          "type": "string"
+        },
+        "undyed": {
+          "default": null,
+          "description": "Its colour while the stack is not dyed, `#rrggbb`; by default it is as drawn.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "texture"
+      ],
+      "type": "object"
+    },
     "WornLight": {
       "description": "How a picture over a worn model is lit (API 0.4.231).",
       "oneOf": [
@@ -13590,6 +13864,13 @@
             "null"
           ]
         },
+        "layers": {
+          "description": "Pictures of the model one over another, in place of `texture` (API 0.4.232).",
+          "items": {
+            "$ref": "#/definitions/WornLayerDef"
+          },
+          "type": "array"
+        },
         "model": {
           "default": null,
           "description": "A model of the mod's `assets/<mod>/models/entity/*.mdl`: `backpack`. Its parts named like\nthe player's (`body`, `right_arm`...) move with them.",
@@ -13633,6 +13914,14 @@
           "format": "float",
           "type": "number"
         },
+        "set": {
+          "default": null,
+          "description": "The set the thing belongs to (API 0.4.232): the script of the model reads in `worn_set` how\nmany things with the same `set` of this mod its wearer has on, itself among them.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "texture": {
           "default": null,
           "description": "The picture of the model under `assets/<mod>/textures/entity/`, without `.png`; by default\nthe one named like the model, and for a model of GeckoLib `item.<path>`, `block.<path>` or\n`armor.<path>` `textures/<item|block|armor>/<path>.png` (API 0.4.185).",
@@ -13640,6 +13929,15 @@
             "string",
             "null"
           ]
+        },
+        "values": {
+          "additionalProperties": {
+            "format": "float",
+            "type": "number"
+          },
+          "default": {},
+          "description": "Numbers in the `custom_data` of the stack the script of the model reads under their keys\n(API 0.4.232), each with what it reads while the stack has none: `{ mask = -1, goggles = 0 }`.\n`true` is 1 and `false` is 0.",
+          "type": "object"
         }
       },
       "type": "object"

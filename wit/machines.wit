@@ -812,6 +812,12 @@ interface machines {
     /// container in it held falls. None when the block does not break: air, fluids, bedrock and
     /// the like, or a slot that is not there.
     dig: func(hand: hand) -> option<list<item-stack>>;
+    /// How much of the block at `at` the item in the slot digs in a tick, 1 being all of it
+    /// (API 0.4.232): the speed of the tool, its Efficiency, the hardness of the block and whether the
+    /// tool is the right one, as for a player who stands on the ground with it in the main hand. For
+    /// a machine that takes its time over a block: it adds the parts up, shows them with
+    /// `world.set-cracks` and calls `dig` at 1. None where `dig` breaks nothing.
+    dig-part: func(hand: hand) -> option<f32>;
 
     /// A machine's hit (API 0.4.33): the item in one of its slots, on an entity whose position
     /// is at most 16 blocks from the machine along each axis (its `reach` since 0.4.84), in its
@@ -1158,7 +1164,9 @@ interface menu-slot-handler {
         /// What the slot shows now.
         shown: item-stack,
         /// How many of it fit where they go: with what the mouse carries, or into the player's
-        /// inventory. For the drop key (API 0.4.229) how many it takes: 1, with Ctrl a full stack.
+        /// inventory. For the drop key (API 0.4.229) how many it takes: 1, with Ctrl a full stack. A mod
+        /// that gives none of 1 is asked once more with all that the slot shows (API 0.4.232), as the game
+        /// throws the whole result of a craft.
         room: u32,
     }
 

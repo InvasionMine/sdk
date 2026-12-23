@@ -284,6 +284,7 @@ interface mob-handler {
 interface entity-menus {
     use types.{identifier, item-stack};
     use inventory.{slot};
+    use machines.{picture};
 
     /// Opens a menu of an entity for a player. It closes by itself when the entity dies, is gone or
     /// is more than 7 blocks from the player's eyes. False when there is no such menu, player or
@@ -307,6 +308,14 @@ interface entity-menus {
     value: func(entity: string, menu: identifier, name: string) -> option<s32>;
     /// Sets one of the `values`; players who look see it at once. False for no such number.
     set-value: func(entity: string, menu: identifier, name: string, to: s32) -> bool;
+    /// What a `config` slot of a menu of the entity asks for, by its number in the menu (API 0.4.232),
+    /// as `machines.picture-at` says it of a machine: a thing and how much of it. None for an empty
+    /// slot, a slot of another kind, and no such entity or menu.
+    picture-at: func(entity: string, menu: identifier, slot: u32) -> option<picture>;
+    /// Sets what `config` slots of a menu of the entity ask for, or empties them with none (API 0.4.232),
+    /// by the rules of `machines.set-pictures`: what the slot accepts, at most what it asks for, a
+    /// `shown` slot shows anything, and all or nothing. Players who look see it at once.
+    set-pictures: func(entity: string, menu: identifier, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>;
 }
 
 /// An optional export: hears of the buttons of the mod's `[[entity_menus]]` (API 0.4.150). A button with

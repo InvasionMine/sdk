@@ -9,8 +9,10 @@
 //! - A click with an empty hand opens what the snail carries under its shell, the menu `pack` of
 //!   `mod.toml` (API 0.4.150); its button tells the snail to stay where it is.
 //! - With bone meal in the first slot of its pack it fertilizes the ground it crawls on every five
-//!   seconds: it uses the item itself, as a player would (`world.use-item`, API 0.4.166).
-//! - `/snails` counts the loaded snails and shells.
+//!   seconds: it uses the item itself, as a player would (`world.use-item`, API 0.4.166). It keeps as much
+//!   as the picture in its pack says (`entity-menus.picture-at`, API 0.4.232).
+//! - `/snails` counts the loaded snails and shells, `/snails keep <count>` tells every snail how much
+//!   bone meal to keep.
 //! - A snail or a shell that stands for one of a mod of Forge in a world of Minecraft 1.7.10
 //!   (`[forge.entities]` of `mod.toml`, API 0.4.193) keeps the meals and the clicks it had there.
 //!
@@ -43,9 +45,12 @@ use exports::tachyon::api::mob_handler::{
     Arrival, Click, Death, Guest as MobGuest, Hit, Mob, Reaction,
 };
 use exports::tachyon::api::old_entity_handler::{Guest as OldEntityGuest, OldEntity};
-use tachyon::api::commands::{CommandNode, CommandSpec, Invocation, register, reply};
+use tachyon::api::commands::{
+    ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, register, reply,
+};
 use tachyon::api::events::{Event, Outcome};
 use tachyon::api::inventory::{self, Owner};
+use tachyon::api::machines::Picture;
 use tachyon::api::types::{
     BlockPos, ConfigEntry, ConfigValue, Direction, GameMode, ItemStack, Text, Vec3,
 };
@@ -54,6 +59,8 @@ use tachyon::api::{entities, entity_menus, game, mobs, world};
 const KIND: &str = "snails:snail";
 const SHELL: &str = "snails:shell";
 const PACK: &str = "snails:pack";
+/// The slot of the pack that is a picture.
+const WISH: u32 = 4;
 
 thread_local! {
     static FOOD: RefCell<String> = RefCell::new("minecraft:sweet_berries".into());
@@ -114,6 +121,11 @@ fn stays(uuid: &str) -> bool {
     entity_menus::value(uuid, PACK, "stay") == Some(1)
 }
 
+/// How much bone meal a player told it to keep, with the picture in its pack.
+fn keeps(uuid: &str) -> i64 {
+    entity_menus::picture_at(uuid, PACK, WISH).map_or(0, |wish| wish.amount)
+}
+
 /// Uses the bone meal of the pack on the block under the snail.
 fn fertilize(snail: &Mob) {
     let slots = entity_menus::contents(&snail.uuid, PACK).unwrap_or_default();
@@ -121,7 +133,7 @@ fn fertilize(snail: &Mob) {
         return;
     };
     let meal = first.item;
-    if meal.item != "minecraft:bone_meal" {
+    if meal.item != "minecraft:bone_meal" || i64::from(meal.count) <= keeps(&snail.uuid) {
         return;
     }
     let under = BlockPos {
@@ -132,6 +144,25 @@ fn fertilize(snail: &Mob) {
     if let Ok(Some(left)) = world::use_item(&snail.dimension, under, Direction::Up, &meal) {
         let _ = entity_menus::set_slot(&snail.uuid, PACK, 0, &left);
     }
+}
+
+/// Tells snails how much bone meal to keep.
+fn keep(snails: &[Mob], count: i32) -> Result<i32, String> {
+    let wish = (count > 0).then(|| Picture {
+        item: Some(ItemStack {
+            item: "minecraft:bone_meal".into(),
+            count: 1,
+            components: String::new(),
+        }),
+        fluid: None,
+        amount: count.into(),
+    });
+    for snail in snails {
+        entity_menus::set_pictures(&snail.uuid, PACK, &[(WISH, wish.clone())])?;
+    }
+    let kept: i64 = snails.iter().map(|snail| keeps(&snail.uuid)).sum();
+    reply(&Text::Plain(format!("Snails keep {kept} bone meal")));
+    Ok(kept as i32)
 }
 
 /// Keeps near the friend without stepping on their feet.
@@ -293,16 +324,21 @@ impl Guest for Snails {
                 _ => {}
             }
         }
+        let node = |parent, name: &str, argument, executes| CommandNode {
+            parent,
+            name: name.into(),
+            argument,
+            executes,
+            permission: 0,
+            suggestions: Vec::new(),
+        };
         register(&CommandSpec {
-            nodes: vec![CommandNode {
-                parent: None,
-                name: "snails".into(),
-                argument: None,
-                executes: true,
-                permission: 0,
-                suggestions: Vec::new(),
-            }],
-            description: "Counts the loaded snails and shells".into(),
+            nodes: vec![
+                node(None, "snails", None, true),
+                node(Some(0), "keep", None, false),
+                node(Some(1), "count", Some(ArgumentKind::Integer), true),
+            ],
+            description: "Counts the loaded snails and shells, or tells snails what to keep".into(),
         })
     }
 
@@ -310,8 +346,15 @@ impl Guest for Snails {
         Outcome::Pass
     }
 
-    fn command(_: Invocation) -> Result<i32, String> {
+    fn command(invocation: Invocation) -> Result<i32, String> {
         let snails = mobs::loaded(KIND);
+        let count = invocation.arguments.iter().find_map(|a| match a.value {
+            ArgumentValue::Integer(n) => Some(n),
+            _ => None,
+        });
+        if let Some(count) = count {
+            return keep(&snails, count);
+        }
         let friends = snails.iter().filter(|s| friend(&s.uuid).is_some()).count();
         let hidden = snails
             .iter()

@@ -24,13 +24,32 @@
 //! around, up to 16 blocks away, so an arch may stand in two chunks. Try `/place feature skylands:arch`.
 //!
 //! The gas `skylands:aether` thins out: its random ticks come to [`Blocks::random_ticks`] (API 0.4.193).
+//!
+//! Barrels of supplies stand in the terraces, one in every sixteenth chunk in the order people first came to
+//! them. No generator can know that order, so the code puts them when it hears that chunks come in
+//! ([`Chunks::chunks_loaded`], API 0.4.232), before anybody sees the chunk. `/anchor awake` says how many chunks of
+//! the terraces are in the world.
+
+use std::collections::HashSet;
 
 use tachyon_sdk::prelude::*;
 
 /// Chunks one call of `/anchor list` names.
 const LISTED: usize = 16;
 
-struct Skylands;
+/// The dimension the code makes.
+const TERRACES: &str = "skylands:terraces";
+
+/// The key in `storage`: how many chunks of the terraces people found.
+const FOUND: &str = "found";
+
+/// The first of so many new chunks gets supplies.
+const SUPPLIES: u32 = 16;
+
+struct Skylands {
+    /// The chunks of the terraces that are in the world.
+    awake: HashSet<(i32, i32)>,
+}
 
 /// The chunk a position is in.
 fn chunk_of(at: &Vec3) -> (i32, i32) {
@@ -46,14 +65,23 @@ impl Mod for Skylands {
         .permission(2)
         .runs()
         .then(literal("list").permission(2).runs())
+        .then(literal("awake").permission(2).runs())
         .register()?;
-        Ok(Self)
+        Ok(Self {
+            awake: HashSet::new(),
+        })
     }
 
     fn command(&mut self, call: Invocation) -> Result<i32, String> {
         let dimension = call.dimension.as_str();
+        let part = |name: &str| call.path.iter().any(|node| node == name);
+        if part("awake") {
+            let awake = self.awake.len();
+            reply(&format!("{awake} chunks of the terraces are in the world").into());
+            return Ok(awake as i32);
+        }
         let held = world::forced_chunks(dimension);
-        if call.path.iter().any(|node| node == "list") {
+        if part("list") {
             let names: Vec<String> = held
                 .iter()
                 .take(LISTED)
@@ -277,9 +305,15 @@ fn gives_way(dimension: &str, pos: BlockPos) -> bool {
 impl Features for Skylands {
     /// An arch from the place to another foot `least` to `most` blocks away, of `block`, where both
     /// stand on grass and nothing is in its way. `at.random` chooses the way and how far: there is no
-    /// other chance, for the same place may be asked for again and must get the same arch.
+    /// other chance, for the same place may be asked for again and must get the same arch. No arch is
+    /// begun where a structure starts, and with a `biome` in the file the land under it becomes that
+    /// biome (API 0.4.232).
     fn place(at: FeaturePlace) -> Option<Vec<world::BlockChange>> {
         if at.feature != "skylands:arch" {
+            return None;
+        }
+        let (chunk_x, chunk_z) = (at.pos.x >> 4, at.pos.z >> 4);
+        if !world::structure_starts(&at.dimension, chunk_x, chunk_z).is_empty() {
             return None;
         }
         let block = setting(&at.settings, "block").unwrap_or("minecraft:mossy_cobblestone");
@@ -328,7 +362,52 @@ impl Features for Skylands {
                 });
             }
         }
+        if let Some(biome) = setting(&at.settings, "biome") {
+            // Noted now, the cells change with the blocks.
+            let (x, z) = column(span);
+            let end = BlockPos { x, y: to, z };
+            if let Err(why) = world::set_biome(&at.dimension, at.pos, end, biome, &[]) {
+                warn!("the land under an arch stays: {why}");
+            }
+        }
         Some(arch)
+    }
+}
+
+impl Chunks for Skylands {
+    /// Supplies for those who go where nobody has been: a barrel in the middle of the first new chunk of
+    /// the terraces and of every sixteenth after it, on the ground or on a lake.
+    fn chunks_loaded(&mut self, dimension: String, chunks: Vec<ChunkArrival>) {
+        if dimension != TERRACES {
+            return;
+        }
+        self.awake.extend(chunks.iter().map(|c| (c.x, c.z)));
+        let before = storage::get(FOUND).and_then(|v| v.try_into().ok());
+        let before = before.map_or(0, u32::from_le_bytes);
+        let mut found = before;
+        for chunk in chunks.iter().filter(|c| c.made) {
+            found += 1;
+            if found % SUPPLIES != 1 {
+                continue;
+            }
+            let (x, z) = (chunk.x * 16 + 8, chunk.z * 16 + 8);
+            let Some(y) = world::height(&dimension, x, z, world::Heightmap::WorldSurface) else {
+                continue;
+            };
+            let barrel = format!("minecraft:barrel[facing=up]{{LootTable:\"{}\"}}", LOOT[0]);
+            if let Err(why) = world::set_block(&dimension, BlockPos { x, y, z }, &barrel) {
+                warn!("no supplies in chunk {} {}: {why}", chunk.x, chunk.z);
+            }
+        }
+        if found != before {
+            storage::set(FOUND, &found.to_le_bytes());
+        }
+    }
+
+    fn chunks_unloaded(&mut self, dimension: String, chunks: Vec<(i32, i32)>) {
+        if dimension == TERRACES {
+            self.awake.retain(|chunk| !chunks.contains(chunk));
+        }
     }
 }
 
@@ -352,5 +431,5 @@ impl Blocks for Skylands {
 }
 
 tachyon_sdk::run!(
-    Skylands, structures, generators, biomes, carvers, features, blocks
+    Skylands, structures, generators, biomes, carvers, features, chunks, blocks
 );

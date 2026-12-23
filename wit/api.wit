@@ -194,6 +194,12 @@ interface storage {
     /// text, and for ids of `minecraft` and `tachyon`: what those hold the engine has in memory. On the
     /// server only.
     saved-data: func(dimension: option<identifier>, id: identifier) -> option<string>;
+    /// What a mod of Minecraft 1.7.10 kept of a player in a file of its own beside that of the game
+    /// (API 0.4.232), `playerdata/<name>.<extension>` of a world with mods of Forge, as the text of NBT. The things in
+    /// it are those of now. Most mods took the name of the player (`Steve.thaum`), some the UUID.
+    /// The file stays there, so the mod notes whom it has read. None where there is no such file or it is
+    /// no NBT, for the game's own `dat`, in every other world and on the client.
+    old-player-file: func(name: string, extension: string) -> option<string>;
 }
 
 /// Delayed work. Tasks live in the engine, not in the instance.

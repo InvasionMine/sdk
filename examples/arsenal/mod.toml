@@ -4,7 +4,8 @@
 id = "arsenal"
 name = "Arsenal"
 version = "0.1.0"
-api = "^0.4.179"
+# ammo_first
+api = "^0.4.232"
 environment = "server"
 entry = "arsenal.wasm"
 description = "Огненный посох, прыгающая граната и морозные стрелы: свои снаряды и частицы"
@@ -83,7 +84,8 @@ glows = true
 trail = { particle = "ember" }
 hit_particles = { particle = "ember", count = 6, speed = 0.08 }
 
-# Bows, crossbows and dispensers shoot it. The picture is textures/entity/frost_arrow.png.
+# Bows, crossbows and dispensers shoot it; a player shoots it before other arrows, wherever in the
+# inventory it lies. The picture is textures/entity/frost_arrow.png.
 [[projectiles]]
 id = "frost_arrow"
 name = "Frost Arrow"
@@ -93,6 +95,7 @@ radius = 2.5
 trail = { particle = "flake", count = 2, spread = 0.05 }
 hit_particles = { particle = "flake", count = 30, spread = 0.5, speed = 0.05 }
 ammo = ["frost_arrow"]
+ammo_first = true
 
 [[effects]]
 id = "frostbite"

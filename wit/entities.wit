@@ -98,7 +98,9 @@ interface entities {
     /// or a push of every tick that leaves the entity's own motion be. A player's own client adds it
     /// to the velocity it has when the server's message comes (the knockback of an `explode` packet
     /// without a sound, so the game's clients take it too), and its jumps and falls go on as they
-    /// were; `set-velocity` would put back the velocity of a moment ago. On the server only.
+    /// were; `set-velocity` would put back the velocity of a moment ago. A player that a mod throws up
+    /// with either of the two is not taken for one who flies without leave (API 0.4.232): it may be kept in
+    /// the air as long as the mod likes. On the server only.
     add-velocity: func(uuid: string, delta: vec3) -> bool;
     /// Sets how far an entity or a player has fallen so far, in blocks (API 0.4.229), as a mod of the
     /// game writes `fallDistance`: 0 begins the fall anew, and it lands unhurt if the ground is near.
@@ -206,6 +208,13 @@ interface entities {
     /// and how hard it is pushed. Mods hear of it as of any hit (`event.entity-damage` with
     /// `direct`). Whether it landed. On the server only.
     strike: func(uuid: string, blow: blow) -> result<bool, string>;
+    /// As `strike`, but the blow lands when the mods' part of the tick is over: at the end of this
+    /// one when the mod is asked in its tick, else of the next (API 0.4.232). A mod is not asked
+    /// anything while a call of its own runs, so its `hurt-handler`, its armour and its subscribers
+    /// of `event.entity-damage` hear nothing of its own `strike` and `damage`; of this blow they
+    /// hear as of any other. The ids are checked at once. Nothing lands when the victim is gone by
+    /// then; an attacker or `direct` that is gone is left out. On the server only.
+    strike-soon: func(uuid: string, blow: blow) -> result<_, string>;
     /// The ticks an entity or a player is still spared after its last hit (`invulnerableTime`,
     /// API 0.4.179): 20 just after one; while more than 10 are left another hit lands only for what it
     /// has above the last one. None for what is not there or does not live, and on the client.
@@ -213,6 +222,25 @@ interface entities {
     /// Whether entities of a kind do not burn (`fireImmune` of the entity type, API 0.4.194): the blaze, the
     /// wither, a mob of a mod with `fire_immune`. False for a kind nobody knows.
     fire-immune: func(kind: identifier) -> bool;
+    /// What an entity type is (API 0.4.232).
+    record kind-facts {
+        /// `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature`,
+        /// `water_ambient` or `misc` (`MobCategory`); of a mob of a mod the `category` it declares.
+        category: string,
+        /// An enemy of players (`Enemy`, `IMob` of 1.7.10): every monster, slimes and ghasts too. Undead mounts
+        /// and the sulfur cube are none, though their category is `monster`; a mob of a mod that declares the
+        /// category `monster` is one.
+        enemy: bool,
+        /// An animal that breeds (`Animal`, `EntityAnimal`): a cow, a wolf, a horse.
+        animal: bool,
+        /// It lives (`LivingEntity`): a mob, a player, an armour stand; not a boat nor an arrow.
+        living: bool,
+    }
+    /// What an entity type is, the game's or one of any mod (API 0.4.232): whom a guard hunts and a butcher
+    /// spares, where 1.7.10 asks `instanceof EntityMob` and `EntityAnimal`. None for a kind nobody knows. On the
+    /// client too.
+    facts-of: func(kind: identifier) -> option<kind-facts>;
+
 
     /// What a kind of entity is by the classes and interfaces of the game, which mods written in Java
     /// ask for with `instanceof` (API 0.4.229).
@@ -292,6 +320,18 @@ interface entities {
     /// Sets it (API 0.4.179), as powder snow does, of players too: what is out of powder snow thaws by
     /// 2 a tick. Values above 140 hold longer. On the server only.
     set-frozen: func(uuid: string, ticks: u32) -> result<_, string>;
+    /// How far an entity or a player has fallen since it last stood, in blocks (`fallDistance`, API 0.4.232): what
+    /// the landing hurts it for; `set-fall-distance` changes it. 0 for who stands, swims, climbs or flies; none for what is not there, and on
+    /// the client.
+    fall-distance: func(uuid: string) -> option<f64>;
+    /// Shows an entity to these players alone, by UUID (API 0.4.232), from the next tick on: the clients of
+    /// the others never hear of it, any client, so they neither see nor hit it. An empty list hides it
+    /// from everybody, `none` shows it to all again. It lives, acts and is heard as before, and what it
+    /// does to others stays. The entity keeps the list, in saves too. At most 64 players, the rest are
+    /// left out. False for what is not there, for a player (`game.hide-player`) and on the client.
+    show-only-to: func(uuid: string, players: option<list<string>>) -> bool;
+    /// The players `show-only-to` shows it to; none when everyone sees it, and on the client.
+    shown-only-to: func(uuid: string) -> option<list<string>>;
 
     /// What an entity or a player is doing now (API 0.4.190), as the game knows it every tick.
     flags entity-states {
@@ -636,8 +676,14 @@ interface lying {
     /// Says which items the handler hears of, ids and `#tags`: those of `soaking` while they are in a
     /// fluid, those of `blasted` when an explosion hits them. Each call takes the place of what the
     /// mod said before. Tags are looked up now: say it again after `/reload`
-    /// (`data-reload-handler`). Refused: what is neither an id nor a tag, more than 4096 in a list.
+    /// (`data-reload-handler`). Refused: what is neither an id nor a tag, more than 4096 in a list, and
+    /// while the mod starts, when there is no world yet: say it at `server-started`.
     watch: func(soaking: list<string>, blasted: list<string>) -> result<_, string>;
+
+    /// Says of which items the `expiry-handler` of the mod hears when their time in the world is up
+    /// (API 0.4.232), ids and `#tags`, as `watch` takes them, and as late as that. Each call takes the place of what
+    /// the mod said before.
+    watch-expiring: func(items: list<string>) -> result<_, string>;
 
     /// The things whose boxes reach into a box, at most 1024. `entities.take-item` takes of them.
     in-box: func(dimension: identifier, min: vec3, max: vec3) -> list<thing>;
@@ -677,6 +723,19 @@ interface lying-handler {
     /// An explosion reaches things of `blasted`, which still lie there. The UUIDs of those it does
     /// not hurt: of what the mod made something else, say. All others it hurts as ever.
     blasted: func(things: list<thing>) -> list<string>;
+}
+
+/// An optional export, on the server (API 0.4.232): hears of things whose time in the world is up, those the
+/// mod watches with `lying.watch-expiring`, before they vanish (`ItemExpireEvent` of Forge): salts that
+/// dissolve, ice that melts. A thing lies for 6000 ticks, one with `lifespan` in its `[[items]]` for so many.
+/// A mod that exports it is built for the world `expiry-mod`.
+interface expiry-handler {
+    use lying.{thing};
+
+    /// Things of one dimension that are about to vanish, at most 1024: for how many ticks more each of them
+    /// stays, in their order. 0, and none in the list, lets it go. After those ticks the mod hears of it
+    /// again.
+    expired: func(things: list<thing>) -> list<u32>;
 }
 
 /// An optional export, on the server (API 0.4.193): what Forge saved of the entities of a mod of Minecraft

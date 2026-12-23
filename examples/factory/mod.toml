@@ -6,7 +6,8 @@ name = "Factory"
 version = "0.1.0"
 # menu-slot-handler for player menus, machines::open_game_menu and open_menu_of,
 # click-guess-handler, transfer-handler
-api = "^0.4.229"
+# old_items, storage::old_player_file, world::old_block
+api = "^0.4.232"
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -17,7 +18,8 @@ save_version = 1
 
 # API 0.4.178: "Old Factory", a made-up mod of Forge, had its machines in one block by data value. In worlds of
 # Minecraft 1.7.10 ours stand in its place, with its dusts and batteries in the chests. The energy of both the code
-# reads (`old-data-handler`), as `reads_machines` says (API 0.4.181).
+# reads (`old-data-handler`), as `reads_machines` says (API 0.4.181). So does it that of a battery, which was in
+# its tag (`old-item-handler`, API 0.4.232).
 [forge]
 reads_machines = true
 [forge.blocks]

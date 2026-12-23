@@ -400,6 +400,15 @@ interface game {
     /// counts. It lasts until a mod changes it or the player leaves, also in other dimensions; it is
     /// not saved, so give it again when the player joins. On the server only.
     set-speed-cap: func(player: string, cap: option<f32>) -> result<_, string>;
+    /// What part of its speed sideways a player keeps each tick while it flies, 0 to 1 (API 0.4.232): a
+    /// drag of its own besides that of the air, 0.91, or of the ground when the flight stays on it
+    /// (`flight-ways.stays`). 1 is as in the game. The speed is multiplied before the keys push, so
+    /// a flight of the speed `a` (`set-flight`) goes at about `a / (1 - 0.91 * keep)` blocks a
+    /// tick, and starts and stops sooner than in creative mode: the hover harness of Thaumcraft 4
+    /// keeps 0.7. Spectators fly as always. Only Tachyon's client flies so: the game's own flies as
+    /// ever. One for all mods: the last call counts. It lasts until a mod changes it or the player
+    /// leaves; it is not saved, so give it again when the player joins. On the server only.
+    set-flight-keep: func(player: string, keep: f32) -> result<_, string>;
     /// The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets
     /// of ProjectE let it.
     record fluid-walk {

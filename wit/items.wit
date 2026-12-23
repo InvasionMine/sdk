@@ -50,6 +50,11 @@ interface items {
     /// `breaks = false` (API 0.4.179) stays where it is, broken, at its `max_damage`: true when it
     /// broke just now, and it wears no further.
     wear: func(owner: owner, index: s32, amount: u32) -> option<bool>;
+    /// Mends the item in a slot by so many points of its wear (API 0.4.232), as Mending does and armour that
+    /// heals by itself: in place, so what is worn does not sound as if it were put on anew, as it does
+    /// after `inventory.set`. How much it mended: 0 when it is whole. None when nothing that wears is there.
+    /// On the server only.
+    mend: func(owner: owner, index: s32, amount: u32) -> option<u32>;
 
     /// The fluid inside an item (`[items.fluid]` in `mod.toml`). Since 0.4.50.
     record item-fluid {
@@ -527,4 +532,34 @@ interface dispense-handler {
     }
 
     dispense: func(at: dispensing) -> dispensed;
+}
+
+/// An optional export, on the server (API 0.4.232): what single things of a mod of Minecraft 1.7.10 become, for the
+/// mod that says in `[forge.items]` or `[forge.blocks]` of `mod.toml` what stands for them now. The engine has
+/// made the item of the table of such a thing, brought over what the game knows of it (its count, name,
+/// wear and enchantments) and put the rest of what it had under `minecraft:custom_data`. Here the mod makes
+/// of that what it keeps itself now. A mod that exports it is built for the world `old-item-mod`.
+///
+/// Every thing comes here once, when it is read out of a world of Forge: in a chest, on a player, in a frame,
+/// in another thing, or in what an old machine or an old entity is given with. That happens on the threads
+/// of the world too, so the code runs as that of `feature-handler` does: in an instance of its own without
+/// `init`, where only `write` of `log`, `get` and `all` of `settings`, `block-info` and `block-properties` of
+/// `world` and all of `registries` have an answer. Every other call traps, and the thing stays as the
+/// table has it.
+interface old-item-handler {
+    use types.{identifier, item-stack};
+
+    /// A thing 1.7.10 saved.
+    record old-item {
+        /// Its name there: `Thaumcraft:ItemEssence`.
+        name: string,
+        /// Its damage there: the wear of a tool, or which of several things it is.
+        damage: s32,
+        /// What stands for it by the table. The things in its data are those of now.
+        item: item-stack,
+    }
+
+    /// The thing it is now: another item, another count, other components. None leaves it as the table has
+    /// it, and so does what is no item here.
+    renew: func(old: old-item) -> option<item-stack>;
 }

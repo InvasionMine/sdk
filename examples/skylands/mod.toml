@@ -8,11 +8,13 @@
 # API 0.4.99). Over the high terraces stand arches of stone, a feature whose blocks the code puts after
 # it looked at the land around (data/skylands/worldgen/feature/arch.json, API 0.4.193). A pool ringed with
 # moss and grass, lit with a diamond, leads to the terraces (a flat portal full of water, API 0.4.105).
+# In every sixteenth chunk of theirs that somebody is the first to come to the code puts a barrel of
+# supplies, when it hears that the chunk came in (`chunk-handler`, API 0.4.232).
 [mod]
 id = "skylands"
 name = "Skylands"
 version = "0.1.0"
-api = "^0.4.193"
+api = "^0.4.232"
 environment = "server"
 entry = "skylands.wasm"
 description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает, и арками, которые он ставит"

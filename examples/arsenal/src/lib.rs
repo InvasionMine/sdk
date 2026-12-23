@@ -4,12 +4,16 @@
 //! (`projectiles::tune`, API 0.4.89). It also hears every hit before it is dealt and every arrow
 //! about to hit (`Blows`, `Impacts`, API 0.4.179): a mob called `Dummy` is a training dummy that
 //! takes half of each hit, stands its ground and says what it took, and a mob called `Shield` sends
-//! arrows and projectiles back.
+//! arrows and projectiles back. The dummy pays whoever hits it back with a blow the mod itself hears
+//! of (`entities::strike_soon`, API 0.4.232): another dummy halves it as any other. So it does with the
+//! blast of `/burst`, which goes off where its shooter stands (`world::explode_soon`, API 0.4.232).
 
 use std::f64::consts::TAU;
 
+use tachyon_sdk::api::entities::{self, Blow};
 use tachyon_sdk::api::happenings::ProjectileHit;
 use tachyon_sdk::api::projectiles::{Shot, Tuning};
+use tachyon_sdk::api::world::{Blast, BlastBlocks, BlastWays};
 use tachyon_sdk::prelude::*;
 
 const EMBER: &str = "arsenal:ember";
@@ -19,6 +23,13 @@ const SPLINTER: &str = "arsenal:splinter";
 /// The names of the training dummy and of the mob that turns projectiles back.
 const DUMMY: &str = "Dummy";
 const SHIELD: &str = "Shield";
+
+/// What the dummy pays back with, in half hearts, and as what.
+const PAID_BACK: f32 = 2.0;
+const PAYMENT: &str = "minecraft:magic";
+
+/// The power of the blast of `/burst`.
+const BURST: f32 = 1.0;
 
 const SPLINTERS: u32 = 8;
 const MOST_EMBERS: i32 = 32;
@@ -38,6 +49,46 @@ const VOLLEY: Tuning = Tuning {
 };
 
 struct Arsenal;
+
+/// The dummy pays a hit back, but not one that pays back itself.
+fn pay_back(blow: &DamageBlow) {
+    let Some(attacker) = blow.attacker.as_ref().filter(|_| blow.cause != PAYMENT) else {
+        return;
+    };
+    let paid = Blow {
+        amount: PAID_BACK,
+        cause: PAYMENT.into(),
+        attacker: Some(blow.victim.uuid.clone()),
+        direct: None,
+        through_cooldown: true,
+        cooldown: None,
+        knockback: 0.0,
+    };
+    if let Err(why) = entities::strike_soon(&attacker.uuid, &paid) {
+        warn!("the dummy paid nobody back: {why}");
+    }
+}
+
+/// A blast that spares the blocks and who it goes off at.
+fn burst(shooter: &str) -> Result<i32, String> {
+    let at = entities::get(shooter).ok_or("nobody is there")?;
+    let blast = Blast {
+        dimension: at.dimension,
+        center: at.position,
+        power: BURST,
+        fire: false,
+        interaction: BlastBlocks::None,
+        source: Some(at.uuid),
+        blocks: None,
+    };
+    let ways = BlastWays {
+        quiet: false,
+        hurt: None,
+        whole_loot: false,
+    };
+    world::explode_soon(&blast, &ways)?;
+    Ok(1)
+}
 
 /// Splinters fly up and to all sides of where the grenade went off.
 fn scatter(hit: &ProjectileHit) {
@@ -78,12 +129,19 @@ impl Mod for Arsenal {
                     .runs(),
             )
             .register()?;
+        Command::new("burst", "Goes off where you stand")
+            .permission(2)
+            .runs()
+            .register()?;
         Ok(Self)
     }
 
     /// Mobs shoot as well: `/execute as @e[type=zombie] run volley`.
     fn command(&mut self, call: Invocation) -> Result<i32, String> {
         let shooter = call.entity.as_deref().ok_or("somebody has to shoot")?;
+        if call.command == "burst" {
+            return burst(shooter);
+        }
         let count = call.integer_at("count").unwrap_or(5).clamp(1, MOST_EMBERS);
         for _ in 0..count {
             let ember = projectiles::shoot_from(shooter, EMBER, None, Some(VOLLEY_SPREAD))?;
@@ -114,6 +172,7 @@ impl Blows for Arsenal {
         let took = blow.amount / 2.0;
         let said = format!("{DUMMY} took {took} of {} ({})", blow.amount, blow.cause);
         game::broadcast(&Text::Plain(said));
+        pay_back(&blow);
         BlowAnswer::Change(BlowChange {
             amount: took,
             knockback: 0.0,

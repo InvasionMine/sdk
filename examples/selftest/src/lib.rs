@@ -190,6 +190,10 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         "no structure on a flat world",
         world::structures_at(dim, at).is_empty(),
     )?;
+    c.is(
+        "and none starts there",
+        world::structure_starts(dim, at.x >> 4, at.z >> 4).is_empty(),
+    )?;
     c.same(
         "the stone stays",
         world::get_block(dim, at),
@@ -562,6 +566,16 @@ fn hands(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     let set = |biome: &str, only: &[String]| world::set_biome(dim, spot, spot, biome, only);
     set(desert, &[])?;
     c.same("a desert", world::biome(dim, spot).as_deref(), Some(desert))?;
+    // Where the world has a generator it says what was there.
+    let generated = world::generated_biome(dim, spot);
+    c.is(
+        "the generator's biome stays",
+        generated.is_none_or(|generated| generated == was),
+    )?;
+    c.is(
+        "no generator there",
+        world::generated_biome("mods:nowhere", spot).is_none(),
+    )?;
     let other = set(forest, &[forest.to_owned()])?;
     c.same("another biome is not there", other, 0)?;
     c.same("one cell", set(forest, &[desert.to_owned()])?, 1)?;
@@ -747,6 +761,9 @@ fn containers(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     c.same("a pickaxe wears", items::wear(&chest, 9, 5), Some(false))?;
     let worn = inventory::get(&chest, 9).ok_or("failed: slot 9 is there")?;
     c.is("it is worn", worn.components.contains("minecraft:damage"))?;
+    c.same("it mends by two", items::mend(&chest, 9, 2), Some(2))?;
+    c.same("and by what is left", items::mend(&chest, 9, 9), Some(3))?;
+    c.same("a stick never mends", items::mend(&chest, 8, 1), None)?;
     c.same("it breaks", items::wear(&chest, 9, 10_000), Some(true))?;
     c.same("there is none to wear", items::wear(&chest, 9, 1), None)?;
     c.same("a stick never wears", items::wear(&chest, 8, 1), None)?;
@@ -1067,6 +1084,18 @@ fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     };
     c.is("by its kind", near("minecraft:pig"))?;
     c.is("by no other", !near("minecraft:zombie"))?;
+    let facts = |kind: &str| entities::facts_of(kind).map(|f| (f.category, f.enemy, f.animal));
+    c.same(
+        "what a pig is",
+        facts("minecraft:pig"),
+        Some(("creature".into(), false, true)),
+    )?;
+    c.same(
+        "and a zombie",
+        facts("minecraft:zombie"),
+        Some(("monster".into(), true, false)),
+    )?;
+    c.same("and nobody", facts("mods:nobody"), None)?;
     c.is("its tag", entities::has_tag(id, "selftest"))?;
     c.is(
         "a new tag",
@@ -1110,6 +1139,13 @@ fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     entities::set_fire(id, 0)?;
     c.same("put out", entities::data(id, "Fire"), Some("0s".into()))?;
     c.is("nobody burns", entities::set_fire("nobody", 5).is_err())?;
+    c.same("it has not fallen", entities::fall_distance(id), Some(0.0))?;
+    c.is("now it has", entities::set_fall_distance(id, 1.5))?;
+    c.same("by so much", entities::fall_distance(id), Some(1.5))?;
+    c.is("never below 0", !entities::set_fall_distance(id, -4.0))?;
+    c.is("it lands", entities::set_fall_distance(id, 0.0))?;
+    c.same("it stands", entities::fall_distance(id), Some(0.0))?;
+    c.same("nobody falls", entities::fall_distance("nobody"), None)?;
     let boxes = entities::boxes(&[id.to_owned(), "nobody".to_owned()]);
     let (low, high) = boxes
         .first()

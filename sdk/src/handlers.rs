@@ -14,18 +14,19 @@ use crate::api::types::{ItemStack, Text};
 use crate::api::world::BlockChange;
 use crate::events::{
     Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, BiomeRequest, BlockClick, BlockHit,
-    BlockLift, BlockPick, BlowAnswer, BookChange, BrokenBlock, Carried, CarveRequest, ChunkRequest,
-    Click, ClickGuess, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange, DigStart,
-    Dispensed, Dispensing, EffectMoment, Ending, EntityLift, ExperienceDrop, FeaturePlace,
-    FluidOffer, GridCraft, GuiEvent, HandUse, Happening, Harvest, Hit, Holder, HurtHit,
-    ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, Keyframe,
-    Kill, Landing, LaunchedShot, LiftedLoad, LitTnt, LoginAttempt, LoginVerdict, LootCall,
-    LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, OldEntity, OldMachine,
-    OwnClick, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick,
-    Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken,
-    SlotAnswer, SlotEvent, StackClick, Stacked, Step, Strike, StructureBlock, StructureBuild,
-    Suggestion, SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, TickedShot, Tooltip, Touch,
-    Transfer, TreeGrowth, UseResult, Verdict, Wearing, WorldInput,
+    BlockLift, BlockPick, BlowAnswer, BookChange, BrokenBlock, Carried, CarveRequest, ChunkArrival,
+    ChunkRequest, Click, ClickGuess, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange,
+    DigStart, Dispensed, Dispensing, EffectMoment, Ending, EntityLift, ExperienceDrop,
+    FeaturePlace, FluidOffer, GridCraft, GuiEvent, HandUse, Happening, Harvest, Hit, Holder,
+    HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump,
+    Keyframe, Kill, Landing, LaunchedShot, LiftedLoad, LitTnt, LoginAttempt, LoginVerdict,
+    LootCall, LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, OldEntity,
+    OldItem, OldMachine, OwnClick, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun,
+    RailPass, RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact,
+    ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Step, Strike,
+    StructureBlock, StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting,
+    ThingsRow, TickedShot, Tooltip, Touch, Transfer, TreeGrowth, UseResult, Verdict, Wearing,
+    WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -593,6 +594,16 @@ pub trait Lying: Mod {
     }
 }
 
+/// Hears of things whose time in the world is up, on the server: `run!(MyMod, expiry)`. The mod's world is
+/// `expiry-mod` (API 0.4.232). Which items it hears of the mod says with `lying::watch_expiring`: salts that
+/// dissolve, ice that melts. How long an item of the mod lies is `lifespan` in its `[[items]]`; everything
+/// else lies for 6000 ticks.
+pub trait Expiry: Mod {
+    /// These are about to vanish: for how many ticks more each of them stays, in their order. 0, and none in
+    /// the list, lets it go.
+    fn things_expire(&mut self, things: Vec<LyingThing>) -> Vec<u32>;
+}
+
 /// Says what the mod's TNT does, its blocks with `code = true` in `[blocks.tnt]`, on the server:
 /// `run!(MyMod, tnt)`. The mod's world is `tnt-mod` (API 0.4.159), as the `PrimedTnt` of its own of a
 /// NeoForge or Fabric mod. `world::explode` makes an explosion of the game.
@@ -722,6 +733,21 @@ pub trait Pickups: Mod {
     fn take(&mut self, pickup: Pickup) -> u32;
 }
 
+/// Hears when chunks come into the world and go out of it, on the server: `run!(MyMod, chunks)`. The
+/// mod's world is `chunk-mod` (API 0.4.232). For what the code of a generator cannot know, since it runs
+/// without the mod's `storage`: the rooms of a labyrinth a player opened. The mod hears of a chunk before
+/// any player gets it, so what it builds there is there from the first sight.
+pub trait Chunks: Mod {
+    /// Chunks of a dimension that came in, at most 1024 at a time. Those beside them may still be on
+    /// their way: `world::is_loaded` tells. A mod that starts again hears of all the chunks there are.
+    fn chunks_loaded(&mut self, dimension: String, chunks: Vec<ChunkArrival>);
+
+    /// Chunks of a dimension that went, x and z of each.
+    fn chunks_unloaded(&mut self, dimension: String, chunks: Vec<(i32, i32)>) {
+        let _ = (dimension, chunks);
+    }
+}
+
 /// Hears what the hands of players did and may fill up what they used, on the server:
 /// `run!(MyMod, hands)`. The mod's world is `hands-mod` (API 0.4.230).
 pub trait Hands: Mod {
@@ -794,6 +820,20 @@ pub trait OldEntities: Mod {
     /// it: then the engine forgets what Forge saved. The others come again the next time their chunk is
     /// loaded.
     fn renew_entities(&mut self, entities: Vec<OldEntity>) -> Vec<bool>;
+}
+
+/// Says what single things of a mod of Minecraft 1.7.10 become, where a table does not do (`[forge.items]`
+/// and `[forge.blocks]` of `mod.toml`), on the server: `run!(MyMod, old_items)`. The mod's world is
+/// `old-item-mod` (API 0.4.232). A phial keeps what is in it and shows its colour, a jar in the hand has its
+/// essence where the jars of now have it.
+///
+/// It runs on the world's threads as [`Features`] does, without `start` and the mod's value, and only the
+/// log, `settings::get` and `settings::all`, `world::block_info` and `block_properties` and all of
+/// `registries` work there. The other functions of the game stop the call, and the thing stays as the table has it.
+pub trait OldItems: Mod {
+    /// The thing it is now, or `None` to leave it as it is in `old.item`. What 1.7.10 had in its NBT and the
+    /// game does not know is under `minecraft:custom_data` there.
+    fn renew_item(old: OldItem) -> Option<ItemStack>;
 }
 
 /// Hears when players open and close the menus of the mod: of its machines and items and its
@@ -908,8 +948,10 @@ pub trait Carvers: Mod {
 /// is a world around the place: `world::is_loaded`, `get_block`, `get_blocks`, `biome`, `height`,
 /// `bounds`, `is_sturdy`, `block_info` and `block_properties`, all of `registries` and the log work for
 /// the dimension of the request, in the chunk being decorated and the eight around it, and
-/// `settings::get` and `settings::all` answer as for [`Generators`] (API 0.4.218). The other functions
-/// of the game stop the call. The same place with the same blocks around must give the same answer.
+/// `settings::get` and `settings::all` answer as for [`Generators`] (API 0.4.218). Since API 0.4.232 so do
+/// `world::structures_at` and `structure_starts` (a node over a temple), `generated_biome` and
+/// `set_biome`, whose cells change with the blocks of the feature. The other functions of the game stop
+/// the call. The same place with the same blocks around must give the same answer.
 pub trait Features: Mod {
     /// The blocks of the feature at their places in the world, or `None` when it does not fit there.
     /// What is at these places goes, so look first.
@@ -1130,6 +1172,14 @@ impl<M: Mod> State<M> {
         M::place(at)
     }
 
+    /// Asks what a thing of an old world becomes; the mod's value is not needed.
+    pub fn renew_item(&self, old: crate::events::OldItem) -> Option<crate::api::types::ItemStack>
+    where
+        M: OldItems,
+    {
+        M::renew_item(old)
+    }
+
     /// Does a long work; the mod's value is not needed.
     pub fn work(&self, kind: &str, task: Vec<u8>) -> Vec<u8>
     where
@@ -1156,7 +1206,8 @@ impl<M: Mod> State<M> {
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
 /// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
-/// `item_predicates` (API 0.4.190), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229).
+/// `item_predicates` (API 0.4.190), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229),
+/// `expiry`, `old_items` and `chunks` (API 0.4.232).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1712,6 +1763,26 @@ macro_rules! __part {
             $component with_types_in $crate::exports::pickup
         );
     };
+    (chunks, $component:ident, $state:ident) => {
+        impl $crate::exports::chunks::exports::tachyon::api::chunk_handler::Guest for $component {
+            fn loaded(
+                dimension: ::std::string::String,
+                chunks: ::std::vec::Vec<$crate::events::ChunkArrival>,
+            ) {
+                let heard = |m: &mut _| $crate::Chunks::chunks_loaded(m, dimension, chunks);
+                $state.with(|m| m.call(heard, || ()))
+            }
+
+            fn unloaded(dimension: ::std::string::String, chunks: ::std::vec::Vec<(i32, i32)>) {
+                let heard = |m: &mut _| $crate::Chunks::chunks_unloaded(m, dimension, chunks);
+                $state.with(|m| m.call(heard, || ()))
+            }
+        }
+
+        $crate::exports::chunks::export_chunks!(
+            $component with_types_in $crate::exports::chunks
+        );
+    };
     (hands, $component:ident, $state:ident) => {
         impl $crate::exports::hands::exports::tachyon::api::hands_handler::Guest for $component {
             fn spent(used: $crate::events::HandUse) -> Option<u32> {
@@ -1804,6 +1875,21 @@ macro_rules! __part {
 
         $crate::exports::old_entities::export_old_entities!(
             $component with_types_in $crate::exports::old_entities
+        );
+    };
+    (old_items, $component:ident, $state:ident) => {
+        impl $crate::exports::old_items::exports::tachyon::api::old_item_handler::Guest
+            for $component
+        {
+            fn renew(
+                old: $crate::events::OldItem,
+            ) -> ::std::option::Option<$crate::api::types::ItemStack> {
+                $state.with(|m| m.renew_item(old))
+            }
+        }
+
+        $crate::exports::old_items::export_old_items!(
+            $component with_types_in $crate::exports::old_items
         );
     };
     (menus, $component:ident, $state:ident) => {
@@ -2194,6 +2280,20 @@ macro_rules! __part {
 
         $crate::exports::lying::export_lying!(
             $component with_types_in $crate::exports::lying
+        );
+    };
+    (expiry, $component:ident, $state:ident) => {
+        impl $crate::exports::expiry::exports::tachyon::api::expiry_handler::Guest for $component {
+            fn expired(
+                things: ::std::vec::Vec<$crate::events::LyingThing>,
+            ) -> ::std::vec::Vec<u32> {
+                let none = ::std::vec::Vec::new;
+                $state.with(|m| m.call(|m| $crate::Expiry::things_expire(m, things), none))
+            }
+        }
+
+        $crate::exports::expiry::export_expiry!(
+            $component with_types_in $crate::exports::expiry
         );
     };
     (fluid_offers, $component:ident, $state:ident) => {

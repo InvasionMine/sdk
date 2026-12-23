@@ -209,7 +209,8 @@ interface carver-handler {
 /// chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any
 /// place in that chunk. These calls work then, for the dimension of the request: `write` of `log`;
 /// `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and
-/// `block-properties` of `world`; all of `registries`. Beyond those nine chunks nothing is loaded.
+/// `block-properties` of `world`, and since API 0.4.232 `set-biome`, `generated-biome`, `structures-at` and
+/// `structure-starts`; all of `registries`. Beyond those nine chunks nothing is loaded.
 /// `get` and `all` of `settings` work always (API 0.4.218), with the config as the server started the
 /// world's code with it, so that a feature heeds the mod's settings; mark those `restart`. Every other
 /// call traps, and a call that traps puts nothing.
@@ -245,4 +246,34 @@ interface feature-handler {
     /// decay as any leaves do, unless they are `persistent=true` or a block of the mod with `decays =
     /// "touched"`. A block nobody knows puts nothing at all.
     place: func(at: feature-place) -> option<list<block-change>>;
+}
+
+/// An optional export: hears when chunks come into the world and go out of it (API 0.4.232), as mods for
+/// NeoForge do from `ChunkEvent.Load` and `Unload` and mods for Fabric from `ServerChunkEvents`. Unlike the
+/// handlers above it is called on the game's own thread, with every call of the API there: `storage`
+/// says what the mod knows of the world. It hears of a chunk in the tick it comes in, before any player
+/// gets it, so what the mod puts there now is there from the first sight. So a mod builds what the
+/// generator cannot know of: the rooms of a labyrinth that a player opened. A mod that exports it is
+/// built for the world `chunk-mod`. On the server only.
+interface chunk-handler {
+    use types.{identifier};
+
+    /// A chunk that came in.
+    record chunk-arrival {
+        /// Its coordinates: those of a block divided by 16, rounded down.
+        x: s32,
+        z: s32,
+        /// The generator made it just now; else it comes from the save.
+        made: bool,
+    }
+
+    /// Chunks of one dimension that came in, at most 1024 at a time: the server starts, a player comes
+    /// near, a chunk loader starts. Chunks beside them may still be on their way (`world.is-loaded`):
+    /// what reaches over the border waits for them. A mod that starts again (`/mods reload`) hears of
+    /// all the chunks there are.
+    loaded: func(dimension: identifier, chunks: list<chunk-arrival>);
+    /// Chunks of one dimension that went, x and z of each, at most 1024 at a time. They are saved, and
+    /// nothing of them can be read or changed until they come back. A chunk that went before the mod
+    /// could hear of it is in neither call, and when the server stops nobody is told.
+    unloaded: func(dimension: identifier, chunks: list<tuple<s32, s32>>);
 }

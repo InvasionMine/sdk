@@ -41,7 +41,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-tachyon-sdk = "0.4.231"
+tachyon-sdk = "0.4.232"
 
 [profile.release]
 opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
@@ -53,7 +53,7 @@ strip = "debuginfo"      # имена функций остаются: с ним
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.231/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.232/sdk/mod.schema.json
 
 [mod]
 id = "greeter"
@@ -139,7 +139,7 @@ SDK не обязателен: подойдёт любой язык, котор�
 
 В [`libs`](libs) лежат крейты, которые выходят на crates.io отдельно, со своими версиями:
 
-- [`cargo-tachyon`](libs/cargo-tachyon) — `cargo tachyon new` и `cargo tachyon build`;
+- [`cargo-tachyon`](libs/cargo-tachyon) — `cargo tachyon`: `new`, `build`, `dev` (сборка после каждого изменения), `update` (новый SDK) и `inspect` (что делает мод Minecraft и чем это заменить);
 - [`tachyon-engine`](libs/engine) — открытые части движка: NBT, модели OBJ и карты для мира, части которого тикают в разных потоках;
 - [`tachyon-pulse`](libs/pulse) — ровный такт игрового сервера с TPS и временем тика;
 - [`tachyon-client`](libs/client) — запрос к серверу Minecraft: описание, игроки, версия, задержка.

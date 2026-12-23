@@ -142,6 +142,13 @@ world lying-mod {
     export lying-handler;
 }
 
+/// A mod that hears of things whose time in the world is up (API 0.4.232).
+world expiry-mod {
+    include game-mod;
+    import lying;
+    export expiry-handler;
+}
+
 /// A mod whose TNT goes off in its own way (API 0.4.159).
 world tnt-mod {
     include game-mod;
@@ -353,6 +360,12 @@ world happening-mod {
     export happening-handler;
 }
 
+/// A mod that hears chunks come into the world and go out of it (API 0.4.232).
+world chunk-mod {
+    include game-mod;
+    export chunk-handler;
+}
+
 /// A mod that hears its machines come and go with their chunks (since API 0.4.110).
 world machine-life-mod {
     include game-mod;
@@ -375,6 +388,12 @@ world machine-world-mod {
 world old-data-mod {
     include game-mod;
     export old-data-handler;
+}
+
+/// A mod that says what single things of worlds of Forge become (API 0.4.232).
+world old-item-mod {
+    include game-mod;
+    export old-item-handler;
 }
 
 /// A mod that reads what Forge saved of the entities it has others for now (API 0.4.193).

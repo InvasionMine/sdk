@@ -271,6 +271,12 @@ interface view {
     /// otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call
     /// the engine leaves out its own box. Empty on the server.
     probe-lines: func() -> list<probe-line>;
+    /// Whether the block looked at has its outline (API 0.4.232): with `false` it does not show, until the
+    /// next call or until the player leaves the world. For a mod that draws what its tool would do in
+    /// place of the outline, as with `RenderHighlightEvent.setCanceled` of Forge. Each mod says it for
+    /// itself: the outline shows while none has put it away. The blocks an `aim-handler` outlines with
+    /// that block go with it, cracks stay. Ignored on the server.
+    show-outline: func(shown: bool);
     /// The color the place gives a side of a block, `0xRRGGBB` (API 0.4.226): that of the grass or the leaves of
     /// its biome as this client blends it, white for a side the place does not color. None for a block
     /// without a face that fills this side whole, where nothing is loaded and on the server. A mod that
@@ -323,9 +329,9 @@ interface scene {
     /// Flags: 1 also shows through everything in front of it; 2 has the light of its place
     /// instead of being fully bright; 4 does not get smaller beyond 8 blocks from the camera;
     /// 8 turns slowly about itself; 16 glows (API 0.4.150): its color is added to what is behind it, for the
-    /// operations 1 to 5, 11 and 13. With 1 it is added through everything in front of it too, fully bright
+    /// operations 1 to 5, 11, 13 and 15 to 17. With 1 it is added through everything in front of it too, fully bright
     /// and without fog (API 0.4.221; before it, it was drawn as without 16). Since API 0.4.209 what the operations
-    /// 1 to 5, 11 and 13 of this mod or another one draw in a fully opaque color (alpha 255), neither
+    /// 1 to 5, 11, 13 and 15 to 17 of this mod or another one draw in a fully opaque color (alpha 255), neither
     /// glowing nor showing through, hides glowing ones behind it, as the cubes of an infusion matrix hide
     /// its halo inside them; the clear parts of its texture do not. Those with a see-through color hide
     /// nothing. 32 shows only where something is in front of it (API 0.4.174), fully bright and without
@@ -335,8 +341,14 @@ interface scene {
     /// (`RenderHighlightEvent`); without 64 it is drawn over them, and they hide what is behind them. For
     /// the same operations; 1, 16 and 32 come first. 128 keeps fog off it (API 0.4.229), as what mods for
     /// Minecraft draw with the shader `position_color`: under water, in lava and far away it has the color
-    /// it was given. For the same operations, and with the others too, but not with 2, nor for a beam
-    /// whose texture repeats; a shader pack puts its own fog over it.
+    /// it was given. For the same operations, and with the others too, but not with 2, nor for 15 or a
+    /// beam whose texture repeats; a shader pack puts its own fog over it. 256 (API 0.4.232), for all operations but
+    /// 12 and 14: it does not show while the player hides the interface with F1, as the outline of the
+    /// block looked at, nor while a lens (`lenses`) hides it: marks and labels on what the player looks at.
+    /// 512 (API 0.4.232), for the operations 3 to 5, 13 and 15 to 17: it is drawn after the glowing ones and
+    /// covers them as far as its color and texture are not see-through, a pane in front of lights. Without
+    /// it glowing ones shine through everything that hides nothing. It does nothing with 1, 16, 32 or 64,
+    /// and with a shader pack it may be drawn before the glowing ones.
     ///
     /// - 1 line: from, to, color, width in pixels, flags (1)
     /// - 2 edges of a box: lower corner, upper corner, color, width in pixels, flags (1)
@@ -350,7 +362,10 @@ interface scene {
     /// - 6 text that faces the camera: middle, scale (1 is as big as a name over a player), text
     ///   color, color behind it, flags (1, 2, 4), text, length. `§` formatting codes and line
     ///   breaks work.
-    /// - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length
+    /// - 7 item: middle, size, degrees about the y axis, flags (1, 2, 8), id, length. The components of
+    ///   a stack may follow the id (API 0.4.232), as `item-stack.components` has them:
+    ///   `minecraft:potion{"minecraft:potion_contents":"minecraft:healing"}` shows what such a stack
+    ///   does. At most 16 KiB; ones that cannot be read leave the plain item.
     /// - 8 block: lower corner, size, flags (1, 2), block, length. `minecraft:oak_stairs[facing=east]`
     /// - 9 flat text (API 0.4.138): middle, right, up, scale, text color, color behind it, flags
     ///   (1, 2), text, length. Its lines run along `right` and its top is towards `up`, `up` is
@@ -358,20 +373,26 @@ interface scene {
     ///   a storage monitor of AE2.
     /// - 10 flat item (API 0.4.138): middle, right, up, size, flags (1, 2), id, length. The item as in
     ///   a slot of a menu, `size` blocks wide, just in front of that plane: the thing on a storage
-    ///   monitor of AE2.
+    ///   monitor of AE2. The id may have components as in 7.
     /// - 11 beam (API 0.4.150): two ends, width in blocks, blocks for one length of the texture (0
     ///   stretches it over the whole beam), lengths of the texture it runs on from the first end in a
     ///   second, color, flags (1, 16), texture, length. A ribbon that faces the camera. An end is what
     ///   it hangs on, an entity (text and length of its UUID, length 0 without one) and three numbers:
     ///   0 is the origin, the numbers are the place; 1 the feet of the entity, 2 its eyes, 3 its
     ///   main hand, 4 its off hand, the numbers are added to the place; 5 what the entity looks at,
-    ///   the first block up to so many blocks (the first number, at most 256) from its eyes.
-    /// - 12 follow (API 0.4.150): what it hangs on (0 to 5), an entity as above, three numbers. The
+    ///   the first block up to so many blocks (the first number, at most 256) from its eyes; 6
+    ///   (API 0.4.232) its eyes and 7 (API 0.4.232) its feet, with numbers that turn with its look and with its
+    ///   body: x to its left, y up, z ahead, as the axes of the world for one who looks south.
+    /// - 12 follow (API 0.4.150): what it hangs on (0 to 7), an entity as above, three numbers. The
     ///   operations after it count their positions from there instead of the origin, until another 12;
-    ///   with 0 from the origin again. They move with the entity, but do not turn with it.
+    ///   with 0 from the origin again. They move with the entity, but do not turn with it. With 6 and 7
+    ///   they turn as well and have the axes of those numbers: what floats behind somebody's back. The
+    ///   ends of beams and ribbons still count from the origin.
     /// - 13 moving picture (API 0.4.150): middle, width, height, color, flags (1, 2, 4, 16), frames, ticks a
     ///   frame, degrees it turns in a second, texture, length. Like 5; the texture is a strip of so
-    ///   many frames, one under another, shown in turn.
+    ///   many frames, one under another, shown in turn. The upper 16 bits of the frames are the one
+    ///   that shows at tick 0 (API 0.4.232), 0 up to their count: pictures side by side that do not blink
+    ///   as one.
     /// - 14 on an item (API 0.4.153): an entity (text and length of its UUID), 1 for its off hand or 0, the
     ///   id of the item it is for, length (0 for any item). The operations after it, until another 12
     ///   or 14, lie on the item in that hand and tilt, swing and bob with it, in the first person and
@@ -379,6 +400,29 @@ interface scene {
     ///   model, 0 to 1: x to the right, y up, z to the front; the front of a flat item is at z 0.53.
     ///   It takes 3, 4, 5, 6, 9, 10 and 13; 5, 6 and 13 face the front of the item instead of the
     ///   camera. The others do not show there, flag 1 does nothing.
+    /// - 15 tiled quad (API 0.4.232): four corners as in 4, flat; blocks its texture is behind it; what u
+    ///   gets for a block along x, y and z, what v gets; u and v at the origin (of 12, if it follows);
+    ///   what u and v get in a second; color, flags (1, 2), texture, length. The texture repeats both
+    ///   ways. It lies on a plane as many blocks behind the quad, on the side the camera is not on, and
+    ///   the quad is a window to it: what the player sees there is what lies on the line of sight, so it
+    ///   goes with the eye as the stars of an end portal do. With 0 blocks it is on the quad itself: a
+    ///   wall with one texture over many blocks. At most 1024 repeats show on one quad each way, 32 with
+    ///   a shader pack; where there would be more the texture is that much bigger.
+    /// - 16 strip (API 0.4.232): how many points it has (2 to 1024), for each of them the places of its
+    ///   first and of its second edge, how far along the texture it is, in lengths of it, v of the
+    ///   texture at the first and at the second edge (0 to 1; 0 and 1 show all of it), and its color;
+    ///   then flags (1, 2), texture, length. A ribbon through the points, seen from both sides, as
+    ///   `GL_TRIANGLE_STRIP` and `GL_QUAD_STRIP` drew one: the color goes over from point to point, u
+    ///   of the texture runs along the ribbon and repeats, v goes from edge to edge. Between two points
+    ///   the texture repeats at most 64 times.
+    /// - 17 ribbon (API 0.4.232): two ends as those of a beam, how many points, for each of them the part of
+    ///   the way from the first end (0 to 1) and then its numbers as in 16; flags (1, 2), texture,
+    ///   length. A strip whose places count from the straight line between the ends, along the axes of
+    ///   the world, so it keeps its waves while the ends move in every frame: the line that
+    ///   `drawFloatyLine` of Thaumcraft drew from a node to a wand.
+    /// - 18 part (API 0.4.232): two words of a number, the lower one first. What comes after it, up to the
+    ///   next one, is a part of the drawing with that number and counts from the origin again, whatever
+    ///   12 or 14 said before. Draws nothing itself; `glide` finds the parts of the last drawing by it.
     ///
     /// What hangs on an entity moves smoothly with it in every frame, without a call into the mod, and
     /// shows only while the client sees that entity. The player of this client counts too; in the first
@@ -394,6 +438,34 @@ interface scene {
         origin: vec3,
         ops: list<u32>,
         text: string,
+    ) -> result<_, string>;
+
+    /// Like `draw`, but what the layer shows goes over to the new drawing in so many ticks, 1 to 20
+    /// (API 0.4.232). A mod draws once a tick, so what moves in its drawings moves twenty times a second;
+    /// a layer drawn with `glide` and 1 tick every tick moves in every frame, a tick late as entities
+    /// are. The client pairs the operations of the two drawings by their order, without asking the
+    /// mod. Places, sizes, colors, u and v and the degrees of items go over, degrees the shorter way
+    /// round; flags, textures, texts and their colors, stacks, frames and what a place hangs on are the
+    /// new ones at once.
+    ///
+    /// The two drawings must be alike: the same operations in the same order, in one dimension, with
+    /// what the operations 12 and 14 name unchanged; the origins may differ. If they are not, all of
+    /// the new one shows at once. Where things come and go, give each of them a part of its own
+    /// (operation 18): then each part goes over from the one with its number, wherever that was in the
+    /// last drawing, and only a new part, or one that is not alike any more, shows at once. A number
+    /// names one part of a drawing.
+    ///
+    /// An operation whose place is more than 8 blocks from where it was shows at once too, and so do a
+    /// strip with another number of points and u and v of a quad that change by more than half a
+    /// texture; those of tiled quads and strips go over by the nearest repeat. A drawing that comes
+    /// before the last one was reached goes on from what shows. `draw` changes the layer at once.
+    glide: func(
+        layer: u32,
+        dimension: identifier,
+        origin: vec3,
+        ops: list<u32>,
+        text: string,
+        ticks: u32,
     ) -> result<_, string>;
 }
 

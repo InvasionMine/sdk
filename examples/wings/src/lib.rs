@@ -192,7 +192,8 @@ fn fly(player: &str) -> Result<i32, String> {
     Ok(i32::from(flies))
 }
 
-/// Makes the flight quick up and down, without a drift and lasting on the ground, or as it was.
+/// Makes the flight quick up and down, without a drift, with a drag of its own and lasting on the
+/// ground, or as it was.
 fn dart(player: &str) -> Result<i32, String> {
     let key = format!("dart:{player}");
     let has = storage::get(&key).is_some();
@@ -202,6 +203,7 @@ fn dart(player: &str) -> Result<i32, String> {
         stays: true,
     };
     game::set_flight_ways(player, (!has).then_some(ways))?;
+    game::set_flight_keep(player, if has { 1.0 } else { 0.7 })?;
     if has {
         storage::remove(&key);
         reply(&Styled::new("You fly as before").into());

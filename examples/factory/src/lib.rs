@@ -37,7 +37,10 @@
 //! reach it only from above (`machines::set_gates`, API 0.4.147). Its first version saved the energy
 //! of a generator as `charge`: such a generator goes through this code once, with its chunk
 //! (`old-data-handler` and `save_version` in mod.toml, API 0.4.162). So does every machine that stands for
-//! one of a mod of Forge in a world of Minecraft 1.7.10 (`[forge]` in mod.toml, API 0.4.178).
+//! one of a mod of Forge in a world of Minecraft 1.7.10 (`[forge]` in mod.toml, API 0.4.178). A battery of
+//! that mod had its energy in its tag: the code says what battery it is now (`old-item-handler`, API 0.4.232).
+//! `/factory old` says what that mod kept of the caller in a file of its own (`storage::old_player_file`,
+//! `world::old_block`, API 0.4.232).
 //! A charged battery (`custom_data` with `charged`) is an ingredient of its code in recipes of the
 //! game (`{"type": "factory:charged"}` in `data/factory/recipe/charged_generator.json`,
 //! `ingredient-handler`), and the same predicate of its code in an advancement
@@ -63,7 +66,7 @@ use tachyon_sdk::prelude::*;
 use tachyon_sdk::snbt::Compound;
 use tachyon_sdk::{
     BlockHits, DataReload, Dispensers, Gui, Inventories, MachineLife, MachineSettle, MenuSlots,
-    MenuText, Menus, Picks, snbt,
+    MenuText, Menus, OldItems, Picks, snbt,
 };
 
 /// The hand crusher a player carries without a block (`[[player_menus]]`).
@@ -330,6 +333,7 @@ impl Mod for Factory {
             .then(literal("toast").runs())
             .then(literal("part").runs())
             .then(literal("swap").then(literal("walled").runs()).runs())
+            .then(literal("old").runs())
             .register()?;
         }
         Ok(Self {
@@ -363,6 +367,13 @@ impl Mod for Factory {
         }
         if call.has("toast") {
             return Ok(toasts(call.player.as_ref().map(|p| p.uuid.as_str())));
+        }
+        if call.has("old") {
+            let kept = call.player.as_ref().and_then(|p| remembered(&p.name));
+            let found = kept.is_some();
+            let kept = kept.unwrap_or_else(|| "nothing".to_owned());
+            reply(&Text::Plain(format!("the old factory kept {kept}")));
+            return Ok(i32::from(found));
         }
         if call.has("pocket") {
             return pocket(&call);
@@ -398,6 +409,19 @@ impl Mod for Factory {
         reply(&Text::Plain(said));
         Ok(i32::try_from(count).unwrap_or(i32::MAX))
     }
+}
+
+/// What Old Factory kept of a player of a world of Minecraft 1.7.10, in a file of its own beside that of the
+/// game: how many machines they had built, and the last one by the number its block had in that world.
+fn remembered(player: &str) -> Option<String> {
+    let kept = storage::old_player_file(player, "factory")?;
+    let kept = Compound::read(&kept)?;
+    let number = |key: &str| u32::try_from(kept.number(key)?).ok();
+    let last = world::old_block(number("Last")?, number("Data")?)?;
+    Some(format!(
+        "{} machines, the last one {last}",
+        number("Built")?
+    ))
 }
 
 /// `/factory pocket`: the caller's own, or with a name or a UUID that of another player (API 0.4.229).
@@ -978,6 +1002,29 @@ impl OldData for Factory {
     }
 }
 
+impl OldItems for Factory {
+    /// The battery of Old Factory had its energy in its tag; ours has it where the engine keeps the charge of
+    /// things.
+    fn renew_item(old: OldItem) -> Option<ItemStack> {
+        if old.name != "OldFactory:battery" {
+            return None;
+        }
+        let mut components = Compound::read(&old.item.components)?;
+        let mut data = Compound::read(components.get("minecraft:custom_data")?)?;
+        let energy = data.number("Energy")?.clamp(0, CAPACITY.into());
+        data.remove("Energy");
+        data.set("tachyon_charge", energy.to_string());
+        let data = data.to_string();
+        components.set("minecraft:custom_data", data);
+        let components = components.to_string();
+        Some(ItemStack {
+            item: old.item.item,
+            count: old.item.count,
+            components,
+        })
+    }
+}
+
 impl Machines for Factory {
     fn tick_machines(&mut self, machines: Vec<Ticking>) -> Vec<Update> {
         let turns = (0..).zip(&machines);
@@ -1305,6 +1352,7 @@ tachyon_sdk::run!(
     machine_life,
     machine_settle,
     old_data,
+    old_items,
     menus,
     menu_slots,
     menu_text,

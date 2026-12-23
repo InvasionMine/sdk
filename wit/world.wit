@@ -325,6 +325,12 @@ interface %world {
     /// and its bees come out angry unless a campfire smokes below. No item wears and no statistic counts;
     /// the tool is the asking mod's. Whether there was something to shear. On the server only.
     shear-block: func(player: string, pos: block-pos, face: direction) -> bool;
+    /// Presses a block with nobody behind it (API 0.4.232), as an empty hand would: a lever, a button, a
+    /// repeater, a comparator or a note block answers, a door, a trapdoor or a fence gate that
+    /// opens by hand swings, a jukebox lets its record out. Blocks that open a menu or need a player,
+    /// and blocks of mods that hear clicks, do nothing. Whether something happened. On the server
+    /// only.
+    press-block: func(dimension: identifier, pos: block-pos) -> bool;
     /// Uses an item on a block with nobody behind it (API 0.4.166), for a mob that works with what it
     /// holds and for anything else without slots: what `machines.use-on` does with the item of a
     /// slot. A hoe, an axe or a shovel changes the block and wears, a bucket pours or fills, flint
@@ -429,8 +435,16 @@ interface %world {
     /// `#tags` of biomes, only cells with one of those change. How many cells changed; players who
     /// see them hear of it at once, in one packet a call, so many cells in one call are better than
     /// many calls. Refused for a biome nobody knows and where a chunk is not loaded. On the server
-    /// only.
+    /// only. `place` of `feature-handler` may ask it as well (API 0.4.232): the cells change with the
+    /// blocks of the feature, `biome` tells the old one until then, and only biomes the dimension's
+    /// generator has are known there: those of its biome source and of `[[world_biomes]]`.
     set-biome: func(dimension: identifier, %from: block-pos, to: block-pos, biome: identifier, replaces: list<identifier>) -> result<u32, string>;
+    /// The biome the world's generator puts into the cell of 4×4×4 blocks a place is in (API 0.4.232),
+    /// whatever stands there now: what a land that was changed was before (`getBiomeGenAt` of 1.7.10,
+    /// `BiomeSource.getNoiseBiome`). In a world made by another version it is what today's generator
+    /// would put. None for a dimension that is not there and one without a generator, and on the
+    /// client. Works in `place` of `feature-handler` too.
+    generated-biome: func(dimension: identifier, pos: block-pos) -> option<identifier>;
     /// The light as the last tick left it: a lamp set in this tick shines from the next one on,
     /// as for the game's own mechanics.
     light: func(dimension: identifier, pos: block-pos) -> option<light-level>;
@@ -589,7 +603,7 @@ interface %world {
     occludes: func(state: string) -> option<bool>;
     /// Whether the outline of a block state is the whole block (`Block.isShapeFullBlock`, API 0.4.217):
     /// stone, glass and leaves are; slabs, stairs, fences and plants are not. The state and the side as
-    /// for `block-info`; on the server only.
+    /// for `block-info`; on the client since API 0.4.232, before that always none.
     full-block: func(state: string) -> option<bool>;
     /// The sounds of a block, its `SoundType` (API 0.4.146).
     record block-sounds {
@@ -801,6 +815,22 @@ interface %world {
 
     /// An explosion as `explode`, gone off in the ways told (API 0.4.191).
     explode-with: func(blast: blast, ways: blast-ways) -> result<_, string>;
+
+    /// As `explode-with`, but the blast goes off when the mods' part of the tick is over, as the blow
+    /// of `entities.strike-soon` lands (API 0.4.232): the mod that asked hears of it as of any other, in
+    /// `event.explosion`, its `hurt-handler`, its armour and `event.entity-damage`. It is checked at
+    /// once. Nothing goes off when its centre is not loaded any more by then; a source that is gone is
+    /// left out. On the server only.
+    explode-soon: func(blast: blast, ways: blast-ways) -> result<_, string>;
+
+    /// The lid of a container stands open for `ticks` (1 to 1200), as if somebody looked in (API 0.4.232):
+    /// a chest of any kind, both halves of a double one, an ender chest, a barrel, a shulker box and
+    /// a machine with `[machines.lid]`. It is heard to open unless it stood open, and to shut when the
+    /// time is over and nobody looks in; a trapped chest gives its signal. A second call sets the time
+    /// anew, 0 lets go at once. A golem of a mod that takes from a chest shows it so
+    /// (`IInventory.openInventory` of old mods). False where nothing has a lid or the block is not
+    /// loaded; the time is not saved. On the server only.
+    hold-open: func(dimension: identifier, pos: block-pos, ticks: u32) -> result<bool, string>;
 
     /// An explosion as `explode-with` whose blocks drop nothing where they stood (API 0.4.229): their
     /// loot comes back here, as the nova catalyst of ProjectE gathers it, for a mod to let it fall
@@ -1077,8 +1107,36 @@ interface %world {
     local-difficulty: func(dimension: identifier, pos: block-pos) -> option<place-difficulty>;
     /// The structures with a piece that holds the place (a village, a fortress), as the
     /// `location_check` of advancements and loot sees them: only those whose start chunk is
-    /// loaded. Empty on the client and where nothing is loaded. Since 0.4.80.
+    /// loaded. Empty on the client and where nothing is loaded. Since 0.4.80. Works in `place` of
+    /// `feature-handler` since API 0.4.232.
     structures-at: func(dimension: identifier, pos: block-pos) -> list<identifier>;
+
+    /// A structure that starts in a chunk (API 0.4.232).
+    record structure-start {
+        /// `minecraft:desert_pyramid`, or one of a mod.
+        structure: identifier,
+        /// The lowest and the highest corner of all its pieces, both within it.
+        %from: block-pos,
+        to: block-pos,
+        /// The corners of its first piece: of a temple the whole of it, of a village the middle.
+        first-from: block-pos,
+        first-to: block-pos,
+    }
+
+    /// The structures that start in a chunk (API 0.4.232), by its chunk coordinates, as `StructureStart`
+    /// of the chunk has them: a desert temple is known by its start chunk, whatever chunks its blocks
+    /// reach. Empty where the chunk is not loaded and on the client. Works in `place` of
+    /// `feature-handler` for the nine chunks there are, whose structures of earlier steps
+    /// stand already.
+    structure-starts: func(dimension: identifier, chunk-x: s32, chunk-z: s32) -> list<structure-start>;
+
+    /// The block state that stands now for a block of a world of Minecraft 1.7.10 with mods of Forge, by the
+    /// number it had there and its data value, 0 to 15 (API 0.4.232): `minecraft:spruce_log[axis=x]`, and for a
+    /// block of a mod what `[forge.blocks]` of the mods here has for it. Old blocks that stand in for
+    /// another one keep it so, a hole in a wall or a ward, and `Forge` in `old-data-handler` has it as it
+    /// was. None for a number that was no block there or that nobody has anything for, in every other
+    /// world and on the client.
+    old-block: func(number: u32, data: u32) -> option<string>;
 
     /// A new map of the game, the `minecraft:map_id` of a `minecraft:filled_map`, of the
     /// dimension around `x`, `z` at `scale` 0 (a block a pixel) to 4. A `locked` one is like a map

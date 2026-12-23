@@ -9,6 +9,8 @@
 //!   moves it in every frame; the mod draws it once.
 //! - `K` turns a compass in the hand into a scanner (API 0.4.153): the height and the biome stand on it
 //!   and tilt with it.
+//! - `O` puts a golden frame in place of the outline of the block looked at (API 0.4.232). It goes with
+//!   the interface: F1 hides both.
 //! - A blow with a compass puts the marker into the block it hits, one in the air where the player
 //!   stands (`Attacks`, API 0.4.229).
 //! - What the crosshair is on stands on the HUD.
@@ -19,8 +21,8 @@
 //!
 //! Things are drawn when they change and stay until then: the mod does nothing in most ticks.
 
-use tachyon_sdk::api::view::{Target, get_camera, land_map, looked_at, own_player};
-use tachyon_sdk::flags::{CONSTANT, GLOWS, LIT, THROUGH, TURNING};
+use tachyon_sdk::api::view::{Target, get_camera, land_map, looked_at, own_player, show_outline};
+use tachyon_sdk::flags::{CONSTANT, GLOWS, LIT, THROUGH, TURNING, WITH_HUD};
 use tachyon_sdk::prelude::*;
 
 const DARK_LAYER: u32 = 0;
@@ -28,6 +30,7 @@ const MARKER_LAYER: u32 = 1;
 const MAP_LAYER: u32 = 2;
 const BEAM_LAYER: u32 = 3;
 const SCANNER_LAYER: u32 = 4;
+const FRAME_LAYER: u32 = 5;
 
 struct Scout {
     config: Config,
@@ -39,6 +42,8 @@ struct Scout {
     beam: Option<String>,
     /// Compasses in the hand show readings.
     scanner: bool,
+    /// The block looked at has a golden frame in place of its outline.
+    frame: bool,
 }
 
 impl Scout {
@@ -246,6 +251,22 @@ impl Scout {
         drawing.show(SCANNER_LAYER, &player.dimension, player.position)
     }
 
+    /// A frame around the block looked at in place of the game's outline (API 0.4.232): while there is
+    /// one, the outline is put away.
+    fn draw_frame(&self) -> Result<(), String> {
+        let Some(player) = own_player() else {
+            return Ok(());
+        };
+        let mut drawing = Drawing::new();
+        let mut at = player.position;
+        if let (true, Some(Target::Block(target))) = (self.frame, looked_at()) {
+            drawing.edges([-0.01; 3], [1.01; 3], 0xFFFF_C040, 3.0, WITH_HUD);
+            at = target.pos.corner();
+        }
+        show_outline(drawing.is_empty());
+        drawing.show(FRAME_LAYER, &player.dimension, at)
+    }
+
     /// Changes a setting, in the file too.
     fn set(&mut self, key: &str, value: ConfigValue) -> Result<(), String> {
         settings::set(key, &value)?;
@@ -270,6 +291,9 @@ impl Scout {
         if self.scanner && tick.is_multiple_of(5) {
             self.draw_scanner()?;
         }
+        if self.frame {
+            self.draw_frame()?;
+        }
         Ok(())
     }
 }
@@ -281,6 +305,7 @@ impl Mod for Scout {
         keys::register("map", "key.keyboard.v", "Stand a map there")?;
         keys::register("beam", "key.keyboard.g", "Beam from the hand")?;
         keys::register("scanner", "key.keyboard.k", "Readings on a compass")?;
+        keys::register("frame", "key.keyboard.o", "Frame of the block looked at")?;
         subscribe(&[EventKind::Tick, EventKind::Connected]);
         Ok(Self {
             config,
@@ -288,6 +313,7 @@ impl Mod for Scout {
             dark_at: None,
             beam: None,
             scanner: false,
+            frame: false,
         })
     }
 
@@ -309,6 +335,10 @@ impl Mod for Scout {
                 "scanner" => {
                     self.scanner = !self.scanner;
                     self.draw_scanner()
+                }
+                "frame" => {
+                    self.frame = !self.frame;
+                    self.draw_frame()
                 }
                 _ => self.draw_map(),
             },

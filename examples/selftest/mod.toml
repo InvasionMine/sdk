@@ -4,7 +4,7 @@ id = "selftest"
 name = "Selftest"
 version = "0.1.0"
 # game::set_fov_shift, commands::require_permission and what goes with it, [[criteria]]
-api = "^0.4.229"
+api = "^0.4.232"
 environment = "server"
 entry = "selftest.wasm"
 description = "Команда /selftest проверяет вызовы API 0.4 на работающем сервере"

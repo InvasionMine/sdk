@@ -6455,7 +6455,7 @@ A player who wants to come in, before the server checks bans, the whitelist and 
 
 ### `on-login: func(attempt: attempt) -> verdict`
 
-Asked only on a server in offline mode that takes players directly: in online mode and behind a proxy someone else checked them already. Every mod that exports this is asked, in load order. The first `refuse` turns the player away; otherwise `premium` wins over `auto` and `auto` over `offline`. A mod that fails or does not answer counts as `offline`.
+Asked only on a server in offline mode that takes players directly: in online mode and behind a proxy someone else checked them already. Every mod that exports this is asked, in load order. The first `refuse` turns the player away; otherwise `premium` wins over `auto` and `auto` over `offline`. A mod that fails or does not answer counts as `offline`. The owner of a single-player world is not asked about (API 0.4.233).
 
 ### `on-action: func(player: string, id: string, payload: option<string>)`
 

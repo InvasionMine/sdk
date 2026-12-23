@@ -1,4 +1,4 @@
-//! Reads zip files, which jars are. Every size and checksum is checked: a jar may come from anywhere.
+//! Files by their names, and zip files, which jars are. Every size and checksum is checked: a jar may come from anywhere.
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -14,6 +14,23 @@ const LOCAL_HEADER: u32 = 0x0403_4B50;
 const DIRECTORY_ENTRY: u32 = 0x0201_4B50;
 const END_OF_DIRECTORY: u32 = 0x0605_4B50;
 const CUT: &str = "not a readable zip file: cut short";
+
+/// A name every system can keep: a plain relative path, without what Windows gives a meaning to.
+pub fn is_safe_name(name: &str) -> bool {
+    let device = |stem: &str| {
+        let stem = stem.to_ascii_lowercase();
+        let port = stem.strip_prefix("com").or(stem.strip_prefix("lpt"));
+        matches!(stem.as_str(), "con" | "prn" | "aux" | "nul")
+            || port.is_some_and(|n| n.len() == 1 && n.as_bytes()[0].is_ascii_digit())
+    };
+    name.len() <= 200
+        && !name.contains(['\\', ':', '<', '>', '"', '|', '?', '*'])
+        && !name.chars().any(char::is_control)
+        && name.split('/').all(|part| {
+            let stem = part.split('.').next().unwrap_or_default();
+            !part.is_empty() && !part.ends_with(['.', ' ']) && !device(stem)
+        })
+}
 
 fn piece(data: &[u8], at: usize, length: usize) -> Result<&[u8], String> {
     let end = at.checked_add(length);

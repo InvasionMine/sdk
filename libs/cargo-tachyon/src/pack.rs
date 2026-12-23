@@ -2,12 +2,13 @@
 //! `data/` and the folders of its guides and resource packs. Only what packing needs is read from the manifest; the game checks the rest
 //! when it loads the mod, and editors do with the schema of `mod.toml`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::Path;
 
 /// Files by their paths in the mod, with `/`.
-pub type Files = BTreeMap<String, Vec<u8>>;
+pub use crate::unzip::Files;
+use crate::unzip::is_safe_name;
 
 const MANIFEST: &str = "mod.toml";
 /// The game takes no larger files, and no more of them.
@@ -207,23 +208,6 @@ fn add_folder(dir: &Path, prefix: &str, files: &mut Files) -> Result<(), String>
         }
     }
     Ok(())
-}
-
-/// A name every system can keep: a plain relative path, without what Windows gives a meaning to.
-fn is_safe_name(name: &str) -> bool {
-    let device = |stem: &str| {
-        let stem = stem.to_ascii_lowercase();
-        let port = stem.strip_prefix("com").or(stem.strip_prefix("lpt"));
-        matches!(stem.as_str(), "con" | "prn" | "aux" | "nul")
-            || port.is_some_and(|n| n.len() == 1 && n.as_bytes()[0].is_ascii_digit())
-    };
-    name.len() <= 200
-        && !name.contains(['\\', ':', '<', '>', '"', '|', '?', '*'])
-        && !name.chars().any(char::is_control)
-        && name.split('/').all(|part| {
-            let stem = part.split('.').next().unwrap_or_default();
-            !part.is_empty() && !part.ends_with(['.', ' ']) && !device(stem)
-        })
 }
 
 fn check_names(files: &Files) -> Result<(), String> {

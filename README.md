@@ -139,7 +139,7 @@ SDK не обязателен: подойдёт любой язык, котор�
 
 В [`libs`](libs) лежат крейты, которые выходят на crates.io отдельно, со своими версиями:
 
-- [`cargo-tachyon`](libs/cargo-tachyon) — `cargo tachyon`: `new`, `build`, `dev` (сборка после каждого изменения), `update` (новый SDK) и `inspect` (что делает мод Minecraft и чем это заменить);
+- [`cargo-tachyon`](libs/cargo-tachyon) — `cargo tachyon`: `new`, `build`, `dev` (сборка после каждого изменения), `update` (новый SDK), `inspect` (что делает мод Minecraft и чем это заменить) и `import` (перенос его файлов);
 - [`tachyon-engine`](libs/engine) — открытые части движка: NBT, модели OBJ и карты для мира, части которого тикают в разных потоках;
 - [`tachyon-pulse`](libs/pulse) — ровный такт игрового сервера с TPS и временем тика;
 - [`tachyon-client`](libs/client) — запрос к серверу Minecraft: описание, игроки, версия, задержка.
@@ -161,8 +161,8 @@ Invasion (working title: Tachyon) is an independent client and server in Rust, c
 - [`sdk`](sdk): the crate `tachyon-sdk`, a layer over the API for mods in Rust. Start with [`sdk/src/lib.rs`](sdk/src/lib.rs). [`sdk/mod.schema.json`](sdk/mod.schema.json) is the JSON Schema of `mod.toml`: editors on taplo (Even Better TOML) read it from the first line `#:schema …` and check keys and types as you type.
 - [`wit`](wit): the API, with comments: one package in files by topic, the common part and the description in [`wit/api.wit`](wit/api.wit), the worlds in [`wit/worlds.wit`](wit/worlds.wit). Bindings take the whole folder.
 - [`examples`](examples): mods to learn from and to copy. Each says at the top of its `mod.toml` and `src/lib.rs` what it shows.
-- [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The `cargo tachyon` they often mention is the tool of the engine's authors; its open part, `new` and `build`, is the crate `cargo-tachyon`.
-- [`libs`](libs): crates with versions of their own on crates.io: `cargo-tachyon` (starts and packs a mod), `tachyon-engine` (NBT, OBJ models, maps for a world on several threads), `tachyon-pulse` (a steady tick) and `tachyon-client` (the server list ping).
+- [`docs`](docs): the guides. They are in Russian, except the descriptions in the reference, [`MOD_API.md`](docs/MOD_API.md). The `cargo tachyon` they often mention is the tool of the engine's authors; its open part is the crate `cargo-tachyon`.
+- [`libs`](libs): crates with versions of their own on crates.io: `cargo-tachyon` (starts, builds and packs a mod, looks into Minecraft mods and carries their files over), `tachyon-engine` (NBT, OBJ models, maps for a world on several threads), `tachyon-pulse` (a steady tick) and `tachyon-client` (the server list ping).
 
 The three files above are a whole mod. Build it with `cargo build --release --target wasm32-wasip2` and put `mod.toml` and the `.wasm` into the folder `mods/greeter` of the game or the server. The profile in `Cargo.toml` is for speed: with `opt-level = "s"` a mod runs 3–10 % slower for 2–9 % less size. A `.cargo/config.toml` beside it with `rustflags = ["-C", "target-feature=+simd128"]` under `[target.wasm32-wasip2]` lets the compiler put the SIMD instructions of WebAssembly, which the game runs, into loops over arrays; `cargo tachyon new` writes both.
 

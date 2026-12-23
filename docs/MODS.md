@@ -55,7 +55,7 @@
 rustup target add wasm32-wasip2
 ```
 
-Создать мод и собрать его в один файл умеет открытый инструмент с crates.io: `cargo install cargo-tachyon`. В нём есть `new` (без копии SDK: крейт берётся с crates.io), `build`, `dev`, `inspect` (таблицы имён для старых модов даёт `--names`) и `update`, который берёт с crates.io самый новый `tachyon-sdk` из разрешённых в `Cargo.toml`.
+Создать мод и собрать его в один файл умеет открытый инструмент с crates.io: `cargo install cargo-tachyon`. В нём есть `new` (без копии SDK: крейт берётся с crates.io), `build`, `dev`, `inspect` (таблицы имён для старых модов даёт `--names`), `import` (`cargo tachyon import lamps.jar --to my_mod` переносит файлы мода Minecraft с учётом лицензии, без моделей из кода Java) и `update`, который берёт с crates.io самый новый `tachyon-sdk` из разрешённых в `Cargo.toml`.
 
 Полный инструмент автора модов — тоже `cargo tachyon`. Это программа `cargo-tachyon.exe` из набора разработчика ([PORTING.md](PORTING.md), «Что понадобится»): положите её в папку из `PATH`, и cargo найдёт её сам. Без неё мод тоже можно собрать, см. «Без `cargo tachyon`».
 

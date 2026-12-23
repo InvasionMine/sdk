@@ -651,7 +651,7 @@ claude mcp add tachyon -- C:\tachyon\cargo-tachyon.exe mcp
 
 ## Файлы разных версий
 
-`import_files` приводит файлы к виду 26.3 сам:
+`import_files` приводит файлы к виду 26.3 сам. То же делает команда `cargo tachyon import` открытого инструмента с crates.io, только без моделей из кода Java:
 
 - пространство имён меняется на id нового мода, если они разные (в id мода нет дефиса);
 - папки дата-пака до 1.21 переименовываются: `recipes` → `recipe`, `loot_tables` → `loot_table`, `tags/items` → `tags/item` и так далее; рецепты, лут и достижения, которые до 1.13 лежали в `assets/`, переезжают в `data/`;

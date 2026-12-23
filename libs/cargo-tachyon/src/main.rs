@@ -1,15 +1,17 @@
 //! `cargo tachyon`: starts a mod for the Tachyon engine, packs it into one file, builds it again after
-//! every change, and says what a Minecraft mod does before it is ported.
+//! every change, says what a Minecraft mod does before it is ported, and carries its files over.
 
 // The engine's closed tool compiles these files too and asks more of them.
 #[allow(dead_code)]
 mod class;
+mod import;
 mod inspect;
 mod jar;
-#[allow(dead_code)]
 mod licence;
+mod loot;
 mod names;
 mod pack;
+mod structures;
 mod template;
 mod unzip;
 mod work;
@@ -27,7 +29,10 @@ const USAGE: &str = "usage:
   cargo tachyon update [<mod folder>]
       takes the newest tachyon-sdk that its Cargo.toml allows
   cargo tachyon inspect <Minecraft mod, jar or folder> [--names <version or file>]...
-      says what the mod does, its licence, and what stands for it here";
+      says what the mod does, its licence, and what stands for it here
+  cargo tachyon import <Minecraft mod, jar or folder> [--to <mod folder>] [--only <path>]...
+                       [--permission <who, where, when>] [--overwrite]
+      copies its assets/ and data/ into the mod, put into today's form";
 
 /// Where the documents are that `inspect` speaks of.
 const DOCUMENTS: &str = "The documents: mods is MODS.md, api MOD_API.md, porting PORTING.md and modding MODDING.md in https://gitlab.com/invasion-mc/sdk/-/tree/master/docs";
@@ -80,10 +85,12 @@ fn run(args: Vec<String>) -> Result<(), String> {
         "build" | "dev" => &["--install"],
         "update" => &[],
         "inspect" => &["--names"],
+        "import" => &["--to", "--only", "--permission", "--overwrite"],
         other => return Err(format!("unknown command {other}\n{USAGE}")),
     };
     let (mut subject, mut side, mut folder) = (None, "both", None);
     let mut tables = Vec::new();
+    let (mut only, mut permission, mut overwrite) = (Vec::new(), None, false);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             option if option.starts_with('-') && !known.contains(&option) => {
@@ -92,10 +99,19 @@ fn run(args: Vec<String>) -> Result<(), String> {
             "--client" => side = "client",
             "--server" => side = "server",
             "--both" => side = "both",
-            "--dir" | "--install" => {
+            "--dir" | "--install" | "--to" => {
                 let next = args.next().ok_or_else(|| format!("{arg} needs a folder"))?;
                 folder = Some(PathBuf::from(next));
             }
+            "--only" => {
+                let next = args.next();
+                only.push(next.ok_or("--only needs the beginning of a path")?);
+            }
+            "--permission" => {
+                let next = args.next();
+                permission = Some(next.ok_or("--permission needs who allowed it, where and when")?);
+            }
+            "--overwrite" => overwrite = true,
             "--names" => {
                 let next = args.next();
                 tables.push(next.ok_or("--names needs a version of the game or a file")?);
@@ -109,6 +125,28 @@ fn run(args: Vec<String>) -> Result<(), String> {
         let names = names::Names::open(&tables)?;
         let of = jar::Mod::open(Path::new(&path))?;
         println!("{}\n{DOCUMENTS}", inspect::report(&of, &names));
+        return Ok(());
+    }
+    if command == "import" {
+        let path = subject.ok_or("give the mod's jar")?;
+        let root = folder.unwrap_or_else(|| ".".into());
+        let manifest = pack::Manifest::read(&root)
+            .map_err(|e| format!("{e}; make the mod first: cargo tachyon new"))?;
+        let to = import::Port {
+            root: &root,
+            id: &manifest.id,
+        };
+        let wanted = import::Wanted {
+            only,
+            permission: permission.as_deref(),
+            overwrite,
+            models: None,
+        };
+        let of = jar::Mod::open(Path::new(&path))?;
+        print!("{}", import::import(&of, &to, &wanted)?);
+        println!(
+            "Models that the original builds in Java code are not carried over; inspect says whether it has any."
+        );
         return Ok(());
     }
     if command == "new" {
@@ -263,5 +301,8 @@ mod tests {
         assert!(told("inspect").contains("give the mod's jar"));
         assert!(told("inspect x.jar --names").contains("--names needs"));
         assert!(told("inspect no-such.jar").contains("no-such.jar"));
+        assert!(told("import x.jar --to no-such-mod").contains("make the mod first"));
+        assert!(told("import x.jar --only").contains("--only needs"));
+        assert!(told("inspect x.jar --overwrite").contains("no option --overwrite"));
     }
 }

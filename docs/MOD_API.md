@@ -6450,7 +6450,7 @@ A player who wants to come in, before the server checks bans, the whitelist and 
 
 - `offline` — In without Mojang's check, with the offline UUID of the name.
 - `premium` — Only with Mojang's account of that name: the session server must confirm it, as in online mode, and the player gets the account's UUID and skin. A client that cannot prove it is turned away, as online mode turns it away.
-- `auto` — `premium` when Mojang has an account of that name, else `offline`. Without an answer from Mojang, `offline`.
+- `auto` — Asks for Mojang's account when there is one of that name: a player who proves it comes in as with `premium`, anybody else as with `offline`. The game's client without an account hangs up when asked; its next try within a minute is not asked. Before API 0.4.234 a player who did not prove the account was turned away.
 - `refuse(text)` — Turned away with this reason on the client's screen.
 
 ### `on-login: func(attempt: attempt) -> verdict`

@@ -107,8 +107,10 @@ interface login-handler {
         /// online mode, and the player gets the account's UUID and skin. A client that cannot
         /// prove it is turned away, as online mode turns it away.
         premium,
-        /// `premium` when Mojang has an account of that name, else `offline`. Without an answer
-        /// from Mojang, `offline`.
+        /// Asks for Mojang's account when there is one of that name: a player who proves it comes
+        /// in as with `premium`, anybody else as with `offline`. The game's client without an
+        /// account hangs up when asked; its next try within a minute is not asked.
+        /// Before API 0.4.234 a player who did not prove the account was turned away.
         auto,
         /// Turned away with this reason on the client's screen.
         refuse(text),

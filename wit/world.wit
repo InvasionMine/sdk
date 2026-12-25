@@ -259,7 +259,8 @@ interface %world {
     /// creative mode nothing is left and nothing wears. None when nothing broke: air, water,
     /// lava, bedrock and the like, a chunk not loaded, a player who is not on the server, is
     /// dead or may not build (adventure, spectator), or a mod kept the block. On the server
-    /// only. Since 0.4.79.
+    /// only. Since 0.4.79. The player sees and hears it break, as others do; not twice when it is the
+    /// very block of the `block-break` the mod hears now, which their client has shown (API 0.4.238).
     break-as: func(player: string, pos: block-pos) -> option<list<item-stack>>;
     /// `break-as` for many blocks in one call (API 0.4.190), in their order, at most 1024: what each
     /// left, none for one that did not break. Each block breaks as with `break-as`, so the tool

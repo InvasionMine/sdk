@@ -805,6 +805,27 @@
           "description": "API 0.4.190: default components of the block's own item over those of the item of `like`,\nas `components` of `[[items]]` (a line of `lore` under it); not for a block with `item`\nor with an `[[items]]` entry of its id.",
           "type": "object"
         },
+        "item_lifespan": {
+          "default": null,
+          "description": "`lifespan` of the block's own item, as in `[[items]]` (API 0.4.238).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "item_lying": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LyingDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`lying` of the block's own item, as in `[[items]]` (API 0.4.238)."
+        },
         "joins": {
           "default": [],
           "description": "Blocks it joins: it gets a property for each of the six sides that is `true` next to one\nof them (API 0.4.16).",
@@ -2236,7 +2257,7 @@
       "properties": {
         "port": {
           "default": false,
-          "description": "Not a controller but a port of one: it hands what hoppers and pipes bring to the controller\nwhose network it is in.",
+          "description": "Not a controller but a port of one: it hands what hoppers and pipes bring to the controller\nwhose network it is in. A click on it is none of its own: the item in the hand is used.",
           "type": "boolean"
         },
         "range": {
@@ -2284,7 +2305,7 @@
         },
         "conceal": {
           "default": null,
-          "description": "A number: while it is not 0, the front shows neither items nor counts nor bars.",
+          "description": "A number: while it is not 0, the front shows neither items nor counts nor bars; the menu does.",
           "type": [
             "string",
             "null"
@@ -2350,6 +2371,17 @@
             "type": "integer"
           },
           "type": "array"
+        },
+        "menu_covers": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MenuCoversDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.238: pictures in the slots of its menu."
         },
         "opens": {
           "default": null,
@@ -5441,6 +5473,17 @@
             "null"
           ]
         },
+        "lying": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LyingDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it lives while it lies in the world (API 0.4.238), as mods of 1.12.2 give their things an\n`EntityItem` of their own (`Item.createEntity`). Only for an item with `like`."
+        },
         "model": {
           "default": null,
           "description": "The `item_model` id; by default the item's own id, so the mod's `assets/` defines it.",
@@ -6267,6 +6310,30 @@
       },
       "type": "object"
     },
+    "LyingDef": {
+      "additionalProperties": false,
+      "description": "`lying` of `[[items]]` (API 0.4.238): how a thing lives while it lies in the world.",
+      "properties": {
+        "pickup_delay": {
+          "default": null,
+          "description": "Ticks before somebody picks it up, whatever threw or dropped it (`setPickupDelay`); without the key\nas the game says: 40 for what a player throws, 10 for what falls out of a block.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "turns": {
+          "default": 1,
+          "description": "How many times a tick it falls, slides, ages, turns and counts its pickup delay down, 1 to 8: 2 for\nan `EntityItem` whose `onUpdate` does the work of the game's once more. Its `lifespan`, 6000\nwithout the key, is over so many times sooner.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "MachineDef": {
       "additionalProperties": false,
       "description": "A block entity type of the mod and the menu with the same id.",
@@ -6764,6 +6831,74 @@
         "value",
         "picture"
       ],
+      "type": "object"
+    },
+    "MenuCoversDef": {
+      "additionalProperties": false,
+      "description": "API 0.4.238: pictures of 16 by 16 pixels in the slots of a drawer's menu, under what is in them, as\nStorage Drawers' screen has them. Each is its upper left corner in `texture`; one left out is not drawn.",
+      "properties": {
+        "empty": {
+          "default": null,
+          "description": "In the slot of each compartment (`menu`), with an item or without.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "locked": {
+          "default": null,
+          "description": "In the slots that `locked_by` names.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "locked_by": {
+          "default": null,
+          "description": "A number of the machine: bit 0 is the first slot of the machine, bit 1 the second, and so on; a\nslot whose bit is set shows `locked`: an upgrade the drawer cannot do without.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "missing": {
+          "default": null,
+          "description": "In place of `empty` in the slot of a compartment that was taken out.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "texture": {
+          "default": null,
+          "description": "The picture, 256 by 256: `storagedrawers:textures/gui/drawers_1.png`. Without it the one of\n`[machines.menu]`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
       "type": "object"
     },
     "MenuDef": {

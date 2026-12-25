@@ -116,6 +116,13 @@ interface keys {
     /// above enchantments, `minecraft:lore` and «When in Main Hand»; the others below all of the game's,
     /// as without this call. Outside that call, and on the server, it does nothing.
     first-in-tooltip: func(lines: u32);
+    /// Called from `tooltip-handler.tooltip-lines` (API 0.4.237): the titles of the tabs of the creative screen
+    /// that the tooltip it is asked for names under the name of the item, in their order, as plain
+    /// texts in the player's language: in the search and over the player's own slots there. The lines of
+    /// `first-in-tooltip` stand right under them. A mod that writes the name of the item's mod puts it
+    /// there and leaves it out when a tab says it already, as Jade does. The client asks for the lines
+    /// anew when the tabs change. Empty for a tooltip that names none, outside that call and on the server.
+    tabs-in-tooltip: func() -> list<string>;
 }
 
 /// Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -150,7 +157,7 @@ interface screens {
 /// the client knows, that is the loaded chunks around the player and the entities in sight.
 /// They change nothing there. Since 0.4.5.
 interface view {
-    use types.{block-pos, direction, entity, identifier, item-stack, player, rotation, vec3};
+    use types.{block-pos, direction, entity, identifier, item-stack, player, rotation, text, vec3};
 
     record camera {
         dimension: identifier,
@@ -262,6 +269,37 @@ interface view {
     /// the engine no `hud` layers; what a mod draws in the world (`scene`) stays, and a mod that means it
     /// as a part of the HUD asks here. A lens that hides the HUD does not count. False on the server.
     hud-hidden: func() -> bool;
+    /// Whether the player has advanced tooltips on, with F3+H (API 0.4.237). For what a mod writes itself, a
+    /// tooltip of `items.tooltip-of` or the registry name in a box of the HUD; `tooltip-handler` is told with
+    /// each tooltip. False on the server.
+    advanced-tooltips: func() -> bool;
+    /// How opaque the player wants what is behind texts of the HUD (API 0.4.237), «Text Background
+    /// Opacity» of the accessibility options: from 0, nothing, to 1. The game has 0.5 at first. 0 on
+    /// the server.
+    text-background: func() -> f32;
+    /// How far this client's player sees now (API 0.4.237).
+    record sight-range {
+        /// The fog around the camera, in blocks from the eye: it begins at `start` and hides everything from `end` on.
+        /// That of the air, the water or lava the camera is in, or of blindness and darkness, with a
+        /// fog of a mod.
+        start: f32,
+        end: f32,
+        /// The fog at the edge of the render distance, by the larger of the horizontal and the vertical
+        /// distance.
+        edge-start: f32,
+        edge-end: f32,
+        /// How much darker the pulse of the effect «Darkness» makes everything now, 0 to 1, with the
+        /// option «Darkness Pulsing»: the light of a place is less by so much. 0 without the effect.
+        darkness: f32,
+    }
+    /// The fog and the darkness as the last frame had them (API 0.4.237), for a mod that marks only what the player
+    /// can see. None before the first frame of a world and on the server.
+    sight-range-now: func() -> option<sight-range>;
+    /// Writes a line into the chat of this client's player alone, as a message of the game itself
+    /// (API 0.4.237): what a key turned on or off. It does not go to the server or to other mods' `chat-handler`, and
+    /// stands there also for a player who hides the messages of the system. A server half has
+    /// `game.send-message`; ignored on the server.
+    say: func(text: text);
     /// The item a block is picked as with the middle button (API 0.4.215), `minecraft:wheat_seeds` for
     /// `minecraft:wheat[age=3]`, or none for one that is picked as nothing (air, fire). Without the
     /// block entity's data. None on the server.

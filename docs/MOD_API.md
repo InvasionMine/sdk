@@ -443,6 +443,10 @@ Players online, in every dimension.
 
 ### `player-by-name: func(name: string) -> option<player>`
 
+### `known-name: func(uuid: string) -> option<string>`
+
+The name of a player by the UUID, also of one who is not online (API 0.4.237): the server remembers who joined within a month (`usercache.json`), so a mod names the owner of a tamed wolf. None for a UUID it does not know: the server never asks Mojang. On the client only players online.
+
 ### `send-message: func(player: string, text: text)`
 
 A system chat line for one player.
@@ -1010,6 +1014,17 @@ The value of a game rule as `/gamerule` shows it, `3` or `true` (API 0.4.226): `
 
 Ticks the world has run.
 
+### record `tick-pace`
+
+How fast the game goes, by `/tick rate` and `/tick freeze`.
+
+- `rate: f32` — Ticks in a second the game aims at, 20 at first; not how many it manages.
+- `frozen: bool` — `/tick freeze` holds the world, also while `/tick step` lets some ticks pass.
+
+### `tick-pace-now: func() -> tick-pace`
+
+How fast the game goes now (API 0.4.237), on the server and on the client, which the server tells. A mod that shows a time in seconds divides ticks by `rate`.
+
 ### `day-time: func(dimension: identifier) -> s64`
 
 Ticks of the dimension's day clock (a day has 24000); 0 in dimensions without one.
@@ -1411,6 +1426,19 @@ Whether a block state hides what is behind it (`BlockState.canOcclude`, API 0.4.
 ### `full-block: func(state: string) -> option<bool>`
 
 Whether the outline of a block state is the whole block (`Block.isShapeFullBlock`, API 0.4.217): stone, glass and leaves are; slabs, stairs, fences and plants are not. The state and the side as for `block-info`; on the client since API 0.4.232, before that always none.
+
+### record `block-traits`
+
+What a block does to who walks on it and to fire (API 0.4.237), for `traits-of`.
+
+- `speed-factor: f32` — How fast one walks on it, 1 for most blocks, 0.4 on soul sand and honey.
+- `jump-factor: f32` — How high one jumps from it, 1 for most blocks, 0.5 from honey.
+- `ignite-odds: u32` — How easily it catches fire from fire next to it, and how soon fire eats it (`FireBlock.getIgniteOdds` and `getBurnOdds`): 5 and 20 for planks, 0 and 0 for what never burns and in a waterlogged state.
+- `burn-odds: u32`
+
+### `traits-of: func(state: string) -> option<block-traits>`
+
+What a block state does to walking and to fire (API 0.4.237). The state and the side as for `block-info`.
 
 ### record `block-sounds`
 
@@ -1862,7 +1890,7 @@ Entities whose box touches the given one. `kinds` holds entity ids and `#tags`; 
 
 ### `boxes: func(uuids: list<string>) -> list<option<tuple<vec3, vec3>>>`
 
-The boxes of entities and players by their UUIDs, the lower and the upper corner, as the game moves, collides and hits with them (API 0.4.122); `none` for one that is not there. At most 1024 at once, the rest come back as `none`. On the client all are `none`.
+The boxes of entities and players by their UUIDs, the lower and the upper corner, as the game moves, collides and hits with them (API 0.4.122); `none` for one that is not there. At most 1024 at once, the rest come back as `none`. On the client as well (API 0.4.237): entities in sight and this player, in the pose they are in, by the places the server last told.
 
 ### record `sight`
 
@@ -1873,7 +1901,7 @@ Where an entity or a player looks (API 0.4.158).
 
 ### `sight-of: func(uuid: string) -> option<sight>`
 
-Where an entity or a player looks from and which way (API 0.4.158), for tools that work on what their holder looks at. None for one that is not there, and on the client.
+Where an entity or a player looks from and which way (API 0.4.158), for tools that work on what their holder looks at. None for one that is not there. On the client as well (API 0.4.237): for entities in sight, and for this player the eyes of the body, also while the camera is behind it.
 
 ### `spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>`
 
@@ -1929,7 +1957,7 @@ Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
 
 ### `data: func(uuid: string, path: string) -> option<string>`
 
-The entity's data as SNBT: all of it with an empty path, or what an NBT path (`active_effects[0].id`) finds first. On the client (API 0.4.215) what the client knows of it, under the names of its save data: the fields its look reads from the synced data (variants, `VillagerData`, `Age` of a baby, `Sheared`...), `Health`, `CustomName` as plain text, `TicksFrozen`, the ids of what it holds and wears in `equipment`, the `Item` of an item or a frame, and the synced `attributes` with their base; not what only the server keeps.
+The entity's data as SNBT: all of it with an empty path, or what an NBT path (`active_effects[0].id`) finds first. On the client (API 0.4.215) what the client knows of it, under the names of its save data: the fields its look reads from the synced data (variants, `VillagerData`, `Age` of a baby, `Sheared`...), `Health`, `CustomName` as plain text, `TicksFrozen`, what it holds and wears in `equipment`, the `Item` of an item or a frame, and the synced `attributes` with their base; not what only the server keeps. Since API 0.4.237 also there: the stacks with their counts and components (before, the id alone), the `item` of an item display, `Invisible` and `Glowing` where the entity is so for any reason, an effect too, `ItemRotation` and `Facing` of a frame, the block of a falling block (`BlockState`), a block display and lit TNT (`block_state`) or in the hands of an enderman (`carriedBlockState`), always as `{id, properties}`, and `Passengers` with nothing but `id` and `UUID` of each, players too. `Health` is there for everything alive: of what the server told nothing, all that its kind has. This player's own data is not told.
 
 ### `merge-data: func(uuid: string, data: string) -> result<_, string>`
 
@@ -2080,7 +2108,7 @@ The block a player digs (API 0.4.179).
 
 ### `digging: func(player: string) -> option<dig-state>`
 
-What a player digs now, on the server (API 0.4.179): none while it digs nothing, and in creative mode, which breaks at once. On the client (API 0.4.215) what its own player digs, as the client counts it; `ticks` is 0 there. With `world.set-cracks` a mod shows the cracks of an area tool on the blocks around; `happenings.digging` says when digging starts and stops.
+What a player digs now, on the server (API 0.4.179): none while it digs nothing, and in creative mode, which breaks at once. On the client (API 0.4.215) what its own player digs, as the client counts it; `ticks` is 0 there (before API 0.4.237 the client always said none). With `world.set-cracks` a mod shows the cracks of an area tool on the blocks around; `happenings.digging` says when digging starts and stops.
 
 ### `dig-speed: func(player: string, pos: block-pos) -> option<f32>`
 
@@ -2185,7 +2213,7 @@ Slots of a block container; none when the block is not one.
 
 ### `contents: func(owner: owner) -> list<slot>`
 
-The slots that hold something: a container's, a player's inventory with armor and off hand, or what a mob holds, wears and carries.
+The slots that hold something: a container's, a player's inventory with armor and off hand, or what a mob holds, wears and carries. A player's ender chest is not among them: `get` reads its slots by their numbers, 200 to 226.
 
 ### `get: func(owner: owner, index: s32) -> option<item-stack>`
 
@@ -4201,6 +4229,10 @@ The stack with the enchantments an enchantment provider of the data packs gives 
 ### `name-of: func(item: item-stack) -> option<text>`
 
 What a stack is called, as its tooltip begins (API 0.4.160): the name somebody gave it, or that of the item. On the server it is a text component, which every player reads in their own language; on the client (API 0.4.161) plain text in the language of its player. None for an empty stack and for an item nobody knows.
+
+### `tooltip-of: func(item: item-stack, advanced: bool, for-nobody: bool) -> list<text>`
+
+The lines the tooltip of a stack has in the inventory of this client's player (API 0.4.237), the name first: what the item says of itself, enchantments, effects of potions, `minecraft:lore`, «When in Main Hand», and what other mods add (`tooltip-handler`), without the lines of the mod that asks. `advanced` adds those of F3+H: durability, the id, the number of components; `view.advanced-tooltips` says whether the player has them on. With `for-nobody` the lines are those the game makes without a player (`getTooltipLines` with none, as mods show an item that lies in the world): a sword says `+7 Attack Damage`, which it adds, not the ` 8 Attack Damage` the player strikes with. Every line is a text component in JSON whose texts are in the player's language already: an empty line has an empty `text`, one of several looks has its parts in `extra`, and the looks of the whole line (`color`, `bold`, `italic`, ...) stand on it, not on the parts. Pictures of a tooltip (a map, what a bundle holds) are not in it. Empty for an empty stack, for an item nobody knows, for a stack that hides its tooltip and on the server. The client makes them anew at every call: keep them while the stack stays the same.
 
 ### enum `rarity`
 
@@ -6563,6 +6595,10 @@ Called from `tooltip-handler.tooltip-lines` (API 0.4.197): the client asks for t
 
 Called from `tooltip-handler.tooltip-lines` (API 0.4.226): the first `lines` of the lines this mod answers with stand right under the name, where the items of the game have lines of their own, above enchantments, `minecraft:lore` and «When in Main Hand»; the others below all of the game's, as without this call. Outside that call, and on the server, it does nothing.
 
+### `tabs-in-tooltip: func() -> list<string>`
+
+Called from `tooltip-handler.tooltip-lines` (API 0.4.237): the titles of the tabs of the creative screen that the tooltip it is asked for names under the name of the item, in their order, as plain texts in the player's language: in the search and over the player's own slots there. The lines of `first-in-tooltip` stand right under them. A mod that writes the name of the item's mod puts it there and leaves it out when a tab says it already, as Jade does. The client asks for the lines anew when the tabs change. Empty for a tooltip that names none, outside that call and on the server.
+
 ## Интерфейс `screens`
 
 Simple client screens built from widgets. Ignored on the server. Since 0.3.
@@ -6686,6 +6722,32 @@ Whether an entry of the debug screen (F3) shows now (API 0.4.229), by its name i
 ### `hud-hidden: func() -> bool`
 
 Whether the player hid the HUD with F1 (API 0.4.229). The game shows no outline of a block then, and the engine no `hud` layers; what a mod draws in the world (`scene`) stays, and a mod that means it as a part of the HUD asks here. A lens that hides the HUD does not count. False on the server.
+
+### `advanced-tooltips: func() -> bool`
+
+Whether the player has advanced tooltips on, with F3+H (API 0.4.237). For what a mod writes itself, a tooltip of `items.tooltip-of` or the registry name in a box of the HUD; `tooltip-handler` is told with each tooltip. False on the server.
+
+### `text-background: func() -> f32`
+
+How opaque the player wants what is behind texts of the HUD (API 0.4.237), «Text Background Opacity» of the accessibility options: from 0, nothing, to 1. The game has 0.5 at first. 0 on the server.
+
+### record `sight-range`
+
+How far this client's player sees now (API 0.4.237).
+
+- `start: f32` — The fog around the camera, in blocks from the eye: it begins at `start` and hides everything from `end` on. That of the air, the water or lava the camera is in, or of blindness and darkness, with a fog of a mod.
+- `end: f32`
+- `edge-start: f32` — The fog at the edge of the render distance, by the larger of the horizontal and the vertical distance.
+- `edge-end: f32`
+- `darkness: f32` — How much darker the pulse of the effect «Darkness» makes everything now, 0 to 1, with the option «Darkness Pulsing»: the light of a place is less by so much. 0 without the effect.
+
+### `sight-range-now: func() -> option<sight-range>`
+
+The fog and the darkness as the last frame had them (API 0.4.237), for a mod that marks only what the player can see. None before the first frame of a world and on the server.
+
+### `say: func(text: text)`
+
+Writes a line into the chat of this client's player alone, as a message of the game itself (API 0.4.237): what a key turned on or off. It does not go to the server or to other mods' `chat-handler`, and stands there also for a player who hides the messages of the system. A server half has `game.send-message`; ignored on the server.
 
 ### `picked-item: func(block: string) -> option<identifier>`
 
@@ -7880,7 +7942,7 @@ Replaces what this mod shows on a layer. `ops` are drawing operations one after 
 
 ### `set-stacks: func(stacks: list<item-stack>) -> result<_, string>`
 
-Replaces this mod's own stacks for the operation 20 of `draw` (API 0.4.121): stacks with all their components, as a terminal shows what its network holds; their counts do not matter. At most 4096; an empty list takes them away. A stack of an item the client does not know draws nothing. They are gone when the catalogue is built anew (`catalog-ready`), when the player leaves the world and when the mod stops.
+Replaces this mod's own stacks for the operation 20 of `draw` (API 0.4.121): stacks with all their components, as a terminal shows what its network holds; their counts do not matter. At most 4096; an empty list takes them away. A stack of an item the client does not know draws nothing. They show at once and stay when the catalogue is built anew (API 0.4.237; before, a call earlier than the first `catalog-ready` of a world showed nothing, and each new catalogue took them away); until the first catalogue the stack under the mouse has no number. They are gone when the player leaves the world and when the mod stops.
 
 ### `open-window: func()`
 
@@ -7986,6 +8048,10 @@ Whether what this mod draws on the layer `hud` stays there while the chat is ope
 ### `set-hud-in-chat: func(show: bool)`
 
 Whether this mod's `hud` layer stays visible while chat is open (API 0.4.227). False by default.
+
+### `hide-boss-bars: func(hidden: bool)`
+
+Whether the bars of bosses at the top of the screen are gone (API 0.4.237): with `true` they do not show until the mod says `false`, or until the player leaves the world or the mod stops. For a mod whose own box is to stand in their place while it shows, as Jade's can; `boss-bar-room` of a panel is for a box that gives way to them. While any mod hides them, they are hidden, and panels see none.
 
 ### `fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>`
 

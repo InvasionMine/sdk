@@ -254,6 +254,20 @@ interface items {
     /// language; on the client (API 0.4.161) plain text in the language of its player. None for an
     /// empty stack and for an item nobody knows.
     name-of: func(item: item-stack) -> option<text>;
+    /// The lines the tooltip of a stack has in the inventory of this client's player (API 0.4.237), the name
+    /// first: what the item says of itself, enchantments, effects of potions, `minecraft:lore`, «When in
+    /// Main Hand», and what other mods add (`tooltip-handler`), without the lines of the mod that asks.
+    /// `advanced` adds those of F3+H: durability, the id, the number of components;
+    /// `view.advanced-tooltips` says whether the player has them on. With `for-nobody` the lines are those
+    /// the game makes without a player (`getTooltipLines` with none, as mods show an item that lies in
+    /// the world): a sword says `+7 Attack Damage`, which it adds, not the ` 8 Attack Damage` the player
+    /// strikes with. Every line is a text component in JSON whose texts are in the player's language already:
+    /// an empty line has an empty `text`, one of several looks has its parts in `extra`, and the looks of the
+    /// whole line (`color`, `bold`, `italic`, ...) stand on it, not on the parts. Pictures of a tooltip (a map, what a
+    /// bundle holds) are not in it. Empty for an empty stack, for an item nobody knows, for a stack that
+    /// hides its tooltip and on the server. The client makes them anew at every call: keep them while
+    /// the stack stays the same.
+    tooltip-of: func(item: item-stack, advanced: bool, for-nobody: bool) -> list<text>;
 
     /// How rare an item is, as the game's `Rarity` (API 0.4.229). The game writes the name in white,
     /// yellow, aqua and light purple.

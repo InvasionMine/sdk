@@ -54,6 +54,16 @@ interface %world {
     game-rule: func(name: string) -> option<string>;
     /// Ticks the world has run.
     game-time: func() -> s64;
+    /// How fast the game goes, by `/tick rate` and `/tick freeze`.
+    record tick-pace {
+        /// Ticks in a second the game aims at, 20 at first; not how many it manages.
+        rate: f32,
+        /// `/tick freeze` holds the world, also while `/tick step` lets some ticks pass.
+        frozen: bool,
+    }
+    /// How fast the game goes now (API 0.4.237), on the server and on the client, which the server tells. A mod
+    /// that shows a time in seconds divides ticks by `rate`.
+    tick-pace-now: func() -> tick-pace;
     /// Ticks of the dimension's day clock (a day has 24000); 0 in dimensions without one.
     day-time: func(dimension: identifier) -> s64;
     /// API 0.4.204. Advance the dimension's day clock, keeping partial ticks. False without a clock.
@@ -605,6 +615,20 @@ interface %world {
     /// stone, glass and leaves are; slabs, stairs, fences and plants are not. The state and the side as
     /// for `block-info`; on the client since API 0.4.232, before that always none.
     full-block: func(state: string) -> option<bool>;
+    /// What a block does to who walks on it and to fire (API 0.4.237), for `traits-of`.
+    record block-traits {
+        /// How fast one walks on it, 1 for most blocks, 0.4 on soul sand and honey.
+        speed-factor: f32,
+        /// How high one jumps from it, 1 for most blocks, 0.5 from honey.
+        jump-factor: f32,
+        /// How easily it catches fire from fire next to it, and how soon fire eats it
+        /// (`FireBlock.getIgniteOdds` and `getBurnOdds`): 5 and 20 for planks, 0 and 0 for what never burns
+        /// and in a waterlogged state.
+        ignite-odds: u32,
+        burn-odds: u32,
+    }
+    /// What a block state does to walking and to fire (API 0.4.237). The state and the side as for `block-info`.
+    traits-of: func(state: string) -> option<block-traits>;
     /// The sounds of a block, its `SoundType` (API 0.4.146).
     record block-sounds {
         volume: f32,

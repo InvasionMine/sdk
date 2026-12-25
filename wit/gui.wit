@@ -538,8 +538,10 @@ interface gui {
     /// Replaces this mod's own stacks for the operation 20 of `draw` (API 0.4.121): stacks with all
     /// their components, as a terminal shows what its network holds; their counts do not matter.
     /// At most 4096; an empty list takes them away. A stack of an item the client does not know
-    /// draws nothing. They are gone when the catalogue is built anew (`catalog-ready`), when the
-    /// player leaves the world and when the mod stops.
+    /// draws nothing. They show at once and stay when the catalogue is built anew (API 0.4.237; before, a call
+    /// earlier than the first `catalog-ready` of a world showed nothing, and each new catalogue
+    /// took them away); until the first catalogue the stack under the mouse has no number. They
+    /// are gone when the player leaves the world and when the mod stops.
     set-stacks: func(stacks: list<item-stack>) -> result<_, string>;
 
     /// Shows this mod's window over the game and takes the mouse and the keys. An open menu
@@ -668,6 +670,12 @@ interface gui {
     keep-hud: func(with-chat: bool, with-debug: bool);
     /// Whether this mod's `hud` layer stays visible while chat is open (API 0.4.227). False by default.
     set-hud-in-chat: func(show: bool);
+
+    /// Whether the bars of bosses at the top of the screen are gone (API 0.4.237): with `true` they do not show
+    /// until the mod says `false`, or until the player leaves the world or the mod stops. For a mod
+    /// whose own box is to stand in their place while it shows, as Jade's can; `boss-bar-room` of a panel
+    /// is for a box that gives way to them. While any mod hides them, they are hidden, and panels see none.
+    hide-boss-bars: func(hidden: bool);
 
     /// An amount of a fluid in the units its mod gives it (`units` of `[[fluids]]`, API 0.4.195), as the
     /// tooltips of tanks tell it: the key of each text, or the text itself, with how many stands for

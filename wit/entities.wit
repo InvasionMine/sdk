@@ -26,7 +26,8 @@ interface entities {
     in-box: func(dimension: identifier, min: vec3, max: vec3, kinds: list<string>) -> list<entity>;
     /// The boxes of entities and players by their UUIDs, the lower and the upper corner, as the
     /// game moves, collides and hits with them (API 0.4.122); `none` for one that is not there. At
-    /// most 1024 at once, the rest come back as `none`. On the client all are `none`.
+    /// most 1024 at once, the rest come back as `none`. On the client as well (API 0.4.237): entities
+    /// in sight and this player, in the pose they are in, by the places the server last told.
     boxes: func(uuids: list<string>) -> list<option<tuple<vec3, vec3>>>;
 
     /// Where an entity or a player looks (API 0.4.158).
@@ -39,7 +40,8 @@ interface entities {
     }
 
     /// Where an entity or a player looks from and which way (API 0.4.158), for tools that work on what
-    /// their holder looks at. None for one that is not there, and on the client.
+    /// their holder looks at. None for one that is not there. On the client as well (API 0.4.237): for
+    /// entities in sight, and for this player the eyes of the body, also while the camera is behind it.
     sight-of: func(uuid: string) -> option<sight>;
     /// Adds an entity, as `/summon` does; `data` is an SNBT compound or empty.
     spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>;
@@ -113,8 +115,15 @@ interface entities {
     /// (`active_effects[0].id`) finds first. On the client (API 0.4.215) what the client knows of it,
     /// under the names of its save data: the fields its look reads from the synced data (variants,
     /// `VillagerData`, `Age` of a baby, `Sheared`...), `Health`, `CustomName` as plain text,
-    /// `TicksFrozen`, the ids of what it holds and wears in `equipment`, the `Item` of an item or a frame,
-    /// and the synced `attributes` with their base; not what only the server keeps.
+    /// `TicksFrozen`, what it holds and wears in `equipment`, the `Item` of an item or a frame, and the
+    /// synced `attributes` with their base; not what only the server keeps. Since API 0.4.237 also there:
+    /// the stacks with their counts and components (before, the id alone), the `item` of an item
+    /// display, `Invisible` and `Glowing` where the entity is so for any reason, an effect too, `ItemRotation`
+    /// and `Facing` of a frame, the block of a falling block (`BlockState`), a block display and lit
+    /// TNT (`block_state`) or in the hands of an enderman (`carriedBlockState`), always as `{id,
+    /// properties}`, and `Passengers` with nothing but `id` and `UUID` of each, players too.
+    /// `Health` is there for everything alive: of what the server told nothing, all that its kind
+    /// has. This player's own data is not told.
     data: func(uuid: string, path: string) -> option<string>;
     /// Merges an SNBT compound into the entity's data, as `/data merge entity` does. Players
     /// refuse.
@@ -303,7 +312,7 @@ interface entities {
 
     /// What a player digs now, on the server (API 0.4.179): none while it digs nothing, and in
     /// creative mode, which breaks at once. On the client (API 0.4.215) what its own player digs, as the
-    /// client counts it; `ticks` is 0 there. With `world.set-cracks` a mod shows the cracks of an
+    /// client counts it; `ticks` is 0 there (before API 0.4.237 the client always said none). With `world.set-cracks` a mod shows the cracks of an
     /// area tool on the blocks around; `happenings.digging` says when digging starts and stops.
     digging: func(player: string) -> option<dig-state>;
     /// How fast a player digs the block at `pos` of its own dimension now (API 0.4.218), as the
@@ -433,7 +442,8 @@ interface inventory {
     /// Slots of a block container; none when the block is not one.
     size: func(container: block-ref) -> option<u32>;
     /// The slots that hold something: a container's, a player's inventory with armor and off
-    /// hand, or what a mob holds, wears and carries.
+    /// hand, or what a mob holds, wears and carries. A player's ender chest is not among them: `get`
+    /// reads its slots by their numbers, 200 to 226.
     contents: func(owner: owner) -> list<slot>;
     /// None when there is no such slot; an empty slot holds `minecraft:air`.
     get: func(owner: owner, index: s32) -> option<item-stack>;

@@ -66,6 +66,10 @@ interface game {
     players: func() -> list<player>;
     get-player: func(uuid: string) -> option<player>;
     player-by-name: func(name: string) -> option<player>;
+    /// The name of a player by the UUID, also of one who is not online (API 0.4.237): the server remembers
+    /// who joined within a month (`usercache.json`), so a mod names the owner of a tamed wolf. None
+    /// for a UUID it does not know: the server never asks Mojang. On the client only players online.
+    known-name: func(uuid: string) -> option<string>;
 
     /// A system chat line for one player.
     send-message: func(player: string, text: text);

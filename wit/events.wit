@@ -660,6 +660,39 @@ interface hurt-handler {
     dealt: func(hit: dealt-hit);
 }
 
+/// Optional, on the server (API 0.4.239): hits that do nothing to a player only because they are in
+/// creative mode. The game drops them before anybody hears of them, `event.entity-damage` and the
+/// handlers above too; armour of a mod whose own shield is spent in creative mode as well needs them, as
+/// `LivingAttackEvent` of Forge 1.7.10 told of them. The world `spared-mod`. Told, not asked: the hit
+/// does nothing whatever the mods do.
+interface spared-handler {
+    use types.{entity};
+
+    /// A hit that would have been dealt to the player in survival mode.
+    record spared-hit {
+        /// The player.
+        victim: entity,
+        /// Half hearts, before armour, shields and the difficulty.
+        amount: f32,
+        /// Damage type, `minecraft:player_attack`, `minecraft:arrow`...
+        cause: string,
+        /// Who is to blame.
+        attacker: option<entity>,
+        /// What struck: the projectile, the thrown tool, the falling block; the attacker itself for a
+        /// blow by hand; none without one.
+        direct: option<entity>,
+    }
+
+    /// Mods hear of it one after another in load order, in the tick of the hit. Nothing spares the
+    /// player after a hit that did nothing: what hurts all the time (a cactus, lava) is told every
+    /// tick, and a mod that counts hits as the game does keeps the time itself. Not told of what the
+    /// player would not have felt in survival mode either (fire with Fire Resistance, a hit the
+    /// difficulty or a game rule takes away) and of what the game never deals in creative mode
+    /// (falls, drowning, falling anvils). A raised shield of the game is not weighed: a hit it would
+    /// have stopped is told as well.
+    spared: func(hit: spared-hit);
+}
+
 /// Optional, on the server (API 0.4.179): an arrow, a trident or a projectile of `[[projectiles]]` is
 /// about to hit somebody, before any damage, as `ProjectileImpactEvent` of Forge and the hit hooks
 /// of the modifiers of Tinkers' Construct. The world `impact-mod`. While a mod has it, such a

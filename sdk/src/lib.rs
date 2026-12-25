@@ -65,8 +65,9 @@ pub use handlers::{
     Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lootings, Lying, MachineLife,
     MachineSettle, MachineWorld, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
     Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals, Rails, ResourceReload,
-    Schematics, Settings, ShotTicks, Shots, Slots, Stacking, Steps, Structures, Suggestions,
-    Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn,
+    Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps, Structures,
+    Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees,
+    UseOn,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -837,6 +838,18 @@ pub mod exports {
             export_macro_name: "export_hurt",
         });
     }
+    /// API 0.4.239.
+    pub mod spared {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-spared; world spared { export tachyon:api/spared-handler@0.4.0; }",
+            world: "tachyon:sdk-spared/spared",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_spared",
+        });
+    }
     pub mod impact {
         wit_bindgen::generate!({
             path: "../wit",
@@ -1237,6 +1250,7 @@ pub mod events {
     pub use crate::exports::slots::exports::tachyon::api::slot_handler::{
         Gesture, SlotAnswer, SlotClick, SlotEvent,
     };
+    pub use crate::exports::spared::exports::tachyon::api::spared_handler::SparedHit;
     pub use crate::exports::stacking::exports::tachyon::api::stacking_handler::{
         StackClick, Stacked,
     };
@@ -1292,9 +1306,9 @@ pub mod prelude {
         Loot, Lootings, Lying, MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlot,
         MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData, OldEntities, OldItems,
         Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots,
-        Slots, Stacking, Steps, StripPoint, Structures, Styled, Suggestions, Teleports, Terminals,
-        Tiles, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn, argument, flags,
-        identifier, item_or_tag, literal, long_argument, snbt_argument,
+        Slots, SparedHits, Stacking, Steps, StripPoint, Structures, Styled, Suggestions, Teleports,
+        Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn, argument,
+        flags, identifier, item_or_tag, literal, long_argument, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

@@ -3589,6 +3589,24 @@ A hit that was dealt, in the tick of the hit, after its push and its sounds.
 
 ### `dealt: func(hit: dealt-hit)`
 
+## Интерфейс `spared-handler`
+
+Optional, on the server (API 0.4.239): hits that do nothing to a player only because they are in creative mode. The game drops them before anybody hears of them, `event.entity-damage` and the handlers above too; armour of a mod whose own shield is spent in creative mode as well needs them, as `LivingAttackEvent` of Forge 1.7.10 told of them. The world `spared-mod`. Told, not asked: the hit does nothing whatever the mods do.
+
+### record `spared-hit`
+
+A hit that would have been dealt to the player in survival mode.
+
+- `victim: entity` — The player.
+- `amount: f32` — Half hearts, before armour, shields and the difficulty.
+- `cause: string` — Damage type, `minecraft:player_attack`, `minecraft:arrow`...
+- `attacker: option<entity>` — Who is to blame.
+- `direct: option<entity>` — What struck: the projectile, the thrown tool, the falling block; the attacker itself for a blow by hand; none without one.
+
+### `spared: func(hit: spared-hit)`
+
+Mods hear of it one after another in load order, in the tick of the hit. Nothing spares the player after a hit that did nothing: what hurts all the time (a cactus, lava) is told every tick, and a mod that counts hits as the game does keeps the time itself. Not told of what the player would not have felt in survival mode either (fire with Fire Resistance, a hit the difficulty or a game rule takes away) and of what the game never deals in creative mode (falls, drowning, falling anvils). A raised shield of the game is not weighed: a hit it would have stopped is told as well.
+
 ## Интерфейс `impact-handler`
 
 Optional, on the server (API 0.4.179): an arrow, a trident or a projectile of `[[projectiles]]` is about to hit somebody, before any damage, as `ProjectileImpactEvent` of Forge and the hit hooks of the modifiers of Tinkers' Construct. The world `impact-mod`. While a mod has it, such a projectile stops at whom it struck, the mods are asked one after another in load order, and the hit, if any, comes in the same tick, before the next entity moves, with the speed it came with; `happenings` `projectile-hit` follows it as ever. Other shots (snowballs, potions, fireballs) and hits on blocks are not asked about here: `shot-handler` (API 0.4.180) hears them all, and a mod with both is asked through that one only.
@@ -9950,6 +9968,12 @@ A mod that hears what hits do to the health, after armour, and that they were de
 
 - include `game-mod`
 - export `hurt-handler`
+## Мир `spared-mod`
+
+A mod that hears hits that do nothing to a player in creative mode (API 0.4.239).
+
+- include `game-mod`
+- export `spared-handler`
 ## Мир `impact-mod`
 
 A mod that hears projectiles before they hit (API 0.4.179).

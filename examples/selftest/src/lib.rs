@@ -12,7 +12,8 @@
 //! teleports and what is called `Homing` lands three blocks east of where it was. With API 0.4.182 it
 //! hears trips through portals too (`portal-handler`) and says in chat who goes by which portal and
 //! where to: `Anchor` goes through none, `Homing` comes out three blocks east of where it went in,
-//! and the rest go where the portal leads.
+//! and the rest go where the portal leads. With API 0.4.239 it says which hits did nothing to a player
+//! only because they are in creative mode (`spared-handler`).
 
 wit_bindgen::generate!({
     path: "../../wit",
@@ -27,6 +28,7 @@ wit_bindgen::generate!({
             include tachyon:api/shot-mod@0.4.0;
             include tachyon:api/teleport-mod@0.4.0;
             include tachyon:api/portal-mod@0.4.0;
+            include tachyon:api/spared-mod@0.4.0;
             import tachyon:api/items@0.4.0;
         }
     ",
@@ -44,6 +46,7 @@ use exports::tachyon::api::portal_handler::{
     self, PortalAnswer, PortalExit, PortalKind, PortalTrip,
 };
 use exports::tachyon::api::shot_handler::{self, ShotAnswer, ShotHit, ShotTarget};
+use exports::tachyon::api::spared_handler::{self, SparedHit};
 use exports::tachyon::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
 use tachyon::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, accept_item_or_tag,
@@ -2146,6 +2149,17 @@ impl portal_handler::Guest for Selftest {
                 PortalAnswer::Pass
             }
         }
+    }
+}
+
+impl spared_handler::Guest for Selftest {
+    /// A hit creative mode took away: how hard, of what and with what.
+    fn spared(hit: SparedHit) {
+        let with = hit.direct.map_or("nothing".into(), |e| e.kind);
+        saw(format!(
+            "{} feel nothing of {} ({}) with {with}",
+            hit.victim.name, hit.amount, hit.cause
+        ));
     }
 }
 

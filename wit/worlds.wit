@@ -501,6 +501,12 @@ world hurt-mod {
     export hurt-handler;
 }
 
+/// A mod that hears hits that do nothing to a player in creative mode (API 0.4.239).
+world spared-mod {
+    include game-mod;
+    export spared-handler;
+}
+
 /// A mod that hears projectiles before they hit (API 0.4.179).
 world impact-mod {
     include game-mod;

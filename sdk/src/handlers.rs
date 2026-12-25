@@ -23,7 +23,7 @@ use crate::events::{
     LootCall, LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, OldEntity,
     OldItem, OldMachine, OwnClick, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun,
     RailPass, RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact,
-    ShownTake, ShownTaken, SlotAnswer, SlotEvent, StackClick, Stacked, Step, Strike,
+    ShownTake, ShownTaken, SlotAnswer, SlotEvent, SparedHit, StackClick, Stacked, Step, Strike,
     StructureBlock, StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting,
     ThingsRow, TickedShot, Tooltip, Touch, Transfer, TreeGrowth, UseResult, Verdict, Wearing,
     WorldInput,
@@ -354,6 +354,15 @@ pub trait Hurts: Mod {
     fn dealt(&mut self, hit: DealtHit) {
         let _ = hit;
     }
+}
+
+/// Hears hits that do nothing to a player only because they are in creative mode, on the server:
+/// `run!(MyMod, spared_hits)`. The mod's world is `spared-mod` (API 0.4.239), as `LivingAttackEvent` of
+/// Forge 1.7.10 told of them: armour whose own shield is spent in creative mode as well needs it.
+pub trait SparedHits: Mod {
+    /// One hit; what hurts all the time is told every tick, for nothing spares the player after a hit
+    /// that did nothing.
+    fn spared(&mut self, hit: SparedHit);
 }
 
 /// Hears an arrow, a trident or a projectile of a mod about to hit somebody, before any damage,
@@ -1207,7 +1216,7 @@ impl<M: Mod> State<M> {
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
 /// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
 /// `item_predicates` (API 0.4.190), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229),
-/// `expiry`, `old_items` and `chunks` (API 0.4.232).
+/// `expiry`, `old_items` and `chunks` (API 0.4.232), `spared_hits` (API 0.4.239).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1648,6 +1657,17 @@ macro_rules! __part {
 
         $crate::exports::hurt::export_hurt!(
             $component with_types_in $crate::exports::hurt
+        );
+    };
+    (spared_hits, $component:ident, $state:ident) => {
+        impl $crate::exports::spared::exports::tachyon::api::spared_handler::Guest for $component {
+            fn spared(hit: $crate::events::SparedHit) {
+                $state.with(|m| m.call(|m| $crate::SparedHits::spared(m, hit), || ()))
+            }
+        }
+
+        $crate::exports::spared::export_spared!(
+            $component with_types_in $crate::exports::spared
         );
     };
     (impacts, $component:ident, $state:ident) => {

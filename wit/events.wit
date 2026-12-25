@@ -210,7 +210,8 @@ interface events {
     }
 
     /// Which events of a kind a mod wants. Every list that is not empty must match; a list
-    /// holds ids and `#tags`. Blocks and items that mods declared match by their id only.
+    /// holds ids and `#tags`. Blocks and items that mods declared with `like` match by their tags too,
+    /// those with `base` by their id only.
     record filter {
         /// `block-break`, `block-place`, `block-interact`: the block, whatever its properties.
         blocks: list<string>,
@@ -266,7 +267,8 @@ interface happenings {
 
     record crafted {
         player: player,
-        /// What was made; `count` is how many in this click.
+        /// What was made; `count` is how many items the click made in all, not how many times the
+        /// recipe was used.
         item: item-stack,
     }
 

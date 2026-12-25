@@ -418,8 +418,9 @@ interface pack-files {
     }
     /// API 0.4.195: writes files into a data pack of the mod's own, a folder `name` (64 letters, digits, `_`
     /// and `-`) of `datapacks` of the world, with its `pack.mcmeta`: the folder it lies in. More files
-    /// come to those of earlier calls; `/reload` reads them. Refused for a folder the mod did not
-    /// make, a path that is none, more than 4096 files or 64 MiB in one call, a world that is not
-    /// saved, and on the client.
+    /// come to those of earlier calls; `/reload` reads them. A new pack is turned on by the first `/reload` and
+    /// stands over the packs that are on, those of mods too, unless the owner of the world turned it off.
+    /// Refused for a folder the mod did not make, a path that is none, more than 4096 files or 64 MiB in
+    /// one call, a world that is not saved, and on the client.
     make-pack: func(name: string, description: string, files: list<made-text>) -> result<string, string>;
 }

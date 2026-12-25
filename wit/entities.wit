@@ -450,7 +450,8 @@ interface inventory {
     /// Replaces what a slot holds; whether the slot took it. What is put on sounds as in the game,
     /// but not the same item with other data: that is changed where it is worn, in silence (API 0.4.229).
     set: func(owner: owner, index: s32, item: item-stack) -> result<bool, string>;
-    /// Adds a stack to a container or a player's inventory; how many did not fit.
+    /// Adds a stack to a container or a player's inventory; how many did not fit. A `count` over the
+    /// largest stack is spread over the slots: two bows take two.
     insert: func(owner: owner, item: item-stack) -> result<u32, string>;
     /// Takes up to `count` items with an id or a `#tag` out of a container or a player's
     /// inventory and off hand (armor stays on); how many it took. A mod's item matches its own

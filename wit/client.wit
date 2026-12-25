@@ -736,8 +736,8 @@ interface overlays {
     set-amount: func(player: string, id: string, value: f32) -> result<_, string>;
     /// Shows a toast to a player (API 0.4.120). On the server it goes to the player's client if it is
     /// ours (clients of the game see nothing); on the client it is for the client's own player
-    /// alone. A player gets at most 4 toasts of mods in a tick, and a client keeps at most 16 of
-    /// them waiting; it leaves out an icon it does not know.
+    /// alone. A player gets at most 4 toasts of mods in a tick, a further one is an error on the server;
+    /// a client keeps at most 16 of them waiting and leaves out an icon it does not know.
     show-toast: func(player: string, toast: toast) -> result<_, string>;
     /// Points a needle of this mod for a player (API 0.4.159), as `view.set-needle` does on the client: a
     /// mod on the server alone has a compass so. On the server it goes to the player's client if it

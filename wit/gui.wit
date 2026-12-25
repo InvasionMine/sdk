@@ -515,11 +515,11 @@ interface gui {
     ///   on it comes evenly from the degrees and the scale at first; 0 ticks, and it is there at once.
     ///   What is hovered and clicked moves with it. All numbers but the tick are the bits of `f32`.
     ///   Groups nest, so the things on a wheel stay upright, and those left open close at the end; a
-    ///   18 inside counts until the 37. No fields and maps (13, 16, 33, 43) inside, and clips (8) only where
+    ///   18 inside counts until the 45. No fields and maps (13, 16, 33, 43) inside, and clips (8) only where
     ///   nothing is turned: put the clip around.
     /// - 45 end of turn (API 0.4.232).
     /// - 46 tint: color (API 0.4.232). What follows, until a 47, is drawn times the color, items too: grey
-    ///   and half see-through what a table would make. Groups nest.
+    ///   and half see-through what a table would make. Groups nest, and those left open close at the end.
     /// - 47 end of tint (API 0.4.232).
     /// - 48 at the mouse: area, x, y, width, height (API 0.4.232). What follows, until a 49, is drawn only
     ///   while the mouse is on the area with this number (0: while the layer can be clicked), and counts
@@ -528,7 +528,7 @@ interface gui {
     ///   tooltips do: it goes to the other side of the mouse at the right edge and up from the lower
     ///   one; 0 and 0 lets it leave. It is drawn in its turn, so put it last. Nothing in it can be
     ///   hovered: no areas, buttons, fields and maps (10, 12, 13, 16, 32, 33, 43). Not in a group of 44, and not in
-    ///   looks of `catalog`.
+    ///   looks of `catalog`. It does not close by itself, and what is opened inside closes before the 49.
     /// - 49 end of what is at the mouse (API 0.4.232).
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
@@ -1078,7 +1078,8 @@ interface gui-handler {
         /// Slots of the menu or the inventory or the stack on the mouse changed; at most once a
         /// tick. Also without a menu.
         contents,
-        /// `true` keeps the click from the menu, and this mod gets `drag` and `mouse-up`.
+        /// `true` keeps the click from the menu, and this mod gets `drag` and `mouse-up`. A left click on a
+        /// text field and any click on a map do not come: the client answers them itself.
         mouse-down(press),
         mouse-up(press),
         /// The mouse moves with a button that went down on this mod.
@@ -1089,7 +1090,8 @@ interface gui-handler {
         key(key-press),
         /// The text of a field changed.
         typed(typed),
-        /// This mod's window is closed, by Escape or otherwise.
+        /// This mod's window is closed: by Escape, by the window of another mod or by its own
+        /// `close-window`; not when it is opened again at once.
         window-closed,
     }
 

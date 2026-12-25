@@ -128,6 +128,8 @@ interface carrying {
 /// the key held, empty hands, no load, within reach, not in adventure or spectator mode; not for
 /// halves of doors and plants, containers whose data have a `Lock`, entities that nothing hurts for a
 /// moment after a hit, pets of others and, in survival, players in creative mode.
+/// The click comes to `block-interact` or `entity-interact` first: a mod that cancels it there keeps
+/// the load from being lifted or put down.
 interface carry-handler {
     use types.{identifier, block-pos};
     use carrying.{lift};

@@ -882,7 +882,7 @@
           "default": null,
           "description": "Light the block gives off, 0 to 15.",
           "format": "uint8",
-          "maximum": 255,
+          "maximum": 15,
           "minimum": 0,
           "type": [
             "integer",
@@ -1701,7 +1701,7 @@
         },
         "items": {
           "default": [],
-          "description": "An item in the middle of the button in place of the text (API 0.4.226), `minecraft:redstone`: one\nfor all, or one for each step.",
+          "description": "An item in the middle of the button in place of the text (API 0.4.226), `minecraft:redstone`: one\nfor all, or one for each step, ids with their namespace.",
           "items": {
             "type": "string"
           },
@@ -3187,7 +3187,7 @@
       "properties": {
         "accepts": {
           "default": [],
-          "description": "Item ids and `#tags`; by default the tag with the id of the slot, so that other mods can\nadd to it.",
+          "description": "Item ids and `#tags` with their namespace; by default the tag with the id of the slot, so that other mods can\nadd to it.",
           "items": {
             "type": "string"
           },
@@ -4170,7 +4170,7 @@
           "default": 0,
           "description": "API 0.4.190: the least light the frame is drawn with, 0 to 15; with it what it holds and a map\nin it are fully lit, as Tinkers' manyullyn frame (7).",
           "format": "uint8",
-          "maximum": 255,
+          "maximum": 15,
           "minimum": 0,
           "type": "integer"
         },
@@ -6079,7 +6079,7 @@
         },
         "open": {
           "default": null,
-          "description": "The sounds of the first one who opens it and of the last one who closes it.",
+          "description": "The sounds of the first one who opens it and of the last one who closes it, ids with their\nnamespace.",
           "type": [
             "string",
             "null"
@@ -6621,7 +6621,7 @@
         },
         "redstone": {
           "default": null,
-          "description": "The number that says when redstone lets the machine take turns (API 0.4.27): 0 always,\n1 with a signal, 2 without one, 3 never.",
+          "description": "The number that says when redstone lets the machine take turns (API 0.4.27): 0 always,\n1 with a signal, 2 without one, 3 never. `process` and `generator` wait for it as well.",
           "type": [
             "string",
             "null"
@@ -7354,7 +7354,7 @@
         },
         "item": {
           "default": null,
-          "description": "The item in them; anything without it.",
+          "description": "The item in them, an id with its namespace; anything without it.",
           "type": [
             "string",
             "null"
@@ -11109,7 +11109,7 @@
       "properties": {
         "accepts": {
           "default": [],
-          "description": "Item ids and `#tags` the slot takes, or `fuel` for what burns in a furnace (API 0.4.16), or\n`enchanted` for what has enchantments (API 0.4.177); everything when empty. One with `!`\nbefore it keeps out what it names (API 0.4.177): `[\"!#c:chests\"]` takes all but chests.\nSince API 0.4.226 also `recipe:<type>` for what the recipes of a type take, `full` for a bucket\nor an item with a tank that has a fluid in it, `full:<fluid>` for one with that fluid, and\n`vessel` for one with room. `recipe:<type>@0` is what the first ingredient of those recipes\ntakes, and `same` what lies in the slots of `with`.",
+          "description": "Item ids and `#tags` with their namespace, the mod's own too, that the slot takes, or `fuel` for what burns in a furnace (API 0.4.16), or\n`enchanted` for what has enchantments (API 0.4.177); everything when empty. One with `!`\nbefore it keeps out what it names (API 0.4.177): `[\"!#c:chests\"]` takes all but chests.\nSince API 0.4.226 also `recipe:<type>` for what the recipes of a type take, `full` for a bucket\nor an item with a tank that has a fluid in it, `full:<fluid>` for one with that fluid, and\n`vessel` for one with room. `recipe:<type>@0` is what the first ingredient of those recipes\ntakes, and `same` what lies in the slots of `with`.",
           "items": {
             "type": "string"
           },
@@ -13408,7 +13408,7 @@
             "type": "integer"
           },
           "default": {},
-          "description": "What each item of an id or `#tag` adds.",
+          "description": "What each item of an id or `#tag` adds, with their namespace.",
           "type": "object"
         },
         "slots": {
@@ -13427,7 +13427,7 @@
             "type": "number"
           },
           "default": {},
-          "description": "What each item of an id or `#tag` multiplies it by, after the additions.",
+          "description": "What each item of an id or `#tag` multiplies it by, after the additions, with their namespace.",
           "type": "object"
         },
         "value": {
@@ -13529,7 +13529,7 @@
         },
         "effects": {
           "default": [],
-          "description": "They have one of these effects.",
+          "description": "They have one of these effects, ids with their namespace.",
           "items": {
             "type": "string"
           },
@@ -13615,7 +13615,7 @@
         "light": {
           "default": null,
           "format": "uint8",
-          "maximum": 255,
+          "maximum": 15,
           "minimum": 0,
           "type": [
             "integer",
@@ -13797,7 +13797,7 @@
         },
         "sound": {
           "default": null,
-          "description": "The sound played while it works, again every `every` ticks.",
+          "description": "The sound played while it works, again every `every` ticks: an id with its namespace,\n`minecraft:block.grindstone.use`.",
           "type": [
             "string",
             "null"
@@ -13805,7 +13805,7 @@
         },
         "start": {
           "default": null,
-          "description": "Sounds once when it starts working and when it stops.",
+          "description": "Sounds once when it starts working and when it stops, ids with their namespace.",
           "type": [
             "string",
             "null"

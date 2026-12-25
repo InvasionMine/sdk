@@ -81,6 +81,11 @@ pub const KEEP_ON_DEATH: &str = "tachyon_keep_on_death";
 /// leaves the game's box. In the default components of an item it goes for all its stacks but those with
 /// a word of their own.
 pub const SWEEP: &str = "tachyon_sweep";
+/// API 0.4.235: 2 to 16 colours `0xrrggbb`, a list of numbers or an int array, that run along the letters of the
+/// stack's name in the tooltip and above the hotbar, in place of the colour of its rarity or
+/// `item_name`: each fades into the next and the last into the first. In the default components of an item it goes
+/// for all its stacks but those with a list of their own. The game's clients show the plain colour.
+pub const NAME_SHEEN: &str = "tachyon_name_sheen";
 
 /// The text of the value under a key of the `custom_data` in the components of a stack, as
 /// `item-stack.components` has them.

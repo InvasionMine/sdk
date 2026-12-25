@@ -413,8 +413,8 @@ interface gui {
     ///   `minecraft:widget/button`.
     /// - 6 item: x, y, stack, count, flags, area. The stack is a number of `catalog`. Counts
     ///   above 1 are written on it. An area above 0 can be hovered and clicked: it shows the
-    ///   item's tooltip. Flags: 1 a red background, 2 half hidden, 4 no tooltip, 16 it does not
-    ///   light up under the mouse as a slot does (API 0.4.232).
+    ///   item's tooltip with the lines of mods. Flags: 1 a red background, 2 half hidden, 4 no
+    ///   tooltip, 16 it does not light up under the mouse as a slot does (API 0.4.232).
     /// - 7 group: x, y, group, count, flags, area. Like 6, with the stacks of a group of
     ///   `catalog.recipe-table` (counted from 1) in turn, one each second. All groups change
     ///   together, and none does while Shift is held.

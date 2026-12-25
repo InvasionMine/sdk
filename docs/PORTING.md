@@ -379,6 +379,7 @@ claude mcp add tachyon -- C:\tachyon\cargo-tachyon.exe mcp
 | `ModelBiped` брони со вторым и третьим проходом: светящиеся глаза, крылья, шейдер поверх | `[[items.worn.over]]` (API 0.4.231) | MODS «Как выглядит надетое» |
 | слот, который держит больше стопки: `ItemStack` со своим счётчиком, сундук «на бесконечно» | `endless` у `[[machines.slots]]` (API 0.4.231); сколько-то стопок — `stacks` | MODS «Слоты без предела» |
 | `EnumHelper.addRarity` с цветом, которого у редкостей игры нет | `item_name` с `color` в `[items.components]` (API 0.4.231) | MODS «Предметы, которые что-то делают» |
+| название своим рисованием или цветом по времени: `Item.getItemStackDisplayName`, `getHighlightTip` или `ItemTooltipEvent`, которые красят буквы по `System.currentTimeMillis()` | `tachyon_name_sheen` в `custom_data` (API 0.4.235): цвета, которые бегут по буквам | MODS «Предметы, которые что-то делают» |
 | `getActualState` от чётности `pos` | `even` у `[[blocks]]` (API 0.4.231) | MODS «Блоки и предметы в `mod.toml`» |
 | `Item.onEntitySwing` со звуком, `IHitSoundOverride` IndustrialCraft 2, `PlaySoundEvent`, который меняет звук копания | `[items.sounds]` (API 0.4.226) | MODS «Свои звуки вещи в руке» |
 | `setBlockState(pos, Blocks.WATER)` в 1.12.2 — вода, которая не течёт | `world::change_block_still` (API 0.4.226) | MODS «`world` — блоки и места» |

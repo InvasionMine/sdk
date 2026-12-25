@@ -5505,7 +5505,7 @@
         },
         "two_handed": {
           "default": false,
-          "description": "Held in both hands (ours, API 0.4.209): in the first person both arms hold it, as a map is held\nwhen the player looks down, while the other hand is empty; other players with tachyon's\nclient see both arms forward, as with a loaded crossbow. For instruments of mods from 1.7.10\nthat their own renderer showed in both hands (the thaumometer of Thaumcraft).",
+          "description": "Held in both hands (ours, API 0.4.209): in the first person both arms hold it, as a map is held\nwhen the player looks down, while the other hand is empty; other players with tachyon's\nclient see both arms up in front with the item between them, and a right click with it does not\nswing the arm (API 0.4.236). For instruments of mods from 1.7.10\nthat their own renderer showed in both hands (the thaumometer of Thaumcraft).",
           "type": "boolean"
         },
         "use": {

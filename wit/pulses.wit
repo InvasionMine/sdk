@@ -76,7 +76,8 @@ interface pulses {
     /// Ends the sweeps from this block, with their captions, for all players of the dimension.
     cancel: func(dimension: identifier, pos: block-pos) -> result<_, string>;
 
-    /// Lights of this mod light up the blocks around them.
+    /// Lights of this mod light up the blocks around them; not with a pack of shaders, which does that by
+    /// itself (API 0.4.240).
     record spill {
         /// 0 to 2.
         strength: f32,

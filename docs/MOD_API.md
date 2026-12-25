@@ -4751,6 +4751,10 @@ Stacks one slot of a menu refuses one player (API 0.4.229).
 
 As `rule-slots`, but by the data of a thing as well (API 0.4.229): for a slot that takes one potion and not another, as the input of the condenser of ProjectE takes all but its target. Name the stacks among those the player has that a slot does not take; it holds together with `rule-slots` and `limit-slots`, and what is said there of a thing that came since goes for this, too. Each call takes the place of the one before, an empty list lets all go. False when no menu of a machine, an item or `[[player_menus]]` is open; an error for a stack nobody knows. On the server only.
 
+### `own-slots: func(player: string) -> list<slot>`
+
+What lies in the slots with `own = true` of the machine's menu a player has open (API 0.4.240), by their numbers in the menu, without the empty ones: each who looks has their own there, and `inventory` knows nothing of them. `changed` of `menu-slot-handler` hears of clicks on them as on the machine's, and what its answer names of them goes to that player: so a wireless access point of AE2 links the terminal of each player apart. Nothing without such a menu. On the server only.
+
 ### record `status-group`
 
 Machines of one kind in a network, for its status window (API 0.4.117).
@@ -4853,6 +4857,26 @@ Says what hoppers, pipes and other mods may do with the slots of a machine with 
 ### `set-limits: func(block: block-ref, most: list<option<u32>>) -> result<_, string>`
 
 How many things hoppers, pipes and other mods bring into each slot of a machine with `gates = true` at most, by the slots in their order, all of them at once (API 0.4.149): 1 or more, none for as many as the slot holds, which goes for those after the last too. For a machine whose players choose how much waits in it. What is there already stays, players in the menu go by `limit` in `mod.toml` alone, and a comparator takes a slot with so many for full. Like the gates it is not saved. Refused for a machine without `gates`, for more numbers than slots and for 0; nothing changes then. On the server only.
+
+### `ask-slots: func(block: block-ref, slots: list<u32>) -> result<_, string>`
+
+Slots of a machine with `gates = true` that ask the mod about each thing before hoppers, pipes and other mods bring it in, besides what their gates say (API 0.4.240), all of them at once: for rules no list can say, as a cell that takes no other cell with something in it. A thing nobody has asked about stays outside, the machine gets a turn, and there the mod answers what `asked-items` tells with `answer-items`. The answer goes for the same item with the same components until the mod gives another one, so a mod whose rules change answers all of them anew. Not saved: a mod says it with the gates. Each call forgets what was asked. Refused for a machine without `gates` and for a slot it has not. On the server only.
+
+### record `slot-question`
+
+What one of these slots asked (API 0.4.240).
+
+- `slot: u32`
+- `item: item-stack` — One of the things somebody wanted to bring.
+- `takes: option<bool>` — What the mod answered; none until it does.
+
+### `asked-items: func(block: block-ref) -> list<slot-question>`
+
+What the slots of `ask-slots` asked so far (API 0.4.240), the last 32 things, the oldest first. On the server only.
+
+### `answer-items: func(block: block-ref, takes: list<bool>) -> bool`
+
+Answers them: whether each goes in, in the order of `asked-items` (API 0.4.240). Those after the last keep the answer they have. False when there is no such machine. On the server only.
 
 ### `set-hatches: func(block: block-ref, hatches: list<tuple<block-pos, u32>>) -> result<_, string>`
 
@@ -4997,7 +5021,7 @@ What the front of a part on a bus shows (API 0.4.155): a thing and a line of tex
 
 ### `set-part-screen: func(place: block-ref, screen: option<part-screen>) -> result<_, string>`
 
-Shows a thing and a line on the front of the part of a mod at its place, or nothing with none (API 0.4.155), as AE2's storage monitor shows how much of something a network has. The front is the face of the block on the part's side; what is on it turns with the part, glows and is seen from up to 64 blocks. Clients near get it without the look of the bus, so it may change often, and it is saved with the part. Refused: no part of a mod there, both an item and a fluid, an item or a fluid nobody knows, a longer line.
+Shows a thing and a line on the front of the part of a mod at its place, or nothing with none (API 0.4.155), as AE2's storage monitor shows how much of something a network has. The front is the face of the block on the part's side; what is on it turns with the part, glows and is seen from up to 64 blocks. Clients near get it without the look of the bus, so it may change often, and it is saved with the part. In place of a part it may be a machine whose `[machines.look]` has a `screen` (API 0.4.240): the front of its block shows it. Refused: no part of a mod and no such machine there, both an item and a fluid, an item or a fluid nobody knows, a longer line.
 
 ### record `screen-piece`
 
@@ -5009,7 +5033,7 @@ Words of a line on the front of a part (API 0.4.230).
 
 ### `set-part-lines: func(place: block-ref, lines: list<list<screen-piece>>) -> result<_, string>`
 
-Shows lines of coloured text in the middle of the front of the part of a mod at its place, in place of what `set-part-screen` showed there, or nothing with none (API 0.4.230): at most 4 lines of at most 8 pieces. Letters are as large as fits, a pixel of them 0.016 of a block at most. For the rest it is the same as `set-part-screen`: it glows, turns with the part, may change often and is saved. Refused: no part of a mod there, or more or longer lines, pieces or texts.
+Shows lines of coloured text in the middle of the front of the part of a mod at its place, in place of what `set-part-screen` showed there, or nothing with none (API 0.4.230): at most 4 lines of at most 8 pieces. Letters are as large as fits, a pixel of them 0.016 of a block at most. For the rest it is the same as `set-part-screen`: it glows, turns with the part, may change often and is saved, and works for a machine with a `screen` (API 0.4.240). Refused: neither of them there, or more or longer lines, pieces or texts.
 
 ### `set-facade: func(bus: block-ref, side: direction, block: option<string>) -> result<_, string>`
 
@@ -7624,7 +7648,7 @@ Ends the sweeps from this block, with their captions, for all players of the dim
 
 ### record `spill`
 
-Lights of this mod light up the blocks around them.
+Lights of this mod light up the blocks around them; not with a pack of shaders, which does that by itself (API 0.4.240).
 
 - `strength: f32` — 0 to 2.
 - `radius: f32` — Blocks, 0.5 to 8.

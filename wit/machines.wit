@@ -366,6 +366,14 @@ interface machines {
     /// server only.
     refuse-stacks: func(player: string, refusals: list<slot-refusal>) -> result<bool, string>;
 
+    /// What lies in the slots with `own = true` of the machine's menu a player has open (API 0.4.240), by
+    /// their numbers in the menu, without the empty ones: each who looks has their own there, and
+    /// `inventory` knows nothing of them. `changed` of `menu-slot-handler` hears of clicks on them as
+    /// on the machine's, and what its answer names of them goes to that player: so a wireless access
+    /// point of AE2 links the terminal of each player apart. Nothing without such a menu. On the server
+    /// only.
+    own-slots: func(player: string) -> list<slot>;
+
     /// Machines of one kind in a network, for its status window (API 0.4.117).
     record status-group {
         /// What they are; its count does not matter.
@@ -523,6 +531,31 @@ interface machines {
     /// Like the gates it is not saved. Refused for a machine without `gates`, for more numbers
     /// than slots and for 0; nothing changes then. On the server only.
     set-limits: func(block: block-ref, most: list<option<u32>>) -> result<_, string>;
+    /// Slots of a machine with `gates = true` that ask the mod about each thing before hoppers, pipes and
+    /// other mods bring it in, besides what their gates say (API 0.4.240), all of them at once: for rules no
+    /// list can say, as a cell that takes no other cell with something in it. A thing nobody has asked
+    /// about stays outside, the machine gets a turn, and there the mod answers what `asked-items` tells
+    /// with `answer-items`. The answer goes for the same item with the same components until the mod gives
+    /// another one, so a mod whose rules change answers all of them anew. Not saved: a mod says it with
+    /// the gates. Each call forgets what was asked. Refused for a machine without `gates` and for a slot
+    /// it has not. On the server only.
+    ask-slots: func(block: block-ref, slots: list<u32>) -> result<_, string>;
+
+    /// What one of these slots asked (API 0.4.240).
+    record slot-question {
+        slot: u32,
+        /// One of the things somebody wanted to bring.
+        item: item-stack,
+        /// What the mod answered; none until it does.
+        takes: option<bool>,
+    }
+
+    /// What the slots of `ask-slots` asked so far (API 0.4.240), the last 32 things, the oldest first. On
+    /// the server only.
+    asked-items: func(block: block-ref) -> list<slot-question>;
+    /// Answers them: whether each goes in, in the order of `asked-items` (API 0.4.240). Those after the last
+    /// keep the answer they have. False when there is no such machine. On the server only.
+    answer-items: func(block: block-ref, takes: list<bool>) -> bool;
     /// The blocks that stand for a machine with `[machines.structure]` and `code = true` (API 0.4.226),
     /// all of them at once, each with the number of its kind in `hatches` there, the first 0: through
     /// them hoppers, pipes and players reach the machine as far as the kind opens it. For machines
@@ -724,8 +757,10 @@ interface machines {
     /// (API 0.4.155), as AE2's storage monitor shows how much of something a network has. The front is the
     /// face of the block on the part's side; what is on it turns with the part, glows and is seen
     /// from up to 64 blocks. Clients near get it without the look of the bus, so it may change
-    /// often, and it is saved with the part. Refused: no part of a mod there, both an item and a
-    /// fluid, an item or a fluid nobody knows, a longer line.
+    /// often, and it is saved with the part. In place of a part it may be a machine whose
+    /// `[machines.look]` has a `screen` (API 0.4.240): the front of its block shows it. Refused: no part
+    /// of a mod and no such machine there, both an item and a fluid, an item or a fluid nobody
+    /// knows, a longer line.
     set-part-screen: func(place: block-ref, screen: option<part-screen>) -> result<_, string>;
     /// Words of a line on the front of a part (API 0.4.230).
     record screen-piece {
@@ -742,7 +777,8 @@ interface machines {
     /// place of what `set-part-screen` showed there, or nothing with none (API 0.4.230): at most 4 lines of
     /// at most 8 pieces. Letters are as large as fits, a pixel of them 0.016 of a block at most. For
     /// the rest it is the same as `set-part-screen`: it glows, turns with the part, may change often and
-    /// is saved. Refused: no part of a mod there, or more or longer lines, pieces or texts.
+    /// is saved, and works for a machine with a `screen` (API 0.4.240). Refused: neither of them there, or
+    /// more or longer lines, pieces or texts.
     set-part-lines: func(place: block-ref, lines: list<list<screen-piece>>) -> result<_, string>;
     /// Puts a facade on a side of the bus of a mod at `bus` (API 0.4.141): a thin plate with the
     /// look of `block` (`minecraft:stone`, or a state with properties), as AE2 puts them on its

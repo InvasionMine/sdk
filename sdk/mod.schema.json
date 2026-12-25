@@ -1209,6 +1209,14 @@
             "null"
           ]
         },
+        "waterlogs": {
+          "default": null,
+          "description": "False (API 0.4.240): though it has `waterlogged`, water poured on it does not fill it but washes it\naway like a block without that property, and a bucket takes none out of it.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "weathers": {
           "anyOf": [
             {
@@ -1683,6 +1691,16 @@
           "minimum": 0,
           "type": "integer"
         },
+        "hint_chars": {
+          "default": null,
+          "description": "The lines of its tooltip after the first break after so many characters (API 0.4.240), 8 to 256;\nwithout it only where they get wider than there is room.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "icon": {
           "anyOf": [
             {
@@ -1733,7 +1751,7 @@
         },
         "next": {
           "default": [],
-          "description": "What a press makes of each of the numbers of `value`, in place of the next one (API 0.4.170):\nwith `[2, 1, 0]` it makes 2 of 0 and 0 of 2. Where a number stays as it is the button is\noff: it is drawn half as strong and does nothing.",
+          "description": "What a press makes of each of the numbers of `value`, in place of the next one (API 0.4.170):\nwith `[2, 1, 0]` it makes 2 of 0 and 0 of 2. Where a number stays as it is the button is\noff: it is drawn half as strong and does nothing. The right button of the mouse goes back, to the\nnumber that becomes this one (API 0.4.240).",
           "items": {
             "format": "uint32",
             "minimum": 0,
@@ -1964,6 +1982,11 @@
           "description": "API 0.4.206. Hide the charge bar while the stack is fully charged.",
           "type": "boolean"
         },
+        "inherits": {
+          "default": true,
+          "description": "False (API 0.4.240): crafted by an ordinary recipe it has `start`, whatever charge the\ningredients held. `tachyon:crafting_shaped_charged` sums them up all the same.",
+          "type": "boolean"
+        },
         "line": {
           "default": true,
           "description": "False leaves its line out of the tooltip, for a mod that writes one of its own (API 0.4.171).",
@@ -2026,6 +2049,11 @@
         {
           "const": "count",
           "description": "They count, as in the ghost slots of Thaumcraft 4: with an empty hand the left one takes one\noff and the right one adds one; with Shift the left one empties the slot and the right one\nadds 16. The key that throws takes one off, with Control all. With a thing in the hand the\nleft one sets or adds the stack, up to a stack, and the right one sets or adds one. Number\nkeys do nothing.",
+          "type": "string"
+        },
+        {
+          "const": "replace",
+          "description": "As `stack`, but with a thing in the hand the right one sets it like the left one: another\nthing takes the place of the picture, the same one leaves it as it is (API 0.4.240).",
           "type": "string"
         }
       ]
@@ -4388,6 +4416,19 @@
       ],
       "type": "object"
     },
+    "FrontScreenDef": {
+      "additionalProperties": false,
+      "description": "What the front of a machine's block shows beside its picture, given by its code (API 0.4.240): a thing with a line\nof text under it, or lines of text, as the crafting monitor of AE2.",
+      "properties": {
+        "size": {
+          "default": 0.375,
+          "description": "How big the thing is, of the block, 0.05 to 1; 0.375 by default, as on a part.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
     "GameMobDef": {
       "additionalProperties": false,
       "description": "Goals and behaviours of a mod for mobs of the game (API 0.4.70): `[[game_mobs]]`. The mobs\nkeep their own; these come among them, as mods of Forge and Fabric add goals to vanilla mobs\nwhen they join the world.",
@@ -4694,6 +4735,14 @@
       "additionalProperties": false,
       "description": "A book of pages.",
       "properties": {
+        "click": {
+          "default": null,
+          "description": "The sound of a click on a link and on a page of the tree (API 0.4.240), an event of the mod's\n`sounds.json` or an id with a namespace, in place of the click of a button. It sounds as loud as\n`sounds.json` says; a button's click has a volume of 0.25.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "folder": {
           "description": "The folder of the pages in the mod.",
           "type": "string"
@@ -4725,7 +4774,7 @@
         },
         "setting": {
           "default": null,
-          "description": "The pages are there only while a yes-or-no setting of the mod is on, `visual_cables`, or\noff, `visual_cables=false` (API 0.4.230).",
+          "description": "The pages are there only while a yes-or-no setting of the mod is on, `visual_cables`, or\noff, `visual_cables=false` (API 0.4.230). In a world whose server runs the mod its setting there\ncounts (API 0.4.240).",
           "type": [
             "string",
             "null"
@@ -4998,7 +5047,7 @@
         },
         "frame": {
           "default": null,
-          "description": "What is behind it, 1 pixel larger at the sides and 4 pixels higher.",
+          "description": "What is behind it, 1 pixel larger at the sides and 4 pixels higher: it begins at the upper edge of\nthe button, and the icon a pixel lower.",
           "items": {
             "format": "uint32",
             "minimum": 0,
@@ -5372,6 +5421,14 @@
           "description": "Default components over those of `like`, as data packs write them; `\"!id\"` (with any\nvalue) takes one away.",
           "type": "object"
         },
+        "copied_without": {
+          "default": [],
+          "description": "The keys in the `custom_data` of a stack that its copy has not when somebody middle-clicks it on the\ncreative screen (API 0.4.240): `[\"ae2:stored\"]` for a cell with a number of its own. In other menus the\nclick is one of `inventory-click`, mode `clone`, and the mod makes the copy itself. Only for an item\nwith `like`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "craft_wear": {
           "default": null,
           "description": "A tool of crafting (API 0.4.226): it stays in the crafting grid, worn by so much, and is gone when\nthat breaks it. Without `max_damage` it stays as it is. Only for an item with `like`.",
@@ -5540,6 +5597,17 @@
           "default": false,
           "description": "It stays in the hand as in 1.7.10 (ours, API 0.4.209): a use in the air does not lower it (the\ngame drops the hand and raises it again after every use that worked), and a new stack of it\nwith the same damage takes the old one's place at once, whatever else changed in it.",
           "type": "boolean"
+        },
+        "template": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TemplateDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The item is a smithing template and says this of itself (API 0.4.240): `[items.template]`. Only for an item\nwith `like`."
         },
         "through_facades": {
           "default": false,
@@ -6136,6 +6204,11 @@
           "maximum": 255,
           "minimum": 0,
           "type": "integer"
+        },
+        "neighbors": {
+          "default": false,
+          "description": "It looks after a neighbour changed, too, as soon as the light has (API 0.4.240).",
+          "type": "boolean"
         }
       },
       "type": "object"
@@ -6253,6 +6326,17 @@
           "default": {},
           "description": "Those of `values` that begin anew after so many steps, such as a wheel: clients let them\ngo on through the jump (API 0.4.16).",
           "type": "object"
+        },
+        "screen": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FrontScreenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The front of the block shows what `machines.set-part-screen` and `set-part-lines` give it, as the\nfront of a part (API 0.4.240): `[machines.look.screen]`."
         },
         "solids": {
           "description": "Boxes entities bump into beside those of the block, while a number says so (API 0.4.226). Only for a\nlook that is `still`.",
@@ -7148,7 +7232,7 @@
             }
           ],
           "default": "end",
-          "description": "Where Shift puts what lies in the slots of the menu (API 0.4.229): `end`, as out of a chest of the\ngame, from the last slot of the hotbar back, or `hotbar`, from the first slot of the hotbar on\nand then the rows above it, as the menus of ProjectE do. Stacks of the same come\nbefore empty slots either way. With `hotbar` a thing of the player's that a slot takes but has\nno room for goes on between the hotbar and those rows, as one that no slot takes; with `end` it\nstays where it is, as at a furnace."
+          "description": "Where Shift puts what lies in the slots of the menu (API 0.4.229): `end`, as out of a chest of the\ngame, from the last slot of the hotbar back, or `hotbar`, from the first slot of the hotbar on\nand then the rows above it, as the menus of ProjectE do. Stacks of the same come\nbefore empty slots either way. `rows` (API 0.4.240) goes from the first slot of the three rows on\nand then through the hotbar, as the menus of Applied Energistics 2 do, and is like `end` in\nthe rest. With `hotbar` a thing of the player's that a slot takes but has\nno room for goes on between the hotbar and those rows, as one that no slot takes; with `end` it\nstays where it is, as at a furnace."
         },
         "side": {
           "anyOf": [
@@ -10751,6 +10835,11 @@
           "const": "hotbar",
           "description": "From the first slot of the hotbar on, then the rows above it.",
           "type": "string"
+        },
+        {
+          "const": "rows",
+          "description": "From the first slot of the rows on, then the hotbar (API 0.4.240).",
+          "type": "string"
         }
       ]
     },
@@ -11151,7 +11240,7 @@
             }
           ],
           "default": "stack",
-          "description": "What clicks do with a `config` slot (API 0.4.232): `stack`, or `count` for how many of a thing."
+          "description": "What clicks do with a `config` slot (API 0.4.232): `stack`, `count` for how many of a thing, or\n`replace` for a filter that the right button sets, too (API 0.4.240)."
         },
         "counted": {
           "default": null,
@@ -11734,6 +11823,14 @@
             "null"
           ]
         },
+        "setting": {
+          "default": null,
+          "description": "API 0.4.240: only while the player has this yes-or-no setting of the mod on, by the file on their own\ncomputer. Its `default` is `true`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "sound": {
           "default": null,
           "description": "API 0.4.223: a sound the client plays at the middle of the block each time they are made, only to\nitself, as `randomDisplayTick` of a 1.7.10 block played its crackle: `minecraft:block.fire.ambient`.",
@@ -11983,6 +12080,20 @@
           "type": "boolean"
         }
       },
+      "type": "object"
+    },
+    "StatDef": {
+      "additionalProperties": false,
+      "description": "A custom statistic the mod counts with `game::award_stat`, as those of the game count jumps: clients\nshow it in the list of statistics under the text `stat.<mod>.<id>`.\n\nThe one `opened_stat` of a machine names is declared by that and needs no `[[stats]]`.",
+      "properties": {
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
       "type": "object"
     },
     "StatusDef": {
@@ -12544,6 +12655,14 @@
       "additionalProperties": false,
       "description": "A tab of the mod after the game's. Ids without a namespace are the mod's own; those of items\nthat are not there are passed over.",
       "properties": {
+        "before": {
+          "default": null,
+          "description": "The id of a tab of another mod, `ae2:main`, before which it stands (API 0.4.240); of several, in the order\ntheir mods are loaded. Without that tab, and without this, it stands where its mod is loaded.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "hidden": {
           "default": [],
           "description": "Items no tab shows.",
@@ -12778,6 +12897,49 @@
       ],
       "type": "object"
     },
+    "TemplateDef": {
+      "additionalProperties": false,
+      "description": "`[items.template]` (API 0.4.240): what a smithing template of the mod says of itself. The texts are translation\nkeys, or plain text where the languages have no such key.",
+      "properties": {
+        "addition": {
+          "type": "string"
+        },
+        "addition_icons": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "applies_to": {
+          "description": "Behind \"Applies to:\" in its tooltip.",
+          "type": "string"
+        },
+        "base": {
+          "description": "Over the empty second and third slots of the smithing table: what goes there.",
+          "type": "string"
+        },
+        "base_icons": {
+          "default": [],
+          "description": "Sprites the empty slots go through, one after the other: `minecraft:container/slot/sword`, or\n`slot/gear` for the mod's own `textures/gui/sprites/slot/gear.png`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ingredients": {
+          "description": "Behind \"Ingredients:\" there.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "applies_to",
+        "ingredients",
+        "base",
+        "addition"
+      ],
+      "type": "object"
+    },
     "TerminalDef": {
       "additionalProperties": false,
       "description": "The things of a storage, which the client sorts, searches and scrolls. The `texture` of the\nmenu shows three rows of them, 18 pixels each; the client repeats the middle one to fill the\nwindow, and whatever is below the third row moves down with it. Without a `texture` the client\ndraws a plain panel with the frames of the rows (API 0.4.155). For a machine of the mod's code the\nmod says what there is and hears of the clicks (`terminals`, `terminal-handler`, API 0.4.155).",
@@ -12895,11 +13057,49 @@
       "additionalProperties": false,
       "description": "How the lists of the mod's menus look and what they say (API 0.4.155): the search field, the scroll\nbar, the buttons and the words of every `[machines.menu.terminal]` of the mod, and the bar and\nthe words of `[machines.menu.status]`.",
       "properties": {
+        "field_shadow": {
+          "default": false,
+          "description": "What is typed into the fields of the mod's menus has a shadow (API 0.4.240).",
+          "type": "boolean"
+        },
+        "hint_chars": {
+          "default": null,
+          "description": "The lines `clear_more`, `clear_to_player_more`, `encode_more`, `pattern_clear_more` and\n`pattern_cycle_more` break after so many characters (API 0.4.240), 8 to 256; without it, as every\ntooltip, only where they get wider than there is room.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "hint_indent": {
+          "default": false,
+          "description": "What is left of a line of a tooltip that is too wide begins a little to the right (API 0.4.240), as\nthe game breaks the lines of its chat.",
+          "type": "boolean"
+        },
+        "inventory_label": {
+          "default": null,
+          "description": "How many pixels above the first row of the player's inventory its word begins (API 0.4.240), up to\n64; without it 12, as in the game.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "label_color": {
+          "default": null,
+          "description": "The colour of the title, of the word above the player's inventory and of texts without a colour\nof their own in every menu of the mod (API 0.4.240): `#413f54`. Without it as in the game.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "pictures": {
           "additionalProperties": {
             "$ref": "#/definitions/PartDef"
           },
-          "description": "Pictures by what they are for: `field` and `field_focused` (the search field: 128 wide, its\nends stay and its middle is cut to the width of the field), `handle` and `handle_off` (12 by\n15: of the scroll bar, and of one with nothing to scroll), `frame` and `frame_over` (18 by 20:\nbehind the button for the rows, and the same under the mouse), `rows_small`, `rows_medium`,\n`rows_tall` and `rows_full` (16 by 16: how much of the window the rows fill), `status`\n(20 by 20) and `status_icon` (16 by 16) of the button `status`, `clear` and\n`clear_to_player` (8 by 8). And these (API 0.4.170): `window` is behind every window of the\nmod's menus and pages that has no `texture`, as large as that: a sprite with `nine_slice` in\nits `.mcmeta`; `settings` (16 by 16) is on the button for the settings, `check`, `check_over`,\n`check_on` and `check_on_over` (22 by 12) and `radio`, `radio_over`, `radio_on` and\n`radio_on_over` (14 by 14) are beside them in their window; `pinned` (18 for each column\nby 18) is behind the first row while things that are being made stand there, and `pending`\n(18 by 18) over each of them.",
+          "description": "Pictures by what they are for: `field` and `field_focused` (the search field: 128 wide, its\nends stay and its middle is cut to the width of the field), `handle` and `handle_off` (12 by\n15: of the scroll bar, and of one with nothing to scroll), `frame` and `frame_over` (18 by 20:\nbehind the button for the rows, and the same under the mouse), `rows_small`, `rows_medium`,\n`rows_tall` and `rows_full` (16 by 16: how much of the window the rows fill), `status`\n(20 by 20) and `status_icon` (16 by 16) of the button `status`, `clear` and\n`clear_to_player` (8 by 8). And these (API 0.4.170): `window` is behind every window of the\nmod's menus and pages that has no `texture`, as large as that: a sprite with `nine_slice` in\nits `.mcmeta`; `settings` (16 by 16) is on the button for the settings, `check`, `check_over`,\n`check_on` and `check_on_over` (22 by 12) and `radio`, `radio_over`, `radio_on` and\n`radio_on_over` (14 by 14) are beside them in their window; `pinned` (18 for each column\nby 18) is behind the first row while things that are being made stand there, and `pending`\n(18 by 18) over each of them. `frame_focused` (18 by 20, API 0.4.240) is behind the button that\nwas pressed last, until another one is; without it such a button looks like the others.",
           "type": "object"
         },
         "space_moves_all": {
@@ -13074,6 +13274,12 @@
           "default": false,
           "description": "Water puts it out: lit TNT in water becomes the item again.",
           "type": "boolean"
+        },
+        "smoke": {
+          "default": 0.5,
+          "description": "How high above its bottom the fuse smokes, in blocks, 0 to 1 (API 0.4.240); 0.5 by default, as the game's\nTNT.",
+          "format": "float",
+          "type": "number"
         }
       },
       "type": "object"
@@ -14330,6 +14536,13 @@
       "description": "What players and owners can set (API 0.4.5): `[[settings]]`.",
       "items": {
         "$ref": "#/definitions/SettingDef"
+      },
+      "type": "array"
+    },
+    "stats": {
+      "description": "Statistics of players the mod counts (API 0.4.240): `[[stats]]`.",
+      "items": {
+        "$ref": "#/definitions/StatDef"
       },
       "type": "array"
     },

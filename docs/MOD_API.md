@@ -2880,9 +2880,13 @@ Takes the load away for good; whether there was one. What a player carries of an
 
 Puts the load down beside the player, wherever there is room; whether there was one.
 
+### `others-allow: func() -> bool`
+
+Whether the mods that hear `block-break` let the block go that `carry-handler.lift-block` is asked about just now; true anywhere else (API 0.4.242). They are asked once for a lift: here, or after the answer when the mod does not ask. What they refuse stays where it is, whatever the answer is.
+
 ### variant `shown-as`
 
-What is shown instead of a block.
+What is shown instead of a block: an item, or a block, with properties if need be, as the size goes by them.
 
 - `item(identifier)`
 - `block(identifier)`
@@ -2909,7 +2913,7 @@ Sets how loads look and which key lifts, on the client. Without a call everythin
 
 ## Интерфейс `carry-handler`
 
-What may be lifted, on the server (API 0.4.225). A mod that exports it is built for the world `carry-mod` and calls `carrying.set-rules`. It is asked only when a player could lift: with the key held, empty hands, no load, within reach, not in adventure or spectator mode; not for halves of doors and plants, containers whose data have a `Lock`, entities that nothing hurts for a moment after a hit, pets of others and, in survival, players in creative mode. The click comes to `block-interact` or `entity-interact` first: a mod that cancels it there keeps the load from being lifted or put down.
+What may be lifted, on the server (API 0.4.225). A mod that exports it is built for the world `carry-mod` and calls `carrying.set-rules`. It is asked only when a player could lift: with the key held, empty hands, no load, within reach, not in adventure or spectator mode; not for halves of doors and plants, containers with a lock (`lock` in their data), entities that nothing hurts for a moment after a hit, pets of others and, in survival, players in creative mode. The click comes to `block-interact` or `entity-interact` first: a mod that cancels it there keeps the load from being lifted or put down.
 
 ### record `block-lift`
 
@@ -2953,7 +2957,7 @@ What was lifted.
 
 ### `lift-block: func(ask: block-lift) -> option<lift>`
 
-Whether a player may lift a block; none lets the click go on. Mods that hear `block-break` are asked afterwards.
+Whether a player may lift a block; none lets the click go on. Mods that hear `block-break` are asked afterwards, or when the mod asks them with `carrying.others-allow`.
 
 ### `lift-entity: func(ask: entity-lift) -> option<lift>`
 

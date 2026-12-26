@@ -677,6 +677,30 @@ interface gui {
     /// is for a box that gives way to them. While any mod hides them, they are hidden, and panels see none.
     hide-boss-bars: func(hidden: bool);
 
+    /// Where the list of the player's effects is beside the player's own inventory and the creative
+    /// screen (API 0.4.241), and how it looks.
+    enum effects-side {
+        /// Right of the window, as in the game.
+        right,
+        /// Left of the window.
+        left,
+        /// Over the window, in rows.
+        above,
+    }
+
+    record effects-look {
+        side: effects-side,
+        /// Each effect is its icon with the time left under it; while the mouse is on it, the
+        /// whole box with the name opens out of it, over what is beside it, in a tenth of a second.
+        compact: bool,
+    }
+
+    /// How the client lists the effects beside the player's inventory (API 0.4.241): for a recipe
+    /// viewer that wants the room beside the window. `taken` of `layout` has the place the list
+    /// takes, a compact one without its opened box. None is the game's list. It holds in every
+    /// world until the mod says otherwise or stops; when several mods say it, the last one counts.
+    set-effects-look: func(look: option<effects-look>);
+
     /// An amount of a fluid in the units its mod gives it (`units` of `[[fluids]]`, API 0.4.195), as the
     /// tooltips of tanks tell it: the key of each text, or the text itself, with how many stands for
     /// its `%s`; what is left over, and all of it for a fluid without units, in millibuckets. Empty

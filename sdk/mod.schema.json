@@ -7073,6 +7073,20 @@
           "description": "Omit the player's inventory label when the texture already supplies the layout (API 0.4.208).",
           "type": "boolean"
         },
+        "hotbar": {
+          "default": null,
+          "description": "The first slot of the hotbar (API 0.4.241); by default 58 pixels below `inventory`, as in the game.\nWindows of mods for 1.7.10 had it where they liked, and their pictures have its frames there. The\n`pages` of the menu keep to the place of the game.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "inventory": {
           "default": null,
           "description": "The first slot of the player's inventory; by default at the bottom, as in the game.",

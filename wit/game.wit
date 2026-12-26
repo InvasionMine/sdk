@@ -413,6 +413,14 @@ interface game {
     /// ever. One for all mods: the last call counts. It lasts until a mod changes it or the player
     /// leaves; it is not saved, so give it again when the player joins. On the server only.
     set-flight-keep: func(player: string, keep: f32) -> result<_, string>;
+    /// Whether a player looks like one that crouches while it flies with the sneak key held, down as a
+    /// rule, by the flight of mods and in creative mode (API 0.4.241): every flight of 1.7.10 looked so,
+    /// while in the game now who flies always stands straight. Others see it, also in the game's own
+    /// client, and it sees itself so from outside in Tachyon's. That is all: its box, its eyes and its
+    /// speed stay as they are in flight. Spectators never crouch. One for all mods: the last call
+    /// counts. It lasts until a mod changes it or the player leaves, also when `set-flight` takes the
+    /// flight; it is not saved, so give it again when the player joins. On the server only.
+    set-flight-crouch: func(player: string, crouches: bool) -> result<_, string>;
     /// The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets
     /// of ProjectE let it.
     record fluid-walk {

@@ -3,17 +3,18 @@
 # the player joins. /glide lets them glide without elytra, as Elytrians of Origins do, and a slot
 # beside the armour takes elytra, so that they glide with a chestplate on (API 0.4.97). /climb
 # lets them climb walls as spiders do (API 0.4.98). /fly starts and ends the flight, /dart makes it
-# quick and exact (API 0.4.172) with a drag of its own (API 0.4.232), /undying keeps them from death. /shield stops every hit before it
-# lands, /swift makes them fast in the air (API 0.4.176). /jumps gives two jumps in the air,
-# /bouncy bounces them off the ground as slime boots do, /steady keeps their pace while they use
-# an item (API 0.4.179).
+# quick and exact (API 0.4.172) with a drag of its own (API 0.4.232) and bends them on the way down
+# (API 0.4.241), /undying keeps them from death. /shield stops every hit before it lands, /swift makes
+# them fast in the air (API 0.4.176). /jumps gives two jumps in the air, /bouncy bounces them off the
+# ground as slime boots do, /steady keeps their pace while they use an item (API 0.4.179).
 [mod]
 id = "wings"
 name = "Wings"
 version = "0.1.0"
 # game::set_fov_shift
 # set_flight_keep
-api = "^0.4.232"
+# set_flight_crouch
+api = "^0.4.241"
 environment = "server"
 entry = "wings.wasm"
 description = "Команда /wings даёт полёт в выживании, /glide — планирование без элитр, /climb — лазание по стенам, /fly и /dart управляют полётом, /undying спасает от смерти, /shield отбивает удары, /swift ускоряет в воздухе, /jumps даёт два прыжка в воздухе, /bouncy — отскок от земли, /steady — шаг без замедления с предметом, а слот рядом с бронёй держит элитры"

@@ -8,7 +8,8 @@
 //! `/climbing` tells how the player climbs (`game::climb_of`). `/fly` starts and ends the flight
 //! without the double jump (`game::set_flying`, API 0.4.172), `/dart` makes it quick up and down and
 //! stops it without a drift (`game::set_flight_ways`, API 0.4.172), and with `/undying` a player who
-//! is about to die lives on with half the health (`Event::EntityDeath` cancelled, API 0.4.172).
+//! is about to die lives on with half the health (`Event::EntityDeath` cancelled, API 0.4.172; of `/kill`
+//! too since API 0.4.241).
 //! `/shield` stops every hit on the player before it lands, with its push, its fire and its effects
 //! (`Event::EntityDamage` cancelled, API 0.4.176), and `/swift` makes the player three times as fast in
 //! the air (`game::set_air_speed`, API 0.4.176). `/jumps` gives two jumps in the air
@@ -192,8 +193,8 @@ fn fly(player: &str) -> Result<i32, String> {
     Ok(i32::from(flies))
 }
 
-/// Makes the flight quick up and down, without a drift, with a drag of its own and lasting on the
-/// ground, or as it was.
+/// Makes the flight quick up and down, without a drift, with a drag of its own, lasting on the
+/// ground and bent on the way down, or as it was.
 fn dart(player: &str) -> Result<i32, String> {
     let key = format!("dart:{player}");
     let has = storage::get(&key).is_some();
@@ -204,6 +205,7 @@ fn dart(player: &str) -> Result<i32, String> {
     };
     game::set_flight_ways(player, (!has).then_some(ways))?;
     game::set_flight_keep(player, if has { 1.0 } else { 0.7 })?;
+    game::set_flight_crouch(player, !has)?;
     if has {
         storage::remove(&key);
         reply(&Styled::new("You fly as before").into());

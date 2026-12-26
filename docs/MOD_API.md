@@ -688,6 +688,10 @@ Caps the speed of a player sideways, in blocks a tick, 0 to 100, or with none le
 
 What part of its speed sideways a player keeps each tick while it flies, 0 to 1 (API 0.4.232): a drag of its own besides that of the air, 0.91, or of the ground when the flight stays on it (`flight-ways.stays`). 1 is as in the game. The speed is multiplied before the keys push, so a flight of the speed `a` (`set-flight`) goes at about `a / (1 - 0.91 * keep)` blocks a tick, and starts and stops sooner than in creative mode: the hover harness of Thaumcraft 4 keeps 0.7. Spectators fly as always. Only Tachyon's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
+### `set-flight-crouch: func(player: string, crouches: bool) -> result<_, string>`
+
+Whether a player looks like one that crouches while it flies with the sneak key held, down as a rule, by the flight of mods and in creative mode (API 0.4.241): every flight of 1.7.10 looked so, while in the game now who flies always stands straight. Others see it, also in the game's own client, and it sees itself so from outside in Tachyon's. That is all: its box, its eyes and its speed stay as they are in flight. Spectators never crouch. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
+
 ### record `fluid-walk`
 
 The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets of ProjectE let it.
@@ -3221,7 +3225,7 @@ Bytes from this mod's other half over the network (`channel`).
 - `block-place(block-event)` — Cancellable: the block is not placed and the item is not used up. `replace-block` places another state instead.
 - `block-interact(interact-event)` — A right click on a block, before the block reacts or anything is placed. Cancellable.
 - `entity-damage(damage-event)` — Somebody is about to be hurt; the amount is the one before armour, shields and the difficulty (of players too since API 0.4.176). Cancellable: a player is spared all of the hit, its push, fire and effects too; `set-damage` changes the amount.
-- `entity-death(death-event)` — For a player it comes before the death, when no totem helped: cancellable since API 0.4.172. The player lives on with the last half heart, or with what the mod gives with `entities.set-health` while it hears of it. `/kill` and `entities.kill` cannot be stopped. A mob is dead already.
+- `entity-death(death-event)` — For a player it comes before the death, when no totem helped: cancellable since API 0.4.172. The player lives on with the last half heart, or with what the mod gives with `entities.set-health` while it hears of it. `/kill` and `entities.kill`, whose cause is `minecraft:generic_kill`, can be stopped since API 0.4.241: the player keeps the health they had. A mob is dead already.
 - `item-use(item-use-event)` — A right click with an item in the air. Cancellable.
 - `scheduled(string)` — A task from `scheduler.schedule` or `scheduler.repeat` is due; carries its tag. Always delivered.
 - `player-command(command-event)` — A player runs a command, before the game parses it. Cancellable; `replace-command` runs another command instead. Since 0.3.
@@ -8094,6 +8098,23 @@ Whether this mod's `hud` layer stays visible while chat is open (API 0.4.227). F
 ### `hide-boss-bars: func(hidden: bool)`
 
 Whether the bars of bosses at the top of the screen are gone (API 0.4.237): with `true` they do not show until the mod says `false`, or until the player leaves the world or the mod stops. For a mod whose own box is to stand in their place while it shows, as Jade's can; `boss-bar-room` of a panel is for a box that gives way to them. While any mod hides them, they are hidden, and panels see none.
+
+### enum `effects-side`
+
+Where the list of the player's effects is beside the player's own inventory and the creative screen (API 0.4.241), and how it looks.
+
+- `right` — Right of the window, as in the game.
+- `left` — Left of the window.
+- `above` — Over the window, in rows.
+
+### record `effects-look`
+
+- `side: effects-side`
+- `compact: bool` — Each effect is its icon with the time left under it; while the mouse is on it, the whole box with the name opens out of it, over what is beside it, in a tenth of a second.
+
+### `set-effects-look: func(look: option<effects-look>)`
+
+How the client lists the effects beside the player's inventory (API 0.4.241): for a recipe viewer that wants the room beside the window. `taken` of `layout` has the place the list takes, a compact one without its opened box. None is the game's list. It holds in every world until the mod says otherwise or stops; when several mods say it, the last one counts.
 
 ### `fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>`
 

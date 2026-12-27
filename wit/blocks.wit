@@ -15,7 +15,8 @@ interface block-handler {
     record random-tick {
         dimension: identifier,
         pos: block-pos,
-        /// Its state now, after what the block it is like did. That of a fluid has its `level`: 0 for a
+        /// Its state now, after what the block it is like did; of a block with `hears_gone` (API 0.4.244) that
+        /// another replaced, the state it had: `world.get-block` then answers another block. That of a fluid has its `level`: 0 for a
         /// source and for a full block of a `finite` one, of which 1 to 7 is one to seven parts of eight
         /// less.
         state: string,
@@ -314,6 +315,29 @@ interface block-hit-handler {
     /// True takes the hit: nothing is dug, and the player's client gets the block again. False
     /// lets the game go on, as for any block.
     hit: func(hit: block-hit) -> bool;
+}
+
+/// Optional, on the server (API 0.4.244): what bone meal does to blocks of this mod with `bone_meal = true` in
+/// `[[blocks]]`, as the `BonemealableBlock` of a NeoForge or Fabric mod. Asked for everything that puts
+/// bone meal on a block: players, dispensers, farmers and `world.bone-meal` of other mods. The world
+/// `bone-meal-mod`.
+interface bone-meal-handler {
+    use types.{identifier, block-pos};
+
+    record feeding {
+        dimension: identifier,
+        pos: block-pos,
+        /// The state, `<mod>:<id>[...]`.
+        block: string,
+        /// Only the answer is wanted: nothing may change (`isValidBonemealTarget`).
+        simulate: bool,
+        /// It may be for nothing, as `isBonemealSuccess` says; `false` when code asks: it always grows.
+        chance: bool,
+    }
+
+    /// Whether bone meal does something to it here: then one is used up, with its particles, also when
+    /// chance was against it. Unless `simulate`, the mod changes the blocks itself before it answers.
+    feed: func(feeding: feeding) -> bool;
 }
 
 /// What TNT of the mod does when it goes off, in place of an explosion of the game: for its blocks with

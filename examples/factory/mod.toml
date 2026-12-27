@@ -7,7 +7,7 @@ version = "0.1.0"
 # menu-slot-handler for player menus, machines::open_game_menu and open_menu_of,
 # click-guess-handler, transfer-handler
 # old_items, storage::old_player_file, world::old_block
-api = "^0.4.232"
+api = "^0.4.242" # API 0.4.244: entity-hit-handler
 environment = "both"
 entry = "factory.wasm"
 description = "Генератор и дробилка: блоки с инвентарём, энергией, меню и своими рецептами"
@@ -496,6 +496,17 @@ y = 17
 grid = [4, 3]
 [machines.menu]
 shift_out = "hotbar"
+
+# API 0.4.244: a switch that a hand with a battery cannot pull. It is `like` a lever, and its code lets such a
+# click go (`machines::pass_click`): the lever stays where it is and the battery has the click.
+[[blocks]]
+id = "switch"
+like = "minecraft:lever"
+name = "Switch"
+
+[[machines]]
+id = "switch"
+values = ["refused"]
 
 # API 0.4.147: a silo, whose code counts in its own memory what goes in and writes the number down when
 # somebody looks (`settles`, `machine-settle-handler`). The first thing stays in the slot and says

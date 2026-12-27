@@ -1,0 +1,60 @@
+{
+  "textures": {
+    "particle": "belts:block/belt",
+    "a": "belts:block/belt"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        11,
+        0
+      ],
+      "to": [
+        15,
+        13,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            1,
+            0,
+            15,
+            8
+          ],
+          "texture": "#a"
+        },
+        "up": {
+          "uv": [
+            1,
+            0,
+            15,
+            8
+          ],
+          "texture": "#a"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            8
+          ],
+          "texture": "#a",
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            14,
+            0,
+            16,
+            8
+          ],
+          "texture": "#a",
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

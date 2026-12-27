@@ -1,0 +1,133 @@
+// Part of the package tachyon:api (its description is in api.wit): text in a grid, the whole keyboard, streamed sounds.
+
+/// Text in a grid of cells, as terminals and screens of computers have it (API 0.4.244): a letter, its
+/// color and the color behind it for every cell. The mod says what the cells hold, the client draws
+/// them: a grid costs one quad in the world whatever it shows, and a change only its three bytes a
+/// cell. `<mod id>:<name>` is the id of a grid: for the operation 50 of `gui.draw`, and in place of a
+/// texture for the operations 4 and 5 of `scene.draw`. Grids are gone when the player leaves the
+/// world. Ignored on the server.
+interface text-grids {
+    /// The picture the letters are in, 256 of them in rows: letter `n` is in column `n % columns`.
+    record grid-font {
+        /// Its id as `scene` has it: `computercraft:gui/term_font` is
+        /// `assets/computercraft/textures/gui/term_font.png`. White letters on nothing.
+        texture: string,
+        columns: u8,
+        /// Where the letter 0 is, its left and upper edge, in pixels.
+        first: tuple<u8, u8>,
+        /// How far it is from one letter to the next, to the right and down.
+        step: tuple<u8, u8>,
+        /// The size of a letter, which is that of a cell.
+        size: tuple<u8, u8>,
+    }
+
+    /// A letter that blinks over a cell, 8 ticks there and 8 ticks not, all of them together.
+    record grid-cursor {
+        x: u8,
+        y: u8,
+        letter: u8,
+        color: u8,
+    }
+
+    record text-grid {
+        /// In cells, at most 255 each way.
+        width: u32,
+        height: u32,
+        /// Three bytes for each cell, row by row from the top: the letter, the number of its color
+        /// and that of the color behind it, 0 to 15; 16 behind it is nothing, for letters on a picture.
+        cells: list<u8>,
+        /// The 16 colors, `0xRRGGBB`.
+        palette: list<u32>,
+        font: grid-font,
+        /// Room around the cells in the colors of the cells at the edge, in pixels of the font, at
+        /// most 255: to the left and the right, above and below.
+        margin: tuple<f32, f32>,
+        cursor: option<grid-cursor>,
+    }
+
+    /// Makes a grid or replaces it. The name is one of a texture (`textures.put`) and wins over such
+    /// a texture. At most 256 grids with 1048576 cells together.
+    put: func(name: string, grid: text-grid) -> result<_, string>;
+    remove: func(name: string) -> bool;
+}
+
+/// The whole keyboard for a menu or a window of this mod (API 0.4.244), for things that are typed on.
+interface keyboard {
+    /// Takes the keyboard while a menu of this mod or its window is open, or gives it back. All keys
+    /// but Escape go to `keyboard-handler` then and not to the game, `gui-event.key` or other mods.
+    /// It is given back by itself when the menu or the window closes. Ignored on the server.
+    hold: func(held: bool);
+}
+
+/// An optional export, on the client: hears what `keyboard.hold` took (API 0.4.244). The mod's world is
+/// `keyboard-mod`.
+interface keyboard-handler {
+    record key-stroke {
+        /// The number of the key in GLFW, as mods for Minecraft know keys: 65 is A, 257 Enter. A key is
+        /// where it is on an American keyboard, whatever the layout says. -1 for one GLFW has no number for.
+        code: s32,
+        /// What the layout writes on it, when that is a latin letter or a digit, as the capital: for
+        /// shortcuts, which go by the letter.
+        letter: option<string>,
+        shift: bool,
+        control: bool,
+        alt: bool,
+    }
+
+    /// A file the player dropped on the window of the game.
+    record dropped-file {
+        name: string,
+        /// In bytes.
+        size: u64,
+        /// None for one that is larger than 8 MiB, or too much with those before it, or cannot be read.
+        content: option<list<u8>>,
+    }
+
+    variant keyboard-event {
+        press(key-stroke),
+        /// The key is held; the system says how often.
+        repeat(key-stroke),
+        release(key-stroke),
+        /// What was typed, after the press that typed it.
+        text(string),
+        /// The clipboard, with the keys that paste. Their press is not told.
+        paste(string),
+        files(list<dropped-file>),
+        /// The keyboard is given back or the window of the game lost it: nothing is held any more.
+        lost,
+    }
+
+    on-keyboard: func(event: keyboard-event);
+}
+
+/// Sounds a mod makes while they play (API 0.4.244): it hands over samples piece by piece. Ignored on
+/// the server.
+interface sound-streams {
+    use types.{vec3};
+
+    record sound-stream {
+        /// Samples a second, 1000 to 192000.
+        rate: u32,
+        /// The slider it goes by, as for `world.play-sound`: `record`, `block`...
+        category: string,
+        /// None plays it at the player's ear.
+        at: option<vec3>,
+        /// How far it carries is 16 blocks times this, at least 16; louder than 1 it is not.
+        volume: f32,
+        /// 0.5 to 2.
+        pitch: f32,
+    }
+
+    /// Starts a sound under a name of 1 to 64 bytes; one with this name ends at once. The game has
+    /// room for 8 streams at a time, music among them: one too many is not heard. A mod has at most 64.
+    start: func(name: string, sound: sound-stream) -> result<_, string>;
+    /// Hands over samples of one channel, at most 1048576 at once. When they run out the sound waits
+    /// silently for more. False when there is no such sound.
+    push: func(name: string, samples: list<s16>) -> bool;
+    /// Moves it and changes how loud it is.
+    move: func(name: string, at: option<vec3>, volume: f32) -> bool;
+    /// It ends when all it has was heard.
+    finish: func(name: string) -> bool;
+    /// It ends now.
+    stop: func(name: string) -> bool;
+}

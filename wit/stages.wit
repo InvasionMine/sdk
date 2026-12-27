@@ -1,0 +1,97 @@
+// Part of the package tachyon:api (its description is in api.wit): a small world in a window.
+
+/// A stage (API 0.4.244): a small world of bodies that no server knows of, seen from one side without perspective
+/// in the mod's window. A mod shows with it how its machines work: blocks look and turn there as they do in the
+/// world.
+///
+/// A client has one stage, and the mod that opened it last has it. What is on it are bodies of `moving`, made with
+/// `create` in the dimension `tachyon:stage`: there the client takes `create`, `set-places`, `change-blocks`,
+/// `set-machine` and `remove` too. Their blocks do not tick; what a machine does the mod says with `numbers`,
+/// `look-parts.set` for the body, and `moving.change-blocks`. Lines, planes and texts come with `scene`, drawn
+/// in the dimension `tachyon:stage`. `numbers`, `slots` and `light` are also for bodies a mod of a client makes in
+/// the world (`moving`). The particles of `effects.spawn-particles` with that dimension fly there,
+/// through blocks and in full light, and go on with `tick`.
+///
+/// It shows where the window draws the operation 60 (`gui.draw`). On a server everything here is refused.
+interface stages {
+    use types.{identifier, block-pos, item-stack, vec3};
+    use moving.{body-id};
+    use view.{worn-model};
+
+    /// Opens an empty stage in place of the one there was; whether there can be one.
+    open: func() -> bool;
+    /// The stage is gone with all that was on it.
+    close: func();
+    /// A tick of the stage begins. What is said of places until the next one is seen on its way there from where
+    /// it was.
+    tick: func();
+
+    /// How it is looked at: a point `p` of the stage is `scale` pixels of the window times
+    /// `Rx(pitch) · Ry(yaw) · (p - middle)` from the middle of the picture, x to the right, y up and z to
+    /// who looks.
+    record sight {
+        /// Degrees about y, and after that about x.
+        yaw: f32,
+        pitch: f32,
+        /// How many pixels of the window a block is long, above 0 and up to 1024.
+        scale: f32,
+        middle: vec3,
+    }
+
+    /// Looks from somewhere else from this tick on, or `at-once`.
+    look: func(sight: sight, at-once: bool) -> bool;
+
+    /// The ways to the two lights on everything there, x to the right, y up and z to who looks: they stand still
+    /// when the stage turns. A side is as bright as 0.4 and 0.6 of what it faces of the two, at most 1. Without
+    /// them, as at first, the sides of blocks are as bright as in the world.
+    lights: func(ways: option<tuple<vec3, vec3>>) -> bool;
+
+    /// All numbers of a machine of a body, in the order of its `values` in `mod.toml`: its look shows them, and
+    /// they move as those of a machine of the world do when the server tells of new ones.
+    numbers: func(body: body-id, pos: block-pos, values: list<s32>) -> bool;
+    /// What is in the slots of a machine of a body, from its first slot on: its look shows them.
+    slots: func(body: body-id, pos: block-pos, stacks: list<item-stack>) -> bool;
+    /// How bright a body is from now on, 0 to 15; without a level it stands in the sun on a stage and in the light
+    /// of the world there, as all do at first.
+    light: func(body: body-id, level: option<u32>) -> bool;
+
+    /// How far a block of a body is dug, 0 to 9: it has the cracks of a block of the world. Without a stage it
+    /// has none again.
+    crack: func(body: body-id, pos: block-pos, stage: option<u32>) -> bool;
+    /// The pieces a block breaks into fly there, without a sound: a state as in `set-block`, and a place of the
+    /// stage.
+    break-effects: func(pos: block-pos, block: string) -> result<_, string>;
+
+    /// Somebody on the stage.
+    record actor {
+        /// The type of the entity, as `minecraft:parrot`.
+        kind: identifier,
+        /// Where its feet are.
+        at: vec3,
+        /// Degrees.
+        yaw: f32,
+        head-yaw: f32,
+        pitch: f32,
+        /// Numbers of its entity data by their index, as the protocol of the game has them.
+        data: list<tuple<u32, s32>>,
+        /// It stands on something. One that does not beats its wings, if it has some.
+        on-ground: bool,
+        /// As beside a jukebox that plays: a parrot dances.
+        dances: bool,
+        /// It was hurt just now: it is red for ten ticks, as in the world.
+        hurt: bool,
+        /// What a `minecraft:item` is. It turns and bobs by itself.
+        stack: option<item-stack>,
+    }
+
+    /// Puts somebody on the stage under a number of the mod, or moves who has it.
+    put-actor: func(id: u32, actor: actor) -> result<_, string>;
+    remove-actor: func(id: u32) -> bool;
+    /// Puts a model on somebody on the stage, as `view.wear-model` does in the world, or takes it off with `none`.
+    /// They wear it until they go. False when there is no such number, or no such place on them.
+    wear: func(id: u32, worn: option<worn-model>) -> bool;
+    /// What somebody on the stage holds and wears, by the numbers the protocol of the game has for its slots: 0 and 1
+    /// the main hand and the other, 2 to 5 feet, legs, chest and head, 6 the body, 7 the saddle. An empty stack
+    /// takes it off, slots not named stay as they are. False when there is no such number or no such slot.
+    equip: func(id: u32, slots: list<tuple<u32, item-stack>>) -> bool;
+}

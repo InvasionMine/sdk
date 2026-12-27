@@ -53,6 +53,49 @@ interface entities {
     /// what lies around them; `in-box` finds it, and `machines.watch-items` says when to look. On
     /// the server only.
     take-item: func(uuid: string, count: u32, simulate: bool) -> option<item-stack>;
+    /// Which of those a machine struck go for it (API 0.4.244), as for a player who stands there: those of the game
+    /// that strike back do, and call their like. They come as near as they can, cannot hurt it, and forget it as
+    /// they do a player they lost, or when the block it struck from is gone.
+    variant anger {
+        nobody,
+        /// All but those of these kinds of entities of the game.
+        all-but(list<identifier>),
+    }
+    /// Hits an entity as `machines.strike` does with the item of a slot, but with a weapon that lies in
+    /// no slot, as that of a machine on a moving structure (API 0.4.244): a player's blow at full strength
+    /// by one who is in the block `origin`, at most 16 blocks away along each axis. What the weapon
+    /// became, to put back where it came from (air when it broke); none when it did not hurt. Unlike
+    /// that one it hits players too, as another player does: not those in creative mode, nor any with
+    /// `pvp` off; and armor stands, which a second hit soon after breaks. Refused for an item nobody
+    /// or kind of entity. On the server only.
+    hit-with: func(uuid: string, origin: block-pos, weapon: item-stack, anger: anger) -> result<option<item-stack>, string>;
+    /// A weapon a machine swings around itself (API 0.4.244).
+    record swing {
+        /// Where the feet of the one who swings it are.
+        origin: vec3,
+        /// Which way they look, in degrees: that way fly those the sweep hits.
+        yaw: f32,
+        weapon: item-stack,
+        anger: anger,
+    }
+    /// `hit-with` and with it the sweep of a player's sword (API 0.4.244): everyone else who lives around the
+    /// struck one, 1 block to the sides and 0.25 up and down, and is less than 3 blocks from `origin`, is hit
+    /// with 1 and as much of the damage as `minecraft:sweeping_damage_ratio` of the weapon says; the hits
+    /// count as a player's, too. It always sweeps: whether the weapon is one that does, the mod knows. Players
+    /// and armor stands are spared. The answer is that of `hit-with`. On the server only.
+    sweep-with: func(uuid: string, swing: swing) -> result<option<item-stack>, string>;
+    /// The experience a mob leaves when a player kills it, before the enchantments of the player
+    /// (`getExperienceReward`, API 0.4.244): animals have another amount each time, babies of them none. For machines
+    /// that kill and make something of it themselves; the mob may be dead already, as long as it is there. None
+    /// for a player, for what does not live, and on the client.
+    experience-reward: func(uuid: string) -> option<u32>;
+    /// What a mob would leave by its loot table if a player killed it now with an empty hand (API 0.4.244), without
+    /// harm to it: what `world.block-loot` is for blocks. For machines that take a mob away and keep what it is
+    /// worth. The answer may be empty, by the table. What the mob wears is not in it, and mods with loot code do
+    /// not hear of it. None for those who leave nothing whatever their table says, as at a death: babies of
+    /// animals, and anybody while the game rule `mob_drops` is off. None also for a player, for what does not
+    /// live, and on the client.
+    slain-loot: func(uuid: string) -> option<list<item-stack>>;
     /// Uses an item on an entity with nobody behind it (API 0.4.166), for a mob that works with what
     /// it holds: what `machines.use-on-entity` does with the item of a slot, as a player's right
     /// click. It feeds animals, which then breed, heal or grow up, milks, shears, saddles, dyes and
@@ -61,6 +104,14 @@ interface entities {
     /// stands, merchants and animals that only a player tames. Refused for an item nobody knows. On
     /// the server only.
     use-item: func(uuid: string, item: item-stack) -> result<option<item-stack>, string>;
+    /// A player eats or drinks one of a stack that is in no hand of theirs, at once, as at the end of
+    /// using it (API 0.4.244): hunger, effects, sounds, statistics and the cooldown of the item, for
+    /// machines that feed players. What the stack became (air, or its bowl or bottle when it was the
+    /// last one; what more is left over the player gets); in creative mode it stays as it is. None
+    /// when nothing happened: a food for one who is not hungry and may not always eat it, an item
+    /// nobody eats or drinks, a player who is dead or not there. Refused for an item nobody knows. On
+    /// the server only.
+    eat: func(player: string, item: item-stack) -> result<option<item-stack>, string>;
     /// Whether shears would take something off an entity now, as the game asks (`readyForShearing`,
     /// API 0.4.229): a grown sheep with its wool, a grown mooshroom, a bogged with its mushrooms, a snow
     /// golem with its pumpkin, a copper golem with a flower on its antenna, a sulfur cube with a block
@@ -107,8 +158,28 @@ interface entities {
     /// Sets how far an entity or a player has fallen so far, in blocks (API 0.4.229), as a mod of the
     /// game writes `fallDistance`: 0 begins the fall anew, and it lands unhurt if the ground is near.
     /// Nothing moves by it, and what falls on falls on from there. False for what is not there, for
-    /// less than 0 and for what is no number. On the server only.
+    /// less than 0 and for what is no number. On the server only. A player whose fall is taken away
+    /// with 0 is not taken for one who flies without leave (API 0.4.244): called at least every three
+    /// seconds, a mod may keep it in the air.
     set-fall-distance: func(uuid: string, blocks: f64) -> bool;
+    /// API 0.4.244: a block an entity goes through from now on, whatever its boxes, as a block of the game
+    /// answers `getCollisionShape` by who asks: what a crusher has caught. It takes the place of the one
+    /// named before, and none ends it. It is forgotten when the entity unloads. A player's own client moves
+    /// them: the server then lets them through, and the client half of the mod says the same with
+    /// `view.pass-through`. False for what is not there. On the server only.
+    let-through: func(uuid: string, block: option<block-pos>) -> bool;
+    /// API 0.4.244: turns an entity by so many degrees to the right, below 0 to the left, as a floor that
+    /// turns under it does: a creature with its head and its body, wherever its head looked. In this tick a
+    /// creature then stands on no ground (`setOnGround(false)`): what slides over that floor slides on as in
+    /// the air. It is as if it had been idle for 20 ticks, so it does not think itself forgotten. Called in
+    /// every tick for as long as it stands there. False for what is not there, for what is no number and
+    /// for players, whom their own client turns (`view.turn-player`). On the server only.
+    turn-along: func(uuid: string, yaw: f32) -> bool;
+    /// API 0.4.244: turns the head of a creature to a yaw, as `setYHeadRot` of the game, and holds it there: after each
+    /// of its ticks the head is there again, whatever it looks at, and its body follows as it follows a head that
+    /// looks aside. None lets go of it. It is forgotten when the creature unloads. False for what is not there, for
+    /// what has no head, for what is no number and for players. On the server only.
+    hold-head: func(uuid: string, yaw: option<f32>) -> bool;
     /// Hurts an entity with a damage type (`minecraft:magic`); whether the hit landed.
     damage: func(uuid: string, amount: f32, cause: identifier, attacker: option<string>) -> result<bool, string>;
     /// The entity's data as SNBT: all of it with an empty path, or what an NBT path
@@ -171,8 +242,13 @@ interface entities {
     /// vehicle first; `teleport-handler` of mods hears it as chorus fruit. `sound` is heard where it
     /// lands, chorus fruit's without it. False when no try found a place. On the server only.
     teleport-randomly: func(uuid: string, diameter: f64, sound: option<identifier>) -> result<bool, string>;
+    /// Portals leave an entity or a player alone until it has stepped out of them for a while, as after going
+    /// through one (`setPortalCooldown`, API 0.4.244): for who was brought beside a portal by a mod. It holds through a
+    /// `teleport` that was asked for before it. False when there is no such entity. On the server only.
+    rest-from-portals: func(uuid: string) -> bool;
     /// Tames an animal for an owner, without a player at hand (API 0.4.102): wolves, cats and
-    /// parrots, horses, donkeys, mules, llamas and their skeleton and zombie kin, nautiluses.
+    /// parrots, horses, donkeys, mules, llamas and their skeleton and zombie kin, nautiluses, and
+    /// animals of mods with the goal `follow_owner` (API 0.4.244).
     /// `owner` is a UUID: a player on the server or not, or anything a mod chooses; the pet
     /// follows, sits and defends as for its player when that player is there. A tame animal
     /// passes to the new owner. As the game's taming does, a wolf gets 40 health, and those
@@ -495,6 +571,36 @@ interface inventory {
     /// took, of count 0 when nothing. With `simulate` nothing changes. On the server only. Since
     /// API 0.4.111.
     take-at: func(at: block-face, item: item-stack, count: u32, simulate: bool) -> result<item-stack, string>;
+    /// Slots of a container for `move-items` (API 0.4.244).
+    record slot-range {
+        block: block-ref,
+        /// The side they are reached through, as in `block-face`; `none` reaches all slots past the rules of
+        /// the sides, as code of the block itself does.
+        face: option<direction>,
+        /// Where in the list of `slots-at` to begin, from 0.
+        first: u32,
+        /// How many slots, going round to the beginning; `none` for all.
+        count: option<u32>,
+        /// A minecart or a boat with a chest or a hopper by its UUID: its slots, and not those of the block.
+        /// It is in the dimension of `block`; `face` says nothing then.
+        vehicle: option<string>,
+    }
+    /// What came of `move-items` (API 0.4.244).
+    variant moving {
+        moved(u32),
+        /// Nothing comes out of these slots.
+        nothing,
+        /// There is no room for it.
+        no-room,
+    }
+    /// Moves items from slots of one container into slots of another, or of the same one, as code of a mod
+    /// moves them between two `IItemHandler` of Forge: up to `most` of the first item that comes out, and no
+    /// more than a stack of it. Each slot keeps its rules as with `take-at` and `insert-at`; the slots of `to` are
+    /// filled in their order. On the server only. API 0.4.244.
+    move-items: func(%from: slot-range, to: slot-range, most: u32) -> result<moving, string>;
+    /// How many items each of these slots takes at most, whatever they are: `getSlotLimit` of Forge. None when
+    /// the block is no container or its chunk is not loaded. On the server only. API 0.4.244.
+    slot-limits: func(of: slot-range) -> option<list<u32>>;
     /// A number that is another whenever what the container holds is another (the items, counts
     /// and components of all its slots), so that a mod that keeps an index of a container reads
     /// its slots again only then. None when the block is no container or its chunk is not loaded.
@@ -507,6 +613,12 @@ interface inventory {
     /// its chunk is not loaded, or only a look can tell: for a furnace, a brewing stand and a
     /// chest that nobody looked into yet; then ask `changes`. On the server only.
     revision: func(container: block-ref) -> option<u64>;
+    /// Whether a machine of a mod stands there that only keeps things, as a chest does (API 0.4.244): every slot of
+    /// its `mod.toml` takes and gives anything through all sides, a stack at most, and it has no recipes, process,
+    /// generator, drawers, upgrades or `gates`. For a mod that carries containers of others off with what is in them
+    /// and has nobody to ask. False for containers of the game, for other machines and where nothing is loaded. On
+    /// the server only.
+    is-store: func(container: block-ref) -> bool;
 }
 
 /// Optional, on the server (API 0.4.134): the containers of this mod's machines with `inventory =
@@ -576,7 +688,8 @@ interface effects {
         effect: identifier,
         /// 0 is level I.
         amplifier: s32,
-        /// The ticks that were left; -1 has no end.
+        /// The ticks that were left; -1 has no end. When it `ended`: 0 if it ran out, else what was left of
+        /// it when it was taken away.
         duration: s32,
         stage: stage,
     }
@@ -622,7 +735,7 @@ interface effects {
     category-of: func(effect: identifier) -> option<effect-category>;
     /// What is in the `minecraft:potion_contents` of a stack of any item (API 0.4.194), a bottle, a tipped
     /// arrow, `{"minecraft:potion_contents":{potion:"minecraft:healing"}}` on a stick. None without it and
-    /// for a potion nobody knows. On the server only.
+    /// for a potion nobody knows. On the client too since API 0.4.244, on the server only before.
     of-potion: func(item: item-stack) -> option<potion-facts>;
     /// The effects an entity has. On the client those of its own player (since API 0.4.194), none of others.
     of-entity: func(uuid: string) -> list<status>;
@@ -696,8 +809,25 @@ interface lying {
     /// the mod said before.
     watch-expiring: func(items: list<string>) -> result<_, string>;
 
+    /// A thing that lies there and how it moves (API 0.4.244).
+    record moving-thing {
+        thing: thing,
+        /// In blocks a tick.
+        velocity: vec3,
+        /// How many blocks it has fallen so far.
+        fallen: f32,
+    }
+
+    /// Says of which items the `lying-tick-handler` of the mod hears in every tick (API 0.4.244), ids and
+    /// `#tags`, as `watch` takes them, and as late as that. Each call takes the place of what the mod said
+    /// before.
+    watch-each-tick: func(items: list<string>) -> result<_, string>;
+
     /// The things whose boxes reach into a box, at most 1024. `entities.take-item` takes of them.
     in-box: func(dimension: identifier, min: vec3, max: vec3) -> list<thing>;
+    /// The same without those nobody may pick up yet (API 0.4.244): what a player just threw or a block
+    /// just dropped has a delay, and a machine that gathers like a player leaves it alone so long.
+    ready-in: func(dimension: identifier, min: vec3, max: vec3) -> list<thing>;
 
     /// API 0.4.205. Pull nearby item stacks and experience orbs to a player in one server pass.
     /// Each radius (0 disables, maximum 64) is the half-width of a cube around the feet.
@@ -734,6 +864,17 @@ interface lying-handler {
     /// An explosion reaches things of `blasted`, which still lie there. The UUIDs of those it does
     /// not hurt: of what the mod made something else, say. All others it hurts as ever.
     blasted: func(things: list<thing>) -> list<string>;
+}
+
+/// An optional export, on the server (API 0.4.244): hears in every tick of things that lie in the world, those
+/// the mod watches with `lying.watch-each-tick` (`Item.onEntityItemUpdate` of Forge and NeoForge): what
+/// floats, glows or becomes another thing by what is around it. A mod that exports it is built for the
+/// world `lying-tick-mod`.
+interface lying-tick-handler {
+    use lying.{moving-thing};
+
+    /// The watched things of one dimension, once a tick, at most 1024; no call without such things.
+    ticked: func(things: list<moving-thing>);
 }
 
 /// An optional export, on the server (API 0.4.232): hears of things whose time in the world is up, those the
@@ -968,6 +1109,19 @@ interface projectiles {
     /// `fishing_rod_hooked` triggers, and the bobber is gone. Nothing is worn and no sound plays.
     /// None when it is no bobber, is gone, its angler is no player online, and on the client.
     reel-in: func(bobber: string, reel: reel) -> option<reeled>;
+
+    /// API 0.4.244: casts a bobber for a machine that no player stands behind, as a click of the game's rod does:
+    /// from `origin`, where its eyes are, the way they look, with the Lure and Luck of the Sea of `rod`. No sound,
+    /// nothing worn. The line holds within 32 blocks of `origin` until `reel-in-alone` or `entities.remove`: the
+    /// mod removes it when its machine goes or puts the rod away. It is not saved. The game's client draws no
+    /// bobber without its angler. An error says why not: no such dimension, numbers that are none.
+    cast-bobber-alone: func(dimension: identifier, origin: vec3, yaw: f32, pitch: f32, rod: item-stack) -> result<entity, string>;
+
+    /// API 0.4.244: reels in a bobber of `cast-bobber-alone` (`FishingHook.retrieve`): what it holds is pulled 0.1 of
+    /// the way to `origin`, a fish that bites is caught from `minecraft:gameplay/fishing` with `rod` and the luck
+    /// of the bobber, and the bobber is gone. The catch comes in `caught`, the mod lands it and gives the
+    /// experience, 1 to 6 for a stack. None when it is no such bobber or is gone, and on the client.
+    reel-in-alone: func(bobber: string, rod: item-stack) -> option<reeled>;
     /// API 0.4.191: stacks fly from `origin` to a player as a catch of the game does, each with an orb
     /// of 1 to 6 experience; fishes count as caught. False for no such player and on the client.
     land-catch: func(player: string, origin: vec3, stacks: list<item-stack>) -> bool;
@@ -1043,6 +1197,33 @@ interface projectiles {
     /// game's see the usual one. Saved with it. False for no projectile, an id that is none, a
     /// light over 15, and on the client.
     set-look: func(projectile: string, look: shot-look) -> bool;
+
+    /// API 0.4.244: how the item of one projectile turns.
+    enum shot-way {
+        /// Toward whoever looks.
+        camera,
+        /// Toward whoever looks, and head over heels: about the way to them and about its side by up to
+        /// `spin` degrees a tick, each projectile at speeds of its own.
+        tumble,
+        /// Its upper edge where it flies, turning about that way.
+        flight,
+        /// Upright and still, turned about the up by `tilt`, 0 facing south: for one that sticks in somebody.
+        still,
+    }
+    /// API 0.4.244.
+    record shot-turn {
+        way: shot-way,
+        /// Degrees a tick, 36000 at most, of `tumble` and `flight`.
+        spin: f32,
+        /// Degrees its picture is turned clockwise in its own plane before anything else turns it: 140 for a
+        /// carrot, whose tip is so ahead.
+        tilt: f32,
+    }
+    /// API 0.4.244: how the item, lying as on the ground, of one of `[[projectiles]]` like a snowball turns in place of `shows` and `spin` of
+    /// its entry; none: as the entry says again. One entry so flies with many items, each in its own way.
+    /// Clients with this engine see it. Saved with it. False for what is no such projectile or is gone, for numbers
+    /// out of range, and on the client.
+    set-turn: func(projectile: string, turn: option<shot-turn>) -> bool;
 }
 
 /// Who rides what, and seats, on the server. Riding works as in the game: the vehicle carries its
@@ -1069,8 +1250,33 @@ interface riding {
     /// with the block it is in, or the block under it when it is on top of one. A seat goes away
     /// when its player gets off. An error says why not: no such player online, a player who
     /// sneaks or sleeps, a place that is not loaded, a seat taken there. A player who rides
-    /// something gets off it first.
+    /// something gets off it first. A mob sits down too, by its UUID (API 0.4.244); it stays until it is taken
+    /// off, whatever it wants.
     sit: func(player: string, position: vec3, yaw: option<f32>, on-block: bool) -> result<string, string>;
+    /// The same for a ride along a way the mod works out, through a tube or down a rope (API 0.4.244): a player or a mob
+    /// that does not get off by sneaking, and sits down though it sneaks or just got off something. `position` is
+    /// where its feet are. It stays until `dismount`, or gets off by sneaking once the mod runs no more; a rider that is
+    /// gone takes the seat with it. An error says why
+    /// not: nobody there, a player who is dead, sleeps or only watches, a place that is not loaded.
+    sit-held: func(rider: string, position: vec3) -> result<string, string>;
+    /// Moves a seat of `sit-held` with whoever sits in it, at most once a tick (API 0.4.244): the feet of the rider come
+    /// to `position`, and clients see it go there evenly. False when there is no such seat or the place is not
+    /// loaded; it stays where it was then.
+    move-seat: func(seat: string, position: vec3) -> bool;
+    /// Whoever sits on a seat of `sit` comes off it so far over its `position`, from 0 to 4 blocks (API 0.4.244). It
+    /// is for a chair whose edge is over its seat, so that nobody gets up inside of it. False when there is no such seat.
+    let-off: func(seat: string, height: f64) -> bool;
+    /// An animal that players tame (a wolf, a cat, a parrot, a nautilus or one of mods with the goal
+    /// `follow_owner`) and that rides something takes its sitting pose, tame or not, until it gets off (API 0.4.244).
+    /// What its owner told it stays as it was. Not saved: call it again for one that sat there when the world was
+    /// loaded. False for others and for one that rides nothing.
+    settle: func(rider: string) -> bool;
+    /// A minecart shakes as on an activator rail, without harm to it (API 0.4.244). False for what is no minecart and
+    /// for one that shakes already.
+    shake: func(cart: string) -> bool;
+    /// How far a minecart that shakes leans to its side now, in degrees, as clients draw it (API 0.4.244): for what a
+    /// mod draws on it. 0 for one that stands straight and for what is no minecart.
+    lean: func(cart: string) -> f32;
 }
 
 /// Optional, on the server (API 0.4.190): an arrow that a bow or a crossbow of the game shot, or a

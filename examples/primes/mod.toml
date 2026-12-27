@@ -8,3 +8,7 @@ environment = "server"
 entry = "primes.wasm"
 description = "Команда /primes считает простые числа в своём потоке, а игра идёт дальше"
 authors = ["tachyon"]
+
+# Its second copy keeps what it counted in a file with the world (API 0.4.244).
+[background]
+files = true

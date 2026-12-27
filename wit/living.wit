@@ -37,6 +37,21 @@ interface living {
     /// go after it. With a player as `by` a death within 100 ticks counts as its kill too. With none
     /// it is forgotten. False when one of them is not there or does not live.
     set-last-hurt-by: func(uuid: string, by: option<string>) -> bool;
+    /// Whether fire does nothing to a mob, whatever its kind (API 0.4.244): with `on` it is not hurt by fire and
+    /// lava and does not burn, as if its kind were `fireImmune`, for a suit of a mod it wears. It lasts
+    /// until a mod changes it or the mob is unloaded; it is not saved, so give it again when
+    /// `equipment-changed` comes for a loaded mob (`watch-first-outfits`). False when there is no such
+    /// mob, and for a player: `[damage]` handlers spare that.
+    set-fireproof: func(uuid: string, on: bool) -> bool;
+    /// Sets whom an entity or a player hurt last (`setLastHurtMob`, API 0.4.244), as after a blow of its own:
+    /// tamed wolves go after what their owner hurt. With none it is forgotten. False when one of them
+    /// is not there or does not live.
+    set-last-hurt: func(uuid: string, target: option<string>) -> bool;
+    /// What enchantments do once a blow has landed (`doPostAttackEffects`, API 0.4.244), for one that a mod
+    /// dealt with `entities.strike`, which leaves it out: what the struck one wears acts, thorns above
+    /// all, and what the attacker has in the main hand, as after a hit of a shot of the game. Its
+    /// amount does not count. False when the struck one does not live; refused as `entities.strike`.
+    after-blow: func(uuid: string, blow: blow) -> result<bool, string>;
     /// What the health of an entity or a player would lose by `blow` now: after the time it is spared,
     /// a raised shield, armor, enchantments, resistance and absorption, as `hurt-handler` is told; 0
     /// when it would not land. Nothing happens. A mod hears nothing of the hits its own code deals, so

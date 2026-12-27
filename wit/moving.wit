@@ -1,0 +1,403 @@
+// Part of the package tachyon:api (its description is in api.wit): bodies of blocks that are off the grid.
+
+/// Moving bodies (API 0.4.244): a set of blocks taken out of the grid that stands anywhere and turned any
+/// way: a lift, a turntable, a windmill, a carriage. The engine keeps the blocks, saves them with
+/// the chunk the body is in, shows them to the clients as the terrain looks, lets mobs, items and
+/// players stand on them and be carried along, and finds which block of a body a player clicks. The mod
+/// says where each of its bodies is, once a tick for all of them (`set-places`), and hears of clicks
+/// and contacts (`body-handler`).
+///
+/// Blocks of a body do not tick: machines among them stand still, and their data waits for
+/// `put-back`. What a machine does on the way the mod does itself, with `machines` and
+/// `set-machine`.
+///
+/// Every block of a body has a place in it, a `block-pos` counted from the block the body was made
+/// around (its anchor, `0 0 0`). Block `b` of a body fills the cube from `b` to `b + 1`. The body turns about
+/// a point of its own, the pivot, and its position is where that point is in the world: a point `p` of
+/// the body is at `position + rotation · (scale · (p - pivot))`. So a body made around the block
+/// `10 64 -3` with the pivot `0.5 0.5 0.5`, the middle of the anchor, begins at the position
+/// `10.5 64.5 -2.5` without a turn.
+///
+/// On the server everything is there. On the client `bodies`, `facts`, `blocks`, `block-at`,
+/// `machines`, `shared` and `cast` tell of what this client was shown, `model-parts` tells of its own player, and
+/// `set-look-turns` and `set-seat-view` are for it; the rest is refused there, but for `create`, `remove`, `set-places`, `change-blocks` and
+/// `set-machine` for bodies on the stage of a window (`stages`) and for those the mod makes in the world for
+/// this client alone.
+///
+/// A client makes such a body in the dimension its player is in, to show blocks that are not there: a ghost of
+/// what is to be built. Nobody else hears of it. It has no collision, no look and no `cast` meets it, neither
+/// `bodies` nor `bodies-in` name it, and nothing of it is saved. `stages.numbers`, `stages.slots`,
+/// `stages.light` and `look-parts.set` are for it too. The mod says once a tick where it is; one whose place is
+/// in the plot of a living body goes along with that. It is gone with the dimension, as soon as the player leaves
+/// that: from then on `set-places` does not count it. All mods of a client have 1024 of them at most.
+/// Clients of the game see nothing of a body, and walk through it.
+interface moving {
+    use types.{identifier, block-pos, vec3, direction};
+
+    /// The number of a body. It stays the same as long as the world exists.
+    type body-id = u64;
+
+    /// A turn as a unit quaternion: about the axis `a` by the angle `t` it is
+    /// `x = a.x·sin(t/2)`, `y` and `z` the same, `w = cos(t/2)`. The engine makes it of length 1.
+    record turn {
+        x: f64,
+        y: f64,
+        z: f64,
+        w: f64,
+    }
+
+    record place {
+        /// Where the pivot is in the world.
+        position: vec3,
+        rotation: turn,
+        /// The point of the body it turns about.
+        pivot: vec3,
+        /// How large the blocks of the body are along its own axes, `1 1 1` as a rule; above 0.
+        scale: vec3,
+    }
+
+    /// How a body moves.
+    record velocity {
+        /// Of the pivot, in blocks a tick.
+        linear: vec3,
+        /// The axis it turns about in the world, as long as the angle of a tick in radians.
+        angular: vec3,
+    }
+
+    record body-options {
+        /// What the body is to the mod: `piston`, `carriage`. At most 64 bytes.
+        kind: string,
+        /// Entities stand on it, are stopped by it and carried along.
+        solid: bool,
+        /// How far clients see it, in chunks, 1 to 32.
+        range: u32,
+        /// The mod hears of entities that touch it (`body-handler.contacts`).
+        contacts: bool,
+        /// Bytes of the mod, kept and saved with the body. At most 1 MiB.
+        data: list<u8>,
+    }
+
+    /// A block of a body with data of its own.
+    record carried-machine {
+        pos: block-pos,
+        block: string,
+        /// Its data as SNBT, without a place.
+        data: string,
+    }
+
+    /// Blocks of a body.
+    record body-blocks {
+        palette: list<string>,
+        /// Where each one is and its number in the palette.
+        blocks: list<tuple<block-pos, u32>>,
+    }
+
+    record assembled {
+        body: body-id,
+        /// The blocks with data among them, for the mod to read.
+        machines: list<carried-machine>,
+        /// Places of the list where nothing was to be taken: air, a block on its way with a piston, or
+        /// not loaded.
+        missing: list<block-pos>,
+    }
+
+    /// Takes blocks out of the world and makes a body of them, all in one step: nothing drops, the
+    /// blocks around hear of it once everything is gone, and what stood in water leaves water. `anchor`
+    /// becomes the block `0 0 0`; it need not be one of `blocks`. Those that need others to hold them
+    /// (torches, rails, buttons) are taken first. At most 65536 blocks, and every one within 512 of the
+    /// anchor. The body stands where the blocks stood until `set-places` moves it.
+    assemble: func(dimension: identifier, anchor: block-pos, pivot: vec3, blocks: list<block-pos>, options: body-options) -> result<assembled, string>;
+    /// Makes a body of blocks that are not in the world. Data of machines may be given with them.
+    create: func(dimension: identifier, place: place, blocks: body-blocks, machines: list<carried-machine>, options: body-options) -> result<body-id, string>;
+
+    enum mirror {
+        none,
+        /// Turned round along x.
+        front-back,
+        /// Turned round along z.
+        left-right,
+    }
+
+    record stood-machine {
+        /// Where it stands in the world now.
+        pos: block-pos,
+        /// Where it was in the body.
+        %from: block-pos,
+        block: string,
+        data: string,
+    }
+
+    record put-down {
+        placed: u32,
+        /// The machines that stand again, with their data loaded.
+        machines: list<stood-machine>,
+        /// Blocks there was no room for: they dropped as items.
+        dropped: list<block-pos>,
+    }
+
+    /// Puts the blocks of a body back into the grid, and the body is gone. `place` is where it is put
+    /// (none: where it is), with the turn rounded to quarter turns and the position to whole
+    /// blocks; the states of the blocks turn with it. Blocks that hold others come first. A block
+    /// replaces what has no collision and what gives way to it, and that drops; one that cannot be
+    /// placed drops itself. Entities that stood on the body are put on top of the blocks, and who
+    /// sat in it gets off. Refused where a chunk is not loaded.
+    put-back: func(body: body-id, place: option<place>, mirror: mirror) -> result<put-down, string>;
+    /// The body is gone with all that is in it; whether there was one. API 0.4.244: a living body goes whichever
+    /// mod made it, as its blocks are blocks of the level.
+    remove: func(body: body-id) -> bool;
+
+    record body-place {
+        body: body-id,
+        place: place,
+        /// How it moves on: clients go by it until they hear of the next place. None: as it came here
+        /// from its last place.
+        velocity: option<velocity>,
+        /// It is there at once: nothing is seen or carried on the way.
+        jump: bool,
+    }
+
+    /// Where bodies are at the end of this tick, for as many as there are in one call; how many of them
+    /// there were. A body without a word stays where it is. What stands on a body is carried from
+    /// its last place to this one, and clients see it glide there.
+    set-places: func(places: list<body-place>) -> u32;
+
+    record block-edit {
+        pos: block-pos,
+        /// The block there from now on; none takes it away.
+        block: option<string>,
+        /// Its data as SNBT.
+        data: option<string>,
+    }
+
+    /// Changes blocks of a body; how many are different now. A body without blocks stays.
+    change-blocks: func(body: body-id, edits: list<block-edit>) -> result<u32, string>;
+    /// Changes the data of a machine of a body, and nothing that can be seen.
+    set-machine: func(body: body-id, pos: block-pos, data: string) -> result<_, string>;
+
+    record body-facts {
+        body: body-id,
+        kind: string,
+        dimension: identifier,
+        place: place,
+        /// Where it was a tick ago.
+        before: place,
+        velocity: velocity,
+        options: body-options,
+        blocks: u32,
+        /// The lowest and the highest block of it.
+        bounds: tuple<block-pos, block-pos>,
+    }
+
+    /// The bodies of this mod whose chunks are loaded.
+    bodies: func() -> list<body-id>;
+    /// The bodies of all mods that reach into a box, with the mod each belongs to.
+    bodies-in: func(dimension: identifier, %from: vec3, to: vec3) -> list<tuple<body-id, string>>;
+    /// None for a body that is not loaded.
+    facts: func(body: body-id) -> option<body-facts>;
+    blocks: func(body: body-id) -> option<body-blocks>;
+    block-at: func(body: body-id, pos: block-pos) -> option<string>;
+    machines: func(body: body-id) -> list<carried-machine>;
+    /// The mod's bytes that are saved with the body.
+    set-data: func(body: body-id, data: list<u8>) -> bool;
+    /// Entities that go through a body, by their UUIDs: the cart that carries it. API 0.4.244: or all of a kind, by
+    /// its id (`minecraft:minecart`). They take the place of those named before, and are forgotten when the body
+    /// unloads.
+    let-through: func(body: body-id, entities: list<string>) -> bool;
+    /// Bytes for the half of the mod on the clients that see the body: at most 32 KiB. They are saved
+    /// too.
+    share: func(body: body-id, data: list<u8>) -> result<_, string>;
+    /// What `share` said last; empty without a word.
+    shared: func(body: body-id) -> option<list<u8>>;
+
+    /// Who sits in a body and where.
+    record sitter {
+        entity: string,
+        seat: vec3,
+    }
+
+    /// Seats a player or a mob in a body, at the point `seat` of it: where the bottom of whoever sits
+    /// is, as the top of a chair. It rides along, turns with the body when `turns`, and gets off by
+    /// sneaking as from a boat. An error says why not.
+    seat: func(body: body-id, entity: string, seat: vec3, turns: bool) -> result<_, string>;
+    /// It gets off; whether it sat in a body.
+    unseat: func(entity: string) -> bool;
+    sitters: func(body: body-id) -> list<sitter>;
+    /// The body somebody sits in.
+    seated-in: func(entity: string) -> option<body-id>;
+
+    /// A mod decides when a player it seated in a body of its own gets off, as the bar of a roller coaster
+    /// does: while `held`, neither sneaking nor a teleport within the dimension takes them off, nor can they
+    /// be seated elsewhere (API 0.4.244). Only `unseat`, death, another dimension, leaving the game, the end of
+    /// the body and a mod that crashes or stops let go: say it again after a restart. Nothing changes for a
+    /// mob, which stays by itself. Whether it sits in a body of this mod.
+    hold: func(entity: string, held: bool) -> bool;
+
+    /// A part of the model of an entity that is where a body is.
+    record limb {
+        /// The UUID of a player or a mob of the body's dimension.
+        entity: string,
+        /// The part by its name in the model: `head`, `left_arm` (`model-parts` has them all).
+        /// What hangs on it goes along.
+        part: string,
+        /// Parts that no body has go with this one, as they would on a body that stands. One limb of
+        /// an entity is its base; without one the first is.
+        base: bool,
+        /// Where the pivot of the part, the point it turns about, is in the body.
+        at: vec3,
+        /// How the part is turned in the body, as `model-part.rotation` is from the entity. Without a
+        /// turn the head, the arms and the legs of a player are as on one who stands and looks along +z.
+        rotation: turn,
+    }
+
+    /// A part of the model of an entity that stands still, upright, and looks along +z with its feet at
+    /// `0 0 0`.
+    record model-part {
+        /// Its name for `limb.part`; the whole way from the root where parts share a name.
+        part: string,
+        /// The part it hangs on, by its number in the list.
+        parent: option<u32>,
+        /// Where its pivot is, in blocks.
+        at: vec3,
+        /// How the part is turned from the entity.
+        rotation: turn,
+        /// The lower and the upper corner of its boxes from the pivot, along the part's own axes.
+        boxes: list<tuple<vec3, vec3>>,
+    }
+
+    /// The parts of the model a player or a mob is drawn with, parents first, with the head turned as
+    /// it is now. The server knows the models of the game, not those of mods and resource packs: an
+    /// empty list for the others. A client tells only of its own player, in the pose it is drawn in now.
+    model-parts: func(entity: string) -> list<model-part>;
+
+    /// The limbs a body has from now on, in place of those it had: clients draw these parts of the
+    /// entities, with the skin, the armour and what is held, where the body is. At most 64. They are
+    /// not saved: say them again when the body comes back, or the entity.
+    ///
+    /// An entity with a limb on any body is limp: it does not think, walk or fall, crosshairs, shots
+    /// and pushes go through it, walls do not choke it, its box is a hundredth of a block, and it may
+    /// be seated though it sneaks. It is itself again when no body has a limb of it.
+    set-limbs: func(body: body-id, limbs: list<limb>) -> result<_, string>;
+
+    /// How far a player reaches for what lies about: items, experience and arrows.
+    enum gathering {
+        /// A block to each side of its own box and of its seat, as who rides something in the game.
+        seated,
+        /// A block to each side of its own box and half a block up and down, as who stands there.
+        standing,
+        /// A block to each side of its own box and of that of the whole body.
+        body,
+    }
+    /// How players who sit in bodies of this mod gather from now on; without a word as `seated`. Only on
+    /// the server.
+    set-gathering: func(how: gathering);
+    /// Whether this client's player looks another way when the body of this mod it sits in turns, where
+    /// its seat `turns`. So it does without a word. Only on the client, for the world it is in: say it
+    /// again in the next one.
+    set-look-turns: func(turns: bool);
+    /// How the lamps of bodies light the world.
+    record shining {
+        /// So many times brighter than its block a lamp is, 0 to 2. A level is whole and at most 15.
+        times: f32,
+        /// Whether those of living bodies light it too, and which.
+        living: option<living-lamps>,
+    }
+    record living-lamps {
+        /// Only blocks at least so bright, 1 to 15.
+        least: u8,
+        /// So many of each body, at most 16384; the rest are dark. The first count: by chunk, then from the
+        /// lowest section up, in it by x, y and z.
+        most: u32,
+    }
+    /// Whether the lamps of bodies, of all mods, light the world around them, where dynamic lights of
+    /// Minecraft would: a lamp is as bright as its block tells and nothing 7.75 blocks away. None ends it, and
+    /// so it is without a word; of several mods the most counts. Forgotten when the player leaves the world.
+    /// Only on the client.
+    shine-around: func(how: option<shining>);
+
+    /// What a player sees who sits in a body.
+    record seat-view {
+        /// In first person: where in the body the eyes are, and the look tilts with it. None: over the seat.
+        eye: option<vec3>,
+        /// Whoever sits down sees the body from so far away, and has the view from before back after
+        /// getting off. None: the view stays.
+        afar: option<f64>,
+        /// No words above the hotbar while the player sits, such as those on how to get off.
+        quiet: bool,
+    }
+
+    /// How this client's player sees from the seats of bodies of this mod from now on; none: as from
+    /// any seat. Only on the client, for the world it is in: say it again in the next one.
+    set-seat-view: func(view: option<seat-view>);
+
+    record body-hit {
+        body: body-id,
+        pos: block-pos,
+        /// The side of the block in the body, not turned with it.
+        face: direction,
+        /// The point in the body.
+        point: vec3,
+        /// And in the world.
+        at: vec3,
+        block: string,
+    }
+
+    /// The first block of a body on the way between two points of the world. Blocks of the grid do
+    /// not stop it.
+    cast: func(dimension: identifier, %from: vec3, to: vec3) -> option<body-hit>;
+}
+
+/// What happens to the bodies of a mod, on the server (API 0.4.244). A mod that exports it is built for
+/// the world `moving-mod`.
+interface body-handler {
+    use types.{player, hand, vec3, block-pos, item-stack};
+    use moving.{body-id, body-hit};
+
+    record body-click {
+        player: player,
+        hand: hand,
+        hit: body-hit,
+        /// What the player holds in that hand.
+        item: item-stack,
+        sneaking: bool,
+    }
+
+    record contact {
+        body: body-id,
+        /// The UUID of what touches it.
+        entity: string,
+        is-player: bool,
+        /// The block of the body it touches; none when that is not one of them any more.
+        pos: option<block-pos>,
+        /// Away from the body, in the world.
+        normal: vec3,
+        /// How the body moves there, blocks a tick.
+        motion: vec3,
+        /// How much faster it is than the entity along `normal`.
+        clash: f64,
+        /// It stands on the body.
+        standing: bool,
+        /// It did not touch the body in the last three ticks.
+        fresh: bool,
+        /// How far it fell before it landed on the body; 0 when it did not land now.
+        fallen: f32,
+    }
+
+    /// A player uses a block of a body; whether the mod did something with it. The hand swings then,
+    /// and nothing else comes of the click.
+    used: func(click: body-click) -> bool;
+    /// A player hits a block of a body; whether the mod did something with it. What is behind the body is hit
+    /// all the same, and is dug through it.
+    hit: func(click: body-click) -> bool;
+    /// What touches bodies with `contacts`, once a tick for all of them; no call without any.
+    contacts: func(contacts: list<contact>);
+    /// Bodies came with their chunks. Their data is in `facts`.
+    loaded: func(bodies: list<body-id>);
+    /// The engine is about to save these bodies, with the world or because their chunks go: what the
+    /// mod keeps of them it writes down now, with `set-data`. So it need not do that whenever
+    /// something changes.
+    saving: func(bodies: list<body-id>);
+    /// Bodies went with their chunks; they are saved.
+    unloaded: func(bodies: list<body-id>);
+    /// Somebody got off a body by its own will, or because the body is gone.
+    got-off: func(body: body-id, entity: string, seat: vec3);
+}

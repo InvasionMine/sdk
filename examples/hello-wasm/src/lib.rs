@@ -51,6 +51,11 @@ impl Guest for Hello {
             Event::Tick(666) => loop {
                 std::hint::black_box(());
             },
+            // And one for the limit of memory.
+            Event::Tick(667) => {
+                drop(std::hint::black_box(vec![1_u8; 100 << 20]));
+                Outcome::Pass
+            }
             _ => Outcome::Pass,
         }
     }

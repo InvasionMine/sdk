@@ -23,12 +23,15 @@
 //! held and run faster while it sprints, as the quantum boots and leggings of IndustrialCraft
 //! (`game::set_jump_push`, `game::set_sprint_push`, API 0.4.226). `/jetpack` makes whatever charged item the player
 //! wears on the chest a jetpack that hovers (`game::set_jetpack`, API 0.4.226), and says so when the ground ends
-//! the hovering.
+//! the hovering. `/cruise` makes the flight of creative mode four times as fast (`game::set_fly_speed`,
+//! API 0.4.244).
 
 use tachyon_sdk::prelude::*;
 
 /// Blocks per tick, as in creative mode.
 const SPEED: f32 = 0.05;
+/// The speed of `/cruise`.
+const CRUISE: f32 = 0.2;
 
 /// Blocks per tick up a wall, about as fast as up a ladder.
 const CLIMB_SPEED: f32 = 0.12;
@@ -92,6 +95,9 @@ impl Mod for Wings {
             .runs()
             .register()?;
         Command::new("swift", "Makes you fast in the air, or as you were")
+            .runs()
+            .register()?;
+        Command::new("cruise", "Makes your creative flight fast, or as it was")
             .runs()
             .register()?;
         Command::new("stride", "Pushes you while you walk forward, or no more")
@@ -165,6 +171,7 @@ impl Mod for Wings {
             "undying" => return undying(&player.uuid),
             "shield" => return shield(&player.uuid),
             "swift" => return swift(&player.uuid),
+            "cruise" => return cruise(&player.uuid),
             "stride" => return stride(&player.uuid),
             "jetpack" => return jetpack(&player.uuid),
             "jumps" => return jumps(&player.uuid),
@@ -330,6 +337,17 @@ fn jetpack(player: &str) -> Result<i32, String> {
 }
 
 /// Makes the player fast in the air, or as before.
+fn cruise(player: &str) -> Result<i32, String> {
+    let is_fast = game::flight_of(player).is_some_and(|own| own.speed == CRUISE);
+    game::set_fly_speed(player, if is_fast { SPEED } else { CRUISE })?;
+    let said = match is_fast {
+        true => "Your flight is as it was",
+        false => "Your flight is fast",
+    };
+    reply(&Styled::new(said).into());
+    Ok(i32::from(!is_fast))
+}
+
 fn swift(player: &str) -> Result<i32, String> {
     let key = format!("swift:{player}");
     let has = storage::get(&key).is_some();

@@ -156,6 +156,12 @@ interface biome-handler {
 /// Since 0.4.99 the file may list the only blocks the carver cuts: `"replaceable"`, a block id, a
 /// `#tag` or a list of both. Such a carver is carved after the others, and the blocks it returns
 /// that are not in the list stay. Without it, it cuts what the game's carvers cut.
+///
+/// Since API 0.4.244 these calls answer while `carve` runs, for the dimension of the request: `write` of
+/// `log`; `height` of `world` for the columns of the chunk being carved, as the surface left them before
+/// any carver (of land seen from afar, which has no chunk, as `generated-height`); `generated-height` for
+/// any column, so that a crater lies on the ground of the chunk it starts in, whichever chunk is carved;
+/// `generated-biome`; all of `registries`. What else a feature may ask finds nothing loaded.
 interface carver-handler {
     use types.{identifier};
 
@@ -209,8 +215,8 @@ interface carver-handler {
 /// chunk whose features are placed and the eight around it, so at least 16 blocks to each side of any
 /// place in that chunk. These calls work then, for the dimension of the request: `write` of `log`;
 /// `is-loaded`, `get-block`, `get-blocks`, `biome`, `height`, `bounds`, `is-sturdy`, `block-info` and
-/// `block-properties` of `world`, and since API 0.4.232 `set-biome`, `generated-biome`, `structures-at` and
-/// `structure-starts`; all of `registries`. Beyond those nine chunks nothing is loaded.
+/// `block-properties` of `world`, since API 0.4.232 `set-biome`, `generated-biome`, `structures-at` and
+/// `structure-starts`, and since API 0.4.244 `generated-height`; all of `registries`. Beyond those nine chunks nothing is loaded.
 /// `get` and `all` of `settings` work always (API 0.4.218), with the config as the server started the
 /// world's code with it, so that a feature heeds the mod's settings; mark those `restart`. Every other
 /// call traps, and a call that traps puts nothing.

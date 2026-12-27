@@ -1,0 +1,104 @@
+// Part of the package tachyon:api (its description is in api.wit): HTTP requests and websockets.
+
+/// HTTP requests and websockets (API 0.4.244), for the mods the owner of the server allows them by name in
+/// `mod-web.toml`, and to the addresses the rules there allow: without a word of theirs nothing that is
+/// private, and everything else. The engine looks at the address a name leads to, not at the name, and
+/// again at every redirect. Threads of the engine do the work and the game never waits. Everything that
+/// is begun has a number, and `next` says what became of it.
+///
+/// Both copies of a mod have it (`background`): what one began, the other may hear of and close. On the
+/// client nobody is allowed.
+interface web {
+    /// A request.
+    record request {
+        /// `http://` or `https://`, whose certificate is checked.
+        url: string,
+        method: string,
+        /// Names and values, in their order. `host`, `connection`, `content-length` and
+        /// `transfer-encoding` are the engine's.
+        headers: list<tuple<string, list<u8>>>,
+        body: option<list<u8>>,
+        /// How many redirects to follow; 0 for none.
+        redirects: u32,
+        /// Milliseconds to wait for a connection, and then for more of the answer; 0 for ever.
+        timeout: u32,
+    }
+
+    /// The answer to a request, unpacked if it came packed.
+    record response {
+        status: u16,
+        reason: string,
+        headers: list<tuple<string, list<u8>>>,
+        body: list<u8>,
+    }
+
+    /// A websocket that is open.
+    record opened {
+        headers: list<tuple<string, list<u8>>>,
+        /// The bytes a message may have, either way.
+        most: u32,
+    }
+
+    /// Why a websocket is no longer open.
+    record closed {
+        status: option<u16>,
+        reason: option<string>,
+    }
+
+    /// A message of a websocket.
+    record message {
+        binary: bool,
+        bytes: list<u8>,
+    }
+
+    /// What became of something. Nothing follows any but `opened` and `message`.
+    variant event {
+        /// The rules allow the address of `check`.
+        allowed,
+        answered(response),
+        opened(opened),
+        message(message),
+        closed(closed),
+        /// It came to nothing: an address nobody may ask, no connection, no answer in time, too much of
+        /// one, or no websocket there.
+        failed(string),
+    }
+
+    /// Whether the owner of the server allows this mod to ask the web.
+    allowed: func() -> bool;
+
+    /// Asks whether the rules allow an address: its number. `allowed` or `failed` follows. An error when
+    /// it is no address, or too much is under way.
+    check: func(url: string) -> result<u64, string>;
+
+    /// Sends a request: its number. `answered` or `failed` follows.
+    ask: func(request: request) -> result<u64, string>;
+
+    /// Opens a websocket, `ws://` or `wss://`: its number. `opened` or `failed` follows, then messages
+    /// and `closed`. `timeout` is that of a request.
+    open: func(
+        url: string,
+        headers: list<tuple<string, list<u8>>>,
+        timeout: u32,
+    ) -> result<u64, string>;
+
+    /// Sends a message through a websocket. An error when it is not open, the message is too large, or
+    /// 512 are on their way already.
+    say: func(socket: u64, binary: bool, bytes: list<u8>) -> result<_, string>;
+
+    /// Ends something: nothing more is heard of it, not even what came already. False when it is over.
+    close: func(number: u64) -> bool;
+
+    /// Ends everything, for a copy that begins anew and knows no numbers.
+    close-all: func();
+
+    /// The next thing that became of something, with its number. What nobody asks for waits; past 64 MiB
+    /// of it websockets are read no further.
+    next: func() -> option<tuple<u64, event>>;
+}
+
+/// An optional export beside `web` (API 0.4.244): the world `web-mod`.
+interface web-handler {
+    /// Something waits for `web.next`. Called once a tick at most, and only when something came since.
+    news: func();
+}

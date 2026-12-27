@@ -59,6 +59,21 @@ interface machines {
     /// The machines of this mod that its code runs, `factory:crusher` and the others of its
     /// `mod.toml` (API 0.4.145). It is known before there is a world, in `init`.
     declared: func() -> list<identifier>;
+    /// While `machine-handler.tick` runs, the places in its list of the machines with `neighbors = true`
+    /// that a block beside them changed for since their last turn (API 0.4.244). A machine that also gets
+    /// turns for its slots and ports looks at its neighbours again for these only. Empty at any other
+    /// time and on the client.
+    heard-neighbors: func() -> list<u32>;
+    /// Beside that, for machines with `signal_steps = true`: the redstone signal the block had at each of the
+    /// block updates since its last turn, in their order (API 0.4.244). Within one tick a signal falls along a
+    /// wire step by step, and blocks of the game see every step; the last one is what `machine.power` says.
+    /// At most 256 a turn: of more the first ones are left out.
+    signal-steps: func() -> list<tuple<u32, list<u8>>>;
+    /// With `on`, `machine-world-handler.run` of this mod comes for a dimension without any machine
+    /// too, until the mod says otherwise or the dimension goes (API 0.4.244): while it has bodies there
+    /// (`moving`), or somebody holds a tool of it that shows what is around. False where nothing is
+    /// loaded and on the client.
+    keep-running: func(dimension: identifier, on: bool) -> bool;
     /// The machines in a box of at most 4096 chunks, both corners included, loaded chunks only.
     in-box: func(dimension: identifier, min: block-pos, max: block-pos) -> list<machine>;
     /// Changes the value called `name` and wakes the machine when that is a change; false when
@@ -96,6 +111,29 @@ interface machines {
     /// that is no machine or is not loaded is left out; a property or value the block does not
     /// have refuses the whole call. How many blocks it changed.
     set-states: func(changes: list<tuple<block-ref, string>>) -> result<u32, string>;
+    /// What the blocks beside one hear of its other state (API 0.4.244).
+    enum state-news {
+        /// Its shape is another: fences reach for it, an observer sees it. No block update (the flags 2).
+        shape,
+        /// A block update, but none looks at its shape and an observer sees nothing (the flags 19).
+        update,
+        /// Neither (the flags 18).
+        nothing,
+    }
+    /// Changes properties of the blocks of machines as `set-states` does, with other flags of
+    /// `setBlock`: those beside them hear only what `news` says (API 0.4.244).
+    set-states-with: func(changes: list<tuple<block-ref, string>>, news: state-news) -> result<u32, string>;
+    /// Moves a machine of this mod to another place in its dimension with all it has, in this call
+    /// (API 0.4.244): its slots, values and bytes, its name, owner and signals, and the menus players have
+    /// open. `block` is what stands there, a block of the same machine as `mod:id[facing=north]`,
+    /// so it turns as well. What was at `to` is gone and leaves nothing: the mod looks first
+    /// whether it may go there. Air stays behind, or the water the block was in. The blocks around
+    /// both places hear of it; the mod itself gets neither `removed` nor `placed` and no turn. False,
+    /// and nothing moved, when the mod has yet to hear of a machine that came or went at one of the
+    /// two places: try again in the next tick. An error where no machine of the mod stands, for
+    /// another machine at `to`, a bus or part, a block of no such machine and a chunk not loaded.
+    /// On the server only.
+    move-to: func(block: block-ref, to: block-pos, state: string) -> result<bool, string>;
 
     /// What a `config` slot asks for (API 0.4.116): a thing and how much of it.
     record picture {
@@ -270,7 +308,8 @@ interface machines {
     /// Lets go of the click on a block that `used` of `machine-handler` is told of (API 0.4.226): the
     /// machine does nothing more with it whatever `used` answers, no menu opens and no bucket is
     /// filled, and the game goes on with what the hand holds, as on any block without a menu: a block
-    /// is placed against it. For a machine that refuses a player. False outside of `used` and for a
+    /// is placed against it. A block that is `like` a button or a lever is not pressed either (API 0.4.244).
+    /// For a machine that refuses a player. False outside of `used` and for a
     /// player who did not click. On the server only.
     pass-click: func(player: string) -> bool;
 
@@ -531,6 +570,66 @@ interface machines {
     /// Like the gates it is not saved. Refused for a machine without `gates`, for more numbers
     /// than slots and for 0; nothing changes then. On the server only.
     set-limits: func(block: block-ref, most: list<option<u32>>) -> result<_, string>;
+    /// What automation puts into a slot, of what the slot accepts at all (API 0.4.244).
+    record slot-filter {
+        /// Only these items, whatever their components, and those of `only-exact`; nothing at all of
+        /// an empty list, and all without a list.
+        only: option<list<identifier>>,
+        /// Items whose components have to be the same.
+        only-exact: list<item-stack>,
+        /// None of these.
+        except: list<identifier>,
+        except-exact: list<item-stack>,
+        /// The most of a stack automation fills it to, if that is less than the slot holds.
+        most: option<u32>,
+    }
+
+    /// Says what hoppers, pipes and other mods put into the slots of a machine, one filter for each slot
+    /// in their order, all of them at once (API 0.4.244): for filters players set, and for what
+    /// depends on the other slots. Slots after the last take all they accept. It goes with `faces`
+    /// and `gates`, and players in the menu do not go by it. Not saved: a mod says it in `placed` and
+    /// `loaded` and again when it changes. Refused for more filters than slots, items nobody knows
+    /// and a `most` of 0; nothing changes then. On the server only.
+    set-filters: func(block: block-ref, filters: list<slot-filter>) -> result<_, string>;
+    /// Shuts slots and ports of a machine for a while (API 0.4.244), for one that gives and takes nothing
+    /// while it does not work: hoppers, pipes and other mods neither fill nor empty the slots, and
+    /// through the ports nothing goes, from a bucket in the hand neither. Slots by their places,
+    /// ports by theirs among `[[machines.ports]]`; what is in neither list is open again. It goes
+    /// with `faces`, `gates` and the filters, and players in the menu do not go by it. Not saved: a
+    /// mod says it in `placed` and `loaded` and again when it changes. Refused for slots and ports the
+    /// machine does not have; nothing changes then. On the server only.
+    set-shut: func(block: block-ref, slots: list<u32>, ports: list<u32>) -> result<_, string>;
+    /// The same for all machines of a kind of this mod (API 0.4.244), beside what `set-filters` says of
+    /// one: what goes in has to pass both. Until the next call or until the server stops: a mod
+    /// says it as it starts to run in a world. On the server only.
+    set-kind-filters: func(machine: identifier, filters: list<slot-filter>) -> result<_, string>;
+
+    /// What becomes of the slots and numbers of a machine when its block goes (API 0.4.244).
+    record machine-keeps {
+        /// Slots whose things stay with the block's item. They never drop by themselves, not even
+        /// when the block leaves no item.
+        slots: list<u32>,
+        /// Slots that show what another keeps already, or that the code of the mod puts into the item
+        /// itself: they go with the block.
+        lost: list<u32>,
+        /// Numbers that stay with the item, by their names.
+        values: list<string>,
+    }
+
+    /// What of a machine with `keep_data = true` stays with the block's item beside the mod's data
+    /// (API 0.4.244), for a mod whose settings say it. For all machines of the kind, until the next
+    /// call or until the server stops: a mod says it as it starts to run in a world. Refused for
+    /// another mod's machine, one without `keep_data` unless there are only `lost` ones, and for slots
+    /// and numbers it does not have. On the server only.
+    set-keeps: func(machine: identifier, keeps: machine-keeps) -> result<_, string>;
+    /// The item this machine was put down from, by a player or by a machine for one, one of it with its components, while `placed`
+    /// tells of it (API 0.4.244); none at any other time. On the server only.
+    placed-from: func(block: block-ref) -> option<item-stack>;
+    /// Components the item of this block gets when it drops, in the text of `item-stack`, as the
+    /// enchantments of the item it was placed from (API 0.4.244); empty for none. Not saved, as the
+    /// filters. Refused for a machine without `keep_data` and for components nobody knows. On the
+    /// server only.
+    set-drop-components: func(block: block-ref, components: string) -> result<_, string>;
     /// Slots of a machine with `gates = true` that ask the mod about each thing before hoppers, pipes and
     /// other mods bring it in, besides what their gates say (API 0.4.240), all of them at once: for rules no
     /// list can say, as a cell that takes no other cell with something in it. A thing nobody has asked
@@ -576,10 +675,51 @@ interface machines {
     /// of a part of a mod (`part-place`) the part gives them (API 0.4.132): its bus gives the level
     /// of the part's side out of that side, and the other five are of no use.
     set-signals: func(changes: list<tuple<block-ref, list<option<u8>>>>) -> u32;
+
+    /// A signal out of one side of a machine (API 0.4.244).
+    record side-signal {
+        /// 0 to 15.
+        level: u8,
+        /// It goes through the block there as well, as a repeater's does (`getDirectSignal`).
+        strong: bool,
+    }
+    /// Who is told of the signals of a machine (API 0.4.244).
+    enum signal-news {
+        /// The blocks beside it and behind the sides that are others now, as with `set-signals`.
+        changes,
+        /// Nobody: who looks for another reason gets the new ones all the same.
+        nobody,
+        /// All beside it and behind its strong sides, though nothing may have changed
+        /// (`updateNeighborsAt`).
+        everybody,
+    }
+    /// The signals of a machine (API 0.4.244).
+    record given-signals {
+        block: block-ref,
+        /// Six in the order of `direction`; none for a side that has nothing to do with redstone.
+        sides: list<option<side-signal>>,
+        news: signal-news,
+    }
+    /// The same as `set-signals`, with a strength of its own for each side and a say in who is told
+    /// (API 0.4.244). A side is strong only on a machine with `signals = "strong"`. A part of a mod on
+    /// a bus gives its level alone: the bus tells its neighbours itself. How many it changed.
+    give-signals: func(changes: list<given-signals>) -> u32;
     /// The redstone signal the block at `block` gets from its neighbour on `side`, 0 to 15, as
     /// a redstone lamp there would read it (API 0.4.119); 0 where the neighbour is not loaded.
     /// At the place of a part of a mod, what its bus gets (API 0.4.132).
     signal-in: func(block: block-ref, side: direction) -> u8;
+    /// What a neighbour gives a block (API 0.4.244).
+    record power {
+        /// What it gives by itself, as in `signal-in`.
+        straight: u8,
+        /// Of a neighbour that lets signals through, the strong ones it gets from its own six
+        /// neighbours, in the order of `direction`; empty for one that does not. The best of all
+        /// seven is what the block gets (`Level.getSignal`).
+        through: list<u8>,
+    }
+    /// The signal the block at `block` gets from its neighbour on `side` with what goes through that
+    /// (API 0.4.244); nothing where the neighbour is not loaded.
+    power-in: func(block: block-ref, side: direction) -> power;
 
     /// Where the machine of the part of a mod on a side of a bus is (API 0.4.129): there it hears
     /// `placed`, `used`, `removed` and its turns, keeps its slots, values and data and answers
@@ -692,6 +832,9 @@ interface machines {
     texture-of: func(block: block-ref) -> option<identifier>;
     /// Lets a machine with `retextured` look like a block, or with none like its own model (API 0.4.179).
     /// False where no such machine stands. On the server only.
+    /// API 0.4.244: for a block with `tachyon:cut` in its `blockstates` file words follow each block and `-` stands
+    /// for none, `minecraft:stone+apart|-|minecraft:glass`: `apart` joins the pictures of that place to nothing,
+    /// any other word shows the pieces with such a `tag`. The words of one place are 1024 letters at most.
     set-texture: func(block: block-ref, texture: option<identifier>) -> bool;
     /// The name a machine got with a named item or an anvil, as plain text (API 0.4.152), at its
     /// place (`part-place`) that of a part on a bus; menus show it in place of their title. None
@@ -901,6 +1044,9 @@ interface machines {
     pick-up: func(machine: block-ref, slots: list<u32>, min: vec3, max: vec3) -> u32;
     /// Takes the experience orbs in that box out of the world: their points.
     pick-up-experience: func(machine: block-ref, min: vec3, max: vec3) -> u32;
+    /// The same for a machine with room for `most` points only (API 0.4.244): the last orb keeps what is
+    /// over and stays.
+    pick-up-experience-up-to: func(machine: block-ref, min: vec3, max: vec3, most: u32) -> u32;
     /// Gives a machine a turn whenever a thing that lies in the world touches a box (API 0.4.149): for
     /// machines that gather what falls on them, in place of a look every few ticks. The lower and
     /// the upper corner in pixels of its block, -16 to 32, so up to a block around it; none ends
@@ -909,6 +1055,28 @@ interface machines {
     /// those of its bus, and the part gets the turn. False where no machine with code stands. On
     /// the server only.
     watch-items: func(block: block-ref, box: option<tuple<vec3, vec3>>) -> bool;
+    /// As `watch-items`, for more than what lies there (API 0.4.244): with `others` a turn comes in
+    /// every tick in which a creature, a player or anything else that is no item touches the box, as
+    /// `entityInside` of a block of the game is called; with `items` what lies there counts as
+    /// it does for `watch-items`. Spectators touch nothing. For blades and drills that hurt who
+    /// comes near, in place of a look every tick. One machine has one box: this call and
+    /// `watch-items` replace each other's. On the server only.
+    watch-touches: func(block: block-ref, box: option<tuple<vec3, vec3>>, items: bool, others: bool) -> bool;
+    /// The turn `watch-items` and `watch-touches` give this machine comes in the very tick in which
+    /// something touches the box, not in the next one (API 0.4.244), as a block entity of the game sees in its
+    /// own tick what moved before it. It holds until the box is set anew: say it right after that. False
+    /// where no machine watches a box. On the server only.
+    watch-early: func(block: block-ref) -> bool;
+    /// Gives a machine a turn when a block in one of the boxes changes, and in every tick in which
+    /// anything touches one (API 0.4.244): items, creatures, players that are no spectators; an item that
+    /// lies still counts every fourth tick. For what works along a line, as a beam of light or a
+    /// stream of air, in place of a look at each of its blocks every tick. The lower and the upper corner
+    /// of each box in pixels from the corner of its block, up to 256 blocks away along each axis; a
+    /// block counts when a box reaches into it. The boxes take the place of those before, an empty list
+    /// ends it; the box of `watch-items` is apart. It is not saved: a mod says it in `placed` and in
+    /// `loaded`. Chunks that load or go wake nobody. False where no machine with code stands, and when
+    /// the boxes reach into more than 4096 blocks: then none are watched. On the server only.
+    watch-far: func(block: block-ref, boxes: list<tuple<vec3, vec3>>) -> bool;
 
     /// Opens a menu of `[[player_menus]]`, of any mod, for a player: the player's own slots of
     /// it, wherever the player is. False when there is no such menu or player, or the player
@@ -926,8 +1094,10 @@ interface machines {
     /// `menu-slot-handler.changed` does, and nothing of it is kept (API 0.4.229).
     set-player-menu-slot: func(player: string, menu: identifier, index: u32, item: item-stack) -> result<bool, string>;
     /// Opens a menu of the game for a player, with no block behind it, wherever the player is
-    /// (API 0.4.229): for now only `minecraft:crafting`, the grid of a crafting table, as the
-    /// Philosopher's Stone of ProjectE opens it from the hand. The title, or the game's. The menu
+    /// (API 0.4.229): `minecraft:crafting`, the grid of a crafting table, as the
+    /// Philosopher's Stone of ProjectE opens it from the hand, and (API 0.4.244) `minecraft:stonecutter`,
+    /// `minecraft:grindstone`, `minecraft:smithing`, `minecraft:loom` and `minecraft:cartography_table`,
+    /// as for such blocks aboard something that moves. The title, or the game's. The menu
     /// before it closes, as when the player opens a block; this one stays open however far the
     /// player goes, and what lies in the grid goes back to the player when it closes. It is a menu
     /// of the game: `menu-handler` of no mod hears of it, and `menu-of` shows it without a block.
@@ -952,7 +1122,8 @@ interface machines {
     /// look at the same slots. Of the slots of an owner who is not online the mod hears `changed`
     /// when the menu opens, no clicks and no text, and only `shown` slots of the answer count.
     ///
-    /// An error for a menu that this mod does not declare, for a viewer who is dead or not online,
+    /// An error for a menu that neither this mod declares nor one with its code (`code_of`, API 0.4.244),
+    /// for a viewer who is dead or not online,
     /// for an owner who is dead or who is not online and has no file in the world, and for the window
     /// of an order (`window = "order"`) with the client of the game. On the server only.
     open-menu-of: func(viewer: string, owner: string, menu: identifier, title: option<text>) -> result<_, string>;
@@ -1091,7 +1262,8 @@ interface machine-world-handler {
 
     /// The machines of one dimension shall work a tick. `time` is the age of the world in ticks, as
     /// `Level.getGameTime` has it. Dimensions without any machine of a mod are left out, but for the
-    /// two ticks after the last one went; those with machines of other mods only are not. A mod that is
+    /// two ticks after the last one went and those of `machines.keep-running`; those with machines of
+    /// other mods only are not. A mod that is
     /// out of its time for the tick misses it.
     run: func(dimension: identifier, time: u64);
 }
@@ -1241,7 +1413,8 @@ interface menu-text-handler {
 /// Energy, fluids and things on their way between machines (`[[machines.ports]]`, `[[fluids]]`
 /// and `[[pipes]]` in `mod.toml`). The engine moves them without a call into a mod; here a mod
 /// looks at them. The amounts are values of the machines: a turn or `machines.set-value` changes
-/// them. Nothing to see on the client. Since 0.4.13.
+/// them. On the client (API 0.4.244) only what mods declared about fluids: `fluids`, `traits`, `sounds-of`,
+/// and `number-of` and `data-of` for fluids without data, with the numbers the server has. Since 0.4.13.
 interface networks {
     use types.{identifier};
     use inventory.{block-ref, block-face};
@@ -1382,10 +1555,10 @@ interface networks {
     /// have one number, and do not mix with the same fluid with other data. An empty `data` is the
     /// number of `fluids`. The numbers hold while the server runs; keep the id and the data where
     /// you keep them yourself. Refused for a fluid nobody declared, data that is no compound or
-    /// longer than 8 KiB, and when 32767 fluids with data are there already.
+    /// longer than 8 KiB, and when 32767 fluids with data are there already; on the client for any data.
     number-of: func(fluid: identifier, data: string) -> result<s32, string>;
     /// What a number of a fluid stands for: the fluid and its data, an empty one for those of
-    /// `fluids` (API 0.4.180). None for 0 and for a number nobody gave.
+    /// `fluids` (API 0.4.180). None for 0 and for a number nobody gave, on the client for all with data.
     data-of: func(number: s32) -> option<fluid-data>;
 
     /// The sounds of a vessel with a fluid (API 0.4.197).
@@ -1439,6 +1612,62 @@ interface fluid-offer-handler {
     /// missing takes nothing. The answer is for now: nothing is held back for later. What the mod
     /// asks the game for meanwhile is read, and what it changes is done.
     offered: func(offers: list<fluid-offer>) -> list<u32>;
+}
+
+/// An optional export, on the server (API 0.4.244): ports of fluid with `code = true` in `mod.toml`, whose tanks
+/// only the code of the mod knows, as an `IFluidHandler` of NeoForge: one that takes everything, that draws
+/// out of the world, that lets a fluid into one of its tanks only, or that is another tank by the side it is
+/// asked from. The engine keeps nothing of them. It asks about them once a tick for a network of pipes that
+/// reaches one, and when the code of a mod looks, pours or draws there (`networks.tanks-at`, `pour-at`,
+/// `fill-at`, `draw-at`); a port nothing reaches costs nothing. While the mod itself runs its ports are not
+/// asked: they hold and take nothing then. A mod with such ports but without this export has empty ones. The
+/// world is `fluid-store-mod`.
+interface fluid-store-handler {
+    use types.{direction, block-pos};
+    use inventory.{block-ref};
+
+    /// A port as it is reached.
+    record fluid-store {
+        machine: block-ref,
+        /// The port's place among the machine's `[[machines.ports]]`, counting from 0.
+        port: u32,
+        /// The side of the machine, or of the hatch of its structure, that is asked.
+        face: option<direction>,
+    }
+
+    record store-tank {
+        /// The number of its fluid with its data (`networks.fluids`), 0 for an empty tank.
+        fluid: s32,
+        /// What it holds and what it has room for in all, in thousandths of a bucket.
+        amount: u32,
+        capacity: u32,
+        /// How much of its fluid would come out through this side now, from all the tanks of the port together.
+        gives: u32,
+    }
+
+    record store-tanks {
+        tanks: list<store-tank>,
+        /// The block whose tanks these are, when it is another: the blocks of one big tank are one store, and a
+        /// network that reaches two of them counts what is in it once.
+        holder: option<block-pos>,
+    }
+
+    record store-move {
+        store: fluid-store,
+        fluid: s32,
+        amount: u32,
+        /// Out of the port, else into it.
+        out: bool,
+        /// Nothing changes yet: only how much would go.
+        simulate: bool,
+    }
+
+    /// The tanks of each port, in the same order.
+    tanks: func(stores: list<fluid-store>) -> list<store-tanks>;
+    /// Moves fluid, one after another: how much went of each, no more than its `amount`. What would go in or
+    /// come out by `gives` and by `simulate` has to go when it is asked for in the same tick, for on the other end
+    /// of the pipe it is counted on. What the mod asks the game for meanwhile is read, and what it changes is done.
+    moved: func(moves: list<store-move>) -> list<u32>;
 }
 
 /// Recipes of every type: the game's and those of mods (`recipe_types` in `mod.toml`). They come

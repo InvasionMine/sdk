@@ -1,8 +1,10 @@
 //! Primes: long work that does not hold up the game (`background`, API 0.4.151). `/primes 5000000` gives
 //! the number to a second copy of the mod on a thread of its own, and the player who asked hears the
-//! answer when it is there. That copy knows nothing of the game, so the task has all it needs.
+//! answer when it is there. That copy knows nothing of the game, so the task has all it needs. What it
+//! counted it keeps in a file with the world (`[background]` in `mod.toml`, API 0.4.244).
 
 use std::collections::BTreeMap;
+use std::io::Write;
 
 use tachyon_sdk::prelude::*;
 
@@ -32,6 +34,23 @@ fn primes_below(end: u32) -> u32 {
     count
 }
 
+/// In the folder of the mod with the world: `<world>/primes/counted.txt`.
+const COUNTED: &str = "/counted.txt";
+
+/// What was counted once is in the file. Without a folder it is counted again.
+fn known(below: u32) -> Option<u32> {
+    let lines = std::fs::read_to_string(COUNTED).ok()?;
+    let mut lines = lines.lines().filter_map(|line| line.split_once(' '));
+    let (_, count) = lines.find(|(number, _)| number.parse() == Ok(below))?;
+    count.parse().ok()
+}
+
+fn keep(below: u32, count: u32) -> std::io::Result<()> {
+    let mut file = std::fs::OpenOptions::new();
+    let mut file = file.append(true).create(true).open(COUNTED)?;
+    writeln!(file, "{below} {count}")
+}
+
 impl Mod for Primes {
     fn start(_: Config) -> Result<Self, String> {
         Command::new("primes", "Counts the prime numbers below a number")
@@ -54,7 +73,13 @@ impl Mod for Primes {
 impl Background for Primes {
     fn work(_: &str, task: Vec<u8>) -> Vec<u8> {
         let below = task.try_into().expect("the four bytes of a number");
-        primes_below(u32::from_le_bytes(below)).to_le_bytes().into()
+        let below = u32::from_le_bytes(below);
+        let count = known(below).unwrap_or_else(|| {
+            let count = primes_below(below);
+            let _ = keep(below, count);
+            count
+        });
+        count.to_le_bytes().into()
     }
 
     fn work_done(&mut self, number: u64, answer: Result<Vec<u8>, String>) {

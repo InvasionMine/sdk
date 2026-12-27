@@ -106,7 +106,12 @@ impl Renewer {
         let Some(fields) = value.as_object_mut() else {
             return;
         };
+        let is_root = fields.get("parent").is_none_or(Value::is_null);
         if let Some(display) = fields.get_mut("display").and_then(Value::as_object_mut) {
+            // Older versions passed over that of the others, today such an advancement is not read.
+            if !is_root {
+                display.remove("background");
+            }
             self.display(display);
         }
         let criteria = fields.get_mut("criteria").and_then(Value::as_object_mut);
@@ -292,6 +297,15 @@ mod tests {
     }
 
     #[test]
+    fn a_root_keeps_its_background() {
+        let (new, _) = renewed(json!({
+            "display": { "background": "minecraft:textures/blocks/dirt.png" },
+            "criteria": {}
+        }));
+        assert_eq!(new["display"]["background"], "minecraft:block/dirt");
+    }
+
+    #[test]
     fn an_advancement_of_1_20_is_read_today() {
         let (new, notes) = renewed(json!({
             "parent": "lamps:root",
@@ -323,7 +337,6 @@ mod tests {
                 "parent": "lamps:root",
                 "display": {
                     "icon": { "id": "lamps:white_lamp" },
-                    "background": "minecraft:block/dirt",
                     "title": { "translate": "advancements.lamps.lamp" },
                     "description": { "translate": "advancements.lamps.lamp.description" }
                 },

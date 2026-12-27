@@ -1,0 +1,505 @@
+// Part of the package tachyon:api (its description is in api.wit): bodies of blocks that live.
+
+/// Living bodies (API 0.4.244): ships, cars and debris. The blocks of one are blocks of the level like all
+/// others, in a plot far away from everything, so machines among them run, wires carry current, menus
+/// open and players build on it, and whatever a mod does with blocks works there with the places of the
+/// plot. Players see the body where physics takes it: it has a mass by the blocks it is made of, falls,
+/// floats, turns over and comes to rest.
+///
+/// `origin` of `body-facts` is the block of the level that the body counts from. A place `b` of the plot
+/// is the point `p = b - origin` of the body, and that is seen at
+/// `position + rotation · (p - pivot)`. The pivot is the centre of mass. The interface `moving` answers
+/// for living bodies too (`facts`, `blocks`, `cast`, `seat`, `share`, `put-back`, `remove`), counted from the origin.
+/// `set-places`, `change-blocks` and `set-machine` are refused: its blocks are changed in the plot, with
+/// `world.set-block`.
+///
+/// Speeds here are in blocks a second and radians a second, masses in the units of the data files
+/// (a full block of stone is 1), impulses in mass times speed. What a block weighs, how it slides,
+/// bounces and floats is said by data packs in `physics_block_properties` (`docs/MODDING.md` of the
+/// SDK), and so are gravity and air of a dimension in `dimension_physics`.
+///
+/// Each function takes all bodies of a mod at once: call it once a tick. On a client `all`, `facts`, `body-at`,
+/// `picture` and `in-world` tell of the bodies it was shown, as they are at the end of its tick, a tick behind the
+/// server; it knows no names, masses and inertia (they are 0). Everything else is refused there.
+interface physics {
+    use types.{identifier, block-pos, vec3};
+    use moving.{body-id, body-options, body-blocks, carried-machine, turn};
+
+    /// Takes blocks out of the world, or out of another living body, and lets them live as one. `anchor` is
+    /// the block it is built around. A body cut out of another goes on as those blocks went. At most
+    /// 1024 blocks from side to side. Entities that hang on the blocks go with them.
+    assemble: func(dimension: identifier, anchor: block-pos, blocks: list<block-pos>, options: body-options) -> result<body-id, string>;
+    /// A living body of blocks that were not in the world; `position` is where its centre of mass is. The blocks
+    /// are put into the middle of a plot, so block `0 0 0` of the list is not `0 0 0` of the body: `facts` tells
+    /// where its `pivot` came to be, `moving.blocks` where the blocks did.
+    create: func(dimension: identifier, position: vec3, rotation: turn, blocks: body-blocks, machines: list<carried-machine>, options: body-options) -> result<body-id, string>;
+    /// The body goes and its blocks break as if somebody had dug them; whether there was one.
+    shatter: func(body: body-id) -> bool;
+
+    /// Living bodies that go to another dimension together.
+    record journey {
+        /// All of them: what a rope or a joint ties to one of these comes only when it is named too, see
+        /// `connected`.
+        bodies: list<body-id>,
+        dimension: identifier,
+        /// A point where they are, and where it is in the other dimension.
+        %from: vec3,
+        to: vec3,
+        /// How they are turned about that point on the way, their speeds as well; none leaves them as they are.
+        rotation: option<turn>,
+    }
+
+    /// Sends bodies to another dimension at once, all of them or none. They keep their numbers, names, speeds, blocks and
+    /// what these hold, dry places and what hangs in their plots. For each, the shift of its plot: what was
+    /// at `b` is at `b + shift` there. Joints and ropes are gone, bodies of blocks that move on them (`moving`) stay behind,
+    /// and so does everyone who stands on them or sits: `entities.teleport` takes those along. All mods hear
+    /// `physics-handler.crossed` at the end of the tick. An error is a body that is gone, bodies of several dimensions,
+    /// the dimension they are in, one that cannot be loaded or is too low for them, and a call within
+    /// `physics-handler.step`.
+    send: func(journey: journey) -> result<list<tuple<body-id, block-pos>>, string>;
+    /// Asks for a dimension where a body will arrive, so that `send` does not wait for it: it is made ready while the game
+    /// goes on. With `at` the land there is made too and stays for 15 seconds; ask for it every second or so until the
+    /// body goes, a dimension that is not ready yet has none. False when there is no such dimension. API 0.4.244.
+    expect: func(dimension: identifier, at: option<vec3>) -> bool;
+    /// The bodies that joints and ropes of any mod hold to one another, this one first; empty when it is gone.
+    connected: func(body: body-id) -> list<body-id>;
+
+    record living-facts {
+        body: body-id,
+        /// The mod that made it.
+        owner: string,
+        /// What players call it (`/sable name`).
+        name: option<string>,
+        origin: block-pos,
+        position: vec3,
+        rotation: turn,
+        /// The centre of mass, a point of the body.
+        pivot: vec3,
+        linear: vec3,
+        angular: vec3,
+        mass: f64,
+        /// The rows of its inertia about the centre of mass, along its own axes.
+        inertia: tuple<vec3, vec3, vec3>,
+        asleep: bool,
+        /// The box of the world it is seen in, from its lowest corner to its highest.
+        around: tuple<vec3, vec3>,
+        /// The same box where physics had the body a tick ago: some mods of Minecraft look for bodies by it.
+        around-before: tuple<vec3, vec3>,
+    }
+
+    /// The living bodies of a dimension that are loaded, those of all mods.
+    all: func(dimension: identifier) -> list<body-id>;
+    /// What there is of each, in the order asked for; those not loaded are left out.
+    facts: func(bodies: list<body-id>) -> list<living-facts>;
+    /// The body a block of the level belongs to, by its place in a plot.
+    body-at: func(dimension: identifier, pos: block-pos) -> option<body-id>;
+    /// Where points of plots are seen, in one call for all; a point of the world stays as it is.
+    in-world: func(dimension: identifier, points: list<vec3>) -> list<vec3>;
+    rename: func(body: body-id, name: option<string>) -> bool;
+
+    /// How `picture` looks at a body. Nothing gets smaller with its distance.
+    record body-view {
+        body: body-id,
+        /// Where it is seen from, a place of the plot.
+        eye: vec3,
+        /// How the eye is turned from looking north, along the axes of the plot.
+        turned: turn,
+        /// How many blocks there are from the middle of the picture to its upper side.
+        reach: f32,
+        /// Blocks from the eye: what is nearer than the one or farther than the other is not seen.
+        near: f32,
+        far: f32,
+        /// In pixels, 1 to 512 each.
+        width: u32,
+        height: u32,
+        /// Without 16 colors here all is as bright as in daylight. With them it is as a night with only its own
+        /// lamps: `0xRRGGBB` for what the light of blocks of each level, 0 to 15, makes of what it falls on. No
+        /// side is then darker than another by itself, and corners between blocks are as in the world.
+        lamps: list<u32>,
+        /// How much of the colors of `lamps` blocks have, 0 to 1; parts of machines and `sheets` have all.
+        blocks-lit: f32,
+        /// Up to 256 pictures that hang on it.
+        sheets: list<body-sheet>,
+    }
+
+    /// A flat picture on a body, seen from its front only.
+    record body-sheet {
+        /// Four places of the plot, from the upper left one against the clock.
+        corners: list<vec3>,
+        /// What part of the texture it shows: left, top, right and bottom, from 0 to 1.
+        part: tuple<f32, f32, f32, f32>,
+        /// As in items: `mod:entity/name`.
+        texture: identifier,
+    }
+
+    record body-picture {
+        /// Goes up with every picture this client makes.
+        version: u32,
+        /// Red, green, blue and alpha of each pixel, row after row from the upper left one.
+        pixels: list<u8>,
+        /// How far away each pixel is, from 0 at `near` to 1 at `far`; 1 where nothing is.
+        depths: list<f32>,
+    }
+
+    /// On a client: the blocks of a body as they look in daylight, with the still parts of machines, in the last
+    /// picture made for just this view. None while there is none and when its version is `known`. The client
+    /// paints beside the game, once more when the blocks have changed, and forgets a view nobody asked for in
+    /// ten seconds. At most 8 views at a time.
+    picture: func(view: body-view, known: u32) -> option<body-picture>;
+
+    record force {
+        body: body-id,
+        /// Pushes along this for the whole of the next tick, in mass times blocks a second squared.
+        force: vec3,
+        /// Turns about this axis, as `force`.
+        torque: vec3,
+        /// Where `force` acts, a point of the body; none is the centre of mass.
+        at: option<vec3>,
+        /// Both are along the axes of the body and turn with it, else along those of the world.
+        local: bool,
+        /// What the force is of, for `felt`: `sable:propulsion` and the like, or a name of the mod.
+        group: option<identifier>,
+    }
+
+    /// Forces for the next tick, in every sub-step of it; how many bodies there were. A body that sleeps
+    /// wakes.
+    push: func(forces: list<force>) -> u32;
+    /// The same at once: `force` and `torque` are impulses.
+    strike: func(impulses: list<force>) -> u32;
+
+    /// Impulses for the sub-step to come, only within `physics-handler.step`; how many bodies there were. Those of
+    /// a body and a group are put together, and a body that sleeps wakes only when that sum is another than it was in the
+    /// sub-step before: one that hangs still on its engines may sleep.
+    queue: func(impulses: list<force>) -> u32;
+
+    /// Whether `physics-handler.step` is called for this mod before each sub-step, in every dimension where bodies,
+    /// ropes or boxes move. It is off until then, and goes off again with the mod.
+    watch-steps: func(on: bool);
+
+    /// Keeps the forces on a body for `felt`, as long as somebody looks at them.
+    watch-forces: func(body: body-id, on: bool) -> bool;
+
+    /// A force that acts on a body, along its axes, at a point of it.
+    record felt-force {
+        /// `sable:lift` and `sable:drag` of sails, `sable:drag` and `sable:levitation` of blocks that float,
+        /// or the group of a force of a mod.
+        group: identifier,
+        at: vec3,
+        force: vec3,
+    }
+
+    /// The forces on a watched body in the last tick, those of mods with a group and a point included. Of what
+    /// `queue` gave the last sub-step counts, as the force that gives as much in it.
+    /// Weight, water and what the body leans on are not among them.
+    felt: func(body: body-id) -> list<felt-force>;
+
+    record motion {
+        body: body-id,
+        /// None leaves it as it is.
+        position: option<vec3>,
+        rotation: option<turn>,
+        linear: option<vec3>,
+        angular: option<vec3>,
+    }
+
+    /// Puts bodies somewhere and gives them a speed; how many there were.
+    set-motions: func(motions: list<motion>) -> u32;
+
+    /// Ways two joined bodies can go against each other: along the axes of the joint and about them.
+    enum way {
+        linear-x,
+        linear-y,
+        linear-z,
+        angular-x,
+        angular-y,
+        angular-z,
+    }
+
+    record joint-end {
+        /// None is the world itself.
+        body: option<body-id>,
+        /// A point of the body, counted from its `origin`, or of the world.
+        at: vec3,
+        /// How the axes of the joint are turned there.
+        rotation: turn,
+    }
+
+    record motor {
+        way: way,
+        /// Where it wants the second end to be, in blocks or radians.
+        position: f64,
+        /// How hard it pulls there and how much it slows down, for each unit of the mass on it.
+        stiffness: f64,
+        damping: f64,
+        /// It pushes no harder than so; none is as hard as it takes.
+        most: option<f64>,
+    }
+
+    record joint {
+        first: joint-end,
+        second: joint-end,
+        /// Ways that are shut. All six make two bodies one, all but `angular-x` a hinge.
+        locked: list<way>,
+        /// The way, and how far it goes both ways.
+        limits: list<tuple<way, f64, f64>>,
+        motors: list<motor>,
+        /// The two bump into each other still.
+        contacts: bool,
+    }
+
+    type joint-id = u64;
+
+    /// Joins two bodies, or a body and the world. Joints are not saved: a mod joins its bodies again when
+    /// they come (`physics-handler.came`), and a joint is gone with either body.
+    join: func(dimension: identifier, joint: joint) -> result<joint-id, string>;
+    /// Joints as they are to be from now on, for as many as there are in one call; how many there were.
+    /// The two bodies stay.
+    change-joints: func(joints: list<tuple<joint-id, joint>>) -> u32;
+    part: func(joint: joint-id) -> bool;
+    /// How hard each joint had to pull in the last tick, along its axes and about them.
+    strain: func(joints: list<joint-id>) -> list<tuple<vec3, vec3>>;
+
+    record sail {
+        /// A block of the body.
+        pos: block-pos,
+        /// Away from its surface.
+        normal: vec3,
+        /// How much air holds it back along the normal, along everything, and how much it lifts.
+        drag: f64,
+        friction: f64,
+        lift: f64,
+    }
+
+    /// The surfaces of a body that air pushes on, in place of those named before; besides its
+    /// blocks that are sails by a data pack (`tachyon:sail` in `physics_block_properties`). Those of a body
+    /// that a mod moves in the plot of a living one push at that one, by the cells of its own blocks.
+    set-sails: func(body: body-id, sails: list<sail>) -> bool;
+
+    /// Whether living bodies and what they fly into pass through a body that a mod moves, as those of Create do not. It
+    /// still weighs with the living one it is on, and entities stand on it as before. Nobody keeps that: say
+    /// it again once the body is there after a load.
+    set-passed: func(body: body-id, passed: bool) -> bool;
+
+    /// Blocks of bodies that are flywheels, by their places in the plots: how fast each turns, in radians a second
+    /// about the axes of the plot, or none for one that no longer counts. A body gets the change of what
+    /// its wheels turn by their own mass and inertia as a twist, so give the way opposite to the one the wheel
+    /// is seen to turn. A wheel that comes with a speed gives none. It is forgotten when its block is
+    /// another, and when the body goes. How many stand on a body.
+    turn-wheels: func(dimension: identifier, wheels: list<tuple<block-pos, option<vec3>>>) -> u32;
+
+    type rope-id = u64;
+
+    /// What an end of a rope is tied to.
+    record rope-tie {
+        /// None is the world itself.
+        body: option<body-id>,
+        /// A point of the body, or of the world.
+        at: vec3,
+    }
+
+    record rope {
+        /// Points of the world it goes through, from its start to its end, 2 to 1024. The first link is as long as the
+        /// first two are apart, all others are a block long, wherever their points are.
+        points: list<vec3>,
+        /// How far around each point it bumps into blocks.
+        radius: f64,
+        start: option<rope-tie>,
+        end: option<rope-tie>,
+    }
+
+    variant rope-change {
+        /// The first link gets this long evenly during the next tick, as a winch winds; at once when it is new
+        /// since the last one, or when this is said before a sub-step (`living-bodies.step`).
+        first-link(f64),
+        /// One more point before the first one. What the start is tied to holds that from now on.
+        add-first(vec3),
+        /// Without its first point, while there are more than two.
+        drop-first,
+        /// Ties an end somewhere else, or lets go of it. Of the two the one tied last holds firmer.
+        tie-start(option<rope-tie>),
+        tie-end(option<rope-tie>),
+        /// It hangs still no longer.
+        wake,
+    }
+
+    /// Hangs a rope. Players see nothing of it: draw it through its points. It is not saved, and it is gone when a chunk
+    /// it is in goes; an end that was tied to a body that is gone is loose.
+    hang: func(dimension: identifier, rope: rope) -> result<rope-id, string>;
+    /// In the order they are given; how many could be done.
+    change-ropes: func(changes: list<tuple<rope-id, rope-change>>) -> u32;
+    /// Where the points of ropes are; none for one that is gone.
+    rope-points: func(ropes: list<rope-id>) -> list<list<vec3>>;
+    take-down: func(rope: rope-id) -> bool;
+
+    type box-id = u64;
+
+    record box-motion {
+        /// None leaves it as it is.
+        position: option<vec3>,
+        rotation: option<turn>,
+        linear: option<vec3>,
+        angular: option<vec3>,
+    }
+
+    record box-place {
+        position: vec3,
+        rotation: turn,
+        linear: vec3,
+        angular: vec3,
+    }
+
+    /// A single box without blocks, unseen by players, that bodies, ropes and the world bump into; `half` is how far it
+    /// goes from its middle each way. It falls like a body does. Not saved, and gone with the chunk it is in.
+    add-box: func(dimension: identifier, half: vec3, mass: f64, position: vec3, rotation: turn) -> result<box-id, string>;
+    /// Puts boxes somewhere and gives them a speed; how many there were.
+    set-boxes: func(motions: list<tuple<box-id, box-motion>>) -> u32;
+    /// Where boxes are, in the order asked for; none for one that is gone.
+    box-places: func(boxes: list<box-id>) -> list<option<box-place>>;
+    take-box: func(id: box-id) -> bool;
+
+    type dry-id = u64;
+
+    /// Keeps blocks dry, those of a living body by their places in its plot or those of the world: who has
+    /// the middle or the feet in one of them feels no water or lava of the world, whose eyes are there see none,
+    /// and players see no water that a hull goes through. The fluids themselves stay where they are, and
+    /// blocks do not notice. All places are of one body or of the world, at most 512 blocks from side
+    /// to side. Not saved: a dry place is gone with its body, and a mod makes it again.
+    keep-dry: func(dimension: identifier, places: list<block-pos>) -> result<dry-id, string>;
+    let-water-in: func(place: dry-id) -> bool;
+
+    /// The air in a dry place, whatever that of the dimension is (`world.set-air`).
+    record dry-air {
+        /// The gravity of everything in there, in blocks a tick squared: a player has 0.08 in the game, a
+        /// dropped item 0.04. None leaves everything its own.
+        gravity: option<f64>,
+        /// Whether one breathes there; none is as outside.
+        breathable: option<bool>,
+    }
+
+    /// Whether there is such a place of the mod. An error is a gravity past -1 or 1.
+    set-dry-air: func(place: dry-id, air: dry-air) -> result<bool, string>;
+    /// Those of some dry places that are to be looked at again: a block of the body in one or beside it is solid
+    /// now or no longer, or the place is gone.
+    changed-dry: func(places: list<dry-id>) -> list<dry-id>;
+    /// Whether points of a dimension are in dry places, for each.
+    are-dry: func(dimension: identifier, points: list<vec3>) -> list<bool>;
+
+    record surroundings {
+        gravity: vec3,
+        /// Of the air, 1 at the sea.
+        pressure: f64,
+    }
+
+    /// What bodies feel at a height of a dimension.
+    around: func(dimension: identifier, y: f64) -> surroundings;
+
+    record material {
+        /// A full block of stone is 1.
+        mass: f64,
+        friction: f64,
+        restitution: f64,
+    }
+
+    /// What data packs say of blocks (`physics_block_properties`, API 0.4.244), for those that are at such places now; none
+    /// for one that is not loaded. At most 4096 places.
+    materials: func(dimension: identifier, places: list<block-pos>) -> list<option<material>>;
+
+    /// What data packs say of a block as it is put down (API 0.4.244).
+    record block-weight {
+        /// A full block of stone is 1.
+        mass: f64,
+        friction: f64,
+        restitution: f64,
+        /// Things run through it: in a body it weighs nothing.
+        hollow: bool,
+        fragile: bool,
+        /// What it lifts by itself: the strength of its `floating_materials` times its scale, or 0.
+        lift: f64,
+    }
+
+    /// The same by the ids of blocks, wherever they are (API 0.4.244); none for one that there is not. At most 4096 at
+    /// a time.
+    weights: func(blocks: list<identifier>) -> list<option<block-weight>>;
+}
+
+/// What happens to living bodies, on the server (API 0.4.244). A mod that exports it is built for the world
+/// `physics-mod`, and hears of the bodies of all mods.
+interface physics-handler {
+    use types.{identifier, block-pos, vec3};
+    use moving.{body-id, turn};
+
+    /// Bodies are there: made, or loaded with their chunks when `saved`.
+    came: func(dimension: identifier, bodies: list<body-id>, saved: bool);
+    /// Bodies are gone, or went with their chunks when `saved`.
+    went: func(dimension: identifier, bodies: list<body-id>, saved: bool);
+    /// A body was cut in two: the second one is new and has some of the blocks of the first. What was at
+    /// `b` in the plot of the first is at `b + shift` in that of the second.
+    split: func(dimension: identifier, %from: body-id, into: body-id, shift: block-pos);
+    /// Bodies went from one dimension to another together (`physics.send`): what was at `b` in the plot of one
+    /// is at `b + shift` there. They did not go and come, neither `went` nor `came` tells of them.
+    crossed: func(%from: identifier, to: identifier, bodies: list<tuple<body-id, block-pos>>, way: passage);
+
+    /// The way of bodies into another dimension (`physics.journey`): what was at `p` in the world is at
+    /// `to + rotation · (p - from)` there.
+    record passage {
+        %from: vec3,
+        to: vec3,
+        rotation: turn,
+    }
+
+    record impact {
+        body: body-id,
+        /// What it met; none is the world.
+        other: option<body-id>,
+        /// The blocks that met, by their places in the level.
+        pos: block-pos,
+        other-pos: block-pos,
+        /// Where, in the world.
+        at: vec3,
+        /// From `body` to the other.
+        normal: vec3,
+        /// How hard, as `force`.
+        force: f64,
+    }
+
+    /// Before each sub-step of a tick, for a mod that asked for it (`physics.watch-steps`). Physics goes on for that
+    /// many seconds after it. `physics.facts` tells where bodies are and how fast they go at that moment, and what
+    /// `physics.queue` and `physics.strike` give counts in this sub-step: a law that holds a body, as a spring or a brake does,
+    /// belongs here and gives its force times `seconds`. It is called twice a tick by default, so do all bodies in one go.
+    step: func(dimension: identifier, seconds: f64);
+
+    /// Hits of the last tick, once for all of them; no call without any.
+    impacts: func(dimension: identifier, impacts: list<impact>);
+
+    /// A block that something ran into at 4 blocks a second or more: one of a body, or of the world by a
+    /// body.
+    record knock {
+        pos: block-pos,
+        /// Where, along the axes of the level or of its plot.
+        at: vec3,
+        /// Along the way out of the block, in blocks a second.
+        speed: f64,
+    }
+
+    /// Knocks of the last tick at blocks of which a data pack says `tachyon:knocks`
+    /// (`physics_block_properties`), one for each two blocks that met and each of the two steps of a tick:
+    /// a bell rings, a shell goes off. No call without any. One that is `sable:fragile` as well gives way as glass does,
+    /// is told of once, and the mod breaks it.
+    knocks: func(dimension: identifier, knocks: list<knock>);
+
+    /// How the surface of a block goes that stands still, in blocks a second along the axes of the level
+    /// or of its plot.
+    record surface {
+        /// On its upper half.
+        over: vec3,
+        /// Below that.
+        under: vec3,
+    }
+
+    /// Asked once a tick, before the bodies move, for the blocks that a living body leans on or may come to
+    /// in this tick and for those of its own that touch something or are about to, when a data pack says
+    /// `tachyon:surface` of them (`physics_block_properties`): a belt takes along what lies on it. In the
+    /// order asked for; none is for blocks of others. The answer holds in this tick, and a new one wakes a
+    /// body that sleeps there.
+    surfaces: func(dimension: identifier, places: list<block-pos>) -> list<option<surface>>;
+}

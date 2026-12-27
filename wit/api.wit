@@ -86,6 +86,7 @@ interface types {
         /// 0 to 20.
         food: s32,
         experience-level: s32,
+        /// The key to sneak is down, in flight and in water too.
         sneaking: bool,
         /// The hotbar slot in the main hand, 0 to 8.
         selected-slot: u32,
@@ -253,7 +254,8 @@ interface background-handler {
 
 /// Other mods. Since 0.3.
 interface mods {
-    /// The version of a loaded and running mod, or none.
+    /// The version of a loaded and running mod, or none. That of a mod without code too, while it is
+    /// installed and on (API 0.4.244): as it was when this mod started.
     version: func(id: string) -> option<string>;
     /// Queues a message for a mod on the same side (another one or this one). It arrives as
     /// `event.mod-message` right after the current call returns, in the same tick. Returns
@@ -261,7 +263,8 @@ interface mods {
     send: func(target: string, kind: string, payload: list<u8>) -> bool;
     /// Asks a mod on the same side and waits for its answer; the mod gets `event.mod-call`.
     /// Fails when the mod does not run, was built for an API before 0.4, refuses, does not
-    /// answer, or is itself waiting for this call to end. At most 64 KiB each way. Since 0.4.
+    /// answer, or is itself waiting for this call to end. At most 4 MiB each way (API 0.4.244; 64
+    /// KiB before). Since 0.4.
     call: func(target: string, kind: string, payload: list<u8>) -> result<list<u8>, string>;
     /// Ids of the running mods, sorted. Since 0.4.
     running: func() -> list<string>;

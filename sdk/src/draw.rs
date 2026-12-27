@@ -34,6 +34,8 @@ pub mod flags {
     /// Drawn after what [`GLOWS`], so that it covers that too (API 0.4.232): a pane in front of lights,
     /// the picture of a wall in front of stars. It hides nothing behind it from what is drawn later.
     pub const OVER: u32 = 512;
+    /// Glints as an enchanted item does (API 0.4.244): quads and boxes.
+    pub const GLINTS: u32 = 1024;
 }
 
 /// Where an end of a beam is, or what a drawing follows (API 0.4.150): a place, or an entity by its UUID
@@ -125,6 +127,65 @@ impl Default for StripPoint {
     }
 }
 
+/// How a [`Drawing::jet`] burns (API 0.4.244).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JetShape {
+    /// Four corners, wide in the middle: fire.
+    Square,
+    /// Round and thin: a needle.
+    Round,
+    /// Four corners and hollow: ions.
+    Sheath,
+}
+
+/// The flame of an engine (API 0.4.244). The shader is the client's: by the color it burns blue (more blue than red and
+/// more green than red), like plasma (more blue than red and green) or like fire (any other).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Jet {
+    /// Where it begins.
+    pub at: [f32; 3],
+    /// Which way it burns, of any length.
+    pub way: [f32; 3],
+    pub shape: JetShape,
+    /// 0 to 1.
+    pub power: f32,
+    /// In blocks.
+    pub length: f32,
+    pub radius: f32,
+    pub color: u32,
+}
+
+/// How a [`Drawing::wake`] looks (API 0.4.244).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WakeLook {
+    /// Half its width in blocks where it is new.
+    pub radius: f32,
+    pub color: u32,
+    /// The same of a brighter ribbon in it; 0 for none.
+    pub core: f32,
+    pub core_color: u32,
+    /// Ticks until a point of it is gone.
+    pub life: f32,
+}
+
+/// A point of a [`Drawing::wake`] (API 0.4.244): what an engine blew out there.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WakePoint {
+    pub at: [f32; 3],
+    /// How far it is carried on in a tick, by the speed the engine had.
+    pub carried: [f32; 3],
+    /// Which way it was blown and how far in its first tick.
+    pub way: [f32; 3],
+    pub step: f32,
+    /// What part of a step is left in the next, 0 to 1.
+    pub keeps: f32,
+    /// In ticks, when the layer has gone over to this drawing ([`Drawing::glide`]).
+    pub age: f32,
+}
+
+/// Points of one operation 23 at most.
+const MOST_WAKE: usize = 64;
+
 /// Points of one operation 16 at most.
 const MOST_POINTS: usize = 1024;
 
@@ -156,6 +217,16 @@ impl Drawing {
         let mut hasher = DefaultHasher::new();
         name.hash(&mut hasher);
         self.part = Some(hasher.finish());
+    }
+
+    /// What comes after it, up to the next `home` or [`Drawing::part`], counts from this place of the level
+    /// instead of the origin (API 0.4.244), as beams and what follows the origin do. It may be as far away as
+    /// it likes: name one near to what is drawn. In the plot of a living body (`physics`) it is seen where
+    /// that body is, and all of it goes and turns with it.
+    pub fn home(&mut self, at: [f64; 3]) {
+        self.code(20);
+        let words = |v: f64| [v.to_bits() as u32, (v.to_bits() >> 32) as u32];
+        self.ops.extend(at.into_iter().flat_map(words));
     }
 
     fn code(&mut self, code: u32) {
@@ -345,6 +416,33 @@ impl Drawing {
         self.string(block);
     }
 
+    /// A block whose colors are multiplied by `color` and which is as see-through as its alpha says (API 0.4.244):
+    /// the ghost of a block that is not there yet. Flags: `THROUGH` (then fully bright), `LIT`.
+    pub fn tinted_block(&mut self, min: [f32; 3], size: f32, color: u32, flags: u32, block: &str) {
+        let [x, y, z] = min;
+        self.op(19, &[x, y, z, size]);
+        self.ops.extend([color, flags]);
+        self.string(block);
+    }
+
+    /// [`Drawing::tinted_block`] turned about its middle by a quaternion x, y, z, w (API 0.4.244): what tumbles
+    /// through the air. `min` is its lower corner before it turns.
+    pub fn turned_block(
+        &mut self,
+        min: [f32; 3],
+        size: f32,
+        turn: [f32; 4],
+        color: u32,
+        flags: u32,
+        block: &str,
+    ) {
+        self.op(21, &min);
+        self.ops.extend([size.to_bits(), color]);
+        self.ops.extend(turn.map(f32::to_bits));
+        self.ops.push(flags);
+        self.string(block);
+    }
+
     /// Text on a plane (API 0.4.138): its lines run along `right`, its top is towards `up`, and it is
     /// seen from the side that `right × up` points to, as the amount on a storage monitor of AE2.
     /// A scale of 1 is as big as a name over a player. Flags: `THROUGH`, `LIT`.
@@ -435,6 +533,7 @@ impl Drawing {
     /// of the cell of the item's model: x to the right, y up, z to the front, all 0 to 1; the front
     /// of a flat item is at z 0.53. Shows [`Drawing::quad`], `cuboid`, `picture`, `moving_picture`,
     /// `label`, `flat_label` and `flat_item`; those that face the camera face the front of the item.
+    /// The holder may be an item frame (API 0.4.244), with `off_hand` false.
     pub fn on_item(&mut self, holder: &str, off_hand: bool, item: &str) {
         self.code(14);
         self.string(holder);
@@ -475,6 +574,40 @@ impl Drawing {
         self.ops
             .extend([frames.ticks, frames.spin].map(f32::to_bits));
         self.string(texture);
+    }
+
+    /// The flame of an engine (API 0.4.244). It is added to what is behind it and moves in every frame by itself.
+    pub fn jet(&mut self, jet: &Jet) {
+        self.op(22, &[jet.at, jet.way].concat());
+        self.ops.push(jet.shape as u32);
+        let numbers = [jet.power, jet.length, jet.radius];
+        self.ops.extend(numbers.map(f32::to_bits));
+        self.ops.push(jet.color);
+    }
+
+    /// What an engine left behind on its way (API 0.4.244): a glowing ribbon through points, the oldest first, that
+    /// faces the camera. Of more than 64 the newest show, fewer than two are nothing. With [`Drawing::glide`]
+    /// called every tick the points drift in every frame.
+    pub fn wake(&mut self, look: WakeLook, points: &[WakePoint]) {
+        let points = &points[points.len().saturating_sub(MOST_WAKE)..];
+        if points.len() < 2 {
+            return;
+        }
+        self.op(23, &[look.radius]);
+        let words = [
+            look.color,
+            look.core.to_bits(),
+            look.core_color,
+            look.life.to_bits(),
+            points.len() as u32,
+        ];
+        self.ops.extend(words);
+        for point in points {
+            let numbers = [point.at, point.carried, point.way].concat();
+            self.ops.extend(numbers.into_iter().map(f32::to_bits));
+            let numbers = [point.step, point.keeps, point.age];
+            self.ops.extend(numbers.map(f32::to_bits));
+        }
     }
 
     /// Puts the drawing on one of the mod's 64 layers in place of what was there; an empty one
@@ -540,6 +673,18 @@ mod tests {
     }
 
     #[test]
+    fn a_home_is_six_words_after_its_part() {
+        let mut drawing = Drawing::new();
+        drawing.part(1);
+        drawing.home([2.0e7, 0.5, -1.0]);
+        assert_eq!((drawing.ops[0], drawing.ops[3]), (18, 20));
+        let word = |n: usize| u64::from(drawing.ops[4 + n]);
+        let number = |n: usize| f64::from_bits(word(2 * n) | word(2 * n + 1) << 32);
+        assert_eq!([0, 1, 2].map(number), [2.0e7, 0.5, -1.0]);
+        assert_eq!(drawing.ops.len(), 10);
+    }
+
+    #[test]
     fn operations_are_numbers_and_one_text() {
         let mut drawing = Drawing::new();
         drawing.block([0.0; 3], 1.0, flags::LIT, "a:b");
@@ -549,6 +694,44 @@ mod tests {
         let label = [6, one, one, one, two, 3, 4, flags::THROUGH, 3, 2];
         assert_eq!(drawing.ops, [&block[..], &label[..]].concat());
         assert_eq!(drawing.text, "a:bhi");
+    }
+
+    #[test]
+    fn engines_have_flames_and_trails() {
+        let mut drawing = Drawing::new();
+        drawing.jet(&Jet {
+            at: [0.0; 3],
+            way: [0.0, 0.0, 1.0],
+            shape: JetShape::Sheath,
+            power: 1.0,
+            length: 2.0,
+            radius: 0.5,
+            color: 7,
+        });
+        let [half, one, two] = [0.5f32, 1.0, 2.0].map(f32::to_bits);
+        assert_eq!(drawing.ops, [22, 0, 0, 0, 0, 0, one, 2, one, two, half, 7]);
+        let look = WakeLook {
+            radius: 0.5,
+            color: 8,
+            core: 0.0,
+            core_color: 9,
+            life: 1.0,
+        };
+        let point = WakePoint {
+            at: [0.0; 3],
+            carried: [0.0; 3],
+            way: [1.0, 0.0, 0.0],
+            step: 0.5,
+            keeps: 1.0,
+            age: 2.0,
+        };
+        drawing = Drawing::new();
+        drawing.wake(look, &[point]);
+        assert!(drawing.is_empty());
+        drawing.wake(look, &[point; 80]);
+        assert_eq!(drawing.ops[..7], [23, half, 8, 0, 9, one, 64]);
+        assert_eq!(drawing.ops.len(), 7 + 64 * 12);
+        assert_eq!(drawing.ops[13..19], [one, 0, 0, half, one, two]);
     }
 
     #[test]

@@ -110,6 +110,7 @@ world slot-mod {
 world schematic-mod {
     include client-mod;
     import schematics;
+    import builds;
     export schematic-handler;
     export input-handler;
 }
@@ -147,6 +148,13 @@ world expiry-mod {
     include game-mod;
     import lying;
     export expiry-handler;
+}
+
+/// A mod that hears in every tick of things that lie in the world (API 0.4.244).
+world lying-tick-mod {
+    include game-mod;
+    import lying;
+    export lying-tick-handler;
 }
 
 /// A mod whose TNT goes off in its own way (API 0.4.159).
@@ -287,6 +295,18 @@ world dispense-mod {
     export dispense-handler;
 }
 
+/// A mod that says what bone meal does to its blocks (API 0.4.244).
+world bone-meal-mod {
+    include game-mod;
+    export bone-meal-handler;
+}
+
+/// A mod that hears players hit entities (API 0.4.244).
+world entity-hit-mod {
+    include game-mod;
+    export entity-hit-handler;
+}
+
 /// A mod whose code makes recipes of crafting grids (API 0.4.137).
 world crafting-mod {
     include game-mod;
@@ -316,6 +336,13 @@ world background-mod {
     include game-mod;
     import background;
     export background-handler;
+}
+
+/// A mod that asks the web and hears when something came from there (API 0.4.244).
+world web-mod {
+    include game-mod;
+    import web;
+    export web-handler;
 }
 
 /// A mod that says how much looting counts for what a mob leaves (API 0.4.194).
@@ -433,6 +460,59 @@ world carry-mod {
     export carry-handler;
 }
 
+/// A client mod whose menus or windows take the whole keyboard (API 0.4.244): `keyboard`.
+world keyboard-mod {
+    include game-mod;
+    import keyboard;
+    export keyboard-handler;
+}
+
+/// A mod with bodies of blocks off the grid (API 0.4.244): `moving`.
+world moving-mod {
+    include game-mod;
+    import moving;
+    export body-handler;
+}
+
+/// A mod with bodies of blocks that live (API 0.4.244): `physics` and `moving`.
+world physics-mod {
+    include moving-mod;
+    import physics;
+    export physics-handler;
+}
+
+/// A mod that moves models from code (API 0.4.244): `look-parts`.
+world look-parts-mod {
+    include game-mod;
+    import look-parts;
+}
+
+/// A client mod with a stage in its window (API 0.4.244): `stages`, `moving` and `look-parts`.
+world stage-mod {
+    include client-mod;
+    import stages;
+    import moving;
+    import look-parts;
+}
+
+/// A client mod with windows that hold the world still and go on by themselves (API 0.4.244).
+world window-tick-mod {
+    include client-mod;
+    export window-tick-handler;
+}
+
+/// A client mod with a sky of its own (API 0.4.244): `skies`.
+world sky-mod {
+    include client-mod;
+    import skies;
+}
+
+/// A client mod that animates what is held (API 0.4.244): `held-looks`.
+world held-looks-mod {
+    include game-mod;
+    import held-looks;
+}
+
 /// A mod that takes part in clicks on the menus of its machines (since API 0.4.115).
 world menu-slot-mod {
     include game-mod;
@@ -483,6 +563,12 @@ world step-mod {
     export step-handler;
 }
 
+/// A mod that hears where lightning strikes (API 0.4.244).
+world lightning-mod {
+    include game-mod;
+    export lightning-handler;
+}
+
 /// A mod that hears the arrows the game's bows, crossbows and dispensers shoot (API 0.4.190).
 world launch-mod {
     include game-mod;
@@ -523,6 +609,12 @@ world dig-progress-mod {
 world fluid-offer-mod {
     include game-mod;
     export fluid-offer-handler;
+}
+
+/// A mod whose code is the tanks behind its ports with `code` (API 0.4.244).
+world fluid-store-mod {
+    include game-mod;
+    export fluid-store-handler;
 }
 
 /// A mod that hears every projectile before it hits somebody or a block (API 0.4.180).

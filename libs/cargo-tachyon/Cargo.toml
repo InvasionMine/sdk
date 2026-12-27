@@ -1,7 +1,7 @@
 [package]
 name = "cargo-tachyon"
 description = "cargo tachyon: starts, builds and packs mods for the Tachyon engine, says what a Minecraft mod does and carries its files over"
-version = "0.3.0"
+version = "0.3.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

@@ -1,0 +1,30 @@
+{
+  "textures": {
+    "particle": "minecraft:block/smooth_stone",
+    "axle": "minecraft:block/smooth_stone"
+  },
+  "elements": [
+    {
+      "from": [2, 16, 2],
+      "to": [14, 18, 14],
+      "faces": {
+        "up": { "uv": [2, 2, 14, 14], "texture": "#axle" },
+        "north": { "uv": [2, 7, 14, 9], "texture": "#axle" },
+        "south": { "uv": [2, 7, 14, 9], "texture": "#axle" },
+        "west": { "uv": [2, 7, 14, 9], "texture": "#axle" },
+        "east": { "uv": [2, 7, 14, 9], "texture": "#axle" }
+      }
+    },
+    {
+      "from": [7, 17.5, 2],
+      "to": [9, 18.5, 14],
+      "faces": {
+        "up": { "uv": [7, 2, 9, 14], "texture": "#axle" },
+        "north": { "uv": [7, 7.5, 9, 8.5], "texture": "#axle" },
+        "south": { "uv": [7, 7.5, 9, 8.5], "texture": "#axle" },
+        "west": { "uv": [2, 7.5, 14, 8.5], "texture": "#axle" },
+        "east": { "uv": [2, 7.5, 14, 8.5], "texture": "#axle" }
+      }
+    }
+  ]
+}

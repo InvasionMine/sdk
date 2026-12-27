@@ -1,0 +1,146 @@
+// Part of the package tachyon:api (its description is in api.wit): things in hands that code animates.
+
+/// Things in hands drawn by a model of GeckoLib whose controllers the client half of a mod drives (API 0.4.244),
+/// as `GeoItemRenderer` draws an item that is animated for its holder: a gun that is loaded, a drill that
+/// runs. What a holder shows stays as it was said until the next call for that hand, or until this mod or the
+/// world is gone. It shows only while the hand holds `item`, by the engine frame by frame between two ticks:
+/// say it again only when something else is to be seen. Client only.
+///
+/// Sounds, particles and instructions among the keyframes come to `animation-handler`, with the holder as the
+/// entity; what no mod takes the client does as for a mob.
+interface held-looks {
+    use types.{identifier, vec3};
+
+    /// A step from the eye of the holder to the thing in the first person. x is to the right, y up and z to the
+    /// viewer. It gets where it is to be within a tick.
+    record place {
+        /// Blocks.
+        offset: vec3,
+        /// A quaternion: x, y, z, w.
+        turn: tuple<f32, f32, f32, f32>,
+        scale: f32,
+        /// Only as much of it as the hand is lowered, as when another thing comes into it: nothing of it when
+        /// the hand is up.
+        as-lowered: bool,
+        /// After it the bob of the walk is taken back, and turns it so many times as far as the game does, 0 not
+        /// at all, without a shift: for a weapon that rocks in its own way. None leaves it as it is, and so does
+        /// the option of the player that switches the bob off.
+        bobs: option<f32>,
+    }
+
+    /// How an animation ends.
+    enum ending {
+        /// As its file says.
+        as-file,
+        /// Round and round (`thenLoop`).
+        loops,
+        /// It stays on its last frame (`thenPlayAndHold`).
+        holds,
+        /// Once, whatever the file says; then the next step, or the parts are let go.
+        once,
+    }
+
+    record animation-step {
+        /// As in the file, `reload_start`; with a `:` the whole name of keyframes of another file,
+        /// `mymod:item.staff.spin`.
+        animation: string,
+        ending: ending,
+    }
+
+    /// A controller without a transition: steps one after another (`RawAnimation`). A later layer moves the
+    /// parts over an earlier one. The same steps go on when they are said again, others begin anew. Without
+    /// steps it does nothing.
+    record layer {
+        steps: list<animation-step>,
+        /// Times as fast as the file.
+        speed: f32,
+        /// Another number begins the same steps anew.
+        again: u32,
+    }
+
+    /// What is done to a bone besides. Bones are named as parts are: `muzzleFlash` is `muzzle_flash`.
+    record part-look {
+        part: string,
+        /// It and what is on it does not show.
+        hidden: bool,
+        /// Pixels it stands further off, as `position` of its keyframes would move it.
+        offset: vec3,
+        /// Levels of block light more than there are, up to 15 in all.
+        more-light: u8,
+    }
+
+    /// A limb of the holder in place of how the game has it: `right_arm`, `left_arm` or `head`.
+    record limb {
+        part: string,
+        /// Degrees about x, y and z, as the parts of the game's models turn.
+        turn: vec3,
+        /// The turn of the head comes to it.
+        with-head: bool,
+        /// Where it turns, in pixels from the origin of the player's model, y down; none leaves it where it is.
+        pivot: option<vec3>,
+    }
+
+    /// How a player or a mob built like one stands.
+    record stance {
+        /// Degrees the body is turned from where the holder looks; none leaves it to the game.
+        body: option<f32>,
+        /// At most 8.
+        limbs: list<limb>,
+    }
+
+    /// An arm of the holder, with the sleeve and what is worn on the chest, in place of a bone: only in the
+    /// first person, where the game's own arms do not show then.
+    record arm {
+        part: string,
+        /// The right arm, or else the left one.
+        right: bool,
+        /// From where the bone turns, in blocks along its axes, y up: there stands the origin of the player's
+        /// model.
+        offset: vec3,
+        /// So much of the turn of the bone once more, about x, y and z one after another; 0 for none.
+        turned-again: f32,
+    }
+
+    record look {
+        /// Shows only while this item is in the hand.
+        item: identifier,
+        /// A model of GeckoLib as `tachyon:geo` names it, `mymod:item.staff`.
+        model: identifier,
+        /// `mymod:item/staff` for `textures/item/staff.png`; it may be see-through.
+        texture: identifier,
+        /// `<texture>_glowmask.png` lies over it at full light.
+        glows: bool,
+        layers: list<layer>,
+        parts: list<part-look>,
+        /// Blocks it is moved by in the cell of the item, before the model.
+        offset: vec3,
+        /// In the first person: from the eye to the item, one after another, in place of how the game holds,
+        /// swings and lowers it. Then comes `display` of the item's model. In the third person they lead from the
+        /// hand, whose y looks along the arm away from the body as the game turns it for an item, in place of the
+        /// step the game takes from there; an empty list leaves that as it is. A hand of others is never lowered
+        /// and has no bob.
+        hand: list<place>,
+        arms: list<arm>,
+        /// How the holder stands with it. Read in the third person only.
+        stands: option<stance>,
+    }
+
+    /// How what the player or mob `holder` (a UUID) has in a hand looks to its own eyes and to others, or with
+    /// `none` as the game would show it. At most 16 layers of 32 steps, 256 parts, 32 places and 4 arms.
+    show: func(holder: string, off-hand: bool, first-person: option<look>, third-person: option<look>) -> result<_, string>;
+    /// Seconds an animation of a model takes, by its name as in a step; none for one there is not.
+    animation-length: func(model: identifier, animation: string) -> option<f32>;
+    /// Its `sound_effects`, by time: seconds from its start, and the `effect` as the file has it. The client plays
+    /// none of them by itself in a hand.
+    animation-sounds: func(model: identifier, animation: string) -> list<tuple<f32, string>>;
+    /// Where in the world a bone of what `holder` has in a hand turns, as it was drawn last: where a shot leaves
+    /// a barrel. None while it was never drawn, for a bone there is not, or one that did not show.
+    part-at: func(holder: string, off-hand: bool, part: string) -> option<vec3>;
+    /// Whether the legs of `holder` have gone since the client knows them: `limbSwing` of a model is not 0.
+    /// It is 0 for one who has not moved sideways yet, for a passenger and for the dead. False for one the
+    /// client does not see.
+    has-stepped: func(holder: string) -> bool;
+    /// Whether the main hand of `holder` is the left one (API 0.4.244): a player who chose so, or a mob born so. False
+    /// for one the client does not see.
+    is-left-handed: func(holder: string) -> bool;
+}

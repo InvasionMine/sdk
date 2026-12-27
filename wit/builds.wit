@@ -1,0 +1,96 @@
+package tachyon:api@0.4.0;
+
+/// Files of builds, on the client and on the server (API 0.4.244): a mod reads and writes them itself, sends
+/// them from one side to the other and says what stands where. `schematics` keeps a build in the client
+/// and shows it as a ghost; here it is a value.
+///
+/// All mods of a side have one folder: `schematics` in the folder of the game, and in that of the server.
+/// A world a player plays alone has the folder of the game. Names are names of folders and of a file,
+/// divided by `/`; none leads out of the folder. A file ends with `.nbt`, `.schem`, `.litematic` or
+/// `.schematic`.
+interface builds {
+    use types.{block-pos, vec3};
+
+    record build-file {
+        /// Without the folder.
+        name: string,
+        folder: bool,
+        size: u64,
+        /// Milliseconds since 1970.
+        modified: s64,
+    }
+
+    record build-block {
+        /// From the lowest corner.
+        pos: block-pos,
+        /// Its place in `build.palette`.
+        state: u32,
+    }
+
+    record build-data {
+        pos: block-pos,
+        /// SNBT with `id`, without `x`, `y` and `z`.
+        data: string,
+    }
+
+    record build-entity {
+        /// From the lowest corner.
+        position: vec3,
+        /// SNBT with `id`.
+        data: string,
+    }
+
+    /// A ship that is in the box of a build and stands askew there. A structure file keeps it as the mod Sable does
+    /// (`sub_levels`); files of the other formats have none.
+    record build-body {
+        /// Where the lowest corner of its own box is, from that of the build.
+        position: vec3,
+        /// How it is turned about that corner: x, y, z and w.
+        rotation: tuple<f64, f64, f64, f64>,
+        size: block-pos,
+        palette: list<string>,
+        blocks: list<build-block>,
+        data: list<build-data>,
+        entities: list<build-entity>,
+    }
+
+    record build {
+        size: block-pos,
+        /// Block states, `minecraft:oak_log[axis=y]`.
+        palette: list<string>,
+        /// The blocks in it. What is not in the list is left alone where the build is put down; air is in
+        /// it when the build clears a block.
+        blocks: list<build-block>,
+        data: list<build-data>,
+        entities: list<build-entity>,
+        bodies: list<build-body>,
+    }
+
+    /// Who is to read a structure file.
+    enum build-reader {
+        /// This version of the game.
+        current,
+        /// Minecraft 1.21.1, for what is in it: the file names its blocks as that version does. The data of
+        /// blocks and entities stays as it is. We read it as a file of our own.
+        v1-21-1,
+    }
+
+    /// What a folder has, folders first, by name. The folder is empty or like `uploaded/Alex`.
+    files: func(folder: string) -> list<build-file>;
+    /// The bytes of a file, 64 MiB at most.
+    read: func(path: string) -> result<list<u8>, string>;
+    /// Writes a file and the folders it is in; one of that name is replaced once the new one is whole.
+    write: func(path: string, data: list<u8>) -> result<_, string>;
+    remove: func(path: string) -> result<_, string>;
+    /// What the bytes of a file say, brought up to this version of the game: the format is that of the
+    /// ending of `name`. Refused above four million blocks.
+    unpack: func(name: string, data: list<u8>) -> result<build, string>;
+    /// The bytes of a `.nbt` structure.
+    pack: func(build: build, reader: build-reader) -> result<list<u8>, string>;
+    /// What a schematic of the interface `schematics` has. Refused on the server, and above four million
+    /// blocks.
+    contents: func(schematic: u32) -> result<build, string>;
+    /// Opens a folder, empty for the first of them, in the file manager of the player's machine: for a
+    /// button that was clicked. It is made if it is not there. Refused on the server.
+    show-folder: func(folder: string) -> result<_, string>;
+}

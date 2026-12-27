@@ -1,0 +1,486 @@
+// Part of the package tachyon:api (its description is in api.wit): models that the graphics card moves.
+
+/// Parts from code (API 0.4.244): block models that clients draw at a block and move by themselves, as
+/// the parts of a machine's look (`[[machines.look.parts]]` in `mod.toml`) are drawn. What is said of
+/// a part goes to clients once and again only when it changes; a steady turn, a picture that runs
+/// and the way from one pose to the next cost neither the server nor a frame anything.
+///
+/// A part is known by its block, its name and its number. With the name of a part of the look of the
+/// machine that stands there, a pose moves that part, the first of that name with the number 0; only
+/// parts for the block and its state (`blocks`, `state`) are counted. A part that is given a model here
+/// is one more, and takes the place of one of the look with its name and number. A block need not be a
+/// machine.
+///
+/// A part may be a stack in place of a model (`thing`), and any part may ride a path of its block
+/// (`path`, `ride`): a belt, a chute, a chain. The server says where it is, how fast it goes and where
+/// it stops, and says something again only when that is no longer so.
+///
+/// Models code gives to parts are listed in `mod.toml`: `part_models = ["block/arm/upper"]`.
+///
+/// Parts are not saved. Those of a machine go with it, all of a chunk go when it is unloaded: set
+/// them again when a machine is loaded. Clients of the game see nothing of them. Server only.
+interface look-parts {
+    use types.{identifier, block-pos, vec3, item-stack};
+    use moving.{body-id, turn};
+
+    /// Whose blocks parts are at, and along whose axes they are placed and turned.
+    variant parent {
+        /// A dimension.
+        %world(identifier),
+        /// A body off the grid: its blocks are counted from its anchor, and parts go with it.
+        body(body-id),
+    }
+
+    /// Which light falls on a part.
+    enum part-light {
+        /// The brightest of the block and of those beside it.
+        around,
+        /// That of the block.
+        block,
+        /// As bright as can be, wherever it is.
+        full,
+        /// That of the block its pose moves its middle to (API 0.4.244): of what is drawn at one block and stands at
+        /// another. While it goes there it has the light of where it comes to.
+        there,
+        /// As `full`, only the light of blocks on it trembles from frame to frame between 12 and 15 and sinks for a
+        /// moment now and then (API 0.4.244): a screen in the dark. By day nothing is seen of that.
+        flickers,
+        /// As where no light comes, of blocks or of the sky, wherever it is (API 0.4.244): as dark as the player's own
+        /// brightness and the dimension leave that.
+        dark,
+    }
+
+    /// A steady turn, the same everywhere at the same time: `speed` × 0.3 degrees in a tick, as
+    /// `[machines.rotation]` turns blocks at so many revolutions a minute.
+    record part-spin {
+        /// Toward its end the turn is counted.
+        axis: vec3,
+        speed: f32,
+        /// Degrees it is turned to begin with.
+        offset: f32,
+        /// Not 0: it does not turn. Where it would have turned by a, it is off its place by `sways` × sin a blocks
+        /// along `axis`, whichever way its pose turns it, 16 at most: it bobs.
+        sways: f32,
+    }
+
+    /// A picture that runs along a part: what `speed` × ticks + `offset` is past a whole number, times
+    /// `across` and `down`, is added to where its faces look on their picture. 1 is the whole picture.
+    record part-scroll {
+        speed: f32,
+        offset: f32,
+        across: f32,
+        down: f32,
+        /// The picture in place of the model's own, as listed in `part_models` with it.
+        into: option<string>,
+    }
+
+    /// From how far a part is seen (API 0.4.244): one that looks another way from afar is two parts, the one `beyond` a
+    /// place and the other not.
+    record part-sight {
+        /// What the eye is so far from: blocks from the middle of the part's block along the axes of its parent, at
+        /// most 256 each way.
+        %from: vec3,
+        /// Blocks.
+        away: f32,
+        /// It is seen from there on, not nearer than that.
+        beyond: bool,
+    }
+
+    record model-part {
+        /// `factory:block/arm/upper`; without a namespace one of the mod.
+        model: string,
+        spin: option<part-spin>,
+        scroll: option<part-scroll>,
+        /// `0xrrggbbaa` over the colours of the model, `0xffffffff` for them as they are. One that
+        /// lets something through needs `clear = true` in `part_models`.
+        color: u32,
+        light: part-light,
+        /// Its faces are lit by where they look, as those of blocks.
+        shade: bool,
+        /// Blocks from the eye it is drawn to; 0 for as far as its chunk shows.
+        distance: u32,
+        /// None for one that is seen from near and far (API 0.4.244).
+        sight: option<part-sight>,
+    }
+
+    /// Where a part is beside its own place: a part of a look is where the look puts it, one with a
+    /// model of its own fills the block.
+    record pose {
+        /// Blocks along the axes of the parent, at most 256 each way (API 0.4.244, 64 before).
+        at: vec3,
+        /// About the middle of the model's block, after the steady turn.
+        rotation: turn,
+        /// Along the model's own axes, 0 to 64.
+        scale: vec3,
+    }
+
+    record pose-change {
+        pose: pose,
+        /// It gets there in so many ticks from wherever it shows now; 0 is at once. A machine that sets
+        /// a pose every tick says 1.
+        ticks: u32,
+    }
+
+    /// A joint of an arm (API 0.4.244): all that follows it in the chain turns about it.
+    record joint {
+        /// Where it is beside the joint before it, along the axes that one has turned; the first one is counted
+        /// from the middle of the block.
+        at: vec3,
+        /// Of what is before it, need not be of length 1.
+        axis: vec3,
+        /// Degrees, against the clock when the axis points at who looks: it goes evenly from the one to the other.
+        begins: f32,
+        ends: f32,
+    }
+
+    /// The joints between a block and a part, at most 16 (API 0.4.244). The middle of the part is at the last of them:
+    /// one more that does not turn puts it elsewhere. Parts of one arm have the same joints as far as they are on it.
+    record joints {
+        chain: list<joint>,
+        /// They get there in so many ticks; 0 is at once.
+        ticks: u32,
+    }
+
+    /// Where a part is at one tick of a motion that is told of before it begins (API 0.4.244).
+    record motion-step {
+        /// As in a `pose`.
+        at: vec3,
+        rotation: turn,
+    }
+
+    /// A colour that a part takes at once and that goes little by little (API 0.4.244).
+    record part-flash {
+        /// `0xrrggbb00`: it is mixed with what is seen without it, which stays as clear as it is.
+        color: u32,
+        /// How much of what is left of it goes in a tick, above 0 and at most 1: after `t` ticks
+        /// (1 - fades)^t is left.
+        fades: f32,
+        /// 1 - (1 - left)^2 of it is seen in place of what is left: it stays longer and goes faster.
+        soft: bool,
+    }
+
+    /// How a stack is held out.
+    enum stance {
+        /// A flat item lies on its back, one that looks like a block stands.
+        lies,
+        /// It stands, whatever it is.
+        stands,
+        /// It stands and turns about y to whoever looks at it.
+        upright,
+        /// It stands before a wall, its front to the north of the part, as the item of a filter of Create: one
+        /// that looks like a block 65/64 times `scale` as large, a flat one 33/64 times and 0.15 of that
+        /// nearer to whoever looks at the wall.
+        framed,
+        /// As its model says it lies on the ground (`display.ground`); it stands.
+        grounded,
+        /// As its model says it is held in the right hand of somebody else (`display.thirdperson_righthand`).
+        in-hand,
+    }
+
+    /// A stack in place of a model, as item frames show it but at half its size: what is on belts and
+    /// depots and in hands of arms. It is shown about the middle of the block or of where it rides.
+    record thing-part {
+        /// Its count says how many copies are seen, one behind or on top of the other.
+        %stack: item-stack,
+        stance: stance,
+        /// Degrees about y; each copy is turned so where it is.
+        angle: f32,
+        /// Blocks it is held from the place it turns about: for an upright one along the way it looks.
+        offset: vec3,
+        /// 0.5 for a thing on a belt.
+        scale: f32,
+        /// Copies of what looks like a block lie a little askew, by the numbers of `java.util.Random` with
+        /// this seed.
+        seed: s32,
+        /// So many are seen, up to 16; none for as many as belts show: half the binary logarithm of the
+        /// count, and one.
+        copies: option<u32>,
+        /// Farther from the eye than so many blocks only one is seen; 0 for all of them everywhere.
+        near: u32,
+        /// A soft blob under it, 0.12 blocks lower.
+        shadow: bool,
+        /// `block` where it rides a path is the light of the piece of the path it is at.
+        light: part-light,
+        /// Blocks from the eye it is drawn to; 0 for as far as its chunk shows.
+        distance: u32,
+        /// It turns by itself, before its pose turns it.
+        spin: option<part-spin>,
+        /// `0xrrggbb` (API 0.4.244): it is made of light. Its pictures in this colour are added to what is behind it,
+        /// and the light of its place does not change it: a hologram. Its faces are lit by where they look.
+        glows: option<u32>,
+        /// Its faces are lit by where they look, as those of all things (API 0.4.244). Without it they are as bright
+        /// as the light where it is, as blocks some mods draw with `RenderType.solid()`.
+        shade: bool,
+    }
+
+    /// A line of text in place of a model or a stack (API 0.4.244). It faces the south of the part, and its upper
+    /// edge is at the middle of the block; a pose puts it elsewhere. It is seen only from its front.
+    record text-part {
+        /// A text component of the game in JSON: `"42"` in its quotes, `{"translate": ...}`. Who looks reads it in
+        /// their language. An empty string takes it away.
+        text: string,
+        /// Blocks a pixel of the font is: 0.025 for the names of players.
+        scale: f32,
+        /// The part of its width that is left of the middle: 0 begins it there, 0.5 has it in the middle.
+        align: f32,
+        /// `0xrrggbbaa` for letters without a colour of their own.
+        color: u32,
+        shadow: bool,
+        /// Every letter is in the middle of so many pixels, as on boards with flaps.
+        cell: option<f32>,
+        /// No wider than so many pixels: a longer text is cut after the last word that fits, as on signs.
+        width: option<f32>,
+        /// `0xrrggbb` of a line a pixel wide around every letter, as those of glowing signs have it.
+        outline: option<u32>,
+        light: part-light,
+        /// Blocks from the eye it is drawn to; 0 for as far as its chunk shows.
+        distance: u32,
+    }
+
+    record path-point {
+        /// From the corner of the block, along the axes of the parent; at most 256 each way.
+        at: vec3,
+        /// How far along the path this is, more than the point before it. A thing between two points is
+        /// as far between them as its own number is.
+        along: f32,
+    }
+
+    /// How what rides leans.
+    enum path-turn {
+        /// It stays as it is.
+        none,
+        /// It lies on the slope where the path goes up or down.
+        tilt,
+        /// So, and its south looks along the path. Where one piece ends and the next one begins it turns evenly,
+        /// from the middle of the shorter one to as far on the other side: a path of many points is a bend. Its
+        /// pose goes round with it.
+        follow,
+    }
+
+    /// A line through 2 to 255 points that parts of the same block ride. It is a part by itself that
+    /// nobody sees.
+    record path {
+        points: list<path-point>,
+        turn: path-turn,
+        /// Blocks it holds what rides it higher where it goes up or down. An upright thing is never tilted,
+        /// only lifted.
+        lift: f32,
+    }
+
+    record ride {
+        /// The name of the path, whose number is 0. While there is none the part is not drawn.
+        path: string,
+        along: f32,
+        /// How far it goes in a tick; below 0 it goes back.
+        speed: f32,
+        /// It goes no farther than this.
+        stop: option<f32>,
+        /// A part that is seen elsewhere on the path gets to where it is in so many ticks; 0 is at once.
+        /// 2 hides what a late message does.
+        ticks: u32,
+    }
+
+    /// Where a model ends that is bent between two places (API 0.4.244).
+    record piece-end {
+        /// From the corner of the block of the part, at most 64 blocks each way.
+        at: vec3,
+        rotation: turn,
+        /// The model is not drawn out to the end but cut there, its picture as large as ever. How far each edge gets
+        /// is told along the south of the north end: on the outside of a bend more is seen of it than on the
+        /// inside. A model shorter than that is drawn out the rest of the way.
+        cut: bool,
+        /// Its sides are lit as those of an entity that is round are: every corner looks away from the middle line
+        /// of the model, or toward it on a side that looks in. Without it each side is as bright as one of a block.
+        round: bool,
+    }
+
+    /// A model that stands still, as one of many (API 0.4.244).
+    record built-piece {
+        /// As that of a `model-part`, listed in `part_models`.
+        model: string,
+        /// Where the corner of the model's block is, from the corner of the block of the part: at most 64
+        /// blocks each way.
+        at: vec3,
+        /// About that corner.
+        rotation: turn,
+        /// From that corner, along the model's own axes, 0 to 64.
+        scale: vec3,
+        /// The block whose light falls on it, counted from the block of the part, at most 64 blocks each way.
+        light: block-pos,
+        /// With it the model is bent (API 0.4.244): its north end stands at `at`, turned by `rotation`, its south end
+        /// here, and every line from the one to the other stays straight. `scale` draws it out only across that.
+        /// Where one piece ends as the next begins there is no gap between them: a pipe, a hose, a tunnel.
+        south: option<piece-end>,
+    }
+
+    /// Models that are built into the world as blocks are (API 0.4.244): clients mesh them once with the blocks
+    /// around, so that thousands of them cost a frame no more than so many blocks. A rail that bends, a rope, a
+    /// frame that leans. Every change of them meshes the sections they are in again: what moves is a `model`.
+    record built {
+        /// At most 1024, with at most 255 different models.
+        pieces: list<built-piece>,
+        /// The block's own model is not drawn: they take its place.
+        alone: bool,
+    }
+
+    variant change {
+        /// The part is no more; one of the look is again as the look has it.
+        gone,
+        /// It is not drawn, or is again.
+        hidden(bool),
+        model(model-part),
+        pose(pose-change),
+        /// The part goes through these in place of a pose, one in a tick (API 0.4.244): at the first one at once, evenly
+        /// from each to the next, and it stays at the last. 1 to 128 of them, and it is as large as its last pose
+        /// had it. Every time it is said it begins anew; a pose ends it. What swings and comes to rest: what
+        /// goes on the same way for long is told of once.
+        steps(list<motion-step>),
+        /// A colour shows on it from now on and goes by itself (API 0.4.244); none is over at once. Only of a part
+        /// with a model.
+        flash(option<part-flash>),
+        /// The part is at the end of a chain of joints (API 0.4.244), and its pose is counted from there. Say it when
+        /// they begin to move, not every tick; every time it begins anew. An empty chain takes it off.
+        joints(joints),
+        /// An empty stack takes the thing away.
+        thing(thing-part),
+        /// The same for a text (API 0.4.244); a part is one of both.
+        text(text-part),
+        path(path),
+        /// Of a part at a block of a dimension or of a moving body (API 0.4.244), whose mesh they go into. A part has these beside whatever else it is, and
+        /// neither its pose nor its ride moves them; `hidden` hides them too. None of them and not `alone`
+        /// takes them away.
+        built(built),
+        /// How fast the steady turn of the part goes, in place of what its look or its model says: the axis, the
+        /// pivot and where it begins stay theirs, and one without a `spin` does not turn. It goes on from
+        /// how far it is turned when it comes to this, so that a wheel changes its speed and does not jump.
+        speed(f32),
+        /// The part goes with another one of its block, the one with this name and the number 0 (API 0.4.244):
+        /// where that one's pose moves, turns and draws out the block about its middle, this part goes along
+        /// with all it does by itself, it is hidden with it, and its steady turn goes at the speed code gave
+        /// to that one as long as it has none of its own. The other one need not have a model, and does not
+        /// follow anybody itself: a bogie is one part nobody sees that says where it is, and all of its
+        /// wheels follow. None lets it go.
+        follows(option<string>),
+        /// The same as before moved on by its speed is nothing new, so it may be said every tick. None takes
+        /// it off its path. The pose of what rides is counted from where it is, before it leans.
+        ride(option<ride>),
+    }
+
+    record edit {
+        block: block-pos,
+        /// 1 to 32 of a-z, 0-9 and _.
+        name: string,
+        /// Tells parts of one name apart, 0 to 65535.
+        number: u32,
+        change: change,
+    }
+
+    /// Changes parts, all in one call: at most 65536 edits, heard in their order. Clients are told at
+    /// the end of the tick, of each part once. Returns how many were taken: those at a block that is
+    /// not loaded, with a name or numbers that cannot be, or past 1024 parts at one block are not.
+    set: func(parent: parent, edits: list<edit>) -> u32;
+
+    /// Takes away everything set at a block; whether there was something.
+    clear: func(parent: parent, block: block-pos) -> bool;
+
+    /// What is set at a block of the world outlives the next change of that block in this tick, though the
+    /// machine there becomes another: a sign that is dyed keeps its letters. Say it before the change; whether
+    /// there is something to keep.
+    keep: func(parent: parent, block: block-pos) -> bool;
+}
+
+/// Flat sheets of writing and coloured rectangles at blocks (API 0.4.244): boards of stations, price tags, maps.
+///
+/// The client half of a mod lays a sheet out itself, by the widths of letters its player sees and in their
+/// language, and only that player sees it: what a board says comes to it over the mod's own channel. Setting a
+/// sheet costs its letters once; after that only a line that runs through a window costs a frame anything.
+///
+/// Sheets are not saved. They go with their chunk or their body: set them again when `set` or `is-hung` says so.
+/// Client only; on a server nothing is set.
+interface sheets {
+    use types.{block-pos};
+    use look-parts.{parent, part-light, pose};
+
+    /// In pixels of the sheet, y down.
+    record area {
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+    }
+
+    /// A line that runs to the left through its window and begins again at the right when it is through.
+    record writing-run {
+        /// Pixels of the sheet in a second.
+        speed: f32,
+        /// Seconds it has run already.
+        passed: f32,
+    }
+
+    /// A line of text.
+    record writing {
+        /// A text component of the game in JSON: `"42"` in its quotes, `{"translate": ...}`.
+        text: string,
+        /// Its upper left corner; the x of one that runs is not used.
+        x: f32,
+        y: f32,
+        /// Pixels it is nearer to who looks: what lies in one plane flickers.
+        z: f32,
+        /// So many pixels of the sheet a pixel of the font is wide, and high.
+        wide: f32,
+        high: f32,
+        /// `0xrrggbbaa` for letters without a colour of their own.
+        color: u32,
+        /// As bright as can be, whatever light falls on the sheet.
+        bright: bool,
+        /// Nothing of it is seen outside, letters are cut through.
+        window: option<area>,
+        /// Only with a window.
+        runs: option<writing-run>,
+    }
+
+    /// A part of a picture, 0 to 1 across and down it.
+    record cut {
+        /// `factory:block/dial`, a file of `textures` without its ending.
+        picture: string,
+        left: f32,
+        top: f32,
+        right: f32,
+        bottom: f32,
+    }
+
+    record filling {
+        area: area,
+        z: f32,
+        /// `0xrrggbbaa`, over the colours of the picture.
+        color: u32,
+        bright: bool,
+        /// All of one colour without one.
+        cut: option<cut>,
+    }
+
+    variant mark {
+        writing(writing),
+        filling(filling),
+    }
+
+    /// It faces the south of its block, its point (0, 0) at the middle of the block; the pose puts it elsewhere.
+    /// It is seen only from its front.
+    record sheet {
+        /// At most 4096.
+        marks: list<mark>,
+        /// Blocks a pixel is.
+        scale: f32,
+        pose: pose,
+        light: part-light,
+        /// Blocks from the eye it is drawn to; 0 for as far as its chunk shows.
+        distance: u32,
+    }
+
+    /// Hangs a sheet at a block, in place of the one of this name (1 to 32 of a-z, 0-9 and _); none takes that one
+    /// away. False when the block or the body is not there or a number cannot be.
+    set: func(parent: parent, block: block-pos, name: string, sheet: option<sheet>) -> bool;
+
+    /// Whether this mod has a sheet of that name there.
+    is-hung: func(parent: parent, block: block-pos, name: string) -> bool;
+}

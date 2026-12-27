@@ -50,7 +50,8 @@
 //! `factory:opened_machine` has a trigger of its own, which the code grants when a menu of its
 //! machines opens (`game::award_advancement`). On the client it says at once what iron dust does to a
 //! frame, so the arm swings with the click (`click-guess-handler`, API 0.4.229), and tells a recipe viewer
-//! that nothing can be washed in the pocket crusher (`transfer-handler`, API 0.4.229).
+//! that nothing can be washed in the pocket crusher (`transfer-handler`, API 0.4.229). A switch lets the
+//! click of a hand with a battery go, so that the lever it is like stays (`machines::pass_click`, API 0.4.244).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -58,15 +59,15 @@ use tachyon_sdk::api::catalog::{self, KindLook, LookArea, LookLabel, LookProgres
 use tachyon_sdk::api::host::current_side;
 use tachyon_sdk::api::inventory::{BlockRef, Slot};
 use tachyon_sdk::api::machines::{Gate, Machine, Picture, Ticking, Update, ValueChange, Viewing};
-use tachyon_sdk::api::menus::Refusal;
+use tachyon_sdk::api::menus::{self, Refusal};
 use tachyon_sdk::api::overlays::{self, Toast, ToastIcon};
 use tachyon_sdk::api::types::Side;
 use tachyon_sdk::events::{GuiEvent, Settled, ShownTake, ShownTaken};
 use tachyon_sdk::prelude::*;
 use tachyon_sdk::snbt::Compound;
 use tachyon_sdk::{
-    BlockHits, DataReload, Dispensers, Gui, Inventories, MachineLife, MachineSettle, MenuSlots,
-    MenuText, Menus, OldItems, Picks, snbt,
+    BlockHits, DataReload, Dispensers, EntityHits, Gui, Inventories, MachineLife, MachineSettle,
+    MenuSlots, MenuText, Menus, OldItems, Picks, snbt,
 };
 
 /// The hand crusher a player carries without a block (`[[player_menus]]`).
@@ -682,6 +683,13 @@ impl BlockHits for Factory {
     }
 }
 
+impl EntityHits for Factory {
+    /// A battery is no club: with one in the hand nobody is hurt, but by a blow in too much of a hurry.
+    fn hit_entity(&mut self, hit: EntityHit) -> bool {
+        hit.weapon.item == "factory:battery" && hit.strength > 0.9
+    }
+}
+
 /// What iron dust does to a frame: `None` for all other clicks, `Some(false)` for a frame that glows
 /// already.
 fn dusts(item: &ItemStack, block: &str) -> Option<bool> {
@@ -1052,6 +1060,12 @@ impl Machines for Factory {
         match event {
             MachineEvent::Placed(placed) => self.came(&placed.machine),
             MachineEvent::Removed(machine) => self.went(&machine),
+            // The switch is no lever to a hand with a battery (`machines::pass_click`, API 0.4.244).
+            MachineEvent::Used(used) if used.machine.kind == "factory:switch" => {
+                if used.item.item == "factory:battery" {
+                    machines::pass_click(&used.player);
+                }
+            }
             // "clear" of the crusher; the engine itself turns the buttons of the faces.
             MachineEvent::Pressed(pressed) if pressed.button == "clear" => {
                 machines::set_value(&pressed.machine.block, "progress", 0);
@@ -1108,7 +1122,10 @@ impl Transfers for Factory {
     fn transfer(&mut self, transfer: Transfer) -> Option<Result<(), Refusal>> {
         let (_, recipe) = transfer.recipe?;
         let washes = recipe.starts_with("factory:washing_");
-        (washes && self.menu.as_deref() == Some(POCKET)).then_some(Err(Refusal::Impossible))
+        (washes && self.menu.as_deref() == Some(POCKET)).then(|| {
+            menus::say_why("There is no water in here");
+            Err(Refusal::Impossible)
+        })
     }
 }
 
@@ -1348,6 +1365,7 @@ impl ItemPredicates for Factory {
 tachyon_sdk::run!(
     Factory,
     machines,
+    entity_hits,
     gui,
     machine_life,
     machine_settle,

@@ -39,8 +39,8 @@ interface commands {
         /// Index of the parent node in `command-spec.nodes`; only the first node, the command's
         /// name, has none. Parents come before their children.
         parent: option<u32>,
-        /// The literal word, up to 64 of `a-z 0-9 _ - .`, or the argument's name, up to 32 of
-        /// `A-Z a-z 0-9 _` (capitals since API 0.4.174).
+        /// The literal word, up to 64 of `a-z 0-9 _ - .` and, after the command's name, `A-Z` (API 0.4.244),
+        /// or the argument's name, up to 32 of `A-Z a-z 0-9 _` (capitals since API 0.4.174).
         name: string,
         /// `none` makes the node a literal.
         argument: option<argument-kind>,
@@ -194,6 +194,10 @@ interface commands {
     /// the console and RCON `server.properties` says. Broadcast what a command changes, not an answer
     /// to a question. Outside a command the text goes to the log, as `reply` does.
     report: func(text: text, broadcast: bool);
+    /// The words that may stand after a path of words (API 0.4.244): `[]` gives the names of all commands,
+    /// `["time"]` gives `add`, `query`, `set`. Arguments are not among them. Empty for a path that is
+    /// none. On the server only, outside `init`.
+    children: func(path: list<string>) -> list<string>;
 }
 
 /// An optional export, on the server (API 0.4.180): suggestions an argument of the mod's commands works

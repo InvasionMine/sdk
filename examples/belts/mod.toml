@@ -1,0 +1,70 @@
+# Belts: machines whose parts the code moves and the graphics card draws (API 0.4.244, the interface
+# `look-parts`). The head of the press is a part of its look that code gives a new pose every tick; the arm
+# is put together from code alone, joint after joint. The belt carries stacks along a path, and the depot shows
+# some. Clients make the way between two ticks smooth by
+# themselves, and what stands still costs nothing.
+# Models that code gives to parts. Without this list clients would have no mesh of them. It stands
+# before `[mod]`, as every key of the file itself.
+part_models = [
+    "block/arm_lower",
+    "block/arm_upper",
+    "block/arm_hand",
+    { model = "block/belt_piece", into = "block/belt_scroll" },
+]
+
+[mod]
+id = "belts"
+name = "Belts"
+version = "0.1.0"
+api = "^0.4.244"
+environment = "server"
+entry = "belts.wasm"
+description = "Пресс, рука, лента и депо: их части и вещи двигает код, а рисует видеокарта"
+authors = ["tachyon"]
+
+# A press: its plate goes down on what is below it and up again.
+[[blocks]]
+id = "press"
+like = "minecraft:stone"
+name = "Press"
+transparent = true
+[[machines]]
+id = "press"
+tick = 1
+[machines.look]
+[[machines.look.parts]]
+name = "plate"
+model = "block/press_plate"
+
+# An arm that reaches round itself.
+[[blocks]]
+id = "arm"
+like = "minecraft:stone"
+name = "Arm"
+transparent = true
+shape = [[0, 0, 0, 16, 6, 16]]
+[[machines]]
+id = "arm"
+tick = 1
+
+# A belt of eight blocks to the south, three of them up a slope. It says something of a stack once in the time that
+# takes it to the end.
+[[blocks]]
+id = "belt"
+like = "minecraft:stone"
+name = "Belt"
+transparent = true
+[[machines]]
+id = "belt"
+tick = 1
+
+# Things that stand still, as on a counter: nothing is said of them again.
+[[blocks]]
+id = "depot"
+like = "minecraft:stone"
+name = "Depot"
+transparent = true
+shape = [[0, 0, 0, 16, 13, 16]]
+[[machines]]
+id = "depot"
+tick = 1

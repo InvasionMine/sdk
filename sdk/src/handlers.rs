@@ -10,23 +10,25 @@ use crate::api::inventory::{BlockRef, Slot};
 use crate::api::machines::{Machine, Ticking, Update, Viewing};
 use crate::api::menus::Refusal;
 use crate::api::mobs::Mob;
-use crate::api::types::{ItemStack, Text};
+use crate::api::moving::BodyId;
+use crate::api::types::{BlockPos, ItemStack, Text, Vec3};
 use crate::api::world::BlockChange;
 use crate::events::{
     Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, BiomeRequest, BlockClick, BlockHit,
-    BlockLift, BlockPick, BlowAnswer, BookChange, BrokenBlock, Carried, CarveRequest, ChunkArrival,
-    ChunkRequest, Click, ClickGuess, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange,
-    DigStart, Dispensed, Dispensing, EffectMoment, Ending, EntityLift, ExperienceDrop,
-    FeaturePlace, FluidOffer, GridCraft, GuiEvent, HandUse, Happening, Harvest, Hit, Holder,
-    HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump,
-    Keyframe, Kill, Landing, LaunchedShot, LiftedLoad, LitTnt, LoginAttempt, LoginVerdict,
-    LootCall, LyingThing, MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, OldEntity,
-    OldItem, OldMachine, OwnClick, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun,
-    RailPass, RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact,
-    ShownTake, ShownTaken, SlotAnswer, SlotEvent, SparedHit, StackClick, Stacked, Step, Strike,
-    StructureBlock, StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting,
-    ThingsRow, TickedShot, Tooltip, Touch, Transfer, TreeGrowth, UseResult, Verdict, Wearing,
-    WorldInput,
+    BlockKnock, BlockLift, BlockPick, BlockSurface, BlowAnswer, BodyClick, BodyImpact, BodyPassage,
+    Bolt, BookChange, BrokenBlock, Carried, CarveRequest, ChunkArrival, ChunkRequest, Click,
+    ClickGuess, Contact, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange, DigStart,
+    Dispensed, Dispensing, EffectMoment, Ending, EntityHit, EntityLift, ExperienceDrop,
+    FeaturePlace, Feeding, FluidOffer, FluidStore, GridCraft, GuiEvent, HandUse, Happening,
+    Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress,
+    ItemReaction, ItemUse, Jump, KeyboardEvent, Keyframe, Kill, Landing, LaunchedShot, LiftedLoad,
+    LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook, MapEvent,
+    MenuPress, MobLoot, MovingThing, OldEntity, OldItem, OldMachine, OwnClick, Pickup, PlayedNote,
+    PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent,
+    Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent,
+    SparedHit, StackClick, Stacked, Step, StoreMove, StoreTanks, Strike, StructureBlock,
+    StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, TickedShot,
+    Tooltip, Touch, Transfer, TreeGrowth, UseResult, Verdict, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -146,6 +148,13 @@ pub trait Effects: Mod {
 pub trait Gui: Mod {
     /// What happens around the menus. `true` keeps clicks, scrolling and keys from the game.
     fn gui_event(&mut self, event: GuiEvent) -> bool;
+}
+
+/// Hears time go by in a window of the mod that holds the world still (`gui::pause_game`), on the client:
+/// `run!(MyMod, window_ticks)`. The mod's world is `window-tick-mod` (API 0.4.244).
+pub trait WindowTicks: Mod {
+    /// A twentieth of a second went by. While the world goes on there is `Event::Tick` in its place.
+    fn window_tick(&mut self);
 }
 
 /// Hears of changes to the mod's config while it runs: `run!(MyMod, settings)`.
@@ -307,6 +316,13 @@ pub trait Steps: Mod {
     fn stepped(&mut self, steps: Vec<Step>);
 }
 
+/// Hears where lightning strikes, on the server: `run!(MyMod, lightning)`. The mod's world is
+/// `lightning-mod` (API 0.4.244).
+pub trait Lightning: Mod {
+    /// Once for each bolt, in its first tick. One of `world::strike_lightning` has the UUID that gave.
+    fn struck(&mut self, bolt: Bolt);
+}
+
 /// Hears the arrows the bows, crossbows and dispensers of the game shoot, on the server:
 /// `run!(MyMod, launches)`. The mod's world is `launch-mod` (API 0.4.190); it changes the arrow with
 /// `projectiles::tune` and `set_carried`.
@@ -448,6 +464,14 @@ pub trait BlockHits: Mod {
     fn hit(&mut self, hit: BlockHit) -> bool;
 }
 
+/// Hears players hit entities by hand, on the server: `run!(MyMod, entity_hits)`. The mod's world is
+/// `entity-hit-mod` (API 0.4.244), as `AttackEntityEvent` of NeoForge: before the game does anything, also of whom
+/// nothing hurts.
+pub trait EntityHits: Mod {
+    /// True takes the blow: nothing more comes of it. False lets the game go on.
+    fn hit_entity(&mut self, hit: EntityHit) -> bool;
+}
+
 /// Says what players may lift and carry about, on the server: `run!(MyMod, carries)`. The mod's world is
 /// `carry-mod` (API 0.4.225), and it calls `carrying::set_rules`.
 pub trait Carries: Mod {
@@ -478,6 +502,101 @@ pub trait Carries: Mod {
             each_tick: None,
             on_place: None,
         })
+    }
+}
+
+/// Hears what happens to living bodies, those of all mods, on the server: `run!(MyMod, physics)`. The
+/// mod's world is `physics-mod` (API 0.4.244).
+pub trait LivingBodies: Mod {
+    /// Bodies are there: made just now, or loaded with their chunks when `saved`.
+    fn came(&mut self, dimension: String, bodies: Vec<BodyId>, saved: bool) {
+        let _ = (dimension, bodies, saved);
+    }
+
+    /// Bodies are gone, or went with their chunks when `saved`.
+    fn went(&mut self, dimension: String, bodies: Vec<BodyId>, saved: bool) {
+        let _ = (dimension, bodies, saved);
+    }
+
+    /// A body was cut in two: what was at `b` in the plot of `from` is at `b + shift` in that of
+    /// `into`, when it is one of its blocks.
+    fn split(&mut self, dimension: String, from: BodyId, into: BodyId, shift: BlockPos) {
+        let _ = (dimension, from, into, shift);
+    }
+
+    /// Bodies went from one dimension to another together (`physics::send`): what was at `b` in the plot of one is
+    /// at `b + shift` there, and `way` tells how points of the world went. Neither `went` nor `came` tells of them.
+    fn crossed(
+        &mut self,
+        from: String,
+        to: String,
+        bodies: Vec<(BodyId, BlockPos)>,
+        way: BodyPassage,
+    ) {
+        let _ = (from, to, bodies, way);
+    }
+
+    /// Before each sub-step of physics, once the mod said `physics::watch_steps(true)`: impulses given now
+    /// (`physics::strike`) count in it.
+    fn step(&mut self, dimension: String, seconds: f64) {
+        let _ = (dimension, seconds);
+    }
+
+    /// Hits of the last tick.
+    fn impacts(&mut self, dimension: String, impacts: Vec<BodyImpact>) {
+        let _ = (dimension, impacts);
+    }
+
+    /// Blocks that something ran into, those with `tachyon:knocks` in a data pack.
+    fn knocks(&mut self, dimension: String, knocks: Vec<BlockKnock>) {
+        let _ = (dimension, knocks);
+    }
+
+    /// How blocks go that a body leans on or may come to in this tick, those with `tachyon:surface` in a data pack.
+    fn surfaces(&mut self, dimension: String, places: Vec<BlockPos>) -> Vec<Option<BlockSurface>> {
+        let _ = (dimension, places);
+        Vec::new()
+    }
+}
+
+/// Hears what happens to the mod's bodies of blocks off the grid, on the server: `run!(MyMod, bodies)`.
+/// The mod's world is `moving-mod` (API 0.4.244), and it makes the bodies with `moving::assemble`.
+pub trait Bodies: Mod {
+    /// A player uses a block of a body; whether the mod did something with it.
+    fn used(&mut self, click: BodyClick) -> bool {
+        let _ = click;
+        false
+    }
+
+    /// A player hits a block of a body; whether the mod did something with it.
+    fn hit(&mut self, click: BodyClick) -> bool {
+        let _ = click;
+        false
+    }
+
+    /// What touches the bodies made with `contacts`, once a tick.
+    fn contacts(&mut self, contacts: Vec<Contact>) {
+        let _ = contacts;
+    }
+
+    /// Bodies came with their chunks, after a start of the server too.
+    fn loaded(&mut self, bodies: Vec<BodyId>) {
+        let _ = bodies;
+    }
+
+    /// The engine is about to save these bodies: now is the time for `moving::set_data`.
+    fn saving(&mut self, bodies: Vec<BodyId>) {
+        let _ = bodies;
+    }
+
+    /// Bodies went with their chunks.
+    fn unloaded(&mut self, bodies: Vec<BodyId>) {
+        let _ = bodies;
+    }
+
+    /// Somebody got off a seat of a body.
+    fn got_off(&mut self, body: BodyId, entity: String, seat: Vec3) {
+        let _ = (body, entity, seat);
     }
 }
 
@@ -544,6 +663,20 @@ pub trait FluidOffers: Mod {
     fn fluid_offered(&mut self, offers: Vec<FluidOffer>) -> Vec<u32>;
 }
 
+/// Is the tanks behind the mod's ports with `code = true`, on the server: `run!(MyMod, machines, fluid_stores)`.
+/// The mod's world is `fluid-store-mod` (API 0.4.244), as an `IFluidHandler` of a mod for NeoForge that is no plain
+/// tank: one that takes everything, that draws out of the world or lets a fluid into one of its tanks only.
+/// Asked once a tick for a network of pipes that reaches such a port, and when other mods look, pour or draw
+/// there; not while the mod itself runs.
+pub trait FluidStores: Mod {
+    /// The tanks of each port, in the same order, and the block they are of when it is another one of a big tank.
+    fn stored_fluids(&mut self, stores: Vec<FluidStore>) -> Vec<StoreTanks>;
+
+    /// Moves fluid, one after another: how much went of each. What `gives` and `simulate` said has to go when it
+    /// is asked for in the same tick.
+    fn move_fluids(&mut self, moves: Vec<StoreMove>) -> Vec<u32>;
+}
+
 /// Works out what arguments of the mod's commands suggest from what is typed, on the server:
 /// `run!(MyMod, suggestions)`. The mod's world is `suggestion-mod` (API 0.4.180), as a
 /// `SuggestionProvider` of Brigadier in a Forge or Fabric mod. Only arguments the mod named in
@@ -601,6 +734,14 @@ pub trait Lying: Mod {
         let _ = things;
         Vec::new()
     }
+}
+
+/// Hears in every tick of things that lie in the world, on the server: `run!(MyMod, lying_ticks)`. The mod's
+/// world is `lying-tick-mod` (API 0.4.244). Which items it hears of the mod says with
+/// `lying::watch_each_tick`; what it makes of them goes through `entities`.
+pub trait LyingTicks: Mod {
+    /// The watched things of one dimension, once a tick; no call without such things.
+    fn things_tick(&mut self, things: Vec<MovingThing>);
 }
 
 /// Hears of things whose time in the world is up, on the server: `run!(MyMod, expiry)`. The mod's world is
@@ -666,6 +807,14 @@ pub trait Dispensers: Mod {
     /// What came of it: the slot's new stack and the sound, or `Dispensed::Thrown` to let the item
     /// fly out as any other.
     fn dispense(&mut self, at: Dispensing) -> Dispensed;
+}
+
+/// Says what bone meal does to the mod's blocks with `bone_meal = true`, on the server:
+/// `run!(MyMod, bone_meals)`. The mod's world is `bone-meal-mod` (API 0.4.244), as a `BonemealableBlock` of a
+/// NeoForge or Fabric mod.
+pub trait BoneMeals: Mod {
+    /// Whether it does something here; unless `simulate`, the blocks change before the answer.
+    fn feed(&mut self, feeding: Feeding) -> bool;
 }
 
 /// Makes recipes of crafting grids by code: `run!(MyMod, crafting)`. The mod's world is
@@ -899,6 +1048,14 @@ pub trait DataReload: Mod {
     fn data_reloaded(&mut self);
 }
 
+/// Hears that something came from the web: `run!(MyMod, web)`. The mod's world is `web-mod` (API 0.4.244).
+/// `web::ask` and `web::open` begin something under a number, on the server and only for a mod its owner
+/// allows it, and `web::next` says what became of it.
+pub trait Web: Mod {
+    /// Read `web::next` until it has nothing more. Called once a tick at most.
+    fn web_news(&mut self);
+}
+
 /// Hears that the resource packs were loaded again, on the client: `run!(MyMod,
 /// resource_reload)`. The mod's world is `resource-reload-mod` (API 0.4.179).
 pub trait ResourceReload: Mod {
@@ -912,8 +1069,8 @@ pub trait ResourceReload: Mod {
 ///
 /// The world is made on threads of its own, each with an instance of the mod of its own: `start`
 /// does not run there and the mod's value does not exist, the functions of the game (`world`,
-/// `storage`, logging...) stop the call. Only `settings::get` and `settings::all` answer (API
-/// next), with the config as it was when the server started the world's code. Everything comes
+/// `storage`, logging...) stop the call. Only `settings::get` and `settings::all` answer
+/// (API 0.4.244), with the config as it was when the server started the world's code. Everything comes
 /// from `request` and those: the same request must give the same chunk.
 pub trait Generators: Mod {
     /// 256 columns, x fastest, then z, each made with [`Column`]; a column that is missing is
@@ -940,7 +1097,9 @@ pub trait Biomes: Mod {
 /// if it has them (API 0.4.74).
 ///
 /// It runs as [`Generators`] does: on the world's threads, without `start` and the mod's value,
-/// and the functions of the game stop the call. The same request must give the same blocks.
+/// and the functions of the game stop the call. The same request must give the same blocks. Since API 0.4.244
+/// `world::height` tells the ground of the chunk before any carver, `world::generated_height` that of any
+/// column as the generator makes it, and `world::generated_biome`, all of `registries` and the log work.
 pub trait Carvers: Mod {
     /// What the carver's starts around the chunk (`request.starts`) cut into it: 256 columns, x
     /// fastest, then z, most easily made with [`Cuts`].
@@ -959,7 +1118,7 @@ pub trait Carvers: Mod {
 /// the dimension of the request, in the chunk being decorated and the eight around it, and
 /// `settings::get` and `settings::all` answer as for [`Generators`] (API 0.4.218). Since API 0.4.232 so do
 /// `world::structures_at` and `structure_starts` (a node over a temple), `generated_biome` and
-/// `set_biome`, whose cells change with the blocks of the feature. The other functions of the game stop
+/// `set_biome`, whose cells change with the blocks of the feature, and since API 0.4.244 `generated_height`. The other functions of the game stop
 /// the call. The same place with the same blocks around must give the same answer.
 pub trait Features: Mod {
     /// The blocks of the feature at their places in the world, or `None` when it does not fit there.
@@ -1109,6 +1268,12 @@ pub trait Input: Mod {
     fn world_input(&mut self, input: WorldInput, held: Vec<String>) -> bool;
 }
 
+/// The whole keyboard, on the client, while a menu or a window of the mod has it
+/// (`keyboard::hold`): `run!(MyMod, keyboard)` (API 0.4.244). The mod's world is `keyboard-mod`.
+pub trait Keyboard: Mod {
+    fn keyboard(&mut self, event: KeyboardEvent);
+}
+
 /// What the keyframes of animations of models ask for, on the client: `run!(MyMod, animations)`
 /// (API 0.4.185). The mod's world is `animation-mod`.
 pub trait Animations: Mod {
@@ -1208,15 +1373,17 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
-/// `tooltip_things`, `aims` (API 0.4.194, `aim-mod`), `attacks`, `click_guesses` and `transfers` (API 0.4.229), `slots`, `schematics`, `maps`, `input`, `logins`, `structures`, `generators`, `biomes`,
+/// `tooltip_things`, `aims` (API 0.4.194, `aim-mod`), `attacks`, `click_guesses` and `transfers` (API 0.4.229), `slots`, `schematics`, `maps`, `input`, `keyboard` (API 0.4.244), `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `features`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `hands` (API 0.4.230), `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
-/// `clicks` and `lootings` (API 0.4.194), `carries` (API 0.4.225, `carry-mod`),
+/// `clicks` and `lootings` (API 0.4.194), `carries` (API 0.4.225, `carry-mod`), `bodies` (API 0.4.244, `moving-mod`),
+/// `physics` (API 0.4.244, `physics-mod`),
 /// `notes`, `dispensers`, `entity_menus`, `terminals`, `crafting`, `inventories`, `machine_life`, `machine_settle`, `machine_world` (API 0.4.226),
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
-/// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `suggestions`,
+/// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `fluid_stores` (API 0.4.244), `suggestions`,
 /// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
 /// `item_predicates` (API 0.4.190), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229),
-/// `expiry`, `old_items` and `chunks` (API 0.4.232), `spared_hits` (API 0.4.239).
+/// `expiry`, `old_items` and `chunks` (API 0.4.232), `spared_hits` (API 0.4.239), `bone_meals`,
+/// `entity_hits`, `lightning`, `lying_ticks`, `web` and `window_ticks` (API 0.4.244).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1601,6 +1768,19 @@ macro_rules! __part {
 
         $crate::exports::steps::export_steps!(
             $component with_types_in $crate::exports::steps
+        );
+    };
+    (lightning, $component:ident, $state:ident) => {
+        impl $crate::exports::lightning::exports::tachyon::api::lightning_handler::Guest
+            for $component
+        {
+            fn struck(bolt: $crate::events::Bolt) {
+                $state.with(|m| m.call(|m| $crate::Lightning::struck(m, bolt), || ()))
+            }
+        }
+
+        $crate::exports::lightning::export_lightning!(
+            $component with_types_in $crate::exports::lightning
         );
     };
     (launches, $component:ident, $state:ident) => {
@@ -1995,6 +2175,17 @@ macro_rules! __part {
             $component with_types_in $crate::exports::resource_reload
         );
     };
+    (web, $component:ident, $state:ident) => {
+        impl $crate::exports::web::exports::tachyon::api::web_handler::Guest for $component {
+            fn news() {
+                $state.with(|m| m.call($crate::Web::web_news, || ()))
+            }
+        }
+
+        $crate::exports::web::export_web!(
+            $component with_types_in $crate::exports::web
+        );
+    };
     (inventories, $component:ident, $state:ident) => {
         impl $crate::exports::inventories::exports::tachyon::api::inventory_handler::Guest
             for $component
@@ -2054,6 +2245,19 @@ macro_rules! __part {
 
         $crate::exports::dispensers::export_dispensers!(
             $component with_types_in $crate::exports::dispensers
+        );
+    };
+    (bone_meals, $component:ident, $state:ident) => {
+        impl $crate::exports::bone_meals::exports::tachyon::api::bone_meal_handler::Guest
+            for $component
+        {
+            fn feed(feeding: $crate::events::Feeding) -> bool {
+                $state.with(|m| m.call(|m| $crate::BoneMeals::feed(m, feeding), || false))
+            }
+        }
+
+        $crate::exports::bone_meals::export_bone_meals!(
+            $component with_types_in $crate::exports::bone_meals
         );
     };
     (crafting, $component:ident, $state:ident) => {
@@ -2184,6 +2388,19 @@ macro_rules! __part {
             $component with_types_in $crate::exports::looting
         );
     };
+    (keyboard, $component:ident, $state:ident) => {
+        impl $crate::exports::keyboards::exports::tachyon::api::keyboard_handler::Guest
+            for $component
+        {
+            fn on_keyboard(event: $crate::events::KeyboardEvent) {
+                $state.with(|m| m.call(|m| $crate::Keyboard::keyboard(m, event), || ()));
+            }
+        }
+
+        $crate::exports::keyboards::export_keyboards!(
+            $component with_types_in $crate::exports::keyboards
+        );
+    };
     (carries, $component:ident, $state:ident) => {
         impl $crate::exports::carries::exports::tachyon::api::carry_handler::Guest for $component {
             fn lift_block(
@@ -2217,6 +2434,133 @@ macro_rules! __part {
             $component with_types_in $crate::exports::carries
         );
     };
+    (physics, $component:ident, $state:ident) => {
+        impl $crate::exports::physics::exports::tachyon::api::physics_handler::Guest for $component {
+            fn came(
+                dimension: ::std::string::String,
+                bodies: ::std::vec::Vec<$crate::api::moving::BodyId>,
+                saved: bool,
+            ) {
+                $state.with(|m| {
+                    m.call(|m| $crate::LivingBodies::came(m, dimension, bodies, saved), || ())
+                })
+            }
+
+            fn went(
+                dimension: ::std::string::String,
+                bodies: ::std::vec::Vec<$crate::api::moving::BodyId>,
+                saved: bool,
+            ) {
+                $state.with(|m| {
+                    m.call(|m| $crate::LivingBodies::went(m, dimension, bodies, saved), || ())
+                })
+            }
+
+            fn split(
+                dimension: ::std::string::String,
+                from: $crate::api::moving::BodyId,
+                into: $crate::api::moving::BodyId,
+                shift: $crate::api::types::BlockPos,
+            ) {
+                $state.with(|m| {
+                    m.call(|m| $crate::LivingBodies::split(m, dimension, from, into, shift), || ())
+                })
+            }
+
+            fn crossed(
+                from: ::std::string::String,
+                to: ::std::string::String,
+                bodies: ::std::vec::Vec<(
+                    $crate::api::moving::BodyId,
+                    $crate::api::types::BlockPos,
+                )>,
+                way: $crate::events::BodyPassage,
+            ) {
+                $state.with(|m| {
+                    m.call(|m| $crate::LivingBodies::crossed(m, from, to, bodies, way), || ())
+                })
+            }
+
+            fn step(dimension: ::std::string::String, seconds: f64) {
+                $state.with(|m| {
+                    m.call(|m| $crate::LivingBodies::step(m, dimension, seconds), || ())
+                })
+            }
+
+            fn impacts(
+                dimension: ::std::string::String,
+                impacts: ::std::vec::Vec<$crate::events::BodyImpact>,
+            ) {
+                $state.with(|m| {
+                    m.call(|m| $crate::LivingBodies::impacts(m, dimension, impacts), || ())
+                })
+            }
+
+            fn knocks(
+                dimension: ::std::string::String,
+                knocks: ::std::vec::Vec<$crate::events::BlockKnock>,
+            ) {
+                $state.with(|m| {
+                    m.call(|m| $crate::LivingBodies::knocks(m, dimension, knocks), || ())
+                })
+            }
+
+            fn surfaces(
+                dimension: ::std::string::String,
+                places: ::std::vec::Vec<$crate::api::types::BlockPos>,
+            ) -> ::std::vec::Vec<::std::option::Option<$crate::events::BlockSurface>> {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::LivingBodies::surfaces(m, dimension, places),
+                        ::std::vec::Vec::new,
+                    )
+                })
+            }
+        }
+
+        $crate::exports::physics::export_physics!(
+            $component with_types_in $crate::exports::physics
+        );
+    };
+    (bodies, $component:ident, $state:ident) => {
+        impl $crate::exports::bodies::exports::tachyon::api::body_handler::Guest for $component {
+            fn used(click: $crate::events::BodyClick) -> bool {
+                $state.with(|m| m.call(|m| $crate::Bodies::used(m, click), || false))
+            }
+
+            fn hit(click: $crate::events::BodyClick) -> bool {
+                $state.with(|m| m.call(|m| $crate::Bodies::hit(m, click), || false))
+            }
+
+            fn contacts(contacts: ::std::vec::Vec<$crate::events::Contact>) {
+                $state.with(|m| m.call(|m| $crate::Bodies::contacts(m, contacts), || ()))
+            }
+
+            fn loaded(bodies: ::std::vec::Vec<$crate::api::moving::BodyId>) {
+                $state.with(|m| m.call(|m| $crate::Bodies::loaded(m, bodies), || ()))
+            }
+
+            fn saving(bodies: ::std::vec::Vec<$crate::api::moving::BodyId>) {
+                $state.with(|m| m.call(|m| $crate::Bodies::saving(m, bodies), || ()))
+            }
+
+            fn unloaded(bodies: ::std::vec::Vec<$crate::api::moving::BodyId>) {
+                $state.with(|m| m.call(|m| $crate::Bodies::unloaded(m, bodies), || ()))
+            }
+
+            fn got_off(
+                body: $crate::api::moving::BodyId,
+                entity: ::std::string::String,
+                seat: $crate::api::types::Vec3,
+            ) {
+                $state.with(|m| m.call(|m| $crate::Bodies::got_off(m, body, entity, seat), || ()))
+            }
+        }
+
+        $crate::exports::bodies::export_bodies!(
+            $component with_types_in $crate::exports::bodies
+        );
+    };
     (block_hits, $component:ident, $state:ident) => {
         impl $crate::exports::block_hits::exports::tachyon::api::block_hit_handler::Guest
             for $component
@@ -2228,6 +2572,19 @@ macro_rules! __part {
 
         $crate::exports::block_hits::export_block_hits!(
             $component with_types_in $crate::exports::block_hits
+        );
+    };
+    (entity_hits, $component:ident, $state:ident) => {
+        impl $crate::exports::entity_hits::exports::tachyon::api::entity_hit_handler::Guest
+            for $component
+        {
+            fn hit(hit: $crate::events::EntityHit) -> bool {
+                $state.with(|m| m.call(|m| $crate::EntityHits::hit_entity(m, hit), || false))
+            }
+        }
+
+        $crate::exports::entity_hits::export_entity_hits!(
+            $component with_types_in $crate::exports::entity_hits
         );
     };
     (stacking, $component:ident, $state:ident) => {
@@ -2302,6 +2659,32 @@ macro_rules! __part {
             $component with_types_in $crate::exports::lying
         );
     };
+    (lying_ticks, $component:ident, $state:ident) => {
+        impl $crate::exports::lying_ticks::exports::tachyon::api::lying_tick_handler::Guest
+            for $component
+        {
+            fn ticked(things: ::std::vec::Vec<$crate::events::MovingThing>) {
+                $state.with(|m| m.call(|m| $crate::LyingTicks::things_tick(m, things), || ()))
+            }
+        }
+
+        $crate::exports::lying_ticks::export_lying_ticks!(
+            $component with_types_in $crate::exports::lying_ticks
+        );
+    };
+    (window_ticks, $component:ident, $state:ident) => {
+        impl $crate::exports::window_ticks::exports::tachyon::api::window_tick_handler::Guest
+            for $component
+        {
+            fn window_ticked() {
+                $state.with(|m| m.call(|m| $crate::WindowTicks::window_tick(m), || ()))
+            }
+        }
+
+        $crate::exports::window_ticks::export_window_ticks!(
+            $component with_types_in $crate::exports::window_ticks
+        );
+    };
     (expiry, $component:ident, $state:ident) => {
         impl $crate::exports::expiry::exports::tachyon::api::expiry_handler::Guest for $component {
             fn expired(
@@ -2330,6 +2713,29 @@ macro_rules! __part {
 
         $crate::exports::fluid_offers::export_fluid_offers!(
             $component with_types_in $crate::exports::fluid_offers
+        );
+    };
+    (fluid_stores, $component:ident, $state:ident) => {
+        impl $crate::exports::fluid_stores::exports::tachyon::api::fluid_store_handler::Guest
+            for $component
+        {
+            fn tanks(
+                stores: ::std::vec::Vec<$crate::events::FluidStore>,
+            ) -> ::std::vec::Vec<$crate::events::StoreTanks> {
+                let tanks = |m: &mut _| $crate::FluidStores::stored_fluids(m, stores);
+                $state.with(|m| m.call(tanks, ::std::vec::Vec::new))
+            }
+
+            fn moved(
+                moves: ::std::vec::Vec<$crate::events::StoreMove>,
+            ) -> ::std::vec::Vec<u32> {
+                let moved = |m: &mut _| $crate::FluidStores::move_fluids(m, moves);
+                $state.with(|m| m.call(moved, ::std::vec::Vec::new))
+            }
+        }
+
+        $crate::exports::fluid_stores::export_fluid_stores!(
+            $component with_types_in $crate::exports::fluid_stores
         );
     };
     (suggestions, $component:ident, $state:ident) => {

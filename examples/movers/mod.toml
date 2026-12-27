@@ -1,0 +1,27 @@
+# Movers: bodies of blocks off the grid (API 0.4.244). A click on a turntable or a lift takes what is built on
+# it out of the world and turns it round or carries it up and down, with whoever stands there. A
+# second click, or one on the body while sneaking, puts it back. A click on stairs of a body with an empty
+# hand seats the player. Read "`moving` — подвижные тела" in MODS.md.
+# The needle over a turntable: code turns it back as far as the body has turned, so it goes on pointing the
+# same way. Read "`look-parts`" in MODS.md.
+part_models = ["block/needle"]
+
+[mod]
+id = "movers"
+name = "Movers"
+version = "0.1.0"
+api = "^0.4.244"
+environment = "server"
+entry = "movers.wasm"
+description = "Поворотный круг и лифт: постройка едет вместе с теми, кто на ней стоит"
+authors = ["tachyon"]
+
+[[blocks]]
+id = "turntable"
+like = "minecraft:stone"
+name = "Turntable"
+
+[[blocks]]
+id = "lift"
+like = "minecraft:stone"
+name = "Lift"

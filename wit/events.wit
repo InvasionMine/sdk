@@ -663,6 +663,29 @@ interface hurt-handler {
     dealt: func(hit: dealt-hit);
 }
 
+/// Optional, on the server (API 0.4.244): a player hits an entity by hand, as `AttackEntityEvent` of NeoForge and
+/// `AttackEntityCallback` of Fabric. The world `entity-hit-mod`. Asked at the very start of the blow, whether it will
+/// do any damage or not: also of whom nothing hurts, in creative mode, and of what is not alive. Whom a sweep
+/// strikes besides is not asked about, nor what machines and `entities.strike` hit.
+interface entity-hit-handler {
+    use types.{entity, player, item-stack};
+
+    record entity-hit {
+        attacker: player,
+        /// Whom the click was for; of a part of a dragon the whole.
+        target: entity,
+        /// What the attacker holds in the main hand.
+        weapon: item-stack,
+        /// How far the arm has recovered from its last blow, 0 to 1 (`getAttackStrengthScale(0.5)`): the game
+        /// counts a blow beyond 0.9 as one of full strength.
+        strength: f32,
+    }
+
+    /// True takes the blow: nothing more comes of it, and the mods after this one are not asked. False lets
+    /// the game go on. Mods are asked in load order.
+    hit: func(hit: entity-hit) -> bool;
+}
+
 /// Optional, on the server (API 0.4.239): hits that do nothing to a player only because they are in
 /// creative mode. The game drops them before anybody hears of them, `event.entity-damage` and the
 /// handlers above too; armour of a mod whose own shield is spent in creative mode as well needs them, as

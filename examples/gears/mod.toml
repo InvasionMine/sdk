@@ -1,13 +1,14 @@
 # Gears: shafts and cogs that turn together, without code (API 0.4.185). A motor and a water wheel make
 # rotation, shafts and cogs carry it on, a gearbox turns it round a corner, a reducer halves it, and a
 # millstone grinds while it turns. The engine works out every network and writes how fast each block
-# turns into its numbers; looks turn by their input `spin`. Read "Вращение: валы и шестерни" in
-# MODS.md.
+# turns into its numbers. The motor and the water wheel are models with a script that reads `spin`; the
+# shafts, cogs, reducers and millstones, of which there are many, are parts that the graphics card turns by
+# itself (API 0.4.244). Read "Вращение: валы и шестерни" and "Части, которые двигает видеокарта" in MODS.md.
 [mod]
 id = "gears"
 name = "Gears"
 version = "0.1.0"
-api = "^0.4.185"
+api = "^0.4.244"
 environment = "server"
 description = "Валы, шестерни, мотор, водяное колесо и жернов без кода: вращение как свойство сети"
 authors = ["tachyon"]
@@ -71,7 +72,10 @@ values = ["speed"]
 [machines.rotation]
 speed = "speed"
 [machines.look]
-model = "shaft"
+[[machines.look.parts]]
+model = "block/shaft"
+stands = "axis"
+spin = {}
 [[machines.probe]]
 text = "gears.probe.speed"
 
@@ -91,7 +95,10 @@ values = ["speed"]
 cog = "small"
 speed = "speed"
 [machines.look]
-model = "cogwheel"
+[[machines.look.parts]]
+model = "block/cogwheel"
+stands = "axis"
+spin = {}
 [[machines.probe]]
 text = "gears.probe.speed"
 
@@ -109,7 +116,10 @@ values = ["speed"]
 cog = "large"
 speed = "speed"
 [machines.look]
-model = "large_cogwheel"
+[[machines.look.parts]]
+model = "block/large_cogwheel"
+stands = "axis"
+spin = {}
 [[machines.probe]]
 text = "gears.probe.speed"
 
@@ -139,7 +149,16 @@ values = ["speed"]
 ratio = 50
 speed = "speed"
 [machines.look]
-model = "reducer"
+# The cap at the positive end, and the one at the other, which turns by half.
+[[machines.look.parts]]
+model = "block/cap"
+stands = "axis"
+spin = {}
+[[machines.look.parts]]
+model = "block/cap"
+stands = "axis"
+rotation = [180, 0, 0]
+spin = { factor = 0.5 }
 
 # A millstone: a tick of grinding for every 16 revolutions a minute while it turns, none when it stands.
 [[blocks]]
@@ -170,6 +189,9 @@ progress = "progress"
 time = 100
 turns = 16
 [machines.look]
-model = "millstone"
+[[machines.look.parts]]
+model = "block/grindstone"
+stands = "axis"
+spin = {}
 [[machines.probe]]
 text = "gears.probe.speed"

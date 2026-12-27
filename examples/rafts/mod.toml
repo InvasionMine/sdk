@@ -1,0 +1,13 @@
+# Rafts: living bodies (API 0.4.244). `/raft launch` makes a body with a mass out of what hangs together with the block
+# under your feet: it falls, floats and turns over, and everything on it goes on working. `/raft go` pushes it
+# the way you look until you say it again, `/raft pump` keeps the room you stand in dry when the hull
+# around it is closed. Read "Живые тела — `physics`" in MODS.md.
+[mod]
+id = "rafts"
+name = "Rafts"
+version = "0.1.0"
+api = "^0.4.244"
+environment = "server"
+entry = "rafts.wasm"
+description = "Постройка становится судном: плавает, плывёт и не пускает воду в трюм"
+authors = ["tachyon"]

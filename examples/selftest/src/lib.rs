@@ -13,7 +13,8 @@
 //! hears trips through portals too (`portal-handler`) and says in chat who goes by which portal and
 //! where to: `Anchor` goes through none, `Homing` comes out three blocks east of where it went in,
 //! and the rest go where the portal leads. With API 0.4.239 it says which hits did nothing to a player
-//! only because they are in creative mode (`spared-handler`).
+//! only because they are in creative mode (`spared-handler`). It says in chat which block lightning
+//! strikes (`lightning-handler`, API 0.4.244).
 
 wit_bindgen::generate!({
     path: "../../wit",
@@ -28,6 +29,7 @@ wit_bindgen::generate!({
             include tachyon:api/shot-mod@0.4.0;
             include tachyon:api/teleport-mod@0.4.0;
             include tachyon:api/portal-mod@0.4.0;
+            include tachyon:api/lightning-mod@0.4.0;
             include tachyon:api/spared-mod@0.4.0;
             import tachyon:api/items@0.4.0;
         }
@@ -39,6 +41,7 @@ wit_bindgen::generate!({
 use exports::tachyon::api::dig_progress_handler::{self, DigChange};
 use exports::tachyon::api::handler::Guest;
 use exports::tachyon::api::happening_handler;
+use exports::tachyon::api::lightning_handler::{self, Bolt};
 use exports::tachyon::api::loot_handler::{self, LootCall, MobLoot};
 use exports::tachyon::api::machine_handler::{self, MachineEvent};
 use exports::tachyon::api::mob_handler::{self, Arrival, Click, Death, Hit, Reaction};
@@ -246,6 +249,15 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     let shot = shot.map(|hit| (hit.pos.y, hit.face));
     let top = Some((at.y + 2, Direction::Up));
     c.same("a shot stops at the top", shot, top)?;
+    // The same for all shots of a tick in one call (API 0.4.244).
+    let ways = [world::SweepWay {
+        from: middle(up(at, 4)),
+        to: middle(at),
+    }];
+    let swept = world::sweep(dim, &ways, 0.5);
+    let shot = swept.first().and_then(|own| own.solid.as_ref());
+    let shot = shot.map(|hit| (hit.pos.y, hit.face));
+    c.same("all shots of a tick stop there", shot, top)?;
     let sturdy = |by: i32| world::is_sturdy(dim, up(at, by), Direction::Up);
     c.same("stone holds a torch", sturdy(2), Some(true))?;
     c.same("air holds none", sturdy(4), Some(false))?;
@@ -280,6 +292,43 @@ fn blocks(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     c.is(
         "none where nothing is loaded",
         world::block_loot(dim, FAR, &pick, None).is_none(),
+    )?;
+    // One roll of a table at a place (API 0.4.244).
+    let place = |pos: BlockPos| Vec3 {
+        x: f64::from(pos.x) + 0.5,
+        y: f64::from(pos.y) + 0.5,
+        z: f64::from(pos.z) + 0.5,
+    };
+    let table = "selftest:two_sticks";
+    let rolled = world::roll_loot(dim, place(at), table).unwrap_or_default();
+    let sticks = |stack: &ItemStack| stack.item == STICK && stack.count == 2;
+    c.is(
+        "a table gives its sticks",
+        rolled.len() == 1 && rolled.iter().all(sticks),
+    )?;
+    c.is(
+        "no such table",
+        world::roll_loot(dim, place(at), "selftest:none").is_none(),
+    )?;
+    c.is(
+        "no loot far away",
+        world::roll_loot(dim, place(FAR), table).is_none(),
+    )?;
+    // What a composter takes (API 0.4.244).
+    let compost = items::compostables();
+    let chance = |item: &str| compost.iter().find(|(id, _)| id == item).map(|(_, n)| *n);
+    c.is(
+        "cake is a layer",
+        chance("minecraft:cake").is_none_or(|layers| layers == 1.0),
+    )?;
+    c.is("stone is no compost", chance("minecraft:stone").is_none())?;
+    // The creative tabs of an item (API 0.4.244).
+    let tabs = items::tabs_of("minecraft:redstone_torch");
+    let tabs: Vec<&str> = tabs.iter().map(|tab| tab.title.as_str()).collect();
+    c.same(
+        "the tabs of a redstone torch",
+        tabs,
+        vec!["itemGroup.functional", "itemGroup.redstone"],
     )?;
     // The experience beside the loot (API 0.4.178): none in stone, another amount each time in ore.
     let experience = |pos| world::block_experience(dim, pos, &pick);
@@ -579,6 +628,13 @@ fn hands(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
         "no generator there",
         world::generated_biome("mods:nowhere", spot).is_none(),
     )?;
+    let made = |dim| world::generated_height(dim, spot.x, spot.z, world::Heightmap::WorldSurface);
+    c.is("no ground there", made("mods:nowhere").is_none())?;
+    c.is(
+        "the generator's ground is that of the generator's biome",
+        made(dim).is_some() == world::generated_biome(dim, spot).is_some(),
+    )?;
+    c.same("one seed", world::seed(), world::seed())?;
     let other = set(forest, &[forest.to_owned()])?;
     c.same("another biome is not there", other, 0)?;
     c.same("one cell", set(forest, &[desert.to_owned()])?, 1)?;
@@ -599,6 +655,34 @@ fn alone(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
     c.same("a block without a player", place(false)?, true)?;
     c.same("it stands", there().as_deref(), Some(STONE))?;
     c.same("no other one goes there", place(true)?, false)?;
+    // API 0.4.244: a lever on it turns as whoever is not there looks.
+    let above = BlockPos {
+        y: spot.y + 1,
+        ..spot
+    };
+    let look = |yaw| world::PlacingLook {
+        face: Direction::Up,
+        point: Vec3 {
+            x: 0.5,
+            y: 0.5,
+            z: 0.5,
+        },
+        yaw,
+        pitch: 90.0,
+    };
+    let was = world::get_block(dim, above).unwrap_or_default();
+    world::set_block(dim, above, AIR)?;
+    let lever = stack("minecraft:lever", 1);
+    let puts = |yaw, simulate| world::place_item_looking(dim, above, look(yaw), &lever, simulate);
+    c.same("a lever would go there", puts(270.0, true)?, true)?;
+    c.same("a lever for one who looks", puts(270.0, false)?, true)?;
+    c.same(
+        "it goes their way",
+        world::get_block(dim, above).as_deref(),
+        Some("minecraft:lever[face=floor,facing=east,powered=false]"),
+    )?;
+    c.is("no look at all", puts(f32::NAN, true).is_err())?;
+    world::set_block(dim, above, &was)?;
     let nothing = stack("mods:nothing", 1);
     c.is(
         "an item nobody knows",
@@ -2011,6 +2095,14 @@ impl dig_progress_handler::Guest for Selftest {
             "{} {what} digging at {} {} {}",
             change.player.name, at.x, at.y, at.z
         ));
+    }
+}
+
+impl lightning_handler::Guest for Selftest {
+    fn struck(bolt: Bolt) {
+        let BlockPos { x, y, z } = bolt.struck;
+        let kind = if bolt.visual_only { "harmless " } else { "" };
+        saw(format!("{kind}lightning strike {x} {y} {z}"));
     }
 }
 

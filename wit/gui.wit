@@ -16,7 +16,7 @@ interface catalog {
         english-name,
         /// `minecraft:oak_planks`.
         id,
-        /// The name of the mod the item is from, and its id.
+        /// The name of the mod the item is from, its id, and what else mods want it found by (API 0.4.244).
         mod-name,
         /// Its item tags with spaces between them, `minecraft:planks minecraft:logs`.
         tags,
@@ -158,6 +158,12 @@ interface catalog {
     details: func() -> recipe-details;
     /// The kinds machines of mods make (`recipes` in `mod.toml`) and where. Since 0.4.7.
     views: func() -> list<kind-view>;
+    /// What stands on the tab of each kind, in the order of `recipe-table.kinds` (API 0.4.244): numbers of
+    /// groups, counted as in `recipe-table.recipes`, from `icon` of `kinds` in `assets/<mod>/catalog/*.json`;
+    /// 0 for items that are not there. The first is drawn whole; the second, when there is one, over it half as
+    /// large, its corner 9 pixels right and down of that of the first. Empty for a kind that names none: its
+    /// first station stands there.
+    kind-icons: func() -> list<list<u32>>;
 
     /// An input or an output of a recipe that is a fluid. Its group is the fluid's bucket, or an
     /// empty bucket when it has none, and its count thousandths of a bucket. Since 0.4.30.
@@ -188,6 +194,40 @@ interface catalog {
 
     /// How the fluids of `recipe-fluids` look, in the same order (API 0.4.182).
     recipe-fluid-looks: func() -> list<recipe-fluid-look>;
+
+    /// A fluid with its name and its look (API 0.4.244).
+    record recipe-fluid-kind {
+        fluid: identifier,
+        /// In the player's language, as `recipe-fluid.name`.
+        name: string,
+        look: recipe-fluid-look,
+    }
+
+    /// The other fluids of a recipe that takes any of several, a tag for the most part: the number of
+    /// the fluid in `recipe-fluids`, counted from 0, and one that may stand in its place, in their order
+    /// (API 0.4.244). `recipe-fluids` has the first of them. The operation 59 of `gui` draws all in turn.
+    recipe-fluid-others: func() -> list<tuple<u32, recipe-fluid-kind>>;
+
+    /// The fluids a list of everything shows beside the stacks (API 0.4.244): every one of the game and of
+    /// the mods in the order of `networks.fluids`, then those of `set-listed-fluids`. The operation 59 of
+    /// `gui` draws them too: the first of them has the number after the last of `recipe-fluids`.
+    listed-fluids: func() -> list<recipe-fluid-kind>;
+    /// More fluids for `listed-fluids`, in place of those this mod gave before (API 0.4.244): fluids with
+    /// data, each its id and its data right after it, as in `terminals.thing`, say every potion of a fluid
+    /// that is any of them. One without data and one nobody declared are left out. At most 4096 a mod.
+    /// The catalogue is built again as after `set-recipes`, once for both when they come in one call, and
+    /// they stay as long.
+    set-listed-fluids: func(fluids: list<string>) -> result<_, string>;
+    /// More stacks for the list of everything, in place of those this mod gave before (API 0.4.244): such as
+    /// no tab has, say what is only data in the world, with a name and a look of its own. They come after
+    /// the stacks of the tabs and are among the `listed`; one that is there already does not come again.
+    /// At most 4096 a mod. The catalogue is built again as after `set-recipes`, once for both when they
+    /// come in one call, and they stay as long.
+    set-listed-stacks: func(stacks: list<item-stack>) -> result<_, string>;
+    /// The numbers of the `listed` stacks that hold a fluid or may take one (API 0.4.244): buckets and
+    /// bottles of fluids, the empty ones, potions, items with `[items.fluid]`. `items.fluid-named` says
+    /// which and how much.
+    vessels: func() -> list<u32>;
 
     /// The main colours of each stack's picture in menus, two numbers per stack: the colour most
     /// of it has and the next one, `0xRRGGBB` with `0x1000000` added. A colour that is not there
@@ -286,6 +326,50 @@ interface catalog {
     set-recipe-look: func(look: recipe-look) -> result<_, string>;
     remove-recipe-look: func(recipe: string);
 
+    /// A slot of a `recipe-layout` (API 0.4.244).
+    record layout-slot {
+        /// Its top left corner, from that of the recipe.
+        x: f32,
+        y: f32,
+        /// Lines under those of what is in it; empty without.
+        tooltip: string,
+        /// What is in it stands on the page by itself: no slot is drawn under it.
+        bare: bool,
+    }
+
+    /// Where the slots of recipes stand, in place of those of the `kind-look` (API 0.4.244): one layout for all
+    /// recipes of a kind with the same number of inputs and outputs, or one for a single recipe. For machines
+    /// whose recipes make one thing or twelve. An input or output with nothing in it has no slot.
+    record recipe-layout {
+        /// A kind with a look.
+        kind: string,
+        /// The only recipe it is for, its line of `recipe-table.ids`; empty for all of the kind with as many
+        /// inputs and outputs as there are slots here, empty cells of a pattern counted, and `columns`.
+        recipe: string,
+        /// The width of their pattern; 0 without one.
+        columns: u32,
+        inputs: list<layout-slot>,
+        outputs: list<layout-slot>,
+        /// How large the slots of the inputs are, with what is in them: from 0.1 to 1, the 18 pixels of a slot.
+        scale: f32,
+        /// More to draw under the slots, after the `ops` of the look and by the same rules: the arrow, where it
+        /// goes with the slots.
+        ops: list<u32>,
+        /// The texts of `ops` and `unsure`.
+        text: string,
+        /// What an output that is not sure has under it in place of a slot, from the corner of the slot and by
+        /// the same rules; empty for a slot as the others have.
+        unsure: list<u32>,
+        /// The line under the tooltip of such an output, its chance in whole percent in place of the first
+        /// `%s`, rounded down and `<1` below one; empty for the viewer's own line.
+        chance: string,
+    }
+
+    /// Gives recipes their layouts, in place of all this mod gave before; at most 4096. Works while the mod
+    /// runs, also over worlds, and grows `looks-version`. Fails, and changes nothing, when one breaks the
+    /// rules. (API 0.4.244)
+    set-recipe-layouts: func(layouts: list<recipe-layout>) -> result<_, string>;
+
     /// So many items of a tag (API 0.4.179).
     record tag-part {
         /// An item tag, without `#`.
@@ -296,7 +380,8 @@ interface catalog {
     /// So much of a fluid (API 0.4.179).
     record fluid-part {
         /// A fluid with data is its id and its data right after it (API 0.4.182), as in
-        /// `terminals.thing`.
+        /// `terminals.thing`. Several that stand for one another are one a line, and take turns as the
+        /// stacks of a group (API 0.4.244).
         fluid: identifier,
         /// Thousandths of a bucket.
         amount: u32,
@@ -347,11 +432,20 @@ interface catalog {
     /// when it is there; until then the numbers are those of the last one. The recipes stay while
     /// the mod runs, also over worlds. Refused as a whole when one breaks the rules. (API 0.4.179)
     /// A recipe with the id of a recipe file takes the place of what the catalogue read of the
-    /// file. (API 0.4.191)
+    /// file. (API 0.4.191) Those of `put-recipes` come first and count among the 16384. (API 0.4.244)
     set-recipes: func(recipes: list<code-recipe>) -> result<_, string>;
+    /// Puts recipes aside for the next `set-recipes`, which gives them all at once, and says nothing to the
+    /// catalogue itself. All recipes of a big mod in one call are copied for longer than a frame; a hundred
+    /// a tick are not felt. `first` is how many are put aside already: 0 begins anew and forgets what was
+    /// there. A piece that breaks the rules or has another `first` is refused, and nothing is put aside any
+    /// more. (API 0.4.244)
+    put-recipes: func(first: u32, recipes: list<code-recipe>) -> result<_, string>;
     /// The looks of all mods, one per kind and recipe, for recipe viewers. Since 0.4.66.
     kind-looks: func() -> list<kind-look>;
     recipe-looks: func() -> list<recipe-look>;
+    /// The layouts of all mods (API 0.4.244). Of two that fit a recipe the one for it alone goes first, then the
+    /// later one.
+    recipe-layouts: func() -> list<recipe-layout>;
     /// Grows whenever a look comes, changes or goes, so a viewer knows when to read them again.
     /// Since 0.4.66.
     looks-version: func() -> u32;
@@ -362,7 +456,7 @@ interface catalog {
 /// something happens. Positions are GUI pixels from the top left corner. Ignored on the server.
 /// Since 0.4.6.
 interface gui {
-    use types.{item-stack};
+    use types.{identifier, item-stack};
 
     record rect {
         x: s32,
@@ -389,7 +483,11 @@ interface gui {
 
     enum layer {
         /// Over the game, also without a menu. Hidden while chat is open and on the F3 screen, but for
-        /// what `keep-hud` keeps there (API 0.4.229). Cannot be clicked.
+        /// what `keep-hud` keeps there (API 0.4.229). Its areas (10) are for the mouse while a screen is open
+        /// over it (API 0.4.244): the chat, a menu, the pause screen, whichever. A click there comes as
+        /// `mouse-down` with the area, and the screen gets it too, whatever the mod answers. In the chat and
+        /// over a menu of the game they light up and tell their tooltips; what covers them there has the
+        /// mouse for itself.
         hud,
         /// Over the open menu.
         menu,
@@ -422,7 +520,10 @@ interface gui {
     /// - 9 unclip.
     /// - 10 area: x, y, width, height, area, flags. Something to hover and click without a look
     ///   of its own. Flags: 1 lights up like a slot; 2 takes stacks a recipe viewer drags onto
-    ///   it (`drop-stack`, since 0.4.62).
+    ///   it (`drop-stack`, since 0.4.62); 4 a click or a turn of the wheel the mod does not take
+    ///   goes to the slot of the menu under it, which other mods still see under the mouse, and the
+    ///   tooltip of the slot does not show (API 0.4.244); 8 the text fields drawn before it get no clicks there, as
+    ///   under a list or a menu that lies over them (API 0.4.244).
     /// - 11 tooltip: text, length. Lines for the operation 6, 7, 10 or 12 before it, under those
     ///   of the item.
     /// - 12 button: x, y, width, height, area, flags, text, length. Flags: 1 cannot be pressed,
@@ -438,7 +539,8 @@ interface gui {
     ///   zoom; only in a window. Since 0.4.14.
     /// - 17 tinted texture: x, y, width, height, color, hovered color, flags, text, length. A whole
     ///   texture times a color, another one while the mouse is on the area before it (0 for
-    ///   the same). Flags: 1 smooth. Since 0.4.15.
+    ///   the same). Flags: 1 smooth; 2 (API 0.4.244) it turns the colors behind it around, as the crosshair of the
+    ///   game does. Since 0.4.15.
     /// - 18 move: x, y. The places of what follows move by so much more, until another 18 moves
     ///   them back. Since 0.4.66.
     /// - 19 texts from: byte. The texts of what follows are counted from this byte of `text`, not
@@ -515,7 +617,7 @@ interface gui {
     ///   on it comes evenly from the degrees and the scale at first; 0 ticks, and it is there at once.
     ///   What is hovered and clicked moves with it. All numbers but the tick are the bits of `f32`.
     ///   Groups nest, so the things on a wheel stay upright, and those left open close at the end; a
-    ///   18 inside counts until the 45. No fields and maps (13, 16, 33, 43) inside, and clips (8) only where
+    ///   18 inside counts until the 45. No fields and maps (13, 16, 33, 43, 64) inside, and clips (8) only where
     ///   nothing is turned: put the clip around.
     /// - 45 end of turn (API 0.4.232).
     /// - 46 tint: color (API 0.4.232). What follows, until a 47, is drawn times the color, items too: grey
@@ -527,9 +629,84 @@ interface gui {
     ///   client moves with the mouse in every frame. A box `width × height` large stays on the screen as
     ///   tooltips do: it goes to the other side of the mouse at the right edge and up from the lower
     ///   one; 0 and 0 lets it leave. It is drawn in its turn, so put it last. Nothing in it can be
-    ///   hovered: no areas, buttons, fields and maps (10, 12, 13, 16, 32, 33, 43). Not in a group of 44, and not in
+    ///   hovered: no areas, buttons, fields and maps (10, 12, 13, 16, 32, 33, 43, 64). Not in a group of 44, and not in
     ///   looks of `catalog`. It does not close by itself, and what is opened inside closes before the 49.
     /// - 49 end of what is at the mouse (API 0.4.232).
+    /// - 50 comes in: from tick, over ticks, x, y, power, alpha at first (API 0.4.244). What follows, until a 51,
+    ///   comes to its place from `x, y` beside it within so many ticks from the tick with this number
+    ///   (`event.tick`), and from `alpha at first` (0 to 1) of its colors to all of them. The client moves it in
+    ///   every frame. The way left goes with that power (1 to 8) of the time left: 1 evenly, 3 fast at first and
+    ///   slowly in the end; the alpha goes evenly. The first tick and the power are whole numbers, the others
+    ///   the bits of `f32`. The mouse finds what is in it at its place from the first. Groups nest.
+    /// - 51 end of what comes in (API 0.4.244).
+    /// - 52 quadrangle: x and y of four corners one after another around it, then a color for each (API 0.4.244).
+    ///   Places are the bits of `f32`. The colors go into one another; it is drawn as two triangles that meet
+    ///   between the first corner and the third. Rings, arrows and slanted bars are made of these.
+    /// - 53 block: x, y, edge, pitch, yaw, text (API 0.4.244). The block with the state of the text,
+    ///   `minecraft:piston[facing=down]`, as it stands in the world, with the parts of its machine's look at
+    ///   rest, its middle at `x, y`, a block `edge` pixels long (1 to 512), turned by `yaw` and then by `pitch`
+    ///   degrees and lit as an item in a slot: `30, 225` shows it as a slot does, the player's own
+    ///   pitch and yaw + 180 as the player sees it. All five are the bits of `f32`. The client makes the
+    ///   picture once for each state, size and turn, for the frame after the first that wants it.
+    /// - 54 text grid: x, y, width, height, id, length (API 0.4.244). A grid of `text-grids` with its margin,
+    ///   stretched to the area: a grid is as large as its cells and margins in pixels of its font. The
+    ///   cursor blinks by itself. A grid that is not there draws nothing.
+    /// - 55 creature: x, y, width, height, size, offset, above, below, entity (API 0.4.244). A creature the client
+    ///   knows, by its `network-id`, as the player stands in the inventory: as it is now, in the middle of the
+    ///   box and cut to it, `size` pixels a block, `offset` blocks lower, turned to the mouse. Its eyes follow
+    ///   the mouse up and down only from `above` to `below` pixels off the middle; 0 and 0 are no limit. Size,
+    ///   offset, above and below are the bits of `f32`. One in a frame, the last on the layer in front; a
+    ///   creature that is not there draws nothing. Not in a group of 44 or 48, and not in looks of `catalog`.
+    /// - 56 block of the world: x, y, width, height, edge, pitch, yaw, facing, block x, y, z (API 0.4.244). The
+    ///   block at a place the client knows, also one of a living body by its place in the level, as it is now,
+    ///   with the parts of its machine's look moving on as they do in the world: its middle in the middle of
+    ///   the box, cut to it, sized and turned as by 53. What turns to the viewer (`stands = "viewer"`) looks
+    ///   to `facing` degrees about y from the south, 90 for the east. What code says of parts (`look-parts`)
+    ///   does not show. Edge, pitch, yaw and facing are the bits of `f32`. One in a frame, of these and of 55;
+    ///   not where 55 may not be.
+    /// - 57 block with models: x, y, edge, pitch, yaw, text, how many, and for each of them x, y, z, turn x, y,
+    ///   z, w, text (API 0.4.244). As 53, and in the same picture models listed in `part_models` that stand with
+    ///   it: a flag, a lid. The middle of a model is `x, y, z` blocks from the lower north-west corner of the
+    ///   block, at most 16 each way, and it is turned about that by a quaternion of the length 1. At most 16 of
+    ///   them; one that is not listed draws nothing. A model that a part of the block's look has too stands
+    ///   instead of that part. All but the texts and the count are the bits of `f32`.
+    /// - 58 thing: x, y, size, text (API 0.4.244). A stack that need not be in the catalogue, its middle at
+    ///   `x, y`, `size` pixels a side, 1 to 512: the text is its id and after it the `components` of `item-stack`,
+    ///   `minecraft:clock{"minecraft:item_model":"create:page/press"}`. Its look may move, as `tachyon:turn` does:
+    ///   the client draws it anew in every frame then. The three numbers are the bits of `f32`. No tooltip. Several,
+    ///   one a line, take turns as the stacks of a group.
+    /// - 59 fluid of a recipe: x, y, fluid, flags, area (API 0.4.244). The fluid with this number in
+    ///   `catalog.recipe-fluids`, counted from 0, as itself and not as its bucket: its still picture in
+    ///   its color over the 16 × 16 pixels of a slot, and where the recipe takes any of several, each of
+    ///   them in turn, as the stacks of a group. It is pointed at, clicked and has a tooltip as an
+    ///   item (6): its name, and for a potion what it does; a 11 or a 42 after it adds to that. Flags:
+    ///   1, 2, 4 and 16 as for 6. Numbers after those of `recipe-fluids` are the ones of
+    ///   `catalog.listed-fluids`. Not in looks of `catalog`.
+    /// - 60 stage: x, y, width, height (API 0.4.244). The stage of `stages` as it is looked at now, its middle in
+    ///   the middle of the area; what is not there is seen through. Only one a frame, on the layer
+    ///   `window`, and it shows from the frame after the first with it.
+    /// - 61 blur (API 0.4.244): all that was drawn before it, the world too, is blurred as behind the menus of the
+    ///   game, as much as the player has set. Only the first in a frame. Not in looks of `catalog`.
+    /// - 62 lights: x, y, z, x, y, z (API 0.4.244). The directions from a block to the two lights on the blocks
+    ///   that follow (53, 57, 66), x right, y up, z to the viewer, in place of those of a slot; six zeros give these
+    ///   back, and a look of `catalog` does so before its end. The bits of `f32`. Things (58) have lights of
+    ///   their own (`tachyon:lit`).
+    /// - 63 shown tooltip: first, count, turn, x, y (API 0.4.244): the whole tooltip of one of `count` stacks (at
+    ///   most 64) of this mod's `set-stacks` from `first` on, as if the mouse were at `x, y`, so over a hotbar
+    ///   too. Only a stack with more to say than its name has one. With `n` such stacks it is that of the
+    ///   stack `first + turn % n`, or none if that one has only a name. Not in looks of `catalog`.
+    /// - 64 soft field: x, y, width, height, field, color, text, length (API 0.4.244). As 43, drawn as the fields of
+    ///   DragonLib are: without a shadow and half a pixel higher, the cursor a line of eleven pixels wherever it is,
+    ///   marked text under a clear blue. Its hint, the text, is grey whatever the color.
+    /// - 65 widen: x, y, times (API 0.4.244). As 44, until a 45, but what follows is only so many times as wide
+    ///   (more than 0, up to 64), and as high as ever: a line squeezed into its room. The bits of `f32`.
+    /// - 66 things: x, y, edge, pitch, yaw, how many, and for each of them x, y, z, turn x, y, z, w, scale, text
+    ///   (API 0.4.244). Stacks as they hang in a frame (the place `fixed` of their models) together in one picture
+    ///   whose middle is at `x, y`, sized and turned as by 53, under the lights of 62. The middle of a stack is
+    ///   `x, y, z` blocks from that of the picture, at most 64 each way, it is turned about that by a quaternion of
+    ///   the length 1 and is `scale` times as large, 0 to 64. The text is that of 58. At most 64 of them; one the
+    ///   client does not know is left out, and what moves by a clock stands still. All but the texts and the count
+    ///   are the bits of `f32`.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
@@ -545,15 +722,55 @@ interface gui {
     set-stacks: func(stacks: list<item-stack>) -> result<_, string>;
 
     /// Shows this mod's window over the game and takes the mouse and the keys. An open menu
-    /// stays open under it, out of reach. Closes the window of another mod.
+    /// stays open under it, out of reach. Closes the window of another mod, and the chat (API 0.4.244).
     open-window: func();
     close-window: func();
+    /// As `open-window`, but in place of the open menu, as one screen of the game takes the place of another
+    /// (API 0.4.244): the menu is not drawn, only the world and what is over it without a menu, and Escape and the
+    /// key of the inventory close both. `close-window` comes back to the menu. Without a menu it is
+    /// `open-window`.
+    open-window-alone: func();
+    /// Closes this mod's window and the menu under it (API 0.4.244). Nothing without a window of this mod.
+    leave-menu: func();
+    /// Whether the world stands still behind the open window of this mod (API 0.4.244), as behind a screen with
+    /// `isPauseScreen`: only a world of the player's own that is not open to others. Meanwhile no mod has ticks, and
+    /// this one gets `window-tick-handler.window-ticked` in their place, if it exports it. It ends with the window.
+    /// Nothing without a window of this mod.
+    pause-game: func(pauses: bool);
 
     /// Text fields belong to the client: it draws them and handles typing, selecting, copying
     /// and pasting, and tells `gui-event.typed`. Makes a field or changes its text; texts are
     /// cut to `longest` characters. At most 32 fields.
     set-field: func(field: u32, value: string, longest: u32);
     field-value: func(field: u32) -> string;
+    /// Where the cursor of a field is and where the text marked with it begins, in characters (API 0.4.244): the
+    /// same number twice when nothing is marked. For a mod that draws the text itself, in several lines, and
+    /// leaves the typing to the field. None for a field nobody made.
+    field-cursor: func(field: u32) -> option<tuple<u32, u32>>;
+    /// Puts the cursor of a field there, with the text from `mark` on marked (API 0.4.244); the same number twice marks
+    /// nothing. Behind the end is at the end.
+    place-cursor: func(field: u32, cursor: u32, mark: u32);
+
+    /// What `edit-field` does to a text field (API 0.4.244).
+    enum field-edit {
+        /// The marked text goes onto the clipboard and out of the field.
+        cut,
+        /// The marked text goes onto the clipboard.
+        copy,
+        /// The text on the clipboard comes in place of the marked one, or to the cursor.
+        paste,
+        /// The whole text goes.
+        clear,
+    }
+
+    /// Does to a field what a line of its menu for the right button says (API 0.4.244). The client does it itself with
+    /// the next frame, as with Control and a key, and tells `gui-event.typed` when the text is another one; the
+    /// clipboard itself is not given to the mod. It counts as something the player did: only while the mod hears
+    /// of a `mouse-down`, a `mouse-up` or a `key`, once in each, and only for a field that is drawn in the open
+    /// window of this mod, or on its layer `menu` over an open menu. `paste` needs `clipboard = true` under
+    /// `[permissions]` in `mod.toml`, or in that of a mod whose code this one has. Fails otherwise.
+    edit-field: func(field: u32, edit: field-edit) -> result<_, string>;
+
     /// Gives the keys to a field, or takes them back.
     focus: func(field: option<u32>);
     focused: func() -> option<u32>;
@@ -574,6 +791,36 @@ interface gui {
     /// place of what it said before: they come to all mods in `layout.taken`, and a recipe viewer
     /// leaves them free, as `getGuiExtraAreas` of JEI. At most 64. Another menu forgets them.
     take-areas: func(areas: list<rect>);
+    /// Says which places beside the window of the open menu a list of things is to leave free (API 0.4.244),
+    /// in place of what this mod said before: where its window shows something large, as the block it
+    /// belongs to. They come to all mods in `layout.taken` too, and `left-free` tells them apart: a list has no
+    /// things there and goes on around them, while a panel of `take-areas` makes it narrower from top to
+    /// bottom. They are no part of the window either: a click there with a stack on the cursor throws it out,
+    /// as beside any menu. At most 64. Another menu forgets them.
+    leave-free: func(areas: list<rect>);
+    /// The places all mods said with `leave-free` beside the open menu (API 0.4.244).
+    left-free: func() -> list<rect>;
+
+    /// A small button of this mod in the pause menu (API 0.4.244), 20 by 20 beside a row of the game's buttons.
+    record pause-button {
+        /// Pressed, it closes the pause menu, and the event `key-pressed` comes with this id, as for a key
+        /// of `keys.register`. It may be the id of one, and need not.
+        id: string,
+        /// The item on it.
+        item: identifier,
+        /// What it does, in the language of the player: the text under the mouse. An
+        /// empty one shows none.
+        name: string,
+        /// The row from the top, 1 for `Back to Game`.
+        row: u32,
+        /// To the left of the row, or to the right.
+        left: bool,
+        /// Moves it to the right, in pixels: a negative number leaves a gap on the left side.
+        offset: s32,
+    }
+    /// Has these buttons in the pause menu (API 0.4.244), in place of those before; at most 8. They stay until
+    /// the player leaves the world.
+    set-pause-buttons: func(buttons: list<pause-button>);
 
     /// A picture under a `hud-panel` (API 0.4.215): a GUI sprite over the whole box as it moves, grown by
     /// `outset` pixels on every side. Sprites with `nine_slice` in their `.png.mcmeta` stretch so.
@@ -664,10 +911,18 @@ interface gui {
     set-hud-panel: func(panel: option<hud-panel>);
     /// Whether what this mod draws on the layer `hud` stays there while the chat is open, and on the F3
     /// screen (API 0.4.229), as the overlays of Forge mods do. At first both hide it, but for a `hud-panel`
-    /// on the F3 screen. F1 hides it always. The first is what `set-hud-in-chat` says: the last of
+    /// on the F3 screen. F1 hides it but for `show-hidden-hud`. The first is what `set-hud-in-chat` says: the last of
     /// the two calls counts. It holds until the mod says otherwise, in every world: once in `start` is
     /// enough.
     keep-hud: func(with-chat: bool, with-debug: bool);
+    /// Whether what this mod draws on the layer `hud` shows while the interface is hidden too (API 0.4.244): by F1, or by
+    /// a lens with `hide-hud`. For a picture that is there in place of the interface, as a scope of its own, and
+    /// for what the game's mods draw without asking. False at first and in every new world. The mod leaves out
+    /// of the layer what F1 should hide (`client.hud-hidden`).
+    show-hidden-hud: func(show: bool);
+    /// Whether any screen is open in front of the world (API 0.4.244): a menu, the chat, the pause screen, a window
+    /// of a mod. For what shows on the layer `hud` only while the person plays.
+    screen-open: func() -> bool;
     /// Whether this mod's `hud` layer stays visible while chat is open (API 0.4.227). False by default.
     set-hud-in-chat: func(show: bool);
 
@@ -736,8 +991,16 @@ interface gui {
     /// `mymod:machines/press.md`, or a place on it, `mymod:machines/press.md#fuel` (API 0.4.230). False,
     /// and nothing happens, when no guide here has the page.
     open-guide: func(page: string) -> bool;
+    /// Opens a web page in the browser of the player (API 0.4.244), as a link in the chat does: the game asks
+    /// first, as the settings of the chat say, and the mod's window is there again after it. Only `http` and
+    /// `https`, and only while this mod's window is open.
+    open-link: func(url: string);
     /// The sound of a pressed button.
     click-sound: func();
+    /// A sound of a window or of the screen, near nobody and for this player only, among the sounds of the
+    /// interface (API 0.4.244): the click of a wheel that turns, a page. `volume` 0 to 1 — 0.25 is that of a button —
+    /// and `pitch` 0.5 to 2. At most 16 a tick are played. A sound of nobody is silent.
+    play-sound: func(sound: identifier, volume: f32, pitch: f32);
 
     /// Where the mouse is over the menus of the game and the windows of mods (API 0.4.232).
     record mouse-place {
@@ -753,6 +1016,39 @@ interface gui {
     /// the mouse is on it. None while the game has the mouse, and until the first frame of a menu or a
     /// window that has just opened.
     mouse: func() -> option<mouse-place>;
+    /// Puts the mouse at a place, in GUI pixels (API 0.4.244), while a menu or a window of this mod is open, or
+    /// just opened by the same call: a board that opens with the mouse on the value of today, a wheel that
+    /// moves it from value to value. It is there from the next frame on. Nothing happens while the player is
+    /// in another window.
+    place-mouse: func(x: f32, y: f32);
+    /// For so many ticks, at most 600, the loading screen of another dimension does not come, and one that is
+    /// there goes (API 0.4.244): the player goes on in the game while the chunks of the new place arrive. For a
+    /// ship that goes to another dimension with everybody on it. 0 ends it.
+    skip-loading-screen: func(ticks: u32);
+    /// What the mouse looks like (API 0.4.244).
+    enum cursor-look {
+        arrow,
+        /// Over a text that can be typed into.
+        text,
+        /// Over a picture a point of is taken.
+        crosshair,
+        /// Over what a click does something with.
+        hand,
+        /// Over an edge that moves to the sides, or up and down.
+        resize-sideways,
+        resize-upright,
+        /// Over what goes along with the mouse.
+        move,
+        forbidden,
+    }
+    /// How the mouse looks over the window of this mod (API 0.4.244), until the next call or the end of the window,
+    /// which begins with the arrow. Players who turned off changes of the cursor in the options always see
+    /// the arrow. Nothing happens while no window of this mod is open.
+    set-cursor: func(look: cursor-look);
+    /// How many pixels of the player's window a GUI pixel is wide (API 0.4.244): 1 and more, by the option
+    /// "GUI Scale" and the size of the window. For what is as big as so many pixels whatever the scale.
+    /// The event `layout` tells of another one.
+    scale: func() -> u32;
 
     /// A place of the open menu whose click shows recipes, as the arrow of a furnace does in
     /// recipe viewers (`[[machines.menu.recipes]]` in `mod.toml`). Since 0.4.52.
@@ -847,6 +1143,12 @@ interface menus {
     /// first and may lay the recipe out itself: it learns which one from the last `recipe-slots`
     /// of the same call.
     arrange: func(wishes: list<wish>, times: u32, clicks: bool) -> result<_, refusal>;
+    /// In `on-transfer`: why the recipe is refused, in words the player reads (API 0.4.244), at most 512
+    /// characters, as "Order slots already full". Beside an answer that refuses; elsewhere nobody asks for it.
+    say-why: func(text: string);
+    /// What the mod whose menu it is said so of the last `arrange` of any mod, if it was refused (API 0.4.244). A
+    /// recipe viewer shows it in place of words of its own.
+    why: func() -> option<string>;
 
     /// Whether `give` works: the player is in creative mode or may use `/give`.
     can-give: func() -> bool;
@@ -855,13 +1157,13 @@ interface menus {
     give: func(stack: u32, count: u32, carry: bool) -> result<_, string>;
 
     /// The slots of the open menu that only hold a picture of a thing, the `config` slots of
-    /// machines (filters, the things a bus or a pattern asks for): a player sets them with a
+    /// machines, items, players and entities (filters, the things a bus or a pattern asks for): a player sets them with a
     /// click without giving the thing away, and a recipe viewer can drop a stack of `catalog`
     /// on them (JEI's ghost ingredients). Their indexes in the menu, as `slots` has them; a slot
     /// hidden now is among them, but not among `slots`. Empty when no menu is open. Since 0.4.60.
     picture-slots: func() -> list<u32>;
     /// Makes such a slot the picture of a stack of `catalog`, as a click with it in the hand
-    /// would, in any game mode and without the stack: its item without components, `count` of
+    /// would, in any game mode and without the stack: its item with its components (without them before API 0.4.244), `count` of
     /// it in a slot that counts (more than the slot takes is as much as it takes), else one.
     /// The server decides, as with clicks: a slot that does not take the item stays as it was.
     /// Only Tachyon servers have such slots. Since 0.4.60.
@@ -886,6 +1188,10 @@ interface menus {
     /// A number of the open menu of a machine or an item of this mod, by its name in `values`
     /// (API 0.4.230), as the server last told it. None for a name it has not, and when no such menu is open.
     value: func(name: string) -> option<s32>;
+    /// Opens a page of the open menu, when that is one of this mod's (API 0.4.244), as a button with `opens` does:
+    /// counted from 1 as they stand in `pages`, 0 for the window itself. A menu that shows another set of
+    /// slots, or none of the player's, has a page for each. False when there is no such page.
+    turn-page: func(page: u32) -> bool;
 
     /// A unit of `[[terminals.units]]` in `mod.toml` (API 0.4.230).
     record energy-unit {
@@ -1108,6 +1414,9 @@ interface gui-handler {
         /// `true` keeps the click from the menu, and this mod gets `drag` and `mouse-up`. A left click on a
         /// text field and any click on a map do not come: the client answers them itself.
         mouse-down(press),
+        /// Also of a button that was held in the world when this mod opened its window (API 0.4.244): it belongs to
+        /// the window, with every `drag` until it is let go. So a thing opens while the button is held on a
+        /// block and closes with it.
         mouse-up(press),
         /// The mouse moves with a button that went down on this mod.
         drag(pointer),
@@ -1123,6 +1432,15 @@ interface gui-handler {
     }
 
     /// The mouse and the keys come only while a menu or a window of this mod is open; keys in
-    /// the world are the event `key-pressed`.
+    /// the world are the event `key-pressed`. In front of other screens only clicks come, those on an area
+    /// of this mod's layer `hud` (API 0.4.244).
     on-gui: func(event: gui-event) -> bool;
+}
+
+/// An optional export, on the client (API 0.4.244): hears time go by in a window of this mod that holds the world
+/// still (`gui.pause-game`), where nobody has ticks. Without it such a window works all the same, but only
+/// the mouse and the keys move it. The world `window-tick-mod`.
+interface window-tick-handler {
+    /// A twentieth of a second went by. Not called while the world goes on: there is the event `tick` then.
+    window-ticked: func();
 }

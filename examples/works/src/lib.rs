@@ -1,7 +1,7 @@
 //! Works: what a generator, a pump, a miner and a masher do in their turns. Cables, pipes, tubes and the
 //! tank are only in mod.toml: the engine moves energy, fluids and items without this code.
 
-use tachyon_sdk::api::inventory::Slot;
+use tachyon_sdk::api::inventory::{BlockRef, Slot};
 use tachyon_sdk::api::machines::{Machine, Ticking, Update};
 use tachyon_sdk::prelude::*;
 
@@ -12,6 +12,8 @@ const MADE: i32 = 40;
 const BURN_TICKS: i32 = 1600;
 /// What a block of water or lava is, and what lifting it costs.
 const BUCKET: i32 = 1000;
+/// What a spring gives in a tick.
+const SPRING: u32 = 60;
 const LIFT: i32 = 200;
 /// What a pump holds.
 const PUMP: i32 = 4000;
@@ -228,14 +230,32 @@ impl Mod for Works {
     }
 }
 
-impl Machines for Works {
-    fn tick_machines(&mut self, machines: Vec<Ticking>) -> Vec<Update> {
+impl Works {
+    /// Learns the numbers of the fluids once.
+    fn learn_fluids(&mut self) {
         if self.fluids.is_empty() {
             let liquid = |id: &str| matches!(id, "minecraft:water" | "minecraft:lava");
             let all = networks::fluids().into_iter();
             let known = all.filter(|f| liquid(&f.id)).map(|f| (f.id, f.number));
             self.fluids = known.collect();
         }
+    }
+
+    /// What comes out of the spring at a side; at the bottom, its second port, nothing.
+    fn springs(&self, store: &FluidStore) -> i32 {
+        let id = match (store.port, store.face) {
+            (0, Some(Direction::Up)) => "minecraft:lava",
+            (0, _) => "minecraft:water",
+            _ => return 0,
+        };
+        let known = self.fluids.iter().find(|(known, _)| known == id);
+        known.map_or(0, |(_, number)| *number)
+    }
+}
+
+impl Machines for Works {
+    fn tick_machines(&mut self, machines: Vec<Ticking>) -> Vec<Update> {
+        self.learn_fluids();
         let turns = (0..).zip(&machines);
         turns
             .map(|(index, turn)| match turn.machine.kind.as_str() {
@@ -282,4 +302,46 @@ impl FluidOffers for Works {
     }
 }
 
-tachyon_sdk::run!(Works, machines, fluid_offers);
+/// The spring at the bottom of a stack of them.
+fn lowest(spring: &BlockRef) -> Option<BlockPos> {
+    let below = (1..).map(|down| spring.pos.offset(0, -down, 0));
+    let is_spring = |at: &BlockPos| {
+        let block = world::get_block(&spring.dimension, *at);
+        block.is_some_and(|block| block == "works:spring")
+    };
+    below.take_while(is_spring).last()
+}
+
+/// The spring (API 0.4.244): it never runs dry, and what comes in at its bottom is gone. Springs that stand on one
+/// another are one: a network that reaches two of them gets no more than from one.
+impl FluidStores for Works {
+    fn stored_fluids(&mut self, stores: Vec<FluidStore>) -> Vec<StoreTanks> {
+        self.learn_fluids();
+        let tank = |store: &FluidStore| {
+            let fluid = self.springs(store);
+            let tank = StoreTank {
+                fluid,
+                amount: if fluid == 0 { 0 } else { BUCKET as u32 },
+                capacity: BUCKET as u32,
+                gives: if fluid == 0 { 0 } else { SPRING },
+            };
+            StoreTanks {
+                tanks: vec![tank],
+                holder: lowest(&store.machine),
+            }
+        };
+        stores.iter().map(tank).collect()
+    }
+
+    fn move_fluids(&mut self, moves: Vec<StoreMove>) -> Vec<u32> {
+        self.learn_fluids();
+        let went = |own: &StoreMove| match own.out {
+            true if own.fluid == self.springs(&own.store) => own.amount.min(SPRING),
+            true => 0,
+            false => own.amount,
+        };
+        moves.iter().map(went).collect()
+    }
+}
+
+tachyon_sdk::run!(Works, machines, fluid_offers, fluid_stores);

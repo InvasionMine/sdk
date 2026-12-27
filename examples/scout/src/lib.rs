@@ -13,6 +13,8 @@
 //!   the interface: F1 hides both.
 //! - A blow with a compass puts the marker into the block it hits, one in the air where the player
 //!   stands (`Attacks`, API 0.4.229).
+//! - `U` opens a stopwatch in a window of its own behind which the world stands still (API 0.4.244). There are
+//!   no ticks then: the seconds come from `WindowTicks`.
 //! - What the crosshair is on stands on the HUD.
 //! - The tooltips of items get their id and, with Shift, how the item is called in the API; how many
 //!   there are stands right under the name (API 0.4.226).
@@ -44,9 +46,43 @@ struct Scout {
     scanner: bool,
     /// The block looked at has a golden frame in place of its outline.
     frame: bool,
+    /// Twentieths of a second since the stopwatch was opened.
+    watch: u32,
 }
 
 impl Scout {
+    /// Opens the stopwatch: the world stands still behind it, but where others play too.
+    fn open_watch(&mut self) -> Result<(), String> {
+        self.watch = 0;
+        gui::open_window();
+        gui::pause_game(true);
+        self.draw_watch()
+    }
+
+    /// The seconds in a dark box in the corner of the window.
+    fn draw_watch(&self) -> Result<(), String> {
+        let text = format!("{}.{} s", self.watch / 20, self.watch % 20 / 2);
+        // Operations of `gui.draw`: 1 fill, 4 text with a shadow.
+        let length = text.len() as u32;
+        let ops = [
+            1,
+            8,
+            8,
+            60,
+            16,
+            0xC010_1820,
+            4,
+            12,
+            12,
+            0xFF80_FFA0,
+            1,
+            0,
+            0,
+            length,
+        ];
+        gui::draw(gui::Layer::Window, &ops, &text)
+    }
+
     /// Red squares on the ground around the player where no torch shines.
     fn draw_dark(&mut self) -> Result<(), String> {
         let Some(player) = own_player() else {
@@ -306,6 +342,7 @@ impl Mod for Scout {
         keys::register("beam", "key.keyboard.g", "Beam from the hand")?;
         keys::register("scanner", "key.keyboard.k", "Readings on a compass")?;
         keys::register("frame", "key.keyboard.o", "Frame of the block looked at")?;
+        keys::register("watch", "key.keyboard.u", "Stopwatch")?;
         subscribe(&[EventKind::Tick, EventKind::Connected]);
         Ok(Self {
             config,
@@ -314,6 +351,7 @@ impl Mod for Scout {
             beam: None,
             scanner: false,
             frame: false,
+            watch: 0,
         })
     }
 
@@ -340,6 +378,7 @@ impl Mod for Scout {
                     self.frame = !self.frame;
                     self.draw_frame()
                 }
+                "watch" => self.open_watch(),
                 _ => self.draw_map(),
             },
             _ => Ok(()),
@@ -385,6 +424,18 @@ impl Attacks for Scout {
     }
 }
 
+impl WindowTicks for Scout {
+    fn window_tick(&mut self) {
+        self.watch += 1;
+        // The tenths change every other tick.
+        if self.watch.is_multiple_of(2)
+            && let Err(problem) = self.draw_watch()
+        {
+            info!("{problem}");
+        }
+    }
+}
+
 impl Tooltips for Scout {
     fn tooltip(&mut self, of: Tooltip) -> Vec<Text> {
         let mut lines = Vec::new();
@@ -402,4 +453,4 @@ impl Tooltips for Scout {
     }
 }
 
-tachyon_sdk::run!(Scout, settings, tooltips, attacks);
+tachyon_sdk::run!(Scout, settings, tooltips, attacks, window_ticks);

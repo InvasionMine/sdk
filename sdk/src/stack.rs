@@ -57,6 +57,9 @@ pub const BAR_COLOR: &str = "tachyon_bar_color";
 /// Beside the two in the `custom_data` among the `components` of the item, not 0: other data of a stack
 /// does not take the bar of its item away, and a stack changes each of the two keys by itself (API 0.4.229).
 pub const BAR_STAYS: &str = "tachyon_bar_stays";
+/// API 0.4.244: the key of the `custom_data` under which the stack keeps another one, `{id, count}`, as `keep_slots` of a
+/// machine writes it: the bar is as long as that one is many, 64 for the whole of it, and is not there without one.
+pub const BAR_OF: &str = "tachyon_bar_of";
 /// API 0.4.191: the id of a head or skull item (`minecraft:zombie_head`, a head of a mod) that this
 /// stack shows over the layers of its armour when worn on the head, as Tinkers' Construct's
 /// slimeskull wears the head of its mob. The game's clients show the armour alone.

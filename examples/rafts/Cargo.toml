@@ -1,0 +1,13 @@
+[package]
+name = "rafts"
+description = "Example tachyon mod (rafts), a WebAssembly component: living bodies of blocks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tachyon-sdk.workspace = true

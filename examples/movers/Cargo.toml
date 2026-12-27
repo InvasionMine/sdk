@@ -1,0 +1,13 @@
+[package]
+name = "movers"
+description = "Example tachyon mod (movers), a WebAssembly component: bodies of blocks off the grid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tachyon-sdk.workspace = true

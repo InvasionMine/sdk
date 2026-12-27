@@ -4,8 +4,8 @@ id = "scout"
 name = "Scout"
 version = "0.1.0"
 # attack-handler
-# view.show-outline, flag 256 of scene
-api = "^0.4.232"
+# view.show-outline, flag 256 of scene; window-tick-handler
+api = "^0.4.244"
 environment = "client"
 entry = "scout.wasm"
 description = "Разведчик: тёмные места, метка с расстоянием, карта местности и строки в подсказках предметов"

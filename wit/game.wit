@@ -4,7 +4,7 @@
 /// (the dimension of its player, what is loaded and tracked around it) and changes are ignored,
 /// here and in `world`, `entities`, `inventory` and `registries`.
 interface game {
-    use types.{identifier, vec3, player, item-stack, text, game-mode, hand};
+    use types.{identifier, vec3, block-pos, player, item-stack, text, game-mode, hand, entity};
 
     record title {
         title: text,
@@ -88,6 +88,9 @@ interface game {
     set-game-mode: func(player: string, mode: game-mode) -> bool;
     /// Adds experience points, or whole levels; negative amounts take away.
     add-experience: func(player: string, amount: s32, levels: bool);
+    /// Whether the world is this player's own: a single-player world, open to others or not, and the one who
+    /// started it (`isSingleplayerOwner`, API 0.4.244). Nobody's is on a server of its own, and on the client.
+    is-owner: func(player: string) -> bool;
     /// A player's experience (API 0.4.227).
     record player-experience {
         level: s32,
@@ -115,6 +118,22 @@ interface game {
     /// `dispatcher.execute`: it does not wait in that command's queue and does not count against
     /// its `max_command_sequence_length`.
     run-command: func(command: string, source: option<command-source>) -> command-result;
+    /// The same for a machine that runs commands, under its own name (API 0.4.244): `/say` and `/msg` speak as `name`.
+    /// With `tells-operators` the operators read what the command did, as they do for a command block: as long as
+    /// the game rule `command_block_output` is on. With the result, how many executions of the command succeeded.
+    run-command-as: func(command: string, source: command-source, name: string, tells-operators: bool) -> tuple<command-result, u32>;
+    /// Runs the command block there with the command in it, whatever its redstone and its mode say
+    /// (`BaseCommandBlock.performCommand`, API 0.4.244): its last output, its success count and the game rule
+    /// `command_blocks_work` are as when it runs by itself. How many of its executions succeeded; none where
+    /// no command block stands or the chunk is not loaded. It runs once a tick: asked again, it answers what it had.
+    run-command-block: func(dimension: identifier, pos: block-pos) -> option<s32>;
+    /// The entities a selector finds (`@e[type=cow,distance=..5]`), a name of a player or a UUID, seen
+    /// from a source, as a command with it would (API 0.4.244). An error says what is wrong with the
+    /// selector. On the server only.
+    select-entities: func(selector: string, source: option<command-source>) -> result<list<entity>, string>;
+    /// A text without its looks, as `Component.getString` (API 0.4.244): translations in English, of
+    /// the game and of mods, on the server, and in the language of the player on the client.
+    plain: func(text: text) -> string;
     /// Gives a player a layer over its model (`[[player_layers]]` of any mod) or takes it away;
     /// whether that changed anything (API 0.4.20). Players keep their layers in their file, and
     /// everyone with Tachyon's client sees them. Nothing on a client.
@@ -279,6 +298,11 @@ interface game {
     /// when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the
     /// server only.
     set-flight-ways: func(player: string, ways: option<flight-ways>) -> result<_, string>;
+    /// How fast a player flies in creative and spectator mode (API 0.4.244), as `setFlyingSpeed` of
+    /// `Abilities` in the game for Java: 0.05 as in the game, 0 or more, in the same measure as the
+    /// `speed` of `set-flight`, which counts for its own flight. The game's own client flies so too. It
+    /// is kept with the player when it leaves, and a death ends it, as in the game. On the server only.
+    set-fly-speed: func(player: string, speed: f32) -> result<_, string>;
     /// How many times faster than in the game a player speeds up in the air while it jumps or falls
     /// (API 0.4.176): 1 as in the game, 0 to 10, so that a fast one is as fast in a jump as on the ground.
     /// Flight, gliding, swimming and the height of jumps stay as they are. Only Tachyon's client moves
@@ -486,6 +510,41 @@ interface game {
     /// changes it or the player leaves, also in other dimensions; it is not saved, so give it again
     /// when the player joins. On the server only.
     set-motion-tweaks: func(player: string, tweaks: option<motion-tweaks>) -> result<_, string>;
+    /// How heavy boots move a player in water (API 0.4.244), each part 0 to 2.
+    record heavy-walk {
+        /// Added to the speed up, in blocks a tick, when the jump key is held on the bottom.
+        jump: f64,
+        /// Added to the speed down, in blocks a tick, in every other tick.
+        sink: f64,
+        /// What the speed sideways is multiplied by in each tick the player walks forwards or aside
+        /// without sneaking, while it is under `stride-below`, in blocks a tick.
+        stride: f64,
+        stride-below: f64,
+        /// What the boots do in lava; with none they do nothing there.
+        lava: option<heavy-lava>,
+    }
+    /// How heavy boots move a player in lava (API 0.4.244), each part 0 to 2: what its speed becomes after each
+    /// move, before the lava slows it.
+    record heavy-lava {
+        /// What the speed sideways is multiplied by, and what it is on the ground in a sprint.
+        stride: f64,
+        sprint-stride: f64,
+        /// What a speed up is multiplied by off the ground. A fall gets faster by 2.5 less twice its speed.
+        rise: f64,
+        /// The speed up of a jump off the bottom, and of one with the eyes in lava, in blocks a tick.
+        jump: f64,
+        jump-deep: f64,
+    }
+    /// Lets a player or a mob walk on the bottom of water instead of floating and swimming, or with none lets it
+    /// move as in the game (API 0.4.244): in each tick in water, after the keys are read and before the
+    /// player moves. It neither sprints nor begins to swim there and hears no sounds of being under water;
+    /// one that swims already goes on. Not for spectators, in flight or while it rides. Only Tachyon's client
+    /// walks so.
+    /// One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it
+    /// is not saved, so give it again when the player joins. A mob is moved by the server, whatever client
+    /// looks at it; give it again when `equipment-changed` comes for a loaded mob
+    /// (`living.watch-first-outfits`). On the server only.
+    set-heavy-walk: func(uuid: string, walk: option<heavy-walk>) -> result<_, string>;
     /// What a key more gives a jetpack while the player holds it and there is fuel for it (API 0.4.226).
     record jetpack-boost {
         /// The key: a binding of this mod (`keys.register`), of another with its id (`ic2:boost`), or
@@ -621,6 +680,11 @@ interface game {
     /// tested against `item`, item predicates of mods too. An error for another trigger, an item
     /// nobody knows, no such player online, and on a client.
     item-trigger: func(player: string, trigger: identifier, item: item-stack) -> result<_, string>;
+    /// API 0.4.244: fires `minecraft:placed_block` of the game's advancements for an online player, for a block or a
+    /// fluid the mod put into the player's dimension by itself: `at` is where it is by now, `item` what it came
+    /// from. A block an item of the game or `[[blocks]]` places does so without this. An error for an item nobody
+    /// knows, no such player online, and on a client.
+    placed-trigger: func(player: string, at: block-pos, item: item-stack) -> result<_, string>;
     /// Uses up the click the player makes now, as an item or a block of the game does when its use
     /// worked (API 0.4.123): the other hand and the item's own use do not come after it, and with
     /// `swing` the arm swings, also on the player's own screen. Call it while a `block-interact`,
@@ -628,6 +692,10 @@ interface game {
     /// click on a block then counts as a use of the item (`minecraft:item_used_on_block`). It holds
     /// for the clicks of this tick and the next one. False, and nothing happens, at any other time
     /// (since API 0.4.125), for a player that is not online and on the client.
+    /// API 0.4.244: also inside `mob-handler.interact`, `item-handler.used`,
+    /// `use-on-handler.use-on` and `click-handler.bare-use-on`. The handler answers `done` (`true`)
+    /// as ever, and the arm does what `swing` says: with `false` the click is used up and the arm
+    /// stays still, as after `InteractionResult.CONSUME`.
     use-up-click: func(player: string, hand: hand, swing: bool) -> bool;
     /// Something the code of a mod made for a player, as AE2's terminals craft (API 0.4.135).
     record crafted-by-player {
@@ -678,6 +746,17 @@ interface game {
     /// an unknown type and, but for `minecraft:custom`, what is no item, block or entity of the
     /// type's registry. On the server only.
     award-stat: func(player: string, kind: identifier, stat: identifier, amount: s32) -> result<_, string>;
+    /// How often the game has counted something for a player who is online (API 0.4.244), named as in
+    /// `award-stat`: `minecraft:custom` and `minecraft:deaths`; 0 for what it never counted. None for a
+    /// player who is not online, and on the client.
+    stat-of: func(player: string, kind: identifier, stat: identifier) -> option<s32>;
+    /// Whether the main hand of a player is the left one, by their settings (API 0.4.244): a shot leaves on
+    /// that side. False for a player who is not online, and on the client (`left-handed` of the
+    /// client).
+    left-handed: func(player: string) -> bool;
+    /// All scores of an objective of the scoreboard (API 0.4.244), of players who are not online too, by the
+    /// names it knows them by, in the order of those. None without such an objective, and on the client.
+    scores-of: func(objective: string) -> option<list<tuple<string, s32>>>;
     /// Sets the score a player or an entity has in every objective of the scoreboard that counts a
     /// criterion of this mod (API 0.4.229), one of `[[criteria]]` in its `mod.toml`: an objective made with
     /// `/scoreboard objectives add wealth mymod:worth` counts `worth`, as others count `health`.
@@ -707,6 +786,9 @@ interface game {
     /// API 0.4.194: what the clock of the server says, or of the player's machine on a client: as
     /// `LocalDate.now` of Java, for what happens on a day of the year.
     local-time: func() -> clock-time;
+    /// What the same clock says at a moment (API 0.4.244), in seconds since the beginning of 1970 by UTC: a date that was
+    /// kept, as the player reads it, with the summer time of that day.
+    local-time-at: func(seconds: s64) -> clock-time;
 }
 
 /// The game's registries and tags, data packs included; items and blocks that mods declared are
@@ -737,6 +819,11 @@ interface registries {
     /// among the last. None for what is of the game itself, for a block with `base` and for what
     /// nobody knows. The same while the server runs. On the client too.
     like-of: func(registry: identifier, id: identifier) -> option<identifier>;
+    /// The number packets call an entry of a registry by, of those the server sends its clients: songs,
+    /// biomes, kinds of damage (API 0.4.244). For `world.level-event` 1010, which plays the song
+    /// `minecraft:jukebox_song` with this number at a block. None for a registry of another kind and
+    /// for what nobody knows. The same while the server runs. On the server only.
+    number-of: func(registry: identifier, id: identifier) -> option<s32>;
 }
 
 /// What food does and how hungry players are. Since 0.4.10.

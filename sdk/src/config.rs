@@ -19,6 +19,11 @@ impl Config {
         Self(crate::api::settings::all())
     }
 
+    /// All values with their keys (API 0.4.244).
+    pub fn entries(&self) -> impl Iterator<Item = (&str, &ConfigValue)> {
+        self.0.iter().map(|e| (e.key.as_str(), &e.value))
+    }
+
     pub fn get(&self, key: &str) -> Option<&ConfigValue> {
         self.0.iter().find(|e| e.key == key).map(|e| &e.value)
     }

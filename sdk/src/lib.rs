@@ -44,6 +44,8 @@ mod command;
 mod config;
 mod draw;
 mod handlers;
+mod look_parts;
+mod moving;
 mod place;
 mod slots;
 pub mod snbt;
@@ -54,20 +56,23 @@ pub use command::{
     Command, Node, argument, identifier, item_or_tag, literal, long_argument, snbt_argument,
 };
 pub use config::Config;
-pub use draw::{BeamLook, Drawing, Frames, Hook, StripPoint, Tiles, flags};
+pub use draw::{
+    BeamLook, Drawing, Frames, Hook, Jet, JetShape, StripPoint, Tiles, WakeLook, WakePoint, flags,
+};
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
-    Aims, Animations, Assembly, Attacks, Background, Biomes, BlockHits, Blocks, Blows, Books,
-    Carries, Carvers, Chunks, ClickGuesses, Clicks, Column, Crafting, CraftingWindows, Cuts,
-    DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects, EntityMenus, Expiry, Features,
-    FluidOffers, Generators, Gui, Hands, Happenings, Harvests, Hurts, Impacts, Ingredients, Input,
-    Inventories, ItemPredicates, Items, Launches, Logins, Loot, Lootings, Lying, MachineLife,
+    Aims, Animations, Assembly, Attacks, Background, Biomes, BlockHits, Blocks, Blows, Bodies,
+    BoneMeals, Books, Carries, Carvers, Chunks, ClickGuesses, Clicks, Column, Crafting,
+    CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects, EntityHits,
+    EntityMenus, Expiry, Features, FluidOffers, FluidStores, Generators, Gui, Hands, Happenings,
+    Harvests, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items, Keyboard,
+    Launches, Lightning, LivingBodies, Logins, Loot, Lootings, Lying, LyingTicks, MachineLife,
     MachineSettle, MachineWorld, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
     Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals, Rails, ResourceReload,
     Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps, Structures,
     Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees,
-    UseOn,
+    UseOn, Web, WindowTicks,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -85,6 +90,7 @@ pub mod api {
                 import tachyon:api/storage@0.4.0;
                 import tachyon:api/scheduler@0.4.0;
                 import tachyon:api/background@0.4.0;
+                import tachyon:api/web@0.4.0;
                 import tachyon:api/game@0.4.0;
                 import tachyon:api/%world@0.4.0;
                 import tachyon:api/entities@0.4.0;
@@ -109,12 +115,22 @@ pub mod api {
                 import tachyon:api/riding@0.4.0;
                 import tachyon:api/living@0.4.0;
                 import tachyon:api/carrying@0.4.0;
+                import tachyon:api/moving@0.4.0;
+                import tachyon:api/physics@0.4.0;
+                import tachyon:api/look-parts@0.4.0;
+                import tachyon:api/stages@0.4.0;
+                import tachyon:api/skies@0.4.0;
+                import tachyon:api/held-looks@0.4.0;
+                import tachyon:api/sheets@0.4.0;
                 import tachyon:api/entity-menus@0.4.0;
                 import tachyon:api/terminals@0.4.0;
                 import tachyon:api/crafting-windows@0.4.0;
                 import tachyon:api/settings@0.4.0;
                 import tachyon:api/view@0.4.0;
                 import tachyon:api/textures@0.4.0;
+                import tachyon:api/text-grids@0.4.0;
+                import tachyon:api/keyboard@0.4.0;
+                import tachyon:api/sound-streams@0.4.0;
                 import tachyon:api/scene@0.4.0;
                 import tachyon:api/pulses@0.4.0;
                 import tachyon:api/food@0.4.0;
@@ -128,6 +144,7 @@ pub mod api {
                 import tachyon:api/pack-files@0.4.0;
                 import tachyon:api/resource-files@0.4.0;
                 import tachyon:api/schematics@0.4.0;
+                import tachyon:api/builds@0.4.0;
                 import tachyon:api/maps@0.4.0;
                 import tachyon:api/logins@0.4.0;
                 import tachyon:api/database@0.4.0;
@@ -389,6 +406,17 @@ pub mod exports {
             export_macro_name: "export_input",
         });
     }
+    /// API 0.4.244.
+    pub mod keyboards {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-keyboards; world keyboards { export tachyon:api/keyboard-handler@0.4.0; }",
+            world: "tachyon:sdk-keyboards/keyboards",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_keyboards",
+        });
+    }
     pub mod logins {
         wit_bindgen::generate!({
             path: "../wit",
@@ -464,6 +492,17 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_inventories",
+        });
+    }
+    pub mod bone_meals {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-bone-meals; world bone-meals { export tachyon:api/bone-meal-handler@0.4.0; }",
+            world: "tachyon:sdk-bone-meals/bone-meals",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_bone_meals",
         });
     }
     pub mod dispensers {
@@ -542,6 +581,17 @@ pub mod exports {
             export_macro_name: "export_block_hits",
         });
     }
+    pub mod entity_hits {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-entity-hits; world entity-hits { export tachyon:api/entity-hit-handler@0.4.0; }",
+            world: "tachyon:sdk-entity-hits/entity-hits",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_entity_hits",
+        });
+    }
     pub mod carries {
         wit_bindgen::generate!({
             path: "../wit",
@@ -554,6 +604,34 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_carries",
+        });
+    }
+    pub mod bodies {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-bodies; world bodies { export tachyon:api/body-handler@0.4.0; }",
+            world: "tachyon:sdk-bodies/bodies",
+            with: {
+                "tachyon:api/types@0.4.0": crate::api::types,
+                "tachyon:api/moving@0.4.0": crate::api::moving,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_bodies",
+        });
+    }
+    pub mod physics {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-physics; world physics { export tachyon:api/physics-handler@0.4.0; }",
+            world: "tachyon:sdk-physics/physics",
+            with: {
+                "tachyon:api/types@0.4.0": crate::api::types,
+                "tachyon:api/moving@0.4.0": crate::api::moving,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_physics",
         });
     }
     pub mod notes {
@@ -609,6 +687,30 @@ pub mod exports {
             export_macro_name: "export_lying",
         });
     }
+    pub mod lying_ticks {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-lying-ticks; world ticks { export tachyon:api/lying-tick-handler@0.4.0; }",
+            world: "tachyon:sdk-lying-ticks/ticks",
+            with: {
+                "tachyon:api/types@0.4.0": crate::api::types,
+                "tachyon:api/lying@0.4.0": crate::api::lying,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_lying_ticks",
+        });
+    }
+    pub mod window_ticks {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-window-ticks; world window-ticks { export tachyon:api/window-tick-handler@0.4.0; }",
+            world: "tachyon:sdk-window-ticks/window-ticks",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_window_ticks",
+        });
+    }
     pub mod expiry {
         wit_bindgen::generate!({
             path: "../wit",
@@ -646,6 +748,20 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_fluid_offers",
+        });
+    }
+    pub mod fluid_stores {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-fluid-store; world fluid-stores { export tachyon:api/fluid-store-handler@0.4.0; }",
+            world: "tachyon:sdk-fluid-store/fluid-stores",
+            with: {
+                "tachyon:api/types@0.4.0": crate::api::types,
+                "tachyon:api/inventory@0.4.0": crate::api::inventory,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_fluid_stores",
         });
     }
     pub mod suggestions {
@@ -764,6 +880,18 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_steps",
+        });
+    }
+    /// API 0.4.244.
+    pub mod lightning {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-lightning; world lightning { export tachyon:api/lightning-handler@0.4.0; }",
+            world: "tachyon:sdk-lightning/lightning",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_lightning",
         });
     }
     /// API 0.4.190.
@@ -1069,6 +1197,16 @@ pub mod exports {
             export_macro_name: "export_data_reload",
         });
     }
+    pub mod web {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-web; world web-news { export tachyon:api/web-handler@0.4.0; }",
+            world: "tachyon:sdk-web/web-news",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_web",
+        });
+    }
     pub mod resource_reload {
         wit_bindgen::generate!({
             path: "../wit",
@@ -1146,6 +1284,7 @@ pub mod exports {
 pub mod events {
     pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
+    pub use crate::api::lying::MovingThing;
     pub use crate::api::lying::Thing as LyingThing;
     pub use crate::exports::aims::exports::tachyon::api::aim_handler::{Aim, AimedBlocks};
     pub use crate::exports::animations::exports::tachyon::api::animation_handler::{
@@ -1158,6 +1297,8 @@ pub mod events {
     pub use crate::exports::biomes::exports::tachyon::api::biome_handler::BiomeRequest;
     pub use crate::exports::block_hits::exports::tachyon::api::block_hit_handler::BlockHit;
     pub use crate::exports::blocks::exports::tachyon::api::block_handler::RandomTick;
+    pub use crate::exports::bodies::exports::tachyon::api::body_handler::{BodyClick, Contact};
+    pub use crate::exports::bone_meals::exports::tachyon::api::bone_meal_handler::Feeding;
     pub use crate::exports::books::exports::tachyon::api::book_handler::{
         AddedPages, AddedSection, Book as MantleBook, BookChange, BookFile, BookPage, BookSection,
         BookText, MadePage, PlacedPage, RemovedPage, ReplacedPage, SectionIcon, SectionPages,
@@ -1188,9 +1329,13 @@ pub mod events {
     pub use crate::exports::dispensers::exports::tachyon::api::dispense_handler::{
         Dispensed, Dispensing,
     };
+    pub use crate::exports::entity_hits::exports::tachyon::api::entity_hit_handler::EntityHit;
     pub use crate::exports::entity_menus::exports::tachyon::api::entity_menu_handler::MenuPress;
     pub use crate::exports::features::exports::tachyon::api::feature_handler::FeaturePlace;
     pub use crate::exports::fluid_offers::exports::tachyon::api::fluid_offer_handler::FluidOffer;
+    pub use crate::exports::fluid_stores::exports::tachyon::api::fluid_store_handler::{
+        FluidStore, StoreMove, StoreTank, StoreTanks,
+    };
     pub use crate::exports::generators::exports::tachyon::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::tachyon::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
@@ -1210,7 +1355,11 @@ pub mod events {
         Carried, Ending, ItemUse, Place as CarriedPlace, Press as ItemPress,
         Reaction as ItemReaction, Strike,
     };
+    pub use crate::exports::keyboards::exports::tachyon::api::keyboard_handler::{
+        DroppedFile, KeyStroke, KeyboardEvent,
+    };
     pub use crate::exports::launch::exports::tachyon::api::launch_handler::LaunchedShot;
+    pub use crate::exports::lightning::exports::tachyon::api::lightning_handler::Bolt;
     pub use crate::exports::logins::exports::tachyon::api::login_handler::{
         Attempt as LoginAttempt, Verdict as LoginVerdict,
     };
@@ -1234,6 +1383,9 @@ pub mod events {
     pub use crate::exports::old_data::exports::tachyon::api::old_data_handler::OldMachine;
     pub use crate::exports::old_entities::exports::tachyon::api::old_entity_handler::OldEntity;
     pub use crate::exports::old_items::exports::tachyon::api::old_item_handler::OldItem;
+    pub use crate::exports::physics::exports::tachyon::api::physics_handler::{
+        Impact as BodyImpact, Knock as BlockKnock, Passage as BodyPassage, Surface as BlockSurface,
+    };
     pub use crate::exports::picks::exports::tachyon::api::pick_handler::BlockPick;
     pub use crate::exports::pickup::exports::tachyon::api::pickup_handler::Pickup;
     pub use crate::exports::portal::exports::tachyon::api::portal_handler::{
@@ -1290,25 +1442,29 @@ pub mod prelude {
         Side, Text, Vec3,
     };
     pub use crate::api::{
-        background, carrying, catalog, channel, commands, crafting_windows, database, effects,
-        entities, entity_menus, files, food, game, gui, happenings, hud, inventory, items, keys,
-        lenses, living, logins, lying, machines, maps, menus, mobs, mods, networks, overlays,
-        pack_files, permissions, projectiles, pulses, recipes, registries, resource_files, riding,
-        scene, scheduler, schematics, screens, settings, storage, terminals, textures, view, world,
+        background, builds, carrying, catalog, channel, commands, crafting_windows, database,
+        effects, entities, entity_menus, files, food, game, gui, happenings, held_looks, hud,
+        inventory, items, keyboard, keys, lenses, living, logins, look_parts, lying, machines,
+        maps, menus, mobs, mods, moving, networks, overlays, pack_files, permissions, physics,
+        projectiles, pulses, recipes, registries, resource_files, riding, scene, scheduler,
+        schematics, screens, settings, sheets, sound_streams, storage, terminals, text_grids,
+        textures, view, web, world,
     };
     pub use crate::events::*;
     pub use crate::{
-        Aims, Assembly, Attacks, Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Carries,
-        Carvers, Chunks, ClickGuesses, Clicks, Column, Command, Config, Crafting, CraftingWindows,
-        Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Drawing, Effects, EntityMenus,
-        Expiry, Features, FluidOffers, Frames, Generators, Gui, Hands, Happenings, Harvests, Hook,
-        Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items, Launches, Logins,
-        Loot, Lootings, Lying, MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlot,
-        MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData, OldEntities, OldItems,
-        Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots,
-        Slots, SparedHits, Stacking, Steps, StripPoint, Structures, Styled, Suggestions, Teleports,
-        Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn, argument,
-        flags, identifier, item_or_tag, literal, long_argument, snbt_argument,
+        Aims, Assembly, Attacks, Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Bodies,
+        BoneMeals, Carries, Carvers, Chunks, ClickGuesses, Clicks, Column, Command, Config,
+        Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers,
+        Drawing, Effects, EntityHits, EntityMenus, Expiry, Features, FluidOffers, FluidStores,
+        Frames, Generators, Gui, Hands, Happenings, Harvests, Hook, Hurts, Impacts, Ingredients,
+        Input, Inventories, ItemPredicates, Items, Keyboard, Launches, Lightning, LivingBodies,
+        Logins, Loot, Lootings, Lying, LyingTicks, MachineLife, MachineSettle, MachineWorld,
+        Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
+        OldEntities, OldItems, Picks, Pickups, Portals, Rails, ResourceReload, Schematics,
+        Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps, StripPoint, Structures,
+        Styled, Suggestions, Teleports, Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches,
+        Transfers, Trees, UseOn, Web, WindowTicks, argument, flags, identifier, item_or_tag,
+        literal, long_argument, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

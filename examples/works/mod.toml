@@ -137,6 +137,12 @@ like = "minecraft:stone"
 name = "Lava Basin"
 sound = "metal"
 
+[[blocks]]
+id = "spring"
+like = "minecraft:stone"
+name = "Spring"
+sound = "stone"
+
 # A pipe gets the six properties `down` to `east` and its shape by itself. Its look is made from
 # assets/works/textures/block/<id>.png.
 [[pipes]]
@@ -424,6 +430,23 @@ carries = "fluid"
 flow = "both"
 max = 1000
 asks = true
+
+# A spring never runs dry and never fills up (API 0.4.244): the tanks behind a port with `code` are the code of
+# the mod (`stored_fluids` and `move_fluids` in src/lib.rs). Water comes out of its sides and lava out of its
+# top, a bucket a tick at most; whatever is poured in at the bottom is gone.
+[[machines]]
+id = "spring"
+tick = 0
+[[machines.ports]]
+carries = "fluid"
+flow = "out"
+sides = ["up", "side"]
+code = true
+[[machines.ports]]
+carries = "fluid"
+flow = "in"
+sides = ["down"]
+code = true
 
 # A vat is a tank of several blocks (API 0.4.29): a hollow box of casing from 3 to 7 blocks a side,
 # with the vat in one of its walls. Valves and glass may stand in the walls too; a valve is the vat

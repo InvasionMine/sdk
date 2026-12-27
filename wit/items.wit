@@ -3,6 +3,11 @@
 /// Items that mods declared and what is in them: the charge, the inventory inside an item, the
 /// extra equipment slots, and using an item over time. `index` is a slot as in `inventory`; a
 /// stack that is not in a slot has its charge in `item-handler`'s records only. Since 0.4.8.
+///
+/// On the client (API 0.4.244) what only reads answers as on the server: `info`, `canonical`, `tabs-of`
+/// and `compostables` for every item, and `charge`, `charge-wide`, `fluid`, `fluid-number`, `contents`,
+/// `picture-at`, `value`, `cooldown` and `using` for the client's own player and the slots 0 to 35 and
+/// 98 to 103; for anybody else, and outside a world, there is nothing. What changes something is refused or does nothing.
 interface items {
     use types.{identifier, item-stack, hand, text};
     use inventory.{owner, slot};
@@ -75,7 +80,7 @@ interface items {
     set-fluid: func(owner: owner, index: s32, fluid: identifier, amount: u32) -> result<u32, string>;
     /// The fluid in the item in a slot by its number, with its data (API 0.4.180): see
     /// `networks.number-of`; 0 when it is empty, none as for `fluid`. `fluid` names it without its
-    /// data.
+    /// data. On the client none for a fluid with data: only the server has its number.
     fluid-number: func(owner: owner, index: s32) -> option<s32>;
     /// As `set-fluid`, with the fluid by its number, its data with it (API 0.4.180). 0 empties it.
     set-fluid-number: func(owner: owner, index: s32, fluid: s32, amount: u32) -> result<u32, string>;
@@ -112,6 +117,41 @@ interface items {
     /// bucket becomes the bucket of the fluid or the empty one, a tank keeps its other components.
     /// None when it does not take the fluid or holds no such amount, and on the client.
     with-fluid: func(stack: item-stack, fluid: s32, amount: u32) -> option<item-stack>;
+    /// What one item of a stack has of a charge (API 0.4.244).
+    record stack-charge {
+        charge: u64,
+        max: u64,
+        /// The most that goes into it at once, and out of it.
+        receive: u64,
+        extract: u64,
+    }
+    /// The charge of one item of a stack that lies in no slot, as one on a belt (API 0.4.244): of an item of any
+    /// mod with `[items.charge]` or of one with a capacity of its own (`tachyon_charge_max`). None for others,
+    /// and on the client.
+    charge-of: func(stack: item-stack) -> option<stack-charge>;
+    /// The stack with another charge in each of its items, at most their `max` (API 0.4.244); full, it is what
+    /// `filled` says. None for items without a charge, and on the client.
+    with-charge: func(stack: item-stack, charge: u64) -> option<item-stack>;
+
+    /// What one item of a stack holds, with the fluid by its name (API 0.4.244).
+    record named-fluid {
+        /// Its id, and right after it the data of a fluid with data, as in `terminals.thing`; empty for
+        /// none.
+        fluid: string,
+        amount: u32,
+        /// The most it holds.
+        capacity: u32,
+        /// It is full or empty and nothing between, as a bucket.
+        whole: bool,
+    }
+    /// `fluid-of` with names in place of numbers, so that the client answers too (API 0.4.244): there only the
+    /// server numbers fluids with data. An empty bucket, bottle or tank holds what it takes of `fluid`, a
+    /// name; with an empty one it is none. On the client the items of machines with `keep` and the
+    /// vessels of `set-fluid-transfers` hold nothing.
+    fluid-named: func(stack: item-stack, fluid: string) -> option<named-fluid>;
+    /// `with-fluid` with a name in place of a number, on the client too, with the same exceptions
+    /// (API 0.4.244).
+    with-fluid-named: func(stack: item-stack, fluid: string, amount: u32) -> option<item-stack>;
 
     /// An item that turns into another when it takes a fluid or gives it away (API 0.4.195).
     record fluid-transfer {
@@ -172,7 +212,7 @@ interface items {
     /// `machines.set-pictures` does in a machine: all of them or, when one does not fit, none.
     set-pictures: func(owner: owner, index: s32, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>;
     /// What a player wears in the extra equipment slots that mods declared
-    /// (`[[equipment_slots]]`). `inventory` reaches these slots by the same indexes, and
+    /// (`[[equipment_slots]]`); empty on the client. `inventory` reaches these slots by the same indexes, and
     /// `inventory.slot-index` knows them as `worn.<mod>:<slot>.<number>`, counted from 0.
     worn: func(player: string) -> list<slot>;
     /// How many ticks an item (and the ones that share its cooldown group) still cannot be used.
@@ -225,7 +265,8 @@ interface items {
     }
 
     /// What every stack of an item has in common: of the game's items and those of mods. None
-    /// for an id nobody knows. On the server only. Since API 0.4.109.
+    /// for an id nobody knows. On the client too (API 0.4.244), and without reading a file there or on the
+    /// server: a mod may ask for thousands of items at once. Since API 0.4.109.
     info: func(item: identifier) -> option<item-info>;
     /// The block an item places (API 0.4.229), the game's `BlockItem.getBlock`: `minecraft:redstone_wire` for
     /// redstone, `minecraft:wheat` for wheat seeds and none for wheat, the block that stands for a
@@ -237,18 +278,48 @@ interface items {
     /// without an item, as water, fire and the stem of a melon that bears one, and for one nobody knows. On
     /// the client too, where `view.picked-item` tells what the middle button gives instead.
     item-of: func(block: identifier) -> option<identifier>;
+
+    /// All items a composter takes and how many layers one of them gives, on average, one that is
+    /// neither empty nor full (API 0.4.244): the chance of a layer, 0.3 for seeds and 1 for cake. Of the
+    /// game's items and those of mods, sorted by id. On both sides.
+    compostables: func() -> list<tuple<identifier, f32>>;
     /// A stack as the engine itself writes it (API 0.4.149): its components in the text in which every
     /// call gives them, so that the same components are the same text, and without those that only
     /// repeat what the item has anyway. For components a mod put together itself or read in the
     /// file of a recipe, before it compares them with those in a slot. None for an empty stack and
-    /// for an item or a component nobody knows. On the server only.
+    /// for an item or a component nobody knows. On the client too (API 0.4.244), but for an item of a
+    /// mod's block with `base`, which is only on the server.
     canonical: func(item: item-stack) -> option<item-stack>;
+    /// What one of a stack turns into when somebody eats or drinks it (API 0.4.244), the component `use_remainder`,
+    /// before 1.21.2 `usingConvertsTo` of its food: a bowl for a stew, a glass bottle for a drink. `remainder`
+    /// of `info` tells what stays in a crafting grid, and an item may have either without the other. None for
+    /// what leaves nothing, for an empty stack and for one nobody knows. On both sides.
+    use-remainder: func(item: item-stack) -> option<item-stack>;
     /// The stack with the enchantments an enchantment provider of the data packs gives it (API 0.4.191),
     /// as the game enchants what new mobs wear (`minecraft:mob_spawn_equipment`): `difficulty` is the
     /// `special` of `world.local-difficulty`, 0 to 1. A stack the provider gives nothing comes back as
     /// it was. None for an empty stack, an item nobody knows, a provider that is not there, and on the
     /// client.
     enchant-by-provider: func(item: item-stack, provider: identifier, difficulty: f32) -> option<item-stack>;
+    /// What may be enchanted onto an item (API 0.4.244), for an enchanting machine of a mod's own.
+    record enchanting {
+        /// How easily it is enchanted, its component `minecraft:enchantable`
+        /// (`Item.getEnchantmentValue` of old versions): 10 for diamond, 22 for gold, 1 for a book. 0
+        /// for what no enchanting table takes.
+        value: u32,
+        /// The enchantments it can bear at all, as an anvil allows (`Enchantment.canEnchant`,
+        /// `supported_items`), in the order of the registry. What a mod says of its own items counts.
+        supported: list<identifier>,
+        /// Those of them an enchanting table offers for it (`isPrimaryItem`, `primary_items`),
+        /// before it looks which the table may give at all (`#minecraft:in_enchanting_table`).
+        primary: list<identifier>,
+    }
+    /// The enchantments a stack may get (API 0.4.244); those it has do not matter. A book bears none this
+    /// way: the game puts any into it as stored ones. It looks through every enchantment, so ask once
+    /// for each kind of item and again after `/reload`; what an enchantment costs and what it cannot
+    /// be with says its file in the folder `enchantment` of `pack-files`. None for an empty stack, an
+    /// item nobody knows, and on the client.
+    enchanting-of: func(item: item-stack) -> option<enchanting>;
     /// What a stack is called, as its tooltip begins (API 0.4.160): the name somebody gave it, or that of
     /// the item. On the server it is a text component, which every player reads in their own
     /// language; on the client (API 0.4.161) plain text in the language of its player. None for an
@@ -282,6 +353,33 @@ interface items {
     /// `minecraft:rarity`, else that of the item, and higher with enchantments on it: common and
     /// uncommon become rare, rare becomes epic. None for an empty stack and for an item nobody knows.
     rarity-of: func(item: item-stack) -> option<rarity>;
+    /// Whether damage of this type (`minecraft:in_fire`) does nothing to a stack that lies there or is
+    /// worn (API 0.4.244), the opposite of the game's `ItemStack.canBeHurtBy`: its component
+    /// `minecraft:damage_resistant`, else that of the item, names the type or a tag of it, as that of
+    /// netherite names fire. On the server only; false elsewhere and for an item nobody knows.
+    resists: func(item: item-stack, damage: identifier) -> bool;
+    /// How many uses a stack loses for a block that is broken with it (API 0.4.244), the
+    /// `damage_per_block` of its component `minecraft:tool`, else of that of the item: 2 for a sword, 1 for a
+    /// pickaxe, 0 for what is no tool. The game takes nothing for a block of hardness 0. For a machine or a
+    /// tool of a mod that breaks more than the one block. On the server only; 0 elsewhere and for an item
+    /// nobody knows.
+    mining-wear: func(item: item-stack) -> u32;
+    /// A tab of the creative inventory (API 0.4.244).
+    record creative-tab {
+        /// `minecraft:redstone_blocks`, or the id of one of a mod's `[[tabs]]`.
+        id: string,
+        /// The key of its title: `itemGroup.redstone`.
+        title: string,
+        /// The title without a translation, of a tab of a mod; empty for the game's.
+        name: string,
+    }
+    /// The tabs of the creative inventory that list an item (API 0.4.244), the game's first and in its
+    /// order: for filters that go by them. An item of a mod stands where the client shows it, in the
+    /// tabs of mods, in what `[[game_tabs]]` adds, or beside the item it is `like`. Not the tabs of
+    /// search, saved hotbars and the inventory. By the item alone: every potion counts as one that is
+    /// listed. Empty for an item no tab lists. On both sides; on the client by the lists its player has,
+    /// those of `set-tab` there too.
+    tabs-of: func(item: identifier) -> list<creative-tab>;
     /// A stack as chat names it (API 0.4.229), the game's `ItemStack.getDisplayName`: its name in square
     /// brackets in the colour of its rarity, slanted when somebody gave it, with the tooltip of the
     /// stack under the mouse. A text component to put into a message (`with` of a `translate`), as
@@ -305,6 +403,11 @@ interface items {
     /// Refused for items of other mods. Only the server keeps them out: the client of a player may
     /// show such a stack go in for a moment.
     set-filled-outside: func(items: list<identifier>) -> result<_, string>;
+    /// Items that go into no container item whatever they hold (API 0.4.244), as the game's shulker boxes
+    /// (`Item.canFitInsideContainerItems`): the packages of Create. They may be of other mods as well, as
+    /// packages an addon brings. The list replaces the mod's last one and lasts while the server runs, an
+    /// empty list lets all in again. Only the server keeps them out, as with `set-filled-outside`.
+    set-kept-outside: func(items: list<identifier>) -> result<_, string>;
 }
 
 /// What the items a mod declared tell it. Optional: a mod that exports it is built for the world
@@ -480,7 +583,8 @@ interface click-handler {
 /// `overrideOtherStackedOnMe` of an item of a NeoForge or Fabric mod: so the bundles of the game are
 /// filled. The world `stacking-mod`. The mod of the item on the mouse is asked first, then that of
 /// the one in the slot, in the player's inventory and in every open menu, before the menu does
-/// anything with the click.
+/// anything with the click. In the creative inventory our clients ask as well (API 0.4.244), those of the game do
+/// not.
 interface stacking-handler {
     use types.{item-stack};
 
@@ -519,7 +623,8 @@ interface stacking-handler {
 interface dispense-handler {
     use types.{identifier, block-pos, direction, item-stack};
 
-    /// A dispenser fires an item of the mod.
+    /// A dispenser fires an item of the mod, or (API 0.4.244) any item at a block of the mod with
+    /// `dispensed = true`.
     record dispensing {
         dimension: identifier,
         /// The dispenser.

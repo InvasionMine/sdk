@@ -1,0 +1,101 @@
+// Part of the package tachyon:api (its description is in api.wit): what a mod shows in the sky.
+
+/// The sky as a mod draws it (API 0.4.244): planets, stars of its own, a haze. What it draws is behind the whole
+/// world, over the sky of the game, and goes with the eye: it never comes nearer. Ignored on a server. A shader
+/// pack draws the pieces with its own programs, without `cut` and `grain`, and what the sky becomes is up to it. A view
+/// through a portal shows them too: `others` says into which other dimensions somebody looks.
+///
+/// A mod keeps shapes under names and says once a tick where they are; the client moves them in between, in
+/// every frame, without asking the mod. `textures` makes the pictures on them.
+interface skies {
+    use types.{identifier};
+
+    /// Keeps a shape under a name of 1 to 64 small letters, digits, `_`, `-`, `.` and `/`, in place of the one
+    /// that had it. It is made of quads. `corners` has five numbers for each corner: its place x, y, z and u, v on
+    /// the texture, which repeats beyond 0 and 1. From the side they are counter-clockwise from a quad is its
+    /// front. `colors` has a color for each corner, `0xAARRGGBB`, or nothing: all are white then.
+    ///
+    /// `twinkles` has three numbers for each corner, or nothing: how much `m` it twinkles (0 to 1), how fast `s`
+    /// and from where `o`. Its alpha is then multiplied by `1 - m + m * sin(s * seconds + o)`, not below 0.
+    ///
+    /// A shape has at most 65536 corners, all those of a mod together 262144, and there are at most 256 of them.
+    /// Those that are drawn already keep the shape they had.
+    put-shape: func(
+        name: string,
+        corners: list<f32>,
+        colors: list<u32>,
+        twinkles: list<f32>,
+    ) -> result<_, string>;
+    remove-shape: func(name: string) -> bool;
+
+    /// One shape in the sky.
+    record piece {
+        /// Which one of the last drawing this was: the client moves it here from there. Those of a number that was
+        /// not there, or had another shape, are here at once. Numbers are different within a drawing.
+        number: u32,
+        shape: string,
+        /// `minecraft:block/stone`, or one of `textures`; without one it has only its colors.
+        texture: option<identifier>,
+        /// Counted from the eye, along the axes of the world. Only the direction matters, and how big it is for how
+        /// far: nothing hides behind the world or in front of it.
+        place: tuple<f32, f32, f32>,
+        /// A quaternion: x, y, z, w.
+        turn: tuple<f32, f32, f32, f32>,
+        size: f32,
+        /// What u and v get.
+        shift: tuple<f32, f32>,
+        /// Multiplies those of the corners, `0xAARRGGBB`.
+        color: u32,
+        /// Its color is added to what is behind it.
+        glows: bool,
+        /// The pixels of its texture go over into each other.
+        smooth: bool,
+        /// Seen from behind too.
+        both-sides: bool,
+        /// What is less opaque than this, 0 to 1, is not drawn at all, as `alpha < 0.1` in the game's old shader
+        /// `position_tex_color`. 0 draws everything.
+        cut: f32,
+        /// A `smooth` texture is as if each of its pixels were so many by so many, 1 to 16: with 4 the pixels stay
+        /// squares and go over into each other only in the outer eighths of them, as those of a picture painted four
+        /// times as large.
+        grain: u32,
+    }
+
+    /// What becomes of the sky and the fog of the game. Each number is 0 to 1.
+    record look {
+        /// The color the sky goes to; its alpha says how far.
+        sky: u32,
+        /// The same of the fog.
+        fog: u32,
+        /// Where the fog begins and where it hides everything, in blocks, and how far it goes to that. The sky lies in
+        /// it as well, some 100 to 500 blocks away.
+        fog-range: option<tuple<f32, f32, f32>>,
+        /// How much of the sunrise, of the sun and the moon, and of the stars is left.
+        sunrise: f32,
+        lights: f32,
+        stars: f32,
+        /// Whether the clouds show.
+        clouds: bool,
+        /// Nothing of the game's sky is drawn, neither its color nor its lights: behind the pieces is the color of the
+        /// fog (`SkyType.NONE`). A shader pack still draws its own, with the sun it may have, as Iris has it.
+        hidden: bool,
+    }
+
+    /// The sky of a dimension is this from now on, in place of the one this mod had drawn there. The skies of
+    /// different dimensions are apart, at most 8 of a mod; one of another dimension than the player's shows only through
+    /// portals. The pieces are drawn in their order, at most 1024, whatever hides the sky hides them too. They and
+    /// the look go over from the last drawing in so many ticks, 0 to 20; one that draws once a tick says 1. Of two
+    /// mods with a look for one dimension the one loaded last has it.
+    draw: func(dimension: identifier, pieces: list<piece>, look: option<look>, ticks: u32) -> result<_, string>;
+    /// The sky is that of the game again, in all dimensions.
+    clear: func();
+
+    /// A dimension that shows through a portal now, and where the eye is in it: carried through the nearest portal
+    /// that leads there.
+    record beyond {
+        dimension: identifier,
+        eye: tuple<f64, f64, f64>,
+    }
+    /// The other dimensions the player sees through portals now, for a mod that draws the sky there too.
+    others: func() -> list<beyond>;
+}

@@ -542,7 +542,9 @@ impl Drawing {
     }
 
     /// [`Drawing::picture`] out of a strip of frames (API 0.4.150). Flags: `THROUGH`, `LIT`, `CONSTANT`,
-    /// `GLOWS`, `HIDDEN`, `UNDER`, `CLEAR`.
+    /// `GLOWS`, `HIDDEN`, `UNDER`, `CLEAR`. A texture `tachyon:drawn;<mod>:<name>;<kind>` (API 0.4.247) is
+    /// drawn by the function `picture` in `assets/<mod>/shaders/picture/<name>.wgsl`; the frames are
+    /// then those of the strip shown where none can be.
     pub fn moving_picture(
         &mut self,
         middle: [f32; 3],

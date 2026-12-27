@@ -397,6 +397,7 @@ claude mcp add tachyon -- C:\tachyon\cargo-tachyon.exe mcp
 | `moveRelative` в `onArmorTick` по нажатым клавишам (`InputUpdateEvent`, бесконечные ботинки Avaritia) | `game::set_key_push` (API 0.4.231), только клиент Tachyon | MODS, функции `game` |
 | `ToolHelper.removeBlocksInIteration` и другие циклы, где инструмент ломает куб в тысячи блоков и собирает добычу в `BlockEvent.HarvestDropsEvent` | `world::break_area_as` (API 0.4.231): один вызов, добыча сложена по видам блоков | MODS, функции `world` |
 | `IHaloRenderItem`, `ICosmicRenderItem` (`CosmicItemRender`, шейдер `cosmic`) | узел `tachyon:halo`, текстура `tachyon:cosmic;<звёзды>;<маска>` (API 0.4.231) | MODS «Предмет из деталей» |
+| картинка в мире своим шейдером (`RenderType` с `ShaderInstance`, `ARBShaderObjects` 1.7.10), или мутная вблизи полоска кадров | `scene` с текстурой `tachyon:drawn;<мод>:<имя>;<вид>` (API 0.4.247): функция на WGSL | MODS «Картинка функцией» |
 | `ModelBiped` брони со вторым и третьим проходом: светящиеся глаза, крылья, шейдер поверх | `[[items.worn.over]]` (API 0.4.231) | MODS «Как выглядит надетое» |
 | слот, который держит больше стопки: `ItemStack` со своим счётчиком, сундук «на бесконечно» | `endless` у `[[machines.slots]]` (API 0.4.231); сколько-то стопок — `stacks` | MODS «Слоты без предела» |
 | `EnumHelper.addRarity` с цветом, которого у редкостей игры нет | `item_name` с `color` в `[items.components]` (API 0.4.231) | MODS «Предметы, которые что-то делают» |

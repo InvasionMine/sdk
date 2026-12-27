@@ -250,10 +250,11 @@ interface game {
     play-body-animation-with: func(player: string, animation: body-animation, options: body-options) -> result<_, string>;
     /// Lets a player in survival or adventure mode fly as in creative mode (a double jump takes
     /// off, falls do not hurt) at `speed` blocks per tick (0.05 in creative mode, at most 1), or
-    /// with `allowed` false takes it away and lands them. One grant for all mods: the last call
-    /// counts. It lasts through game modes and dimensions until a mod takes it away or the
-    /// player leaves; it is not saved, so give it again when the player joins. Creative and
-    /// spectator players fly as always. On the server only. Since 0.4.80.
+    /// with `allowed` false takes it away and lands them. Since API 0.4.243 every mod gives and takes a
+    /// flight of its own: a player lands when no mod gives one, and of several the fastest counts. Before,
+    /// there was one for all mods, and the last call counted. It lasts through game modes and dimensions
+    /// until the mod takes it away or the player leaves; it is not saved, so give it again when the player
+    /// joins. Creative and spectator players fly as always. On the server only. Since 0.4.80.
     set-flight: func(player: string, allowed: bool, speed: f32) -> result<_, string>;
     /// How a player flies; none when the player is not on the server. Since 0.4.80.
     flight-of: func(player: string) -> option<flight>;
@@ -273,9 +274,10 @@ interface game {
     }
     /// Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be
     /// as in the game (API 0.4.172). Spectators fly as always. Only Tachyon's client flies so: the game's own
-    /// flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the
-    /// player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the
-    /// player joins. On the server only.
+    /// flies as ever. Every mod gives its own (API 0.4.243): of several the last given counts, and taking it
+    /// away leaves those of the others. It lasts until the mod takes it away or the player leaves, also
+    /// when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the
+    /// server only.
     set-flight-ways: func(player: string, ways: option<flight-ways>) -> result<_, string>;
     /// How many times faster than in the game a player speeds up in the air while it jumps or falls
     /// (API 0.4.176): 1 as in the game, 0 to 10, so that a fast one is as fast in a jump as on the ground.
@@ -410,16 +412,18 @@ interface game {
     /// a flight of the speed `a` (`set-flight`) goes at about `a / (1 - 0.91 * keep)` blocks a
     /// tick, and starts and stops sooner than in creative mode: the hover harness of Thaumcraft 4
     /// keeps 0.7. Spectators fly as always. Only Tachyon's client flies so: the game's own flies as
-    /// ever. One for all mods: the last call counts. It lasts until a mod changes it or the player
-    /// leaves; it is not saved, so give it again when the player joins. On the server only.
+    /// ever. Every mod gives its own (API 0.4.243): of several the last given counts, and a 1 leaves those of
+    /// the others. It lasts until the mod changes it or the player leaves; it is not saved, so give it
+    /// again when the player joins. On the server only.
     set-flight-keep: func(player: string, keep: f32) -> result<_, string>;
     /// Whether a player looks like one that crouches while it flies with the sneak key held, down as a
     /// rule, by the flight of mods and in creative mode (API 0.4.241): every flight of 1.7.10 looked so,
     /// while in the game now who flies always stands straight. Others see it, also in the game's own
     /// client, and it sees itself so from outside in Tachyon's. That is all: its box, its eyes and its
-    /// speed stay as they are in flight. Spectators never crouch. One for all mods: the last call
-    /// counts. It lasts until a mod changes it or the player leaves, also when `set-flight` takes the
-    /// flight; it is not saved, so give it again when the player joins. On the server only.
+    /// speed stay as they are in flight. Spectators never crouch. Every mod asks for itself (API 0.4.243): the
+    /// player crouches while any mod wants it. It lasts until the mod changes it or the player leaves, also
+    /// when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the
+    /// server only.
     set-flight-crouch: func(player: string, crouches: bool) -> result<_, string>;
     /// The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets
     /// of ProjectE let it.

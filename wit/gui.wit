@@ -690,14 +690,17 @@ interface gui {
 
     record effects-look {
         side: effects-side,
-        /// Each effect is its icon with the time left under it; while the mouse is on it, the
-        /// whole box with the name opens out of it, over what is beside it, in a tenth of a second.
+        /// Each effect is its icon with the time left under it, in small digits; while the mouse is
+        /// on it, the whole box with the name opens out of it, over what is beside it, in a tenth
+        /// of a second.
         compact: bool,
     }
 
     /// How the client lists the effects beside the player's inventory (API 0.4.241): for a recipe
     /// viewer that wants the room beside the window. `taken` of `layout` has the place the list
-    /// takes, a compact one without its opened box. None is the game's list. It holds in every
+    /// takes, a compact one without its opened box, and while a box is open, the place of that
+    /// box as wide as it is in that frame (API 0.4.243), so that a list makes room for it.
+    /// None is the game's list. It holds in every
     /// world until the mod says otherwise or stops; when several mods say it, the last one counts.
     set-effects-look: func(look: option<effects-look>);
 

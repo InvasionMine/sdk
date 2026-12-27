@@ -583,7 +583,7 @@ A step of the speed of an animation (API 0.4.189).
 
 ### `set-flight: func(player: string, allowed: bool, speed: f32) -> result<_, string>`
 
-Lets a player in survival or adventure mode fly as in creative mode (a double jump takes off, falls do not hurt) at `speed` blocks per tick (0.05 in creative mode, at most 1), or with `allowed` false takes it away and lands them. One grant for all mods: the last call counts. It lasts through game modes and dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. Creative and spectator players fly as always. On the server only. Since 0.4.80.
+Lets a player in survival or adventure mode fly as in creative mode (a double jump takes off, falls do not hurt) at `speed` blocks per tick (0.05 in creative mode, at most 1), or with `allowed` false takes it away and lands them. Since API 0.4.243 every mod gives and takes a flight of its own: a player lands when no mod gives one, and of several the fastest counts. Before, there was one for all mods, and the last call counted. It lasts through game modes and dimensions until the mod takes it away or the player leaves; it is not saved, so give it again when the player joins. Creative and spectator players fly as always. On the server only. Since 0.4.80.
 
 ### `flight-of: func(player: string) -> option<flight>`
 
@@ -603,7 +603,7 @@ How a player flies otherwise than in creative mode (API 0.4.172).
 
 ### `set-flight-ways: func(player: string, ways: option<flight-ways>) -> result<_, string>`
 
-Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be as in the game (API 0.4.172). Spectators fly as always. Only Tachyon's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod takes it away or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
+Changes how a player flies, by the flight of mods and in creative mode, or with none lets it be as in the game (API 0.4.172). Spectators fly as always. Only Tachyon's client flies so: the game's own flies as ever. Every mod gives its own (API 0.4.243): of several the last given counts, and taking it away leaves those of the others. It lasts until the mod takes it away or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
 
 ### `set-air-speed: func(player: string, times: f32) -> result<_, string>`
 
@@ -686,11 +686,11 @@ Caps the speed of a player sideways, in blocks a tick, 0 to 100, or with none le
 
 ### `set-flight-keep: func(player: string, keep: f32) -> result<_, string>`
 
-What part of its speed sideways a player keeps each tick while it flies, 0 to 1 (API 0.4.232): a drag of its own besides that of the air, 0.91, or of the ground when the flight stays on it (`flight-ways.stays`). 1 is as in the game. The speed is multiplied before the keys push, so a flight of the speed `a` (`set-flight`) goes at about `a / (1 - 0.91 * keep)` blocks a tick, and starts and stops sooner than in creative mode: the hover harness of Thaumcraft 4 keeps 0.7. Spectators fly as always. Only Tachyon's client flies so: the game's own flies as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+What part of its speed sideways a player keeps each tick while it flies, 0 to 1 (API 0.4.232): a drag of its own besides that of the air, 0.91, or of the ground when the flight stays on it (`flight-ways.stays`). 1 is as in the game. The speed is multiplied before the keys push, so a flight of the speed `a` (`set-flight`) goes at about `a / (1 - 0.91 * keep)` blocks a tick, and starts and stops sooner than in creative mode: the hover harness of Thaumcraft 4 keeps 0.7. Spectators fly as always. Only Tachyon's client flies so: the game's own flies as ever. Every mod gives its own (API 0.4.243): of several the last given counts, and a 1 leaves those of the others. It lasts until the mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
 ### `set-flight-crouch: func(player: string, crouches: bool) -> result<_, string>`
 
-Whether a player looks like one that crouches while it flies with the sneak key held, down as a rule, by the flight of mods and in creative mode (API 0.4.241): every flight of 1.7.10 looked so, while in the game now who flies always stands straight. Others see it, also in the game's own client, and it sees itself so from outside in Tachyon's. That is all: its box, its eyes and its speed stay as they are in flight. Spectators never crouch. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
+Whether a player looks like one that crouches while it flies with the sneak key held, down as a rule, by the flight of mods and in creative mode (API 0.4.241): every flight of 1.7.10 looked so, while in the game now who flies always stands straight. Others see it, also in the game's own client, and it sees itself so from outside in Tachyon's. That is all: its box, its eyes and its speed stay as they are in flight. Spectators never crouch. Every mod asks for itself (API 0.4.243): the player crouches while any mod wants it. It lasts until the mod changes it or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
 
 ### record `fluid-walk`
 
@@ -8114,11 +8114,11 @@ Where the list of the player's effects is beside the player's own inventory and 
 ### record `effects-look`
 
 - `side: effects-side`
-- `compact: bool` — Each effect is its icon with the time left under it; while the mouse is on it, the whole box with the name opens out of it, over what is beside it, in a tenth of a second.
+- `compact: bool` — Each effect is its icon with the time left under it, in small digits; while the mouse is on it, the whole box with the name opens out of it, over what is beside it, in a tenth of a second.
 
 ### `set-effects-look: func(look: option<effects-look>)`
 
-How the client lists the effects beside the player's inventory (API 0.4.241): for a recipe viewer that wants the room beside the window. `taken` of `layout` has the place the list takes, a compact one without its opened box. None is the game's list. It holds in every world until the mod says otherwise or stops; when several mods say it, the last one counts.
+How the client lists the effects beside the player's inventory (API 0.4.241): for a recipe viewer that wants the room beside the window. `taken` of `layout` has the place the list takes, a compact one without its opened box, and while a box is open, the place of that box as wide as it is in that frame (API 0.4.243), so that a list makes room for it. None is the game's list. It holds in every world until the mod says otherwise or stops; when several mods say it, the last one counts.
 
 ### `fluid-units: func(fluid: string, amount: u32) -> list<tuple<string, u32>>`
 

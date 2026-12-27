@@ -732,6 +732,11 @@ interface machines {
     /// its name, its enchantments and whatever else it had when it was put there, as it comes off
     /// again. None for other places. On the server only.
     part-item: func(place: block-ref) -> option<item-stack>;
+    /// Whether the machine the mod hears of with `removed` right now was not broken: a player lifted
+    /// its block (`carrying`) and holds it with its slots, values and data (API 0.4.246). What a broken
+    /// one would drop or give away stays in it then, and comes back with `placed` where the block is
+    /// put down. False at any other time. On the server only.
+    lifted: func(block: block-ref) -> bool;
     /// The player who put down a machine with `keeps_owner = true` in `mod.toml` (API 0.4.174), as a
     /// UUID, the part of a mod on a bus too, by the place of the part. The engine saves it with the
     /// machine. None for a machine that a command, another machine or a structure put there, for one
@@ -1180,7 +1185,8 @@ interface machine-handler {
     variant machine-event {
         placed(placed),
         /// The block is gone; the machine is as it was. Its items are on the ground, unless a
-        /// command such as `/setblock` put another block in its place.
+        /// command such as `/setblock` put another block in its place or a player holds the block
+        /// in their arms (`lifted`).
         removed(machine),
         /// A player clicked the block. `true` keeps the menu closed.
         used(used),

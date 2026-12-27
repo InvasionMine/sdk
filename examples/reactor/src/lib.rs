@@ -2,7 +2,8 @@
 //! orb.mdl; this code makes the heat, the hum and the burst. The hum is a sound that goes on
 //! (`world::set_sound_loop`, API 0.4.173): each turn says how loud and how high it is now, and clients
 //! get there smoothly. When the orb bursts, the view of who is near shakes (`game::shake_camera`,
-//! API 0.4.173), less the farther they are.
+//! API 0.4.173), less the farther they are. A hot core that is broken loses a cinder, one that
+//! a player lifts with Carry On keeps it (`machines::lifted`, API 0.4.246).
 
 use tachyon_sdk::api::inventory::{BlockRef, Slot};
 use tachyon_sdk::api::machines::{Machine, Ticking, Update};
@@ -13,6 +14,8 @@ use tachyon_sdk::prelude::*;
 const MOST: i32 = 1000;
 const WARMS: i32 = 5;
 const COOLS: i32 = 10;
+/// How hot a core has to be for a cinder to fall out when it is broken.
+const CINDERS: i32 = 100;
 /// Ticks between two turns (`tick` in mod.toml). After a sleep more have passed, but nothing warmed
 /// up in them.
 const TURN: u32 = 2;
@@ -140,6 +143,12 @@ impl Machines for Reactor {
     fn machine_event(&mut self, event: MachineEvent) -> bool {
         if let MachineEvent::Removed(machine) = event {
             world::stop_sound_loop(&hum(&machine.block), 5);
+            // In a player's arms it stays as hot as it was, and so does the cinder in it: what falls out
+            // here would be there once more when the core is put down.
+            if machine.values[0] >= CINDERS && !machines::lifted(&machine.block) {
+                let cinder = ItemStack::new("minecraft:coal", 1);
+                let _ = world::drop_item(&machine.block.dimension, orb(&machine.block), &cinder);
+            }
         }
         false
     }

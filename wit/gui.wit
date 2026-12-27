@@ -617,7 +617,7 @@ interface gui {
     ///   on it comes evenly from the degrees and the scale at first; 0 ticks, and it is there at once.
     ///   What is hovered and clicked moves with it. All numbers but the tick are the bits of `f32`.
     ///   Groups nest, so the things on a wheel stay upright, and those left open close at the end; a
-    ///   18 inside counts until the 45. No fields and maps (13, 16, 33, 43, 64) inside, and clips (8) only where
+    ///   18 inside counts until the 45. No fields and maps (13, 16, 33, 43, 64, 67) inside, and clips (8) only where
     ///   nothing is turned: put the clip around.
     /// - 45 end of turn (API 0.4.232).
     /// - 46 tint: color (API 0.4.232). What follows, until a 47, is drawn times the color, items too: grey
@@ -629,8 +629,8 @@ interface gui {
     ///   client moves with the mouse in every frame. A box `width × height` large stays on the screen as
     ///   tooltips do: it goes to the other side of the mouse at the right edge and up from the lower
     ///   one; 0 and 0 lets it leave. It is drawn in its turn, so put it last. Nothing in it can be
-    ///   hovered: no areas, buttons, fields and maps (10, 12, 13, 16, 32, 33, 43, 64). Not in a group of 44, and not in
-    ///   looks of `catalog`. It does not close by itself, and what is opened inside closes before the 49.
+    ///   hovered: no areas, buttons, fields and maps (10, 12, 13, 16, 32, 33, 43, 64, 67). Not in a group of 44, and
+    ///   not in looks of `catalog`. It does not close by itself, and what is opened inside closes before the 49.
     /// - 49 end of what is at the mouse (API 0.4.232).
     /// - 50 comes in: from tick, over ticks, x, y, power, alpha at first (API 0.4.244). What follows, until a 51,
     ///   comes to its place from `x, y` beside it within so many ticks from the tick with this number
@@ -707,6 +707,12 @@ interface gui {
     ///   the length 1 and is `scale` times as large, 0 to 64. The text is that of 58. At most 64 of them; one the
     ///   client does not know is left out, and what moves by a clock stands still. All but the texts and the count
     ///   are the bits of `f32`.
+    /// - 67 field of several lines: x, y, width, height, field, color, text, length (API 0.4.245). As 43, for a longer
+    ///   text: it wraps at the width, Enter starts a new line, Up and Down go from line to line, and the wheel
+    ///   scrolls it while it is longer than the area, with a thin bar at the right edge, for which six pixels are
+    ///   always left free. Lines are nine pixels high. Enter with Control or Alt types nothing and comes only as
+    ///   `gui-event.key`. The text of the field (`set-field`, `field-value`, `gui-event.typed`) has its line breaks
+    ///   as `\n` then; drawn by another operation it is a line without them.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.

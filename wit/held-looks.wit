@@ -19,8 +19,8 @@ interface held-looks {
         /// A quaternion: x, y, z, w.
         turn: tuple<f32, f32, f32, f32>,
         scale: f32,
-        /// Only as much of it as the hand is lowered, as when another thing comes into it: nothing of it when
-        /// the hand is up.
+        /// Only as much of it as the main hand is lowered, as when another thing comes into it: nothing of it when
+        /// that hand is up. The off hand goes by the main one too (API 0.4.250).
         as-lowered: bool,
         /// After it the bob of the walk is taken back, and turns it so many times as far as the game does, 0 not
         /// at all, without a shift: for a weapon that rocks in its own way. None leaves it as it is, and so does

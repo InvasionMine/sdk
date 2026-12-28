@@ -781,6 +781,25 @@ interface view {
     /// first one is 0 are left out. Ten thousand of them are a short answer. At most 4096 crowds: ask for numbers
     /// that are alike for many, as a speed. None on the server.
     machines-around: func(center: block-pos, distance: f64, numbers: list<string>) -> list<machine-crowd>;
+    /// For each of the `numbers` a greater one whenever `machines-near` or `machines-around` may answer otherwise
+    /// about it (API 0.4.250): the server told another value of it for a machine of this mod, or such a machine came or
+    /// went. While it stays, an answer still holds, and who looks for machines in every tick asks this once for all
+    /// names instead. They say nothing by themselves; at most 256 names, each 0 on the server.
+    machines-told: func(numbers: list<string>) -> list<u64>;
+
+    /// Somebody with a thing in their hands, as this client sees them.
+    record thing-holder {
+        uuid: string,
+        kind: identifier,
+        position: vec3,
+        main-hand: item-stack,
+        off-hand: item-stack,
+    }
+    /// The entities whose box touches the given one and that have one of `items`, by their ids, in either hand (API 0.4.250):
+    /// for what is drawn of a thing in the hands of others, without a question about every mob around. `kinds` holds
+    /// entity ids and `#tags`; an empty list takes every kind. This client's player is not among them. At most
+    /// 256 items; none on the server.
+    holders-in: func(dimension: identifier, min: vec3, max: vec3, kinds: list<string>, items: list<identifier>) -> list<thing-holder>;
 }
 
 /// Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene`

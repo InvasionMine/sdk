@@ -9268,7 +9268,7 @@
         },
         "light_of": {
           "default": null,
-          "description": "The value of a port with a fluid whose fluid lights the machine's blocks as its `light` says\nwhile there is some of it (API 0.4.179), as a tank of molten metal glows.",
+          "description": "The value of a port with a fluid whose fluid lights the machine's blocks as its `light` says\nwhile there is some of it (API 0.4.179), as a tank of molten metal glows. API 0.4.250: or a value of\nno port, which is that light itself, 0 to 15, and changes without a word to the blocks around.",
           "type": [
             "string",
             "null"

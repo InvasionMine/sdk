@@ -114,7 +114,9 @@ interface physics {
         height: u32,
         /// Without 16 colors here all is as bright as in daylight. With them it is as a night with only its own
         /// lamps: `0xRRGGBB` for what the light of blocks of each level, 0 to 15, makes of what it falls on. No
-        /// side is then darker than another by itself, and corners between blocks are as in the world.
+        /// side of a block is then darker than another by itself, and corners between blocks are as in the world.
+        /// Parts of machines and `sheets` are lit from above and from below, as in the Nether (API 0.4.250), and gears
+        /// that nobody turns stand as their places in the plot have them.
         lamps: list<u32>,
         /// How much of the colors of `lamps` blocks have, 0 to 1; parts of machines and `sheets` have all.
         blocks-lit: f32,

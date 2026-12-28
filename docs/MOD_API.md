@@ -4006,7 +4006,7 @@ How `picture` looks at a body. Nothing gets smaller with its distance.
 - `far: f32`
 - `width: u32` — In pixels, 1 to 512 each.
 - `height: u32`
-- `lamps: list<u32>` — Without 16 colors here all is as bright as in daylight. With them it is as a night with only its own lamps: `0xRRGGBB` for what the light of blocks of each level, 0 to 15, makes of what it falls on. No side is then darker than another by itself, and corners between blocks are as in the world.
+- `lamps: list<u32>` — Without 16 colors here all is as bright as in daylight. With them it is as a night with only its own lamps: `0xRRGGBB` for what the light of blocks of each level, 0 to 15, makes of what it falls on. No side of a block is then darker than another by itself, and corners between blocks are as in the world. Parts of machines and `sheets` are lit from above and from below, as in the Nether (API 0.4.250), and gears that nobody turns stand as their places in the plot have them.
 - `blocks-lit: f32` — How much of the colors of `lamps` blocks have, 0 to 1; parts of machines and `sheets` have all.
 - `sheets: list<body-sheet>` — Up to 256 pictures that hang on it.
 
@@ -9167,6 +9167,24 @@ The machines of this mod around a place with one number of their look, by its na
 
 The same machines not one by one but together (API 0.4.244): how many of each kind have the same numbers and where their middle is, as a hum of all that runs around needs to know. 1 to 4 numbers; machines whose first one is 0 are left out. Ten thousand of them are a short answer. At most 4096 crowds: ask for numbers that are alike for many, as a speed. None on the server.
 
+### `machines-told: func(numbers: list<string>) -> list<u64>`
+
+For each of the `numbers` a greater one whenever `machines-near` or `machines-around` may answer otherwise about it (API 0.4.250): the server told another value of it for a machine of this mod, or such a machine came or went. While it stays, an answer still holds, and who looks for machines in every tick asks this once for all names instead. They say nothing by themselves; at most 256 names, each 0 on the server.
+
+### record `thing-holder`
+
+Somebody with a thing in their hands, as this client sees them.
+
+- `uuid: string`
+- `kind: identifier`
+- `position: vec3`
+- `main-hand: item-stack`
+- `off-hand: item-stack`
+
+### `holders-in: func(dimension: identifier, min: vec3, max: vec3, kinds: list<string>, items: list<identifier>) -> list<thing-holder>`
+
+The entities whose box touches the given one and that have one of `items`, by their ids, in either hand (API 0.4.250): for what is drawn of a thing in the hands of others, without a question about every mob around. `kinds` holds entity ids and `#tags`; an empty list takes every kind. This client's player is not among them. At most 256 items; none on the server.
+
 ## Интерфейс `textures`
 
 Pictures a mod makes while it runs. `<mod id>:<name>` is the id of such a texture for `scene` and wherever else the API takes a texture of the client; it wins over a file with that name. Pixels are `0xAARRGGBB`, row by row from the top. They are gone when the player leaves the world. Ignored on the server. Since 0.4.5.
@@ -10029,7 +10047,7 @@ A step from the eye of the holder to the thing in the first person. x is to the 
 - `offset: vec3` — Blocks.
 - `turn: tuple<f32, f32, f32, f32>` — A quaternion: x, y, z, w.
 - `scale: f32`
-- `as-lowered: bool` — Only as much of it as the hand is lowered, as when another thing comes into it: nothing of it when the hand is up.
+- `as-lowered: bool` — Only as much of it as the main hand is lowered, as when another thing comes into it: nothing of it when that hand is up. The off hand goes by the main one too (API 0.4.250).
 - `bobs: option<f32>` — After it the bob of the walk is taken back, and turns it so many times as far as the game does, 0 not at all, without a shift: for a weapon that rocks in its own way. None leaves it as it is, and so does the option of the player that switches the bob off.
 
 ### enum `ending`

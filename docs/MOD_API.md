@@ -4493,7 +4493,7 @@ A stack in place of a model, as item frames show it but at half its size: what i
 - `light: part-light` — `block` where it rides a path is the light of the piece of the path it is at.
 - `distance: u32` — Blocks from the eye it is drawn to; 0 for as far as its chunk shows.
 - `spin: option<part-spin>` — It turns by itself, before its pose turns it.
-- `glows: option<u32>` — `0xrrggbb` (API 0.4.244): it is made of light. Its pictures in this colour are added to what is behind it, and the light of its place does not change it: a hologram. Its faces are lit by where they look.
+- `glows: option<u32>` — `0xrrggbb` (API 0.4.244): it is made of light. Its pictures in this colour, and in none of its own as grass has, are added to what is behind it, and the light of its place does not change it: a hologram. Its faces are lit by where they look.
 - `shade: bool` — Its faces are lit by where they look, as those of all things (API 0.4.244). Without it they are as bright as the light where it is, as blocks some mods draw with `RenderType.solid()`.
 
 ### record `text-part`

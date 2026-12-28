@@ -187,11 +187,20 @@
     },
     "AroundDef": {
       "description": "What the one box of an outline goes around.",
-      "enum": [
-        "shape",
-        "collision"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "shape",
+            "collision"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "pointed",
+          "description": "API 0.4.252: only the box of `shape` that the crosshair is on.",
+          "type": "string"
+        }
+      ]
     },
     "AsideDef": {
       "additionalProperties": false,
@@ -1388,6 +1397,17 @@
             "null"
           ]
         },
+        "sight": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CollisionDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.252: what the camera behind the player and the looks of mobs that see through glass stop at, as\n`getVisualShape` of the game says. Without it what entities bump into, and nothing for one that is `like`\nglass and says no shape. false lets them through, boxes like those of `shape` stop them in its place, true\nis for a block that stops them though it is `like` one that does not."
+        },
         "sign": {
           "anyOf": [
             {
@@ -1426,6 +1446,14 @@
           "default": false,
           "description": "API 0.4.244: who sneaks while placing it turns it the other way round. For `turns` `look`, `away`, `player`\nand `ahead`.",
           "type": "boolean"
+        },
+        "solid": {
+          "default": null,
+          "description": "API 0.4.252: whether it is solid whatever its size, as `forceSolidOn` and `forceSolidOff` of the game say: fluids flow\nround a solid block and wash the others away. Without it by its collision and `like`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "sound": {
           "default": null,
@@ -8361,6 +8389,20 @@
             "string",
             "null"
           ]
+        },
+        "grip": {
+          "default": [],
+          "description": "Boxes in the pixels of its model that move with it, which the crosshair finds beside the `shape` of the block\n(API 0.4.252): a click on one is a click on the top of the block, and they are outlined with it. For a part that\nonly a `move` moves; at most 8, up to a block and a half out of the model's block.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": "array"
         },
         "light": {
           "allOf": [
@@ -16040,6 +16082,11 @@
           ],
           "description": "API 0.4.244: what the box is for: `solid`, by itself, stops entities; `outline` is what the crosshair\nfinds, beside the `shape` of the block, for a block whose shape its machine knows; `both`."
         },
+        "held": {
+          "default": false,
+          "description": "API 0.4.252: the box is there only for a player who holds one of the items of `held` of the look in the main\nhand; for one with `for = \"outline\"`.",
+          "type": "boolean"
+        },
         "numbers": {
           "default": null,
           "description": "API 0.4.244: numbers that say the box, in place of `box` and `when`: for x, y and z, each from where in its\nlowest 13 bits and to where in the next 13, in 4096ths of a block. Nothing is there while one is from\nwhere it is to.",
@@ -18839,6 +18886,25 @@
           },
           "type": [
             "array",
+            "null"
+          ]
+        },
+        "sight": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CollisionDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.252."
+        },
+        "solid": {
+          "default": null,
+          "description": "API 0.4.252: whether it is solid in these states, whatever its size.",
+          "type": [
+            "boolean",
             "null"
           ]
         },

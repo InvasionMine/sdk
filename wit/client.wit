@@ -125,6 +125,12 @@ interface keys {
     /// above enchantments, `minecraft:lore` and «When in Main Hand»; the others below all of the game's,
     /// as without this call. Outside that call, and on the server, it does nothing.
     first-in-tooltip: func(lines: u32);
+    /// Called from `tooltip-handler.tooltip-lines` (API 0.4.251): the frame of this tooltip has these colors,
+    /// `0xAARRGGBB`, at its top and at its bottom, and goes from the one to the other at its sides, as with
+    /// `RenderTooltipEvent.Color` of NeoForge. The last mod that says one counts. The frame is as ever again once the
+    /// client asks for the lines and nobody says it: with `refresh-tooltip` it can change every tick. Outside
+    /// that call, and on the server, it does nothing.
+    frame-tooltip: func(top: u32, bottom: u32);
     /// Called from `tooltip-things-handler.tooltip-things` (API 0.4.244): the rows this mod answers with take other
     /// room than the 17 pixels of a thing. One without things takes it too. For pictures laid out as some mod of
     /// Minecraft does. Outside that call, and on the server, it does nothing.
@@ -375,6 +381,10 @@ interface view {
     /// stands there also for a player who hides the messages of the system. A server half has
     /// `game.send-message`; ignored on the server.
     say: func(text: text);
+    /// Shows a line above the hotbar as the game shows which song a jukebox plays (API 0.4.251): its color runs
+    /// through the rainbow and it fades away after three seconds. The words are the mod's own, the translation
+    /// `record.nowPlaying` with the name of the song among them. Ignored on the server.
+    show-now-playing: func(line: text);
     /// The item a block is picked as with the middle button (API 0.4.215), `minecraft:wheat_seeds` for
     /// `minecraft:wheat[age=3]`, or none for one that is picked as nothing (air, fire). Without the
     /// block entity's data. None on the server.
@@ -555,6 +565,10 @@ interface view {
     /// itself (`entity-hit-handler`), whose knockback the game knows nothing of. Once for each blow: false when
     /// the game did it for the last one, while the world is not there and on the server.
     slow-attacker: func() -> bool;
+    /// This client's player stops sprinting (API 0.4.251), as `setSprinting(false)` of the game. With the key held it begins
+    /// again in the next tick, so call it in every tick while it may not sprint. False when it did not sprint, while
+    /// the world is not there and on the server.
+    stop-sprint: func() -> bool;
     /// Turns the look of this client's player (API 0.4.244), `yaw` to the right and `pitch` down, in degrees, up to 360
     /// a call: what turns whoever stands on it, or a show that leads the eye. It happens frame by frame over the
     /// tick that begins, on top of what the mouse does, and never past straight up or down. False while the
@@ -599,12 +613,21 @@ interface view {
     /// field of view and one and a half. What several mods ask for is multiplied. It ends with the mod and with
     /// the dimension. Ignored on the server.
     set-view-width: func(times: f32);
+    /// The mouse turns this client's player so many times as slowly (API 0.4.251), 0.1 to 100, as if the option
+    /// "Sensitivity" were divided by it; 1 is as in the game. What several mods and lenses ask for is multiplied. It
+    /// ends with the mod and with the dimension. Ignored on the server.
+    slow-mouse: func(times: f32);
     /// Leans the picture this client's player sees (API 0.4.244), `yaw` to the right, `pitch` down and `roll` of the
     /// head to the right, in degrees, up to 180: what a mod that reckons its own shaking of the view gives in every
     /// tick. Only the picture turns: where the player looks and aims stays. It gets there within a tick and stays
     /// until the next call, zeros end it. What several mods ask for adds up. It ends with the mod and with the
     /// dimension. Ignored on the server.
     lean-camera: func(yaw: f32, pitch: f32, roll: f32);
+    /// Shakes the picture this client's player sees (API 0.4.251): in every frame it is turned by chance, up to so many
+    /// degrees to either side of where it would be. Only the picture turns, as with `lean-camera`. It stays until
+    /// the next call, zeros end it; say it in every tick while it dies down. What several mods ask for adds up. It
+    /// ends with the mod and with the dimension. Ignored on the server.
+    tremble-camera: func(yaw: f32, pitch: f32, roll: f32);
     /// A number of a machine of this mod that its look uses (`values` of `[machines.look]`), by its name, as the
     /// server last told it (API 0.4.244). None for a block this client knows no such machine at, for a name the look
     /// does not have and on the server.
@@ -957,6 +980,10 @@ interface scene {
     ///   in ticks. A glowing ribbon that faces the camera, thinner towards its ends and with the age of its
     ///   points. In a layer drawn with `glide` its points grow older in every frame and have the age given
     ///   here when the drawing is reached; in others they stay as they are.
+    /// - 24 turned item (API 0.4.251): middle, size, four numbers of a quaternion x, y, z, w, flags (1, 2, 8), id,
+    ///   length. As 7, turned about its middle: a thing that tumbles through the air.
+    /// - 25 fading line (API 0.4.251): two ends, the ARGB color at the first and that at the other, width in pixels,
+    ///   flags as in 1. It goes over from the one color into the other: a line that fades away.
     ///
     /// The blocks of a living body (`physics`) are in a plot far away. A layer whose origin is in one, and what
     /// comes after a 20 with a place in one, is seen where the body is and goes and turns with it in every

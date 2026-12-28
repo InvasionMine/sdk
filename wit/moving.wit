@@ -217,7 +217,7 @@ interface moving {
 
     /// Seats a player or a mob in a body, at the point `seat` of it: where the bottom of whoever sits
     /// is, as the top of a chair. It rides along, turns with the body when `turns`, and gets off by
-    /// sneaking as from a boat. An error says why not.
+    /// sneaking as from a boat: one that sneaks already gets off in the next tick. An error says why not.
     seat: func(body: body-id, entity: string, seat: vec3, turns: bool) -> result<_, string>;
     /// It gets off; whether it sat in a body.
     unseat: func(entity: string) -> bool;

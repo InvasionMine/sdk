@@ -4323,6 +4323,11 @@
           "const": "jet",
           "description": "API 0.4.244: a puff of steam. It stays where it is made and stands there on its lower edge, its upper\none the way of its speed, four times across itself so that it is seen from everywhere\n(`SteamJetParticle` of Create).",
           "type": "string"
+        },
+        {
+          "const": "turned",
+          "description": "API 0.4.251: turned as its speed says, which is no speed then: the axis it is turned about, as long as the angle\nin radians. Unturned its picture stands upright and looks south. It stays where it is made and is seen from\nboth sides. On a living body the turn is one of the body; with `rides` it goes on turning with that.",
+          "type": "string"
         }
       ]
     },
@@ -8520,6 +8525,17 @@
             }
           ],
           "description": "Shown only while a number of the machine is in a range."
+        },
+        "woods": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PartWoodsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The same part once more for the planks of every other mod (API 0.4.251)."
         }
       },
       "type": "object"
@@ -8649,10 +8665,16 @@
         },
         "every": {
           "default": 1,
-          "description": "Only in ticks of the world whose number this divides: 8 is every eighth tick, for all of them at once.",
+          "description": "Only in ticks of the world whose number this divides: 8 is every eighth tick, for all of them at once. With\n`starts` it may be 0: only then.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "fades": {
+          "default": 0.0,
+          "description": "Their volume goes evenly to nothing over so many blocks from the camera, to 1024, beside what the distance\ntakes of every sound (API 0.4.251).",
+          "format": "float",
+          "type": "number"
         },
         "fluid": {
           "default": null,
@@ -8716,6 +8738,17 @@
             }
           ],
           "description": "With `crumbs`: only of things that are blocks, or only of the others."
+        },
+        "paint": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PartPaintDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The colour of the particle by a number of the machine, as `paint` of a part has it; its `ease` does nothing\n(API 0.4.251)."
         },
         "particle": {
           "default": null,
@@ -8793,6 +8826,14 @@
           "minItems": 3,
           "type": "array"
         },
+        "starts": {
+          "default": null,
+          "description": "Besides, at once when this number of the machine becomes another one than it was, and not 0 (API 0.4.251).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "state": {
           "default": null,
           "description": "Only while the block has these properties, `facing=up,lit=true`.",
@@ -8832,6 +8873,17 @@
             }
           ],
           "description": "The whole speed is so many times that: a number of the machine × `factor` + `add`."
+        },
+        "tone": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PartOffsetWith"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The pitch of all of them is so many times that: a number of the machine × `factor` + `add` (API 0.4.251)."
         },
         "turn": {
           "anyOf": [
@@ -9156,6 +9208,11 @@
           ],
           "description": "It is a controller of drawers, or a port of one (API 0.4.216): `[machines.drawer_control]`."
         },
+        "drops_ahead": {
+          "default": false,
+          "description": "What was in its slots falls in the block its own faces (`facing`) when that is broken, not in its place (API 0.4.251).",
+          "type": "boolean"
+        },
         "dyed": {
           "default": false,
           "description": "The colour of a dyed item (`minecraft:dyed_color`) that places the machine paints the faces\nof its block with `tintindex` 0, as `machines.set-tints` does, and goes back into the item\nit drops and that a pick gives (API 0.4.191): the chest of Tinkers' Construct.",
@@ -9324,6 +9381,11 @@
         "neighbors": {
           "default": false,
           "description": "Any change of a block beside it gives it a turn (API 0.4.110), as for the game's blocks that\nhear their neighbours: a machine that works on the block in front of it, a crank that\nneeds something to hold on to. Without it only a change of its redstone signal does. A part on\na bus and a bus of a mod hear the blocks beside the bus (API 0.4.143).",
+          "type": "boolean"
+        },
+        "no_dust_ahead": {
+          "default": false,
+          "description": "With `signals`: redstone dust does not turn to the side its block faces (`facing`), though it gives a\nsignal there too (API 0.4.251).",
           "type": "boolean"
         },
         "on_bus": {
@@ -11806,8 +11868,13 @@
     },
     "PartPlaysDef": {
       "additionalProperties": false,
-      "description": "A part goes through a track whenever a number of the machine changes (API 0.4.244): the number says which of\n`tracks`, counted round them. Before the first change, and after the last tick of a track, it stands as at the\nend of that; one that comes into sight stands so as well.",
+      "description": "A part goes through a track whenever a number of the machine changes (API 0.4.244): the number says which of\n`tracks`, counted round them. Before the first change, and after the last tick of a track, it stands as at the\nend of that; one that comes into sight stands so as well. A `move` of the part comes over it (API 0.4.251).",
       "properties": {
+        "at_first": {
+          "default": false,
+          "description": "It goes through its track as well when a client comes to know the block: put down just now, or its\nchunk came (API 0.4.251).",
+          "type": "boolean"
+        },
         "pivot": {
           "default": null,
           "description": "The point it turns about, in blocks from the corner of the block; its own middle by default.",
@@ -12045,6 +12112,15 @@
           "format": "float",
           "type": "number"
         },
+        "least": {
+          "default": null,
+          "description": "`sin a` of `swells` is never less than this, 0 to -1: the part shrinks less than it swells, and stands still\nmeanwhile (API 0.4.251).",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "level": {
           "default": false,
           "description": "It goes round its `pivot` and stays as it is, as the pin of a crank or the cabin of a big wheel does.",
@@ -12127,8 +12203,42 @@
             "number",
             "null"
           ]
+        },
+        "swells_by": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PartSwellsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It `swells` only while a number of the machine is above 0 (API 0.4.251)."
         }
       },
+      "type": "object"
+    },
+    "PartSwellsDef": {
+      "additionalProperties": false,
+      "description": "How a part comes to swell and stops (API 0.4.251): when the `value` goes above 0 each tick by the part `comes` of what\nis left to the whole, when it goes back to 0 by the part `goes`.",
+      "properties": {
+        "comes": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "goes": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
       "type": "object"
     },
     "PartSwitchDef": {
@@ -12243,6 +12353,43 @@
       },
       "type": "object"
     },
+    "PartWoodsDef": {
+      "additionalProperties": false,
+      "description": "For each block of a mod whose id ends in `_planks` one more part like this one (API 0.4.251), shown while the number is\n[`wood_number`] of that id and not by `when`. It wears the pictures of those planks and of their log in place of\nthese ones of the model.",
+      "properties": {
+        "log": {
+          "default": null,
+          "description": "As the side of the log, `<wood>_log`, `<wood>_stem` or `<wood>_block` of the same mod; it stays where there is\nnone.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "log_top": {
+          "default": null,
+          "description": "As the top of that.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "planks": {
+          "default": null,
+          "description": "Shown as the top of the planks: `minecraft:block/oak_planks`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
     "ParticleDef": {
       "additionalProperties": false,
       "description": "A type of particles. Clients make, move and draw them; the mod's code does not run for them.\n\nThe pictures are those `assets/<mod>/particles/<id>.json` lists, as in the game, or\n`textures/particle/<id>.png`, or `<id>_0.png`, `<id>_1.png` and so on. With `like` and without\npictures it has those of the game's type.",
@@ -12344,6 +12491,12 @@
           "default": false,
           "description": "It is made farther than 32 blocks away too, and on every setting of particles.",
           "type": "boolean"
+        },
+        "flickers": {
+          "default": 0.0,
+          "description": "API 0.4.251: its size is another one in each tick, by chance up to this part more or less than it would be. 0 to 1.",
+          "format": "float",
+          "type": "number"
         },
         "frame_time": {
           "default": null,

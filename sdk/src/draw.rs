@@ -36,6 +36,13 @@ pub mod flags {
     pub const OVER: u32 = 512;
     /// Glints as an enchanted item does (API 0.4.244): quads and boxes.
     pub const GLINTS: u32 = 1024;
+    /// Stands upright and turns to the camera only about the vertical of its place, with the body it is on
+    /// (API 0.4.251): a flame, a jet of water. For [`Drawing::moving_picture`](super::Drawing::moving_picture).
+    pub const UPRIGHT: u32 = 2048;
+    /// Its color lies on what is behind it as soft light (API 0.4.251): lighter than half gray makes that
+    /// lighter, darker makes it darker, and what is seen keeps its own colors. The heat on a wall, a stain
+    /// of light. [`THROUGH`], [`HIDDEN`] and [`GLOWS`] come first. With a shader pack it does not show.
+    pub const SOFT: u32 = 4096;
 }
 
 /// Where an end of a beam is, or what a drawing follows (API 0.4.150): a place, or an entity by its UUID
@@ -257,6 +264,20 @@ impl Drawing {
         self.ops.extend([color, width.to_bits(), flags]);
     }
 
+    /// [`Drawing::line`] that goes over from the first color into the other (API 0.4.251), as one that fades away.
+    pub fn fading_line(
+        &mut self,
+        from: [f32; 3],
+        to: [f32; 3],
+        colors: [u32; 2],
+        width: f32,
+        flags: u32,
+    ) {
+        self.op(25, &[from, to].concat());
+        self.ops
+            .extend([colors[0], colors[1], width.to_bits(), flags]);
+    }
+
     /// The edges of a box. Flags: `THROUGH`, `GLOWS`, `HIDDEN`, `UNDER`, `CLEAR`.
     pub fn edges(&mut self, min: [f32; 3], max: [f32; 3], color: u32, width: f32, flags: u32) {
         self.op(2, &[min, max].concat());
@@ -270,7 +291,7 @@ impl Drawing {
     }
 
     /// `corners` counter-clockwise from the upper left one; `texture` may be empty. Flags:
-    /// `THROUGH`, `LIT`, `GLOWS`, `HIDDEN`, `UNDER`, `CLEAR`.
+    /// `THROUGH`, `LIT`, `GLOWS`, `HIDDEN`, `UNDER`, `CLEAR`, `SOFT`.
     pub fn quad(&mut self, corners: [[f32; 3]; 4], color: u32, flags: u32, texture: &str) {
         self.quad_part(corners, [0.0, 0.0, 1.0, 1.0], color, flags, texture);
     }
@@ -405,6 +426,23 @@ impl Drawing {
         stack: &ItemStack,
     ) {
         self.item(middle, size, degrees, flags, &described(stack));
+    }
+
+    /// [`Drawing::stack`] turned about its middle by a quaternion x, y, z, w (API 0.4.251): what tumbles through the
+    /// air.
+    pub fn turned_stack(
+        &mut self,
+        middle: [f32; 3],
+        size: f32,
+        turn: [f32; 4],
+        flags: u32,
+        stack: &ItemStack,
+    ) {
+        self.op(24, &middle);
+        self.ops.push(size.to_bits());
+        self.ops.extend(turn.map(f32::to_bits));
+        self.ops.push(flags);
+        self.string(&described(stack));
     }
 
     /// A block: `minecraft:oak_stairs[facing=east]`. Flags: `THROUGH` (since 0.4.59, then fully
@@ -558,7 +596,8 @@ impl Drawing {
     }
 
     /// [`Drawing::moving_picture`] that shows another frame than the first at tick 0 (API 0.4.232), any
-    /// number modulo the count: things side by side with the same frames, each at its own.
+    /// number modulo the count: things side by side with the same frames, each at its own. A function
+    /// (`tachyon:drawn;…`) gets any number up to 255, however many frames its strip has (API 0.4.251).
     #[allow(clippy::too_many_arguments)]
     pub fn moving_picture_from(
         &mut self,
@@ -571,7 +610,11 @@ impl Drawing {
         texture: &str,
     ) {
         self.op(13, &[&middle[..], &size].concat());
-        let first = first % frames.count.max(1);
+        let count = match texture.starts_with("tachyon:drawn;") {
+            true => frames.count.max(256),
+            false => frames.count.max(1),
+        };
+        let first = first % count;
         self.ops.extend([color, flags, frames.count | first << 16]);
         self.ops
             .extend([frames.ticks, frames.spin].map(f32::to_bits));

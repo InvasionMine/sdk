@@ -87,6 +87,11 @@ interface stages {
     /// Puts somebody on the stage under a number of the mod, or moves who has it.
     put-actor: func(id: u32, actor: actor) -> result<_, string>;
     remove-actor: func(id: u32) -> bool;
+    /// How somebody who was put on the stage just now begins (API 0.4.251): `stride` is how fast its legs go, 1 as on a
+    /// walk, which comes to rest by itself, and its body looks to `body-yaw`, in degrees, and turns after its head by
+    /// itself as ever. Without this call it stands at rest, its body under its head. False when there is no such
+    /// number.
+    begin-actor: func(id: u32, stride: f32, body-yaw: f32) -> bool;
     /// Puts a model on somebody on the stage, as `view.wear-model` does in the world, or takes it off with `none`.
     /// They wear it until they go. False when there is no such number, or no such place on them.
     wear: func(id: u32, worn: option<worn-model>) -> bool;

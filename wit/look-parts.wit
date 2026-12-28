@@ -217,7 +217,9 @@ interface look-parts {
     /// edge is at the middle of the block; a pose puts it elsewhere. It is seen only from its front.
     record text-part {
         /// A text component of the game in JSON: `"42"` in its quotes, `{"translate": ...}`. Who looks reads it in
-        /// their language. An empty string takes it away.
+        /// their language. An empty string takes it away. API 0.4.251: with `"tachyon:trembles": {"to": "#rrggbb", "by":
+        /// 0.25}` beside its other keys the colour of the letters is another one in every frame, by chance up to `by` of
+        /// the way to that one.
         text: string,
         /// Blocks a pixel of the font is: 0.025 for the names of players.
         scale: f32,

@@ -568,7 +568,8 @@ interface gui {
     ///   do not look at the keys.
     /// - 24 end of keys (API 0.4.191).
     /// - 25 under (API 0.4.191). What follows, until a 26, is drawn on the layer `menu` after the
-    ///   picture of the menu but under its slots and their items; on other layers as the rest.
+    ///   picture of the menu but under its slots and their items, and on the layer `hud` under the hotbar of
+    ///   the game but over its crosshair (API 0.4.251, before as the rest); on other layers as the rest.
     /// - 26 end of under (API 0.4.191).
     /// - 27 big item: x, y, size, stack, flags (API 0.4.191). A stack `size` pixels a side, 1 to 512:
     ///   of `catalog` as for 6, or with flag 1 of this mod's `set-stacks` as for 20; no count and no
@@ -716,6 +717,17 @@ interface gui {
     /// - 68 glowing part of a texture: x, y, width, height, u, v, texture width, texture height, color, text,
     ///   length (API 0.4.248). As 28, but its color, by its alpha, is added to what is under it, as with
     ///   `glBlendFunc(GL_SRC_ALPHA, GL_ONE)`: sparks and lights brighten what they fly over.
+    /// - 69 passes: id (API 0.4.251). What follows, until a 70, goes over in every frame of a tick from what stood in the
+    ///   group with the same number when the mod drew in a tick before: the colors of 1, 2, 3, 4, 28, 30, 46 and 52, their
+    ///   places and those of 8, and the point, the angle and the sizes of 44 and 65, when they do not come from
+    ///   somewhere by themselves. Places in whole pixels stay so. A mod says only what is there at the end of the tick. Both
+    ///   groups have the same operations in the same order, or else the new one is there at once; so is what no list
+    ///   before had. One such group is not inside another, others may begin and end in it: a 46 alone in it fades all
+    ///   until the 47. Not in looks of `catalog`.
+    /// - 70 end of what passes (API 0.4.251).
+    /// - 71 stage before: x, y, width, height (API 0.4.251). The stage of `stages` there was before this one was opened, as
+    ///   the window showed it last, over the area; nothing without one. It is kept while it is drawn, but for a few
+    ///   frames, so one scene can leave while the next comes. Not in looks of `catalog`.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.

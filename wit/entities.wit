@@ -465,6 +465,17 @@ interface entities {
     /// (`minecraft:attack_animation`). Digging swings all the time. False for what does not live or
     /// is not there, and on the client.
     swinging: func(uuid: string) -> bool;
+    /// Whether a mob walks by itself now (API 0.4.251), as its own mind has it (`zza` or `xxa` is not 0): not
+    /// when it is only pushed or carried. False for players, whose steps their own clients take, for what does not
+    /// live or is not there, and on the client.
+    walking: func(uuid: string) -> bool;
+    /// Strikes a projectile back (API 0.4.251), as a blow of a player does (`Projectile.deflect` with
+    /// `AIM_DEFLECT`): what is in the tag `minecraft:redirectable_projectile`, the fireball of a ghast and a wind
+    /// charge, flies along `direction` from now on, gathers speed anew and counts as the shot of a player who is
+    /// not there: a ghast dies of its own fireball. For machines that hit what is before them. False when it is
+    /// something else, is not there, is a player's wind charge in its first five ticks, when `direction` is no
+    /// direction, and on the client.
+    deflect: func(uuid: string, direction: vec3) -> bool;
     /// API 0.4.194: a player spins for `ticks` as with a trident of Riptide (`startAutoSpinAttack` of
     /// 1.20), and strikes the first living thing it touches as with a click: with what it holds in
     /// the main hand. It does not move by that: give it a velocity. Every client sees the spin. 0

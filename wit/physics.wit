@@ -96,6 +96,11 @@ interface physics {
     /// Where points of plots are seen, in one call for all; a point of the world stays as it is.
     in-world: func(dimension: identifier, points: list<vec3>) -> list<vec3>;
     rename: func(body: body-id, name: option<string>) -> bool;
+    /// The bodies of a dimension that the beginning of a text names as `/sable` takes them, `@e[limit=2]` or the number
+    /// of one, and the text behind that. They are looked for from a position; `entity`, a UUID, is who asks: `@v` is what
+    /// that player looks at, `@t` what the entity goes along with. An error is what is wrong with the text, plain or as a text
+    /// component in JSON, as commands take it. API 0.4.251.
+    select: func(words: string, dimension: identifier, position: vec3, entity: option<string>) -> result<tuple<list<body-id>, string>, string>;
 
     /// How `picture` looks at a body. Nothing gets smaller with its distance.
     record body-view {
@@ -146,7 +151,8 @@ interface physics {
     /// On a client: the blocks of a body as they look in daylight, with the still parts of machines, in the last
     /// picture made for just this view. None while there is none and when its version is `known`. The client
     /// paints beside the game, once more when the blocks have changed, and forgets a view nobody asked for in
-    /// ten seconds. At most 8 views at a time.
+    /// ten seconds. At most 8 views at a time. API 0.4.251: the bodies that touch it are in the picture too, and those that touch
+    /// these; what changes or moves is seen up to 12 times a second.
     picture: func(view: body-view, known: u32) -> option<body-picture>;
 
     record force {

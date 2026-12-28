@@ -713,6 +713,9 @@ interface gui {
     ///   always left free. Lines are nine pixels high. Enter with Control or Alt types nothing and comes only as
     ///   `gui-event.key`. The text of the field (`set-field`, `field-value`, `gui-event.typed`) has its line breaks
     ///   as `\n` then; drawn by another operation it is a line without them.
+    /// - 68 glowing part of a texture: x, y, width, height, u, v, texture width, texture height, color, text,
+    ///   length (API 0.4.248). As 28, but its color, by its alpha, is added to what is under it, as with
+    ///   `glBlendFunc(GL_SRC_ALPHA, GL_ONE)`: sparks and lights brighten what they fly over.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
@@ -1132,7 +1135,9 @@ interface menus {
     /// The block or entity the player looks at, as the item it would be picked as.
     looked-at: func() -> option<u32>;
 
-    /// Clicks a slot of the open menu like the player.
+    /// Clicks a slot of the open menu like the player. In the creative inventory too (API 0.4.249, before it
+    /// `false`), on the slots its open tab shows: the player's own, or the hotbar alone, where quick-move and
+    /// pickup-all have nowhere to go and are refused.
     click: func(slot: u32, button: u32, kind: click-kind) -> bool;
     /// Clicks outside the window of the open menu with the stack on the mouse, which throws it (API
     /// 0.4.229): all of it with button 0, one of it with button 1. For a mod that draws a window of its

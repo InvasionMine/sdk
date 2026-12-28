@@ -1,0 +1,37 @@
+// Part of the package tachyon:api (its description is in api.wit): lamps of a mod in the dynamic light of the client.
+
+/// Lamps that go about (API 0.4.249): light the client adds to its picture around a thing that shines, as it does for
+/// a torch in a hand. No block is placed and no chunk is built anew, so a lamp may move every frame and costs
+/// little; mobs, crops and other players know nothing of it. What an item, a block or an entity of a mod always
+/// shines with needs no code: `assets/<namespace>/lights.json` says it. Client only.
+///
+/// Nothing shows while the player has the option "Dynamic lights" off, and all lamps are white while it says
+/// "Plain".
+interface lights {
+    use types.{vec3};
+
+    variant lamp-spot {
+        /// A place in the world the player is in.
+        at(vec3),
+        /// So many blocks over the feet of an entity, by its UUID, or of the player itself: the lamp goes with it
+        /// from frame to frame. Dark while the client does not see that one.
+        on(tuple<string, f64>),
+    }
+
+    record lamp {
+        /// Tells the lamps of this mod apart: one that keeps its number moves, another number is another lamp.
+        key: u32,
+        spot: lamp-spot,
+        /// 0 to 15 as for blocks, and between them: a flicker needs no whole levels.
+        level: f32,
+        /// `0xRRGGBB`. Only the hue counts, how bright it is `level` says: 0x800000 is as red as 0xff0000.
+        color: u32,
+        /// Blocks do not hold it, and it is gone 7.75 blocks away whatever the level: cheaper, for what is large and
+        /// far. Else it goes around blocks as light does.
+        through: bool,
+    }
+
+    /// All the lamps of this mod from now on, in place of those before; an empty list ends them. At most 1024. They
+    /// stay until the next call, or until this mod or the world is gone: say them again only when they are others.
+    set: func(lamps: list<lamp>) -> result<_, string>;
+}

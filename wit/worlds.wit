@@ -513,6 +513,12 @@ world held-looks-mod {
     import held-looks;
 }
 
+/// A client mod with lamps that go about (API 0.4.249): `lights`.
+world lights-mod {
+    include client-mod;
+    import lights;
+}
+
 /// A mod that takes part in clicks on the menus of its machines (since API 0.4.115).
 world menu-slot-mod {
     include game-mod;

@@ -4111,6 +4111,37 @@
       ],
       "type": "object"
     },
+    "EquipmentWindowDef": {
+      "additionalProperties": false,
+      "description": "How players open the window with the equipment slots of all mods, which stands in for the\ninventory: armor, the player, the slots and the 2×2 grid, as Baubles has it (API 0.4.249). Of\nseveral mods with this table the first counts.",
+      "properties": {
+        "button": {
+          "default": null,
+          "description": "A sprite of 10×10 pixels for the button in the corner of the player in the inventory, which\nopens the window, and in the window, where it leads back: `gems:container/rings`. Without it\nthe button is one of the game's with the icon of the first slot, beside the recipe book.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "button_over": {
+          "default": null,
+          "description": "The same with the mouse on it; `button` without it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "default": null,
+          "description": "The key that opens and closes the window until the player chooses another:\n`key.keyboard.b`. Without it there is none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "ExperienceDef": {
       "anyOf": [
         {
@@ -5636,11 +5667,28 @@
     },
     "FrontScreenDef": {
       "additionalProperties": false,
-      "description": "What the front of a machine's block shows beside its picture, given by its code (API 0.4.240): a thing with a line\nof text under it, or lines of text, as the crafting monitor of AE2.",
+      "description": "What the front of a machine's block, or of a part on a bus (API 0.4.248), shows beside its picture, given by its code\n(API 0.4.240): a thing with a line of text under it, or lines of text, as the crafting monitor of AE2.",
       "properties": {
+        "letter": {
+          "default": 0.008064515888690948,
+          "description": "How big a pixel of the text under the thing is, in blocks (API 0.4.248), 0.001 to 0.05; 1/124 by default, as\non the monitors of AE2. Lines of text (`set-part-lines`) fit themselves.",
+          "format": "float",
+          "type": "number"
+        },
+        "shaded": {
+          "default": true,
+          "description": "Without it no side of the thing is darkened by where it looks (API 0.4.248), as with 1.7.10 renderers\nthat turned the lighting off.",
+          "type": "boolean"
+        },
         "size": {
           "default": 0.375,
           "description": "How big the thing is, of the block, 0.05 to 1; 0.375 by default, as on a part.",
+          "format": "float",
+          "type": "number"
+        },
+        "up": {
+          "default": 0.03125,
+          "description": "How far the middle of the thing is above that of the front, in blocks (API 0.4.248), -0.5 to 0.5; 0.03125 by\ndefault. The text goes with it.",
           "format": "float",
           "type": "number"
         }
@@ -10881,6 +10929,17 @@
           "default": false,
           "description": "Hoppers, pipes and other mods get into the slots and the `ports` of the part through its\nside, from the block it looks at (API 0.4.151), as into those of a block: an interface of a\nnetwork, a hatch. Without it nobody but players and the code reaches them.",
           "type": "boolean"
+        },
+        "screen": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FrontScreenDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How its front shows what `machines.set-part-screen` gives it (API 0.4.248): `[machines.on_bus.screen]`."
         },
         "sparks": {
           "description": "Particles clients make where the part is near the player (API 0.4.174):\n`[[machines.on_bus.sparks]]`.",
@@ -19313,6 +19372,17 @@
         "$ref": "#/definitions/EquipmentSlotDef"
       },
       "type": "array"
+    },
+    "equipment_window": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/EquipmentWindowDef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How the window with these slots opens (API 0.4.249): `[equipment_window]`."
     },
     "fluids": {
       "description": "Fluids for the tanks of machines (API 0.4.13): `[[fluids]]`.",

@@ -121,6 +121,7 @@ pub mod api {
                 import tachyon:api/stages@0.4.0;
                 import tachyon:api/skies@0.4.0;
                 import tachyon:api/held-looks@0.4.0;
+                import tachyon:api/lights@0.4.0;
                 import tachyon:api/sheets@0.4.0;
                 import tachyon:api/entity-menus@0.4.0;
                 import tachyon:api/terminals@0.4.0;
@@ -1444,11 +1445,11 @@ pub mod prelude {
     pub use crate::api::{
         background, builds, carrying, catalog, channel, commands, crafting_windows, database,
         effects, entities, entity_menus, files, food, game, gui, happenings, held_looks, hud,
-        inventory, items, keyboard, keys, lenses, living, logins, look_parts, lying, machines,
-        maps, menus, mobs, mods, moving, networks, overlays, pack_files, permissions, physics,
-        projectiles, pulses, recipes, registries, resource_files, riding, scene, scheduler,
-        schematics, screens, settings, sheets, sound_streams, storage, terminals, text_grids,
-        textures, view, web, world,
+        inventory, items, keyboard, keys, lenses, lights, living, logins, look_parts, lying,
+        machines, maps, menus, mobs, mods, moving, networks, overlays, pack_files, permissions,
+        physics, projectiles, pulses, recipes, registries, resource_files, riding, scene,
+        scheduler, schematics, screens, settings, sheets, sound_streams, storage, terminals,
+        text_grids, textures, view, web, world,
     };
     pub use crate::events::*;
     pub use crate::{

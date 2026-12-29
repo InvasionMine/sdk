@@ -376,6 +376,20 @@ interface view {
     /// The fog and the darkness as the last frame had them (API 0.4.237), for a mod that marks only what the player
     /// can see. None before the first frame of a world and on the server.
     sight-range-now: func() -> option<sight-range>;
+    /// What this client's player sees the light of the world by, besides the light itself (API 0.4.257). The game
+    /// makes its table of light (`lightmap`) from it, so blocks and what is drawn with `LIT` follow it by
+    /// themselves; a mod that gives its drawing a light of its own counts with these numbers.
+    record eye-light {
+        /// The option «Brightness»: 0 is «Moody», 0.5 is where the game begins, 1 is «Bright».
+        brightness: f32,
+        /// How much night vision lifts the dark, 0 to 1, or a conduit does under water: the light of every place is
+        /// at least this part of the color of night vision. In the last ten seconds of the effect it flickers.
+        night-vision: f32,
+        /// How much darker the pulse of the effect «Darkness» makes everything now, as in `sight-range`.
+        darkness: f32,
+    }
+    /// The brightness, the night vision and the darkness of now (API 0.4.257). None on the server.
+    eye-light-now: func() -> option<eye-light>;
     /// Writes a line into the chat of this client's player alone, as a message of the game itself
     /// (API 0.4.237): what a key turned on or off. It does not go to the server or to other mods' `chat-handler`, and
     /// stands there also for a player who hides the messages of the system. A server half has

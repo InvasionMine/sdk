@@ -716,6 +716,10 @@ What part of its speed sideways a player keeps each tick while it flies, 0 to 1 
 
 Whether a player looks like one that crouches while it flies with the sneak key held, down as a rule, by the flight of mods and in creative mode (API 0.4.241): every flight of 1.7.10 looked so, while in the game now who flies always stands straight. Others see it, also in the game's own client, and it sees itself so from outside in Tachyon's. That is all: its box, its eyes and its speed stay as they are in flight. Spectators never crouch. Every mod asks for itself (API 0.4.243): the player crouches while any mod wants it. It lasts until the mod changes it or the player leaves, also when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the server only.
 
+### `forbid-flight: func(player: string, except: option<list<string>>) -> result<_, string>`
+
+Keeps a player from flying (API 0.4.257), as a place where nobody flies does: the flight that mods give (`set-flight`) ends and does not start, but for those of the mods `except`; elytra and `set-glide` do not open; the jetpacks of mods (`set-jetpack`) but those of `except` do not work and burn nothing; `jump-lift` of `set-motion-tweaks` lifts nobody, and `view.move-player` in its client neither lifts it in the air nor slows its fall. What the mods gave stays given and works again once it is allowed. What the mod itself gives is forbidden too, unless it names itself. In creative mode and for spectators all goes on. Every mod forbids for itself, and what one of them forbids is forbidden: none takes it back. It lasts, also in other dimensions, until then, until the mod stops or the player leaves; it is not saved, so say it again when the player joins or comes. At most 64 mods in `except`. On the server only.
+
 ### record `fluid-walk`
 
 The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets of ProjectE let it.
@@ -8925,6 +8929,18 @@ How far this client's player sees now (API 0.4.237).
 ### `sight-range-now: func() -> option<sight-range>`
 
 The fog and the darkness as the last frame had them (API 0.4.237), for a mod that marks only what the player can see. None before the first frame of a world and on the server.
+
+### record `eye-light`
+
+What this client's player sees the light of the world by, besides the light itself (API 0.4.257). The game makes its table of light (`lightmap`) from it, so blocks and what is drawn with `LIT` follow it by themselves; a mod that gives its drawing a light of its own counts with these numbers.
+
+- `brightness: f32` — The option «Brightness»: 0 is «Moody», 0.5 is where the game begins, 1 is «Bright».
+- `night-vision: f32` — How much night vision lifts the dark, 0 to 1, or a conduit does under water: the light of every place is at least this part of the color of night vision. In the last ten seconds of the effect it flickers.
+- `darkness: f32` — How much darker the pulse of the effect «Darkness» makes everything now, as in `sight-range`.
+
+### `eye-light-now: func() -> option<eye-light>`
+
+The brightness, the night vision and the darkness of now (API 0.4.257). None on the server.
 
 ### `say: func(text: text)`
 

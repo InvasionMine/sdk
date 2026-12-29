@@ -449,6 +449,16 @@ interface game {
     /// when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the
     /// server only.
     set-flight-crouch: func(player: string, crouches: bool) -> result<_, string>;
+    /// Keeps a player from flying (API 0.4.257), as a place where nobody flies does: the flight that mods
+    /// give (`set-flight`) ends and does not start, but for those of the mods `except`; elytra and `set-glide` do
+    /// not open; the jetpacks of mods (`set-jetpack`) but those of `except` do not work and burn
+    /// nothing; `jump-lift` of `set-motion-tweaks` lifts nobody, and `view.move-player` in its client neither
+    /// lifts it in the air nor slows its fall. What the mods gave stays given and works again once it is allowed. What
+    /// the mod itself gives is forbidden too, unless it names itself. In creative mode and for spectators all goes on.
+    /// Every mod forbids for itself, and what one of them forbids is forbidden: none takes it back. It lasts,
+    /// also in other dimensions, until then, until the mod stops or the player leaves; it is not saved, so say it
+    /// again when the player joins or comes. At most 64 mods in `except`. On the server only.
+    forbid-flight: func(player: string, except: option<list<string>>) -> result<_, string>;
     /// The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets
     /// of ProjectE let it.
     record fluid-walk {

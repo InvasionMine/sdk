@@ -88,6 +88,11 @@ interface stages {
     /// Puts somebody on the stage under a number of the mod, or moves who has it.
     put-actor: func(id: u32, actor: actor) -> result<_, string>;
     remove-actor: func(id: u32) -> bool;
+    /// What its entity data calls by a name and not by a number (API 0.4.260), by the index: what a
+    /// `minecraft:villager` is, its people, its work and its level, `minecraft:plains minecraft:farmer 2` (19, and 20 of
+    /// a zombie villager), or which cat or wolf somebody is, `minecraft:pale`. Names not told stay as they are.
+    /// False when there is no such number.
+    names: func(id: u32, names: list<tuple<u32, string>>) -> bool;
     /// How somebody who was put on the stage just now begins (API 0.4.251): `stride` is how fast its legs go, 1 as on a
     /// walk, which comes to rest by itself, and its body looks to `body-yaw`, in degrees, and turns after its head by
     /// itself as ever. Without this call it stands at rest, its body under its head. False when there is no such

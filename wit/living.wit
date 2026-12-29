@@ -43,6 +43,10 @@ interface living {
     /// `equipment-changed` comes for a loaded mob (`watch-first-outfits`). False when there is no such
     /// mob, and for a player: `[damage]` handlers spare that.
     set-fireproof: func(uuid: string, on: bool) -> bool;
+    /// Lets a mob hear a bell ring now, wherever it is (API 0.4.260): villagers run home and hide, as for the
+    /// bell of a village (`HEARD_BELL_TIME`). One that does not think of bells is not moved by it. False
+    /// when there is no such mob, and for a player. `entities.add-effect` gives the glow raiders have then.
+    hear-bell: func(uuid: string) -> bool;
     /// Sets whom an entity or a player hurt last (`setLastHurtMob`, API 0.4.244), as after a blow of its own:
     /// tamed wolves go after what their owner hurt. With none it is forgotten. False when one of them
     /// is not there or does not live.
@@ -67,6 +71,11 @@ interface living {
     /// Swings an arm for everyone who sees it, and with `to-self` on the player's own screen as well.
     /// With `keep-strength` the strength of the player's next blow stays, as TC's `swingHand` has it.
     swing: func(uuid: string, hand: hand, to-self: bool, keep-strength: bool) -> bool;
+    /// A mob holds what is in `hand` in use from now on (`startUsingItem`), or no more (none): all see a
+    /// shield raised, a bow drawn (`minecraft:using_item`), and nothing else happens: whoever hits it is
+    /// for the mod to say (`hurt-handler`). It ends by itself only when the mob is loaded again. False
+    /// when it is no living mob or the hand is empty. API 0.4.260.
+    use-hand: func(uuid: string, hand: option<hand>) -> bool;
     /// The strength of an online player's next blow, 0 to 1 (API 0.4.229), as the game reckons it
     /// (`getAttackStrengthScale`): the ticks since its last blow, swing or change of what the main
     /// hand holds, and `partial` of a tick more, over the ticks its attack speed needs (20 over the

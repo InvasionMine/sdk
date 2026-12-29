@@ -34,6 +34,13 @@ interface %world {
         blocks: list<u16>,
     }
 
+    /// A block and where it stands (API 0.4.260).
+    record placed-block {
+        pos: block-pos,
+        /// As `get-block` says it.
+        block: string,
+    }
+
     record block-change {
         pos: block-pos,
         block: string,
@@ -141,6 +148,12 @@ interface %world {
     get-block: func(dimension: identifier, pos: block-pos) -> option<string>;
     /// Every block of a box with both corners, at most 32768. Fails when a part is not loaded.
     get-blocks: func(dimension: identifier, %from: block-pos, to: block-pos) -> result<block-area, string>;
+    /// The blocks of a box that have a block entity (API 0.4.260): chests, furnaces and signs of the game, and the
+    /// machines of mods, as `getBlockEntities` of a chunk lists them. The box may be of any height and as
+    /// wide as 32 chunks each way: only sections that have such blocks are looked through. What is not loaded is
+    /// left out. In no order, at most 32768 of them. An error for a larger box, for a dimension that is not
+    /// loaded and on the client.
+    blocks-with-data: func(dimension: identifier, %from: block-pos, to: block-pos) -> result<list<placed-block>, string>;
     /// Sets a block: a state (properties left out have their defaults), a state with data as in
     /// `/setblock` (`minecraft:chest{...}`) or a block a mod declared. Whether the world
     /// changed.
@@ -177,6 +190,23 @@ interface %world {
     /// falls out as with `change-block`. Properties left out have their defaults. Whether the world
     /// changed; on the server only.
     change-block-quietly: func(dimension: identifier, pos: block-pos, block: string, way: quiet-way) -> result<bool, string>;
+    /// A block `lift-block` took out of the world (API 0.4.260).
+    record lifted-block {
+        /// Its state, as `get-block` tells it.
+        block: string,
+        /// What it held, as SNBT without a place; none for a block without data. `block` with this
+        /// behind it is what `set-block` takes.
+        data: option<string>,
+    }
+
+    /// Takes a block out of the world with all it holds, as a player lifts one with `carrying`
+    /// (API 0.4.260): nothing drops, open windows close, what stood in water leaves water, and the
+    /// blocks around hear of it. A machine of another mod says first what it has not told yet, and
+    /// that mod hears `removed` with `machines.lifted`, so it drops nothing either; a mod that lifts
+    /// a machine of its own tells its numbers itself before that. Half a door or a bed goes alone,
+    /// and the other half breaks as always. None for air and for a block on its way with a piston;
+    /// refused where nothing is loaded. On the server only.
+    lift-block: func(dimension: identifier, pos: block-pos) -> result<option<lifted-block>, string>;
     /// Every fluid in a box with both corners, waterlogged blocks too, flows on by itself after 0 to
     /// `within` - 1 ticks, each after a number of its own (`scheduleTick`, API 0.4.244): what
     /// `change-block-quietly` left hanging spreads or dries up. One that was to flow anyway does so
@@ -321,6 +351,11 @@ interface %world {
     /// breaks it). What a container holds is not in it. `none` for a tool the game does not know,
     /// where nothing is loaded and on the client.
     block-loot: func(dimension: identifier, pos: block-pos, tool: item-stack, player: option<string>) -> option<list<item-stack>>;
+    /// What a block in the given state would drop if it stood at a place and `tool` broke it (API 0.4.260), whatever
+    /// stands there now: for a block that hides another one and gives it back when it breaks. By its loot
+    /// table alone, as `block-loot` otherwise: the table does not know what a block entity held. `none` for a
+    /// state or a tool the game does not know, where nothing is loaded and on the client.
+    loot-of: func(dimension: identifier, pos: block-pos, state: string, tool: item-stack, player: option<string>) -> option<list<item-stack>>;
     /// What one roll of a loot table gives at a place (API 0.4.244), as a machine that fishes or digs by
     /// itself gets it: the table knows the place, so the biome counts, and nothing else, neither tool
     /// nor luck nor who asks. Nothing is dropped. `none` for a table no pack has, where nothing is
@@ -1599,6 +1634,17 @@ interface %world {
     map-colors: func(map-id: s32) -> option<list<u8>>;
     /// The banners marked on a map (API 0.4.244), by their blocks. None for no such map and on the client.
     map-banners: func(map-id: s32) -> option<list<block-pos>>;
+    /// The land a map of the game shows (API 0.4.260).
+    record map-land {
+        dimension: identifier,
+        /// Its middle.
+        x: s32,
+        z: s32,
+        /// 0 to 4: a pixel is two to the power of it blocks wide, and the map 128 pixels.
+        scale: u8,
+    }
+    /// Which land a map shows, by its `minecraft:map_id` (API 0.4.260). None for no such map and on the client.
+    map-land-of: func(map-id: s32) -> option<map-land>;
     /// Where the world sets new players down (API 0.4.244), as `/setworldspawn` sets it: the dimension and the block.
     /// On the server; none on the client, whose compasses know it by themselves.
     world-spawn: func() -> option<tuple<identifier, block-pos>>;

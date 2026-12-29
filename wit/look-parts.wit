@@ -175,6 +175,8 @@ interface look-parts {
         grounded,
         /// As its model says it is held in the right hand of somebody else (`display.thirdperson_righthand`).
         in-hand,
+        /// As its model says it is seen in a slot (`display.gui`), its front to the south of the part (API 0.4.260).
+        in-slot,
     }
 
     /// A stack in place of a model, as item frames show it but at half its size: what is on belts and

@@ -357,7 +357,8 @@ interface game {
     set-jump-push: func(player: string, push: option<jump-push>) -> result<_, string>;
     /// What a player gets while it sprints with the forward key held, as the leggings of the quantum suit
     /// of IndustrialCraft 2 give it in Minecraft 1.12.2 (API 0.4.226). It goes by the keys of the same tick and
-    /// acts from the tick the sprint begins; in the air it does nothing.
+    /// acts from the tick the sprint begins; in the air it does nothing, nor in
+    /// flight, through water as well (API 0.4.260).
     record sprint-push {
         /// Added to its speed along its look, in blocks a tick, in each tick on the ground out of water;
         /// the leggings: 0.22. The speed attribute and the field of view stay as they are.
@@ -390,9 +391,9 @@ interface game {
     }
     /// Gives a player a push by the keys of movement (`key-push`), or with none takes it away (API 0.4.231). Each
     /// number is 0 to 10. The speed attribute and the field of view stay as they are. Only Tachyon's client
-    /// moves so: the game's own moves as ever. One for all mods: the last call counts. It lasts until a mod
-    /// changes it or the player leaves; it is not saved, so give it again when the player joins. On the
-    /// server only.
+    /// moves so: the game's own moves as ever. Every mod gives its own (API 0.4.260): they add up, and none takes away
+    /// only that of the mod itself; before, the last call of any mod counted. It lasts until the mod changes it or
+    /// the player leaves; it is not saved, so give it again when the player joins. On the server only.
     set-key-push: func(player: string, push: option<key-push>) -> result<_, string>;
     /// Lets a player jump again in the air, `jumps` times until it stands on the ground again, as the
     /// double jump of Tinkers' Construct does (API 0.4.179): each as high as a jump from the ground, with

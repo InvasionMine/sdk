@@ -68,6 +68,9 @@ pub const WORN_HEAD: &str = "tachyon_worn_head";
 /// slimeskull colours its mob's head as the material of its embellishment; without it the head
 /// keeps its own colours.
 pub const WORN_HEAD_COLOR: &str = "tachyon_worn_head_color";
+/// API 0.4.260: a stack, `{id, components}`, that is seen worn over this one, as its own `[items.worn]` or armour says: ear
+/// defenders in a helmet, a backpack on a chestplate. The game's clients show this one alone.
+pub const WORN_OVER: &str = "tachyon_worn_over";
 /// API 0.4.194: not 0: who wears this stack on the feet walks on powder snow, as in leather boots
 /// (`canWalkOnPowderedSnow` of Forge). The game's clients sink on their own screen.
 pub const SNOW_WALK: &str = "tachyon_snow_walk";
@@ -84,6 +87,10 @@ pub const KEEP_ON_DEATH: &str = "tachyon_keep_on_death";
 /// leaves the game's box. In the default components of an item it goes for all its stacks but those with
 /// a word of their own.
 pub const SWEEP: &str = "tachyon_sweep";
+/// API 0.4.260: not 0: the stack is called by the potion in its `minecraft:potion_contents`: the name of its item,
+/// `"Bucket of %1$s"`, has the potion's own for `%1$s`, "Potion of Healing". In the default components of an item
+/// it goes for all its stacks but those with a word of their own. The game's clients show the `%1$s`.
+pub const POTION_NAME: &str = "tachyon_potion_name";
 /// API 0.4.235: 2 to 16 colours `0xrrggbb`, a list of numbers or an int array, that run along the letters of the
 /// stack's name in the tooltip and above the hotbar, in place of the colour of its rarity or
 /// `item_name`: each fades into the next and the last into the first. In the default components of an item it goes

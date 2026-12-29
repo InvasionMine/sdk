@@ -4,7 +4,7 @@
 /// game's own. Everything else entities can do is in `entities`. What these calls set in motion
 /// (a path, a look, a jump) goes on in the mob's own ticks. Since 0.4.3.
 interface mobs {
-    use types.{identifier, vec3, rotation, entity};
+    use types.{identifier, vec3, rotation, entity, block-pos};
 
     /// What a mod needs to know of a mob to decide, in one piece. A thing of a mod (since
     /// 0.4.68) has health 0, no target and never walks.
@@ -54,6 +54,35 @@ interface mobs {
     look-at: func(uuid: string, position: vec3) -> bool;
     look-at-entity: func(uuid: string, target: string) -> bool;
     jump: func(uuid: string) -> bool;
+    /// Turns to a target and steps to and fro and sideways, without a path, for one tick, as a skeleton
+    /// with a bow keeps moving around whom it shoots (API 0.4.260). `forwards` and `right` are -1 to 1
+    /// (below 0 is back and left), a skeleton takes 0.5; it goes at a quarter of its speed, and only
+    /// forwards where the step aside is no ground to walk on. False when there is no such mob or target.
+    circle: func(uuid: string, target: string, forwards: f32, right: f32) -> bool;
+
+    /// The place of a raider in the raid of a village (API 0.4.260).
+    record raid-place {
+        /// Which raid of the dimension.
+        raid: s32,
+        /// Where its village is.
+        center: block-pos,
+        /// The wave it came with, from 1.
+        wave: s32,
+        /// It carries the banner of the wave.
+        captain: bool,
+        /// How likely a raider of this raid gets something better (`Raid.getEnchantOdds`): 0 to 1.
+        odds: f32,
+        /// It cheers now, because the village is lost.
+        celebrates: bool,
+    }
+    /// The raid that a raider is in, or none (API 0.4.260). Pillagers, vindicators, evokers, illusioners,
+    /// ravagers and witches are raiders, and kinds of mods `like` them.
+    raid-of: func(uuid: string) -> option<raid-place>;
+    /// Puts another raider in the place of one, with its wave and its banner; the first leaves the raid
+    /// and stays where it is, so a mod removes it (API 0.4.260). So come the raiders of a mod: at
+    /// `entity-spawn` of a raider, or a tick later, spawn the other. False when `uuid` is in no raid, or
+    /// `other` is no raider or is in one already.
+    take-raid-place: func(uuid: string, other: string) -> bool;
 
     /// Whom the mob's goals attack, or nobody.
     set-target: func(uuid: string, target: option<string>) -> bool;
@@ -109,7 +138,8 @@ interface mobs {
     /// Ends an animation: the input is 0 again.
     stop-playing: func(uuid: string, name: string) -> bool;
     /// Sets an input of the mob's model script. Saved with the mob. Of a player (API 0.4.108): an
-    /// input of its layers' and worn models' scripts, as with `play`; not saved.
+    /// input of its layers' and worn models' scripts, as with `play`; not saved. Of any minecart
+    /// (API 0.4.260): what picks the pictures over it (`assets/minecraft/entity_layers/minecart.json`).
     set-variable: func(uuid: string, name: string, value: f32) -> bool;
     variable: func(uuid: string, name: string) -> option<f32>;
 

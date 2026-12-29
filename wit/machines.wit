@@ -671,8 +671,8 @@ interface machines {
         takes: option<bool>,
     }
 
-    /// What the slots of `ask-slots` asked so far (API 0.4.240), the last 32 things, the oldest first. On
-    /// the server only.
+    /// What the slots of `ask-slots` asked so far (API 0.4.240), the oldest first: the last 16 things for
+    /// each of these slots and 32 at least (API 0.4.260; before, the last 32 of all). On the server only.
     asked-items: func(block: block-ref) -> list<slot-question>;
     /// Answers them: whether each goes in, in the order of `asked-items` (API 0.4.240). Those after the last
     /// keep the answer they have. False when there is no such machine. On the server only.
@@ -742,6 +742,11 @@ interface machines {
     /// The signal the block at `block` gets from its neighbour on `side` with what goes through that
     /// (API 0.4.244); nothing where the neighbour is not loaded.
     power-in: func(block: block-ref, side: direction) -> power;
+    /// What a comparator at `block` that looks to `side` would read of what is there (API 0.4.260), 0 to 15:
+    /// how full the neighbour is, or through a solid one the block or the item frame behind it. None
+    /// where neither says anything to comparators; redstone signals do not count. For blocks that
+    /// measure as a comparator does.
+    comparator-in: func(block: block-ref, side: direction) -> option<u8>;
 
     /// Where the machine of the part of a mod on a side of a bus is (API 0.4.129): there it hears
     /// `placed`, `used`, `removed` and its turns, keeps its slots, values and data and answers
@@ -1124,7 +1129,8 @@ interface machines {
     /// (API 0.4.229): `minecraft:crafting`, the grid of a crafting table, as the
     /// Philosopher's Stone of ProjectE opens it from the hand, and (API 0.4.244) `minecraft:stonecutter`,
     /// `minecraft:grindstone`, `minecraft:smithing`, `minecraft:loom` and `minecraft:cartography_table`,
-    /// as for such blocks aboard something that moves. The title, or the game's. The menu
+    /// as for such blocks aboard something that moves, and (API 0.4.260) `minecraft:anvil`, which
+    /// sounds and does not wear, as inside the Robit of Mekanism. The title, or the game's. The menu
     /// before it closes, as when the player opens a block; this one stays open however far the
     /// player goes, and what lies in the grid goes back to the player when it closes. It is a menu
     /// of the game: `menu-handler` of no mod hears of it, and `menu-of` shows it without a block.

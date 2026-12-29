@@ -1285,6 +1285,14 @@
           "description": "API 0.4.226: the mod hears in `block-handler`, as of a random tick, of a block that came or beside\nwhich another changed, in the same game tick, before players see either change, as a block of\nMinecraft 1.12 does in `neighborChanged`.",
           "type": "boolean"
         },
+        "note_sound": {
+          "default": null,
+          "description": "API 0.4.260: the sound a note block on it plays in place of that of its instrument, as loud and in the\npitch of the note: an id of the game's or of a mod's `sounds.json`. A head on the note block goes first.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "outline": {
           "anyOf": [
             {
@@ -1446,6 +1454,11 @@
             }
           ],
           "description": "API 0.4.244: how the text on it looks, with a sign for `like`: `[blocks.sign]`."
+        },
+        "signal_locks": {
+          "default": false,
+          "description": "API 0.4.260: for a block `like` a door, a trapdoor or a fence gate of the game. A signal does not swing it but\nlocks it: no hand opens or shuts it as long as `powered=true`, and the click is used up. It is shut when it\nis placed.",
+          "type": "boolean"
         },
         "signal_smoke": {
           "default": false,
@@ -1644,6 +1657,11 @@
             "string",
             "null"
           ]
+        },
+        "walls_join": {
+          "default": false,
+          "description": "API 0.4.260: `true`: walls of the game join it from every side, whatever its shape, as they join panes and bars.",
+          "type": "boolean"
         },
         "waterlogs": {
           "default": null,
@@ -2477,6 +2495,72 @@
         }
       ]
     },
+    "CarriesDef": {
+      "additionalProperties": false,
+      "description": "A belt (API 0.4.260). Speeds are in blocks a tick, 0 to 4, given anew in every tick before friction: what lies on the\nbelt goes with 0.588 of them, as on any floor.",
+      "properties": {
+        "forks": {
+          "default": null,
+          "description": "A fork: who comes to its end goes to the left and to the right in turn, at this speed.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "full": {
+          "default": 0,
+          "description": "Who would go on to a belt with so many on it waits. 0, by default: a belt never is full.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hides": {
+          "default": 0,
+          "description": "Nobody picks up what is on it, and for so many ticks after.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rises": {
+          "default": null,
+          "description": "Up or down on a slope, up along a wall; `speed` by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rises_living": {
+          "default": null,
+          "description": "The same for the living; `rises` by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "slope": {
+          "$ref": "#/definitions/SlopeDef"
+        },
+        "speed": {
+          "description": "Along the belt, and from its edges to its middle.",
+          "format": "float",
+          "type": "number"
+        },
+        "to": {
+          "description": "`north`, `south`, `west` or `east`, or the property of the block that says so (`facing`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "speed"
+      ],
+      "type": "object"
+    },
     "CartDef": {
       "additionalProperties": false,
       "description": "`[entities.cart]` (API 0.4.259): a minecart of a mod. What is not given is as with the game's.",
@@ -2486,10 +2570,48 @@
           "description": "Blasts push it without damage.",
           "type": "boolean"
         },
+        "block": {
+          "default": null,
+          "description": "The block in it (`getDefaultDisplayBlockState`, API 0.4.260), in its default state or in the one named after it:\n`barrel[up=none]`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "carries": {
           "default": true,
           "description": "False: nobody gets into it, and it does not pick up mobs it runs into (`canBeRidden` of NeoForge).",
           "type": "boolean"
+        },
+        "item": {
+          "default": null,
+          "description": "The item of `[[items]]` that places it and that it leaves (API 0.4.260), where that has another id than the cart.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keeps": {
+          "default": false,
+          "description": "What was in it stays in its item when it breaks, and is back once that is placed (API 0.4.260): the stacks in\nthe component `container`, the data of its own (`data` of the entity) in `custom_data`.",
+          "type": "boolean"
+        },
+        "menu": {
+          "default": null,
+          "description": "For one `like` a chest minecart (API 0.4.260): the id of a machine of the mod with 27 slots whose window it opens\nin place of the chest's, with the rules of its slots. Numbers of that machine are 0 there.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "offset": {
+          "default": null,
+          "description": "How high that block stands, in sixteenths of a block, -64 to 64\n(`getDefaultDisplayOffset`, API 0.4.260); 6 by default, 8 for one `like` a chest minecart.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "speed": {
           "default": null,
@@ -2629,7 +2751,7 @@
         },
         {
           "const": "replace",
-          "description": "As `stack`, but with a thing in the hand the right one sets it like the left one: another\nthing takes the place of the picture, the same one leaves it as it is (API 0.4.240).",
+          "description": "As `stack`, but with a thing in the hand the right one sets it like the left one: another\nthing takes the place of the picture, the same one leaves it as it is (API 0.4.240). With\n`amounts` (API 0.4.260) the right one sets one of the thing or adds one, and an empty hand\nempties the slot with either button, as in the ghost slots of Immersive Engineering.",
           "type": "string"
         }
       ]
@@ -2880,6 +3002,19 @@
           "description": "The path of the id, as for items.",
           "type": "string"
         },
+        "in_block": {
+          "default": false,
+          "description": "Whether what it is seen as fills the block it stands in, without a turn or a shadow, as a block\nthat was put there would (API 0.4.260).",
+          "type": "boolean"
+        },
+        "layer": {
+          "default": null,
+          "description": "A layer of `[[player_layers]]` without which the suit does nothing (API 0.4.260): the mod's code\ngives it with `game::show-layer` and takes it away.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "looks": {
           "default": [],
           "description": "Items it is seen as, one of them by chance whenever it crouches down anew: their models stand\nin its place block for block, as those of a `parcel`. None leaves the player's model.",
@@ -2899,7 +3034,7 @@
           "type": "array"
         },
         "worn": {
-          "description": "What it has on: head, chest, legs and feet. Items of the mod by their paths, or full ids.",
+          "description": "What it has on: head, chest, legs and feet. Items of the mod by their paths, or full ids; an\nempty name (API 0.4.260) goes with anything there.",
           "items": {
             "type": "string"
           },
@@ -3747,7 +3882,7 @@
               "type": "null"
             }
           ],
-          "description": "API 0.4.259: how a minecart of the mod differs from the game's (`[entities.cart]`): whether it carries\nanybody, how fast it goes, whether blasts hurt it. Such a vehicle may have a `size`, too."
+          "description": "API 0.4.259: how a minecart of the mod differs from the game's (`[entities.cart]`): whether it carries\nanybody, how fast it goes, whether blasts hurt it, the block it shows, what its item keeps. Such a\nvehicle may have a `size`, too."
         },
         "category": {
           "default": null,
@@ -6447,6 +6582,14 @@
             "null"
           ]
         },
+        "sides": {
+          "default": [],
+          "description": "The sides of the hatch its slots and ports are reached through (API 0.4.260), as `sides` of ports:\n`front`, `left` and the others go by the `facing` of the machine, not of the hatch. All by default.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "slots": {
           "default": null,
           "description": "The machine's slots hoppers and pipes of things reach through it; all by default, none with\n`[]`.",
@@ -6506,6 +6649,51 @@
           "type": "string"
         }
       ]
+    },
+    "HeldArms": {
+      "additionalProperties": false,
+      "description": "See [`ItemDef::arms`]. The angles are how far an arm goes up from hanging down (90 is straight ahead) and how\nfar it turns out from the body, in degrees.",
+      "properties": {
+        "aims": {
+          "default": false,
+          "description": "The arm that holds it follows the look, from these angles on.",
+          "type": "boolean"
+        },
+        "holding": {
+          "default": null,
+          "description": "The arm that holds it: up and outwards. Without it that one stays as in the game.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "other": {
+          "default": null,
+          "description": "The other one.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sways": {
+          "default": false,
+          "description": "Only how far up the arm that holds it is comes from `holding`: to the sides it moves as in the\ngame, as in a swing.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
     },
     "HeldByDef": {
       "description": "What a block that turns holds on to (API 0.4.232).",
@@ -7102,6 +7290,17 @@
       "additionalProperties": false,
       "description": "An item a mod declares, in one of two ways.\n\nWith `base` players get a stack of a game item that carries the mod's id, its name and its\nmodel (`item_model`), so a client without the mod still shows something sensible and a client\nwith the mod's resource pack shows the real model.\n\nWith `like` the item is an entry of the item registry with an id of its own. It starts with\nthe default components of the game's item and is used as that one is. Only tachyon's own\nclient can join a server with such entries.",
       "properties": {
+        "arms": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HeldArms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Others see the arms at these angles while it is in a hand (ours, API 0.4.260), whatever they do besides:\nwalk, swing or swim, as mods have it that turn them after `setupAnim`. The arms of the main hand's item\nfirst, then those of the other one's."
+        },
         "assembled": {
           "default": false,
           "description": "The code of the mod says what a crafting grid makes whenever a recipe makes this item, with\nthe grid in hand (API 0.4.229): `assembly-handler`, as a handler of Forge's `ItemCraftedEvent`\nchanges what was crafted. The recipe book and the recipe viewer show the `result` of the\nfile. Only for an item with `like`.",
@@ -7359,6 +7558,16 @@
             }
           ],
           "description": "One of it for every block (API 0.4.163): `[items.of_block]`."
+        },
+        "repair_level": {
+          "default": null,
+          "description": "Mending it with a material on an anvil costs by the durability put back (API 0.4.260): a level for\nevery so many points the last of the materials gives, at least one, in place of a level for each\nmaterial. Only for an item with `like`.",
+          "format": "uint32",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "shown_armor": {
           "default": null,
@@ -8924,7 +9133,7 @@
         },
         "particle": {
           "default": null,
-          "description": "`minecraft:smoke`, or one with options, `minecraft:dust{color:[1,0,0],scale:1}`.",
+          "description": "`minecraft:smoke`, or one with options, `minecraft:dust{color:[1,0,0],scale:1}`. `minecraft:item` is a\ncrumb of the thing it names, `minecraft:item{item:\"minecraft:cobblestone\"}` (API 0.4.260), or of that in `crumbs`.",
           "type": [
             "string",
             "null"
@@ -10203,6 +10412,11 @@
           "default": "end",
           "description": "Where Shift puts what lies in the slots of the menu (API 0.4.229): `end`, as out of a chest of the\ngame, from the last slot of the hotbar back, or `hotbar`, from the first slot of the hotbar on\nand then the rows above it, as the menus of ProjectE do. Stacks of the same come\nbefore empty slots either way. `rows` (API 0.4.240) goes from the first slot of the three rows on\nand then through the hotbar, as the menus of Applied Energistics 2 do, and is like `end` in\nthe rest. With `hotbar` a thing of the player's that a slot takes but has\nno room for goes on between the hotbar and those rows, as one that no slot takes; with `end` it\nstays where it is, as at a furnace."
         },
+        "shift_rows": {
+          "default": true,
+          "description": "Whether Shift moves a thing of the player's that no slot takes between the rows and the hotbar\n(API 0.4.260), as in the menus of the game. With `false` it stays where it is, as in the menus of\nImmersive Engineering.",
+          "type": "boolean"
+        },
         "side": {
           "anyOf": [
             {
@@ -10659,6 +10873,17 @@
           ],
           "description": "Throws back who falls into it."
         },
+        "carries": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CarriesDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.260: a belt that takes along who is on it: things, mobs, players who neither sneak nor fly."
+        },
         "climbs": {
           "default": null,
           "description": "The vertical speed of who runs into something, as on a ladder.",
@@ -10798,6 +11023,14 @@
       "additionalProperties": false,
       "description": "`[entities.nature]` (API 0.4.244): a mob that lives as the one it is like, but for a few things, as a\nclass of a Minecraft mod that copies `Wolf`, `Cat` or `Chicken` and leaves something out.",
       "properties": {
+        "becomes": {
+          "default": null,
+          "description": "API 0.4.260: the mob it turns into where `like` turns into another, one of the mod's or `minecraft:...`: a skeleton\nin powder snow, a zombie or a husk under water (`doFreezeConversion`, `doUnderWaterConversion`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "collar": {
           "default": true,
           "description": "`false`: one like a wolf or a cat has no collar to dye.",
@@ -10836,6 +11069,11 @@
             "number",
             "null"
           ]
+        },
+        "young": {
+          "default": false,
+          "description": "API 0.4.260: `true`: it never grows up, as a class whose `isBaby` is always so: its voice is high, its legs go fast,\nit wears the armour cut for the young and has half the shadow. `size` is its own size already.",
+          "type": "boolean"
         }
       },
       "type": "object"
@@ -14301,7 +14539,7 @@
               "type": "null"
             }
           ],
-          "description": "Bits of its item by default."
+          "description": "Bits of its item by default. API 0.4.260: with a `count` of 0 nothing flies."
         },
         "hit_sound": {
           "default": null,
@@ -14309,6 +14547,11 @@
             "string",
             "null"
           ]
+        },
+        "hits_breezes": {
+          "default": false,
+          "description": "A breeze does not send it back but is hit by it, as by a wind charge (API 0.4.260).",
+          "type": "boolean"
         },
         "homing": {
           "anyOf": [
@@ -15697,6 +15940,27 @@
         }
       ]
     },
+    "SlopeDef": {
+      "oneOf": [
+        {
+          "enum": [
+            "flat",
+            "down"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "up",
+          "description": "The belt goes up a block ahead, or down.",
+          "type": "string"
+        },
+        {
+          "const": "wall",
+          "description": "Straight up along the block ahead.",
+          "type": "string"
+        }
+      ]
+    },
     "SlotBarsDef": {
       "additionalProperties": false,
       "description": "Small bars beside slots, one a slot, that the code of the mod fills (API 0.4.190): how far each\nthing in a smeltery has melted. `[machines.menu.slot_bars]`; the code says how full each is\nand whether a mark stands in its place (`machines::set_slot_bars`).",
@@ -15824,7 +16088,7 @@
             }
           ],
           "default": "stack",
-          "description": "What clicks do with a `config` slot (API 0.4.232): `stack`, `count` for how many of a thing, or\n`replace` for a filter that the right button sets, too (API 0.4.240)."
+          "description": "What clicks do with a `config` slot (API 0.4.232): `stack`, `count` for how many of a thing, or\n`replace` for a filter that the right button sets, too (API 0.4.240; with `amounts` API 0.4.260)."
         },
         "counted": {
           "default": null,
@@ -16050,7 +16314,7 @@
         },
         "sides": {
           "default": [],
-          "description": "Where hoppers and pipes reach it: `up`, `down`, `side` (all four), a direction, or\n`front`, `back`, `left` and `right` by the `facing` of the block, or `around` for all but\nthe front (API 0.4.16); everywhere when empty.",
+          "description": "Where hoppers and pipes reach it: `up`, `down`, `side` (all four), a direction, or\n`front`, `back`, `left` and `right` by the `facing` of the block, `around` for all but\nthe front (API 0.4.16), or `ahead` for all but the back (API 0.4.260); everywhere when empty.",
           "items": {
             "type": "string"
           },
@@ -19011,6 +19275,23 @@
             "null"
           ]
         },
+        "outline": {
+          "default": null,
+          "description": "API 0.4.260: the outline of the block in these states, in place of that of the block: a part of a large\nmachine shows the outline of all of it. Boxes like those of `shape`, which may reach out of the cell.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "path": {
           "anyOf": [
             {
@@ -19540,6 +19821,14 @@
             }
           ],
           "description": "Without `model`: how the item itself is shown (API 0.4.244)."
+        },
+        "hides": {
+          "default": [],
+          "description": "Parts of the wearer that are not drawn while it is on, as under a suit that has the whole body in its\nown model (API 0.4.260): `head`, `body`, `right_arm`, `left_arm`, `right_leg`, `left_leg`, each with\nwhat lies on it of the skin, and `cape`. Armour, things in hands and other worn things stay. On the\nchest a hidden arm is that of the `model` in first person too, with its pictures, dye and script.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "key": {
           "default": null,

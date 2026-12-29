@@ -152,6 +152,26 @@ interface keys {
         label: option<tuple<u32, u32>>,
     }
 
+    /// Called from `tooltip-things-handler.tooltip-things` (API 0.4.260): pictures under the things of every row this
+    /// mod answers with, and where each of the things stands, for what is no row at all, such as the cartridges in
+    /// the drum of a revolver. The room comes from `room-in-tooltip`. Outside that call, and on the server, it does
+    /// nothing.
+    lay-in-tooltip: func(pictures: list<tooltip-picture>, places: list<tooltip-place>);
+    /// A sprite of the interface, in pixels from the left top corner of the row; 64 of them at most.
+    record tooltip-picture {
+        sprite: string,
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+    }
+    /// Where the left top corner of a thing is, from that of the row, and how large it is: 16 as in a slot. 256 of
+    /// them at most; things without a place stand in the row as without this call.
+    record tooltip-place {
+        x: f32,
+        y: f32,
+        size: f32,
+    }
     /// Words in the picture of a tooltip, their upper left corner at `at`.
     record tooltip-words {
         at: tuple<s32, s32>,
@@ -391,6 +411,13 @@ interface view {
     /// usual. It stays until the next call, or until the player leaves the world. One for all mods: the last
     /// call counts. Ignored on the server.
     muffle-sounds: func(part: f32);
+    /// How loud the player hears sounds of a category (API 0.4.260), 0 to 1 of its volume, as with ear defenders on:
+    /// `music`, `record`, `weather`, `block`, `hostile`, `neutral`, `player`, `ambient`, `voice` or `ui`. Unlike
+    /// `muffle-sounds` it holds for loops and sounds that go with an entity too. At 0 nothing of the category
+    /// starts, so a loop that began then stays silent afterwards: 0.05 is hardly heard and comes back. 1 is as
+    /// usual. It stays until the next call for the category, or until the player leaves the world. One for all
+    /// mods: the last call counts. Ignored on the server.
+    muffle-category: func(category: string, part: f32);
     /// Whether this client's player holds the main hand on the left (API 0.4.194), by the game's options:
     /// what stands beside the hotbar for a hand is mirrored then. False on the server.
     left-handed: func() -> bool;
@@ -429,7 +456,24 @@ interface view {
     }
     /// The fog and the darkness as the last frame had them (API 0.4.237), for a mod that marks only what the player
     /// can see. None before the first frame of a world and on the server.
+    /// What `set-own-sight` changes of it is left out (API 0.4.260), so that a mod can reckon from it in every tick.
     sight-range-now: func() -> option<sight-range>;
+    /// A sight of its own for this client's player, through whatever fog is there (API 0.4.260): goggles that see
+    /// through water and lava, a helmet that tints everything.
+    record own-sight {
+        /// `0xRRGGBB` the colour of the fog goes to, by `share` from 0, none of it, to 1, that colour alone.
+        color: option<u32>,
+        share: f32,
+        /// Where the fog around the camera begins and where nothing is seen behind it, in blocks from the eye, in
+        /// place of what `sight-range-now` says: nearer or farther. `start` -64 to 512, `end` above it, up to 65536.
+        /// The fog at the edge of the render distance stays.
+        range: option<tuple<f32, f32>>,
+    }
+    /// Gives the player that sight, or takes it away with none (API 0.4.260). It counts in the air, in water, lava and
+    /// powder snow, and with blindness and darkness, but not while the camera is another entity. The last call of all
+    /// mods counts. It stays until the next call and ends with the world. An error for numbers out of
+    /// those bounds. Ignored on the server.
+    set-own-sight: func(sight: option<own-sight>) -> result<_, string>;
     /// What this client's player sees the light of the world by, besides the light itself (API 0.4.257). The game
     /// makes its table of light (`lightmap`) from it, so blocks and what is drawn with `LIT` follow it by
     /// themselves; a mod that gives its drawing a light of its own counts with these numbers.
@@ -1960,7 +2004,8 @@ interface click-guess-handler {
         /// server says so.
         pass,
         /// It works: the arm swings at once, and nothing else of the click is tried. The swing the
-        /// server sends for it is not shown again.
+        /// server sends for it is not shown again. An item held in use (`use.hold`) is held then as after
+        /// `pass` (API 0.4.260).
         done,
         /// Nothing comes of the click, and nothing else of it is tried.
         refuse,

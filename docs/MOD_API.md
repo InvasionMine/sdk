@@ -6092,6 +6092,23 @@ Whether damage of this type (`minecraft:in_fire`) does nothing to a stack that l
 
 How many uses a stack loses for a block that is broken with it (API 0.4.244), the `damage_per_block` of its component `minecraft:tool`, else of that of the item: 2 for a sword, 1 for a pickaxe, 0 for what is no tool. The game takes nothing for a block of hardness 0. For a machine or a tool of a mod that breaks more than the one block. On the server only; 0 elsewhere and for an item nobody knows.
 
+### `component-of: func(item: item-stack, component: identifier) -> option<string>`
+
+A component a stack has, whether of its own or from its item (API 0.4.254), as text of SNBT without its name: `{nutrition:4,saturation:2.4}` for `minecraft:food` of an apple. The `components` of a stack tell only what differs from the item, this what the game goes by: is it a tool, what does it do to who eats it. None for a component it has not, for an empty stack and an item nobody knows. On the server only.
+
+### record `song`
+
+The song a record plays in a jukebox (API 0.4.254).
+
+- `id: identifier` — Its id in the registry `minecraft:jukebox_song`; `jukebox_song.minecraft.cat` is the key of its name.
+- `sound: identifier` — The sound event it plays.
+- `ticks: u32` — How long it lasts.
+- `signal: u32` — The signal a comparator reads at the jukebox, 0 to 15.
+
+### `song-of: func(item: item-stack) -> option<song>`
+
+The song of a stack that is a record, the game's or a mod's, by its component `minecraft:jukebox_playable`, else that of the item (API 0.4.254): for a player of a mod's own, with `world.set-moving-sound`. None for what is no record. On the server only.
+
 ### record `creative-tab`
 
 A tab of the creative inventory (API 0.4.244).
@@ -6345,7 +6362,7 @@ What a machine's turn changes.
 
 - `index: u32` — The place of the machine in the list that `tick` got.
 - `values: list<s32>` — All the values, or an empty list to leave them. What somebody else did to a value with `set-value` since the turn began is not lost: both changes count.
-- `slots: list<slot>` — The slots that change, with what they hold now; `minecraft:air` empties one. They replace whatever is there, also what was put in since the turn began.
+- `slots: list<slot>` — The slots that change, with what they hold now; `minecraft:air` empties one. They replace whatever is there, also what was put in since the turn began. What was taken out since then stays out (API 0.4.255). With one that cannot be, an item nobody knows or more than its slot holds, no slot and no value changes (API 0.4.255).
 - `state: string` — Properties of the block to change, `lit=true,facing=north`, or nothing.
 - `next: option<u32>` — Ticks until the next turn. 0 lets the machine sleep until its slots change, somebody calls `set-value` or `wake`, or its chunk is loaded again. Since 0.4.13 another redstone signal wakes it too, and so does what comes in through a port, or room that comes free in a full one (`wakes` in `mod.toml`). None keeps to `tick` of `mod.toml`.
 
@@ -6556,7 +6573,7 @@ Puts something else on the mouse of a player with an open menu, or nothing with 
 
 ### `refuse-click: func(player: string) -> bool`
 
-Takes back the click that `changed` of `menu-slot-handler` is told of (API 0.4.174): the slots of the machine, the item or the player's menu of `[[player_menus]]` (API 0.4.229), the player's inventory and what the mouse carries are as they were before it, and the answer of `changed` counts for nothing. For slots whose rules only the code knows, what `accepts`, `most` and `when` cannot say. False outside of `changed`, and for a click that threw something out of the menu: that stays done. On the server only.
+Takes back the click that `changed` of `menu-slot-handler` is told of (API 0.4.174): the slots of the machine, the item or the player's menu of `[[player_menus]]` (API 0.4.229), the player's inventory, the block beside (`[machines.menu.side]`, API 0.4.255) and what the mouse carries are as they were before it, and the answer of `changed` counts for nothing. For slots whose rules only the code knows, what `accepts`, `most` and `when` cannot say. False outside of `changed`, and for a click that threw something out of the menu: that stays done. On the server only.
 
 ### `pass-click: func(player: string) -> bool`
 
@@ -6621,6 +6638,18 @@ Stacks one slot of a menu refuses one player (API 0.4.229).
 ### `refuse-stacks: func(player: string, refusals: list<slot-refusal>) -> result<bool, string>`
 
 As `rule-slots`, but by the data of a thing as well (API 0.4.229): for a slot that takes one potion and not another, as the input of the condenser of ProjectE takes all but its target. Name the stacks among those the player has that a slot does not take; it holds together with `rule-slots` and `limit-slots`, and what is said there of a thing that came since goes for this, too. Each call takes the place of the one before, an empty list lets all go. False when no menu of a machine, an item or `[[player_menus]]` is open; an error for a stack nobody knows. On the server only.
+
+### record `slot-size`
+
+How much some `sized` slots of a menu hold (API 0.4.254).
+
+- `slot: u32` — The first of them, as the menu numbers its slots, and how many they are with it.
+- `count: u32`
+- `most: u32` — How many things each holds of those that stack to 64, at most 2 147 483 647. Of others it holds the same share of their stack, one at least: with 256 four swords, with 96 a stack and a half of pearls.
+
+### `size-slots: func(player: string, sizes: list<slot-size>, whole: list<identifier>) -> bool`
+
+The `sized` slots of the menu of `[[player_menus]]` a player has open hold that much of a thing from now on, as long as the menu stays open (API 0.4.254): for a bag whose upgrades make its stacks bigger. Of the items in `whole` they hold one stack whatever `most` says. Clicks, drags and Shift keep to it, and so does what our client shows before the server answers; what lies there already stays, however much it is. A slot nothing is said of holds what `limit` does. Each call takes the place of the one before. False when no menu with such slots is open. On the server only.
 
 ### `own-slots: func(player: string) -> list<slot>`
 
@@ -7534,6 +7563,22 @@ What a smithing table makes of a template, a base and an addition, as its three 
 ### `cuts: func(input: item-stack) -> list<made>`
 
 What a stonecutter offers for an input, in the order its screen shows them (API 0.4.135): the choices players save, AE2's patterns among them, are places in this list. Nothing is used up. On the client too since API 0.4.184.
+
+### `all-crafts: func(width: u32, height: u32, grid: list<item-stack>) -> list<identifier>`
+
+Every recipe of a crafting table that takes a grid, by its id and in the order `craft` looks at them (API 0.4.254): for a table that lets the player choose where several fit. `craft-by` says what each makes. Only recipes of files; those of code (`crafting-handler`) are left to `craft`. On a client this gives nothing.
+
+### record `anvil-work`
+
+What an anvil offers for two items (API 0.4.254).
+
+- `result: item-stack` — `minecraft:air` when nothing comes of it.
+- `cost: u32` — The levels it costs; a player outside creative needs as many, and a result of cost 0 cannot be taken.
+- `used: u32` — How many of the second item go: all of them in a union or for a book, some when they are repair material, none when the item is only renamed.
+
+### `anvil: func(input: item-stack, addition: item-stack, name: option<string>, creative: bool) -> option<anvil-work>`
+
+What an anvil makes of an item, of what is put beside it (`minecraft:air` for nothing) and of the name written in its field, as the game's own screen does it (API 0.4.254). An empty `name` takes the item's own name off, and none leaves it as it is. A name is cleaned as the field cleans it; one of more than 50 letters is not taken. `creative` lifts the limits that creative lifts: too expensive, and enchantments that do not suit the item. Nothing is used up and nobody pays. On a client this gives nothing.
 
 ### `craft-by: func(recipe: identifier, slots: list<item-stack>) -> option<crafted>`
 
@@ -9804,7 +9849,7 @@ An optional export, on the client: rows of things in the tooltips of items, righ
 
 ### `tooltip-things: func(item: item-stack, shift: bool) -> list<things-row>`
 
-At most 4 rows. It is asked with `tooltip-handler.tooltip-lines`, and as often; `shift` is held or not.
+At most 32 rows, 4 before API 0.4.254. It is asked with `tooltip-handler.tooltip-lines`, and as often; `shift` is held or not.
 
 ## Интерфейс `aim-handler`
 
@@ -12708,6 +12753,10 @@ Puts a model on somebody on the stage, as `view.wear-model` does in the world, o
 ### `equip: func(id: u32, slots: list<tuple<u32, item-stack>>) -> bool`
 
 What somebody on the stage holds and wears, by the numbers the protocol of the game has for its slots: 0 and 1 the main hand and the other, 2 to 5 feet, legs, chest and head, 6 the body, 7 the saddle. An empty stack takes it off, slots not named stay as they are. False when there is no such number or no such slot.
+
+### `resemble: func(id: u32, save: string, size: f32) -> result<_, string>`
+
+API 0.4.254: how a mob on the stage looks by what the save of the game has of it, as `entities.data` gives it for an empty path: its variant, color, size, age, trade and the like, over what the numbers of `actor` say. What it holds and wears is for `equip`. And how many times bigger it stands there than its kind, above 0 and up to 100. It stays so while the type of the actor does. Refused for a number nobody has and what is no SNBT of a compound, of up to 64 KiB.
 
 ## Интерфейс `skies`
 

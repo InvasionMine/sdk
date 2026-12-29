@@ -364,6 +364,26 @@ interface items {
     /// tool of a mod that breaks more than the one block. On the server only; 0 elsewhere and for an item
     /// nobody knows.
     mining-wear: func(item: item-stack) -> u32;
+    /// A component a stack has, whether of its own or from its item (API 0.4.254), as text of SNBT without its name:
+    /// `{nutrition:4,saturation:2.4}` for `minecraft:food` of an apple. The `components` of a stack tell only
+    /// what differs from the item, this what the game goes by: is it a tool, what does it do to who eats it. None
+    /// for a component it has not, for an empty stack and an item nobody knows. On the server only.
+    component-of: func(item: item-stack, component: identifier) -> option<string>;
+    /// The song a record plays in a jukebox (API 0.4.254).
+    record song {
+        /// Its id in the registry `minecraft:jukebox_song`; `jukebox_song.minecraft.cat` is the key of its name.
+        id: identifier,
+        /// The sound event it plays.
+        sound: identifier,
+        /// How long it lasts.
+        ticks: u32,
+        /// The signal a comparator reads at the jukebox, 0 to 15.
+        signal: u32,
+    }
+    /// The song of a stack that is a record, the game's or a mod's, by its component
+    /// `minecraft:jukebox_playable`, else that of the item (API 0.4.254): for a player of a mod's own, with
+    /// `world.set-moving-sound`. None for what is no record. On the server only.
+    song-of: func(item: item-stack) -> option<song>;
     /// A tab of the creative inventory (API 0.4.244).
     record creative-tab {
         /// `minecraft:redstone_blocks`, or the id of one of a mod's `[[tabs]]`.

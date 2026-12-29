@@ -567,6 +567,23 @@
         }
       ]
     },
+    "BedDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.bed]` (API 0.4.254): what sleeping in the block does besides.",
+      "properties": {
+        "harmless": {
+          "default": false,
+          "description": "Where nobody can sleep, in the Nether and in the End, a click does nothing: without it the bed blows up\nthere, as one of the game.",
+          "type": "boolean"
+        },
+        "sets_spawn": {
+          "default": true,
+          "description": "Who lies down respawns at the bed from now on.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "BehaviorDef": {
       "additionalProperties": false,
       "description": "A behaviour of code in a mob's brain (API 0.4.69): while its activity is the mob's and the mod\nwants it (`mobs::want_goal`), it runs among the game's behaviours of that activity, at its\npriority, and the brain goes on with the rest.",
@@ -636,6 +653,17 @@
             "string",
             "null"
           ]
+        },
+        "bed": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BedDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.254: for a block `like` a bed of the game. Players sleep in it as in a bed: `[blocks.bed]`. Without the\ntable it only looks like one."
         },
         "big_outline": {
           "default": false,
@@ -15915,6 +15943,11 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "sized": {
+          "default": false,
+          "description": "How much of a thing it holds the code of the mod says while the menu is open, with\n`machines.size-slots` (API 0.4.254), up to 2 147 483 647 and also of things that do not stack: for a bag\nwhose upgrades make its stacks bigger. Until the code says it, it holds what `limit` does. A click takes a stack at\nmost, and so does Shift. Numbers past 99 are drawn smaller, those past 9999 as `12.3k`, `1.23m`\nand `1.23b`. Only in `[[player_menus]]`, without `stacks`, `most`, `unique`, `endless` and `own`.",
+          "type": "boolean"
         },
         "stacks": {
           "default": 1,

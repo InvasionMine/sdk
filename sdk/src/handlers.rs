@@ -172,7 +172,7 @@ pub trait Tooltips: Mod {
 /// Shows rows of things in the tooltips of items, right under the name, on the client:
 /// `run!(MyMod, tooltip_things)` (API 0.4.171).
 pub trait TooltipThings: Mod {
-    /// The rows of an item, 4 at most, each with 16 things at most. `shift` is held.
+    /// The rows of an item, 32 at most (4 before API 0.4.254), each with 16 things at most. `shift` is held.
     fn things(&mut self, item: ItemStack, shift: bool) -> Vec<ThingsRow>;
 }
 

@@ -42,7 +42,9 @@ interface machines {
         /// with `set-value` since the turn began is not lost: both changes count.
         values: list<s32>,
         /// The slots that change, with what they hold now; `minecraft:air` empties one. They
-        /// replace whatever is there, also what was put in since the turn began.
+        /// replace whatever is there, also what was put in since the turn began. What was taken out
+        /// since then stays out (API 0.4.255). With one that cannot be, an item nobody knows or more
+        /// than its slot holds, no slot and no value changes (API 0.4.255).
         slots: list<slot>,
         /// Properties of the block to change, `lit=true,facing=north`, or nothing.
         state: string,
@@ -300,7 +302,8 @@ interface machines {
     set-carried-stack: func(player: string, item: item-stack) -> result<bool, string>;
     /// Takes back the click that `changed` of `menu-slot-handler` is told of (API 0.4.174): the slots of
     /// the machine, the item or the player's menu of `[[player_menus]]` (API 0.4.229), the player's
-    /// inventory and what the mouse carries are as they were before it, and the answer of `changed`
+    /// inventory, the block beside (`[machines.menu.side]`, API 0.4.255) and what the mouse carries are as they
+    /// were before it, and the answer of `changed`
     /// counts for nothing. For slots whose rules only the code
     /// knows, what `accepts`, `most` and `when` cannot say. False outside of `changed`, and for a click
     /// that threw something out of the menu: that stays done. On the server only.
@@ -404,6 +407,25 @@ interface machines {
     /// machine, an item or `[[player_menus]]` is open; an error for a stack nobody knows. On the
     /// server only.
     refuse-stacks: func(player: string, refusals: list<slot-refusal>) -> result<bool, string>;
+
+    /// How much some `sized` slots of a menu hold (API 0.4.254).
+    record slot-size {
+        /// The first of them, as the menu numbers its slots, and how many they are with it.
+        slot: u32,
+        count: u32,
+        /// How many things each holds of those that stack to 64, at most 2 147 483 647. Of others it holds the
+        /// same share of their stack, one at least: with 256 four swords, with 96 a stack and a
+        /// half of pearls.
+        most: u32,
+    }
+
+    /// The `sized` slots of the menu of `[[player_menus]]` a player has open hold that much of a thing from
+    /// now on, as long as the menu stays open (API 0.4.254): for a bag whose upgrades make its
+    /// stacks bigger. Of the items in `whole` they hold one stack whatever `most` says. Clicks, drags and
+    /// Shift keep to it, and so does what our client shows before the server answers; what lies there already
+    /// stays, however much it is. A slot nothing is said of holds what `limit` does. Each call takes the
+    /// place of the one before. False when no menu with such slots is open. On the server only.
+    size-slots: func(player: string, sizes: list<slot-size>, whole: list<identifier>) -> bool;
 
     /// What lies in the slots with `own = true` of the machine's menu a player has open (API 0.4.240), by
     /// their numbers in the menu, without the empty ones: each who looks has their own there, and
@@ -1760,6 +1782,29 @@ interface recipes {
     /// choices players save, AE2's patterns among them, are places in this list. Nothing is used
     /// up. On the client too since API 0.4.184.
     cuts: func(input: item-stack) -> list<made>;
+    /// Every recipe of a crafting table that takes a grid, by its id and in the order `craft` looks
+    /// at them (API 0.4.254): for a table that lets the player choose where several fit.
+    /// `craft-by` says what each makes. Only recipes of files; those of code (`crafting-handler`)
+    /// are left to `craft`. On a client this gives nothing.
+    all-crafts: func(width: u32, height: u32, grid: list<item-stack>) -> list<identifier>;
+    /// What an anvil offers for two items (API 0.4.254).
+    record anvil-work {
+        /// `minecraft:air` when nothing comes of it.
+        %result: item-stack,
+        /// The levels it costs; a player outside creative needs as many, and a result of cost 0
+        /// cannot be taken.
+        cost: u32,
+        /// How many of the second item go: all of them in a union or for a book, some when they
+        /// are repair material, none when the item is only renamed.
+        used: u32,
+    }
+    /// What an anvil makes of an item, of what is put beside it (`minecraft:air` for nothing) and
+    /// of the name written in its field, as the game's own screen does it (API 0.4.254). An empty
+    /// `name` takes the item's own name off, and none leaves it as it is. A name is cleaned as
+    /// the field cleans it; one of more than 50 letters is not taken. `creative` lifts the limits
+    /// that creative lifts: too expensive, and enchantments that do not suit the item. Nothing is
+    /// used up and nobody pays. On a client this gives nothing.
+    anvil: func(input: item-stack, addition: item-stack, name: option<string>, creative: bool) -> option<anvil-work>;
     /// What one recipe makes of the slots of its workstation (API 0.4.151): the nine of a crafting
     /// table row by row, the three of a smithing table (template, base, addition) or the one of a
     /// stonecutter, empty ones as `minecraft:air`. `craft`, `smith` and `cuts` look for a recipe;

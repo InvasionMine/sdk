@@ -99,4 +99,10 @@ interface stages {
     /// the main hand and the other, 2 to 5 feet, legs, chest and head, 6 the body, 7 the saddle. An empty stack
     /// takes it off, slots not named stay as they are. False when there is no such number or no such slot.
     equip: func(id: u32, slots: list<tuple<u32, item-stack>>) -> bool;
+    /// API 0.4.254: how a mob on the stage looks by what the save of the game has of it, as `entities.data` gives it
+    /// for an empty path: its variant, color, size, age, trade and the like, over what the numbers of `actor` say.
+    /// What it holds and wears is for `equip`. And how many times bigger it stands there than its kind, above 0 and
+    /// up to 100. It stays so while the type of the actor does. Refused for a number nobody has and what is no
+    /// SNBT of a compound, of up to 64 KiB.
+    resemble: func(id: u32, save: string, size: f32) -> result<_, string>;
 }

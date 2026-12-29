@@ -1765,7 +1765,7 @@ interface tooltip-things-handler {
         more: bool,
     }
 
-    /// At most 4 rows. It is asked with `tooltip-handler.tooltip-lines`, and as often; `shift` is held
+    /// At most 32 rows, 4 before API 0.4.254. It is asked with `tooltip-handler.tooltip-lines`, and as often; `shift` is held
     /// or not.
     tooltip-things: func(item: item-stack, shift: bool) -> list<things-row>;
 }

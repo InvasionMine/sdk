@@ -3707,6 +3707,11 @@
             "null"
           ]
         },
+        "carries_blocks": {
+          "default": false,
+          "description": "The blocks of the `minecraft:block_display`s that ride it are lit as blocks that stand in the world (API 0.4.256):\neach side as dark as there, however they lean. By default as those of the game, like creatures.",
+          "type": "boolean"
+        },
         "category": {
           "default": null,
           "description": "The group whose limit it counts for and which it spawns with: `monster`, `creature`,\n`ambient`, `water_creature`, ...",
@@ -16095,7 +16100,7 @@
       "properties": {
         "box": {
           "default": null,
-          "description": "In pixels, as `shape` of a block.",
+          "description": "In pixels, as `shape` of a block: from -16 to 32, so it may reach out of the block (within the block until\nAPI 0.4.256).",
           "items": {
             "format": "float",
             "type": "number"

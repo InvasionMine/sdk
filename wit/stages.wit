@@ -47,7 +47,8 @@ interface stages {
     lights: func(ways: option<tuple<vec3, vec3>>) -> bool;
 
     /// All numbers of a machine of a body, in the order of its `values` in `mod.toml`: its look shows them, and
-    /// they move as those of a machine of the world do when the server tells of new ones.
+    /// they move as those of a machine of the world do when the server tells of new ones. An empty list takes back
+    /// what was said (API 0.4.256): the numbers that come next stand there at once.
     numbers: func(body: body-id, pos: block-pos, values: list<s32>) -> bool;
     /// What is in the slots of a machine of a body, from its first slot on: its look shows them.
     slots: func(body: body-id, pos: block-pos, stacks: list<item-stack>) -> bool;

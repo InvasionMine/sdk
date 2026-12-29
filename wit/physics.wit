@@ -152,7 +152,8 @@ interface physics {
     /// picture made for just this view. None while there is none and when its version is `known`. The client
     /// paints beside the game, once more when the blocks have changed, and forgets a view nobody asked for in
     /// ten seconds. At most 8 views at a time. API 0.4.251: the bodies that touch it are in the picture too, and those that touch
-    /// these; what changes or moves is seen up to 12 times a second.
+    /// these; what changes or moves is seen up to 12 times a second. API 0.4.256: the moving parts of machines, items on them and
+    /// entities on the bodies are in it as they are at that moment.
     picture: func(view: body-view, known: u32) -> option<body-picture>;
 
     record force {

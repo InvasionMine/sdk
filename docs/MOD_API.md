@@ -3869,6 +3869,21 @@ A sea of light living bodies dip into, one to a dimension.
 
 Where living bodies dip into a sea, layers of a picture shine right below them, as in the sea of the End of Create Simulated (API 0.4.253). Said again it takes the place of what this mod said before; an empty list ends it. Forgotten when the player leaves the world. With a shader pack, in views through portals and on a stage nothing of it shows. Only on the client.
 
+### record `ghosts`
+
+Blocks of living bodies that leave two ghosts while they move: one goes ahead and one stays behind.
+
+- `blocks: list<string>` — The ids of the blocks.
+- `shift: f32` — How far a ghost gets from its block, up to 1, and at how many blocks a second it is two thirds of the way.
+- `speed: f32`
+- `hues: tuple<f32, f32>` — By how much of a turn round the circle of colours the one ahead and the one behind are others.
+- `strength: f32` — How much of a ghost is seen at most, up to 1. Where nothing weighs there are none.
+- `noise: option<identifier>` — `mod:some/texture`, a picture of smoke the ghosts tremble by, over and over: red for a fast body, green for a slow one, blue for one that is getting fast. None: they are still.
+
+### `leave-ghosts: func(all: list<ghosts>)`
+
+Blocks whose colours come apart when a body of theirs moves (they get darker themselves), as levitite of Create Aeronautics does (API 0.4.256). Said again it takes the place of what this mod said before; an empty list ends it, up to 8 of them. Forgotten when the player leaves the world. With a shader pack and in views through portals nothing of it shows. Only on the client.
+
 ### record `seat-view`
 
 What a player sees who sits in a body.
@@ -4056,7 +4071,7 @@ A flat picture on a body, seen from its front only.
 
 ### `picture: func(view: body-view, known: u32) -> option<body-picture>`
 
-On a client: the blocks of a body as they look in daylight, with the still parts of machines, in the last picture made for just this view. None while there is none and when its version is `known`. The client paints beside the game, once more when the blocks have changed, and forgets a view nobody asked for in ten seconds. At most 8 views at a time. API 0.4.251: the bodies that touch it are in the picture too, and those that touch these; what changes or moves is seen up to 12 times a second.
+On a client: the blocks of a body as they look in daylight, with the still parts of machines, in the last picture made for just this view. None while there is none and when its version is `known`. The client paints beside the game, once more when the blocks have changed, and forgets a view nobody asked for in ten seconds. At most 8 views at a time. API 0.4.251: the bodies that touch it are in the picture too, and those that touch these; what changes or moves is seen up to 12 times a second. API 0.4.256: the moving parts of machines, items on them and entities on the bodies are in it as they are at that moment.
 
 ### record `force`
 
@@ -12703,7 +12718,7 @@ The ways to the two lights on everything there, x to the right, y up and z to wh
 
 ### `numbers: func(body: body-id, pos: block-pos, values: list<s32>) -> bool`
 
-All numbers of a machine of a body, in the order of its `values` in `mod.toml`: its look shows them, and they move as those of a machine of the world do when the server tells of new ones.
+All numbers of a machine of a body, in the order of its `values` in `mod.toml`: its look shows them, and they move as those of a machine of the world do when the server tells of new ones. An empty list takes back what was said (API 0.4.256): the numbers that come next stand there at once.
 
 ### `slots: func(body: body-id, pos: block-pos, stacks: list<item-stack>) -> bool`
 

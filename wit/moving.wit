@@ -334,6 +334,27 @@ interface moving {
     /// stage nothing of it shows. Only on the client.
     glow-below: func(seas: list<sea-glow>);
 
+    /// Blocks of living bodies that leave two ghosts while they move: one goes ahead and one stays behind.
+    record ghosts {
+        /// The ids of the blocks.
+        blocks: list<string>,
+        /// How far a ghost gets from its block, up to 1, and at how many blocks a second it is two thirds of the way.
+        shift: f32,
+        speed: f32,
+        /// By how much of a turn round the circle of colours the one ahead and the one behind are others.
+        hues: tuple<f32, f32>,
+        /// How much of a ghost is seen at most, up to 1. Where nothing weighs there are none.
+        strength: f32,
+        /// `mod:some/texture`, a picture of smoke the ghosts tremble by, over and over: red for a fast body, green for a
+        /// slow one, blue for one that is getting fast. None: they are still.
+        noise: option<identifier>,
+    }
+    /// Blocks whose colours come apart when a body of theirs moves (they get darker themselves), as levitite of Create Aeronautics does (API 0.4.256).
+    /// Said again it takes the place of what this mod said before; an empty list ends it, up to 8 of them. Forgotten
+    /// when the player leaves the world. With a shader pack and in views through portals nothing of it shows. Only
+    /// on the client.
+    leave-ghosts: func(all: list<ghosts>);
+
     /// What a player sees who sits in a body.
     record seat-view {
         /// In first person: where in the body the eyes are, and the look tilts with it. None: over the seat.

@@ -19,7 +19,7 @@ use crate::events::{
     Bolt, BookChange, BrokenBlock, Carried, CarveRequest, ChunkArrival, ChunkRequest, Click,
     ClickGuess, Contact, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange, DigStart,
     Dispensed, Dispensing, EffectMoment, Ending, EntityHit, EntityLift, ExperienceDrop,
-    FeaturePlace, Feeding, FluidOffer, FluidStore, GridCraft, GuiEvent, HandUse, Happening,
+    FeaturePlace, Feeding, FluidOffer, FluidStore, Frame, GridCraft, GuiEvent, HandUse, Happening,
     Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress,
     ItemReaction, ItemUse, Jump, KeyboardEvent, Keyframe, Kill, Landing, LaunchedShot, LiftedLoad,
     LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook, MapEvent,
@@ -155,6 +155,13 @@ pub trait Gui: Mod {
 pub trait WindowTicks: Mod {
     /// A twentieth of a second went by. While the world goes on there is `Event::Tick` in its place.
     fn window_tick(&mut self);
+}
+
+/// Hears every frame of the picture before it is drawn, on the client, to pose what is in a hand with
+/// `held_models::show`: `run!(MyMod, frames)`. The mod's world is `frame-mod` (API 0.4.259).
+pub trait EachFrame: Mod {
+    /// Hundreds of times a second: do little here.
+    fn frame(&mut self, frame: Frame);
 }
 
 /// Hears of changes to the mod's config while it runs: `run!(MyMod, settings)`.
@@ -1383,7 +1390,7 @@ impl<M: Mod> State<M> {
 /// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
 /// `item_predicates` (API 0.4.190), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229),
 /// `expiry`, `old_items` and `chunks` (API 0.4.232), `spared_hits` (API 0.4.239), `bone_meals`,
-/// `entity_hits`, `lightning`, `lying_ticks`, `web` and `window_ticks` (API 0.4.244).
+/// `entity_hits`, `lightning`, `lying_ticks`, `web` and `window_ticks` (API 0.4.244), `frames` (API 0.4.259).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -2683,6 +2690,17 @@ macro_rules! __part {
 
         $crate::exports::window_ticks::export_window_ticks!(
             $component with_types_in $crate::exports::window_ticks
+        );
+    };
+    (frames, $component:ident, $state:ident) => {
+        impl $crate::exports::frames::exports::tachyon::api::frame_handler::Guest for $component {
+            fn on_frame(frame: $crate::events::Frame) {
+                $state.with(|m| m.call(|m| $crate::EachFrame::frame(m, frame), || ()))
+            }
+        }
+
+        $crate::exports::frames::export_frames!(
+            $component with_types_in $crate::exports::frames
         );
     };
     (expiry, $component:ident, $state:ident) => {

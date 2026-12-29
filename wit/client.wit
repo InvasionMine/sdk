@@ -66,7 +66,7 @@ interface hud {
 
 /// Client key bindings. Ignored on the server. Since 0.3.
 interface keys {
-    use types.{item-stack};
+    use types.{item-stack, text};
 
     /// Registers a key binding; the player can change the key. `default-key` uses the game's
     /// option names: `key.keyboard.k`, `key.keyboard.f6`, `key.keyboard.left.alt`. Valid only
@@ -151,6 +151,56 @@ interface keys {
         /// label stands before the things, in gray.
         label: option<tuple<u32, u32>>,
     }
+
+    /// Words in the picture of a tooltip, their upper left corner at `at`.
+    record tooltip-words {
+        at: tuple<s32, s32>,
+        text: text,
+        /// `0xAARRGGBB`, for what the text gives no color of its own.
+        color: u32,
+        shadow: bool,
+    }
+    /// A box of one color, `0xAARRGGBB`.
+    record tooltip-fill {
+        at: tuple<s32, s32>,
+        size: tuple<u32, u32>,
+        color: u32,
+    }
+    /// A stack as in a slot, 16 by 16 pixels, without its count and its bar.
+    record tooltip-stack {
+        at: tuple<s32, s32>,
+        item: item-stack,
+    }
+    /// A part of a texture, `<mod>:textures/….png`, as large as it is there, times `color`, `0xAARRGGBB`.
+    record tooltip-part {
+        at: tuple<s32, s32>,
+        size: tuple<u32, u32>,
+        texture: string,
+        /// Of the whole texture.
+        texture-size: tuple<u32, u32>,
+        /// The upper left corner of the part.
+        uv: tuple<u32, u32>,
+        color: u32,
+    }
+    variant tooltip-piece {
+        words(tooltip-words),
+        fill(tooltip-fill),
+        stack(tooltip-stack),
+        part(tooltip-part),
+    }
+    /// A picture in a tooltip: the room the tooltip has for it, each 1024 pixels at most, and what is on it, one over
+    /// the other, 1024 pieces at most. Places are in pixels of the GUI from its upper left corner.
+    record tooltip-drawing {
+        width: u32,
+        height: u32,
+        pieces: list<tooltip-piece>,
+    }
+    /// Called from `tooltip-handler.tooltip-lines` (API 0.4.259): the tooltip it is asked for has this picture right under
+    /// the name, before the lines and the rows of things of mods, as an item of a mod of Minecraft with a
+    /// `ClientTooltipComponent` of its own (`Item.getTooltipImage`). The tooltip is as wide as the widest of it and its
+    /// lines: `gui.text-width` tells how wide the words are. Several calls put one under the other. Outside that call,
+    /// and on the server, it does nothing.
+    draw-in-tooltip: func(what: tooltip-drawing);
 
     /// The buttons and the axes of a gamepad under the names all of them share (API 0.4.244): the buttons A, B, X, Y,
     /// the bumpers left and right, back, start, guide, the sticks pressed left and right, the cross up, right,
@@ -297,6 +347,10 @@ interface view {
         depth: u32,
         below: option<s32>,
     ) -> result<map-area, string>;
+    /// The picture a block state shows in the bits that fly off it (the `particle` texture of its model), as the
+    /// operations of `scene` take it: `minecraft:block/stone` (API 0.4.259). None for a block without one and for one
+    /// nobody knows; none on the server.
+    block-picture: func(state: string) -> option<identifier>;
     /// Points the needle `<mod>:<name>` (or `<name>` of this mod, `a-z 0-9 _ - /`) at a place, or
     /// with `none` lets it go round slowly (API 0.4.120). The engine swings it in every frame; a
     /// needle no mod pointed goes round slowly too. At most 16 needles a mod. Ignored on the
@@ -544,6 +598,23 @@ interface view {
     }
     /// Of a player or a mob by its uuid, the client's own player too. None for who is not seen here and on the server.
     stance-of: func(entity: string) -> option<stance>;
+    /// What somebody does with the whole body (API 0.4.259): what the game poses them by.
+    flags doings {
+        /// The feet are in a ladder, in vines or the like, and it does not fly.
+        climbs,
+        /// It swims; one that crawls under a low ceiling does not.
+        swims,
+        /// It is flat on the belly: swims or crawls.
+        lies,
+        /// With an elytra or as a mod lets it.
+        glides,
+        sleeps,
+        crouches,
+        rides,
+    }
+    /// Of a player or a mob by its uuid, the client's own player too, as of the last tick. None for who is not seen
+    /// here and on the server.
+    doings-of: func(entity: string) -> option<doings>;
     /// What a client half that follows its player needs to know every tick, in one answer (API 0.4.244).
     record own-state {
         player: player,
@@ -608,6 +679,10 @@ interface view {
     /// means something else to what they hold. In flight it still leads down. `own-player` says that they do not
     /// sneak; `keys.held` has the key. It holds as `hold-look` does. Ignored on the server.
     hold-upright: func(held: bool);
+    /// Whether this client's player does not run now (API 0.4.259): it neither begins to nor goes on, whatever the keys
+    /// say, as one that is too hungry, while it aims a weapon or loads it. It does not swim lying in water either. It
+    /// holds as `hold-look` does. Ignored on the server.
+    hold-sprint: func(held: bool);
     /// Whether the look of this client's player stays where it is whatever the mouse does (API 0.4.244): while the mouse
     /// steers something else. It holds while any mod says so, until that mod says otherwise, ends or the player
     /// changes the dimension. What `turn-player` and the server turn still turns. Ignored on the server.
@@ -931,7 +1006,8 @@ interface scene {
     ///   main hand, 4 its off hand, the numbers are added to the place; 5 what the entity looks at,
     ///   the first block up to so many blocks (the first number, at most 256) from its eyes; 6
     ///   (API 0.4.232) its eyes and 7 (API 0.4.232) its feet, with numbers that turn with its look and with its
-    ///   body: x to its left, y up, z ahead, as the axes of the world for one who looks south.
+    ///   body: x to its left, y up, z ahead, as the axes of the world for one who looks south. The body of a
+    ///   minecart is as it is drawn (API 0.4.259): on its track, tilted on a slope and rocked by a blow.
     /// - 12 follow (API 0.4.150): what it hangs on (0 to 7), an entity as above, three numbers. The
     ///   operations after it count their positions from there instead of the origin, until another 12;
     ///   with 0 from the origin again. They move with the entity, but do not turn with it. With 6 and 7
@@ -998,6 +1074,10 @@ interface scene {
     ///   length. As 7, turned about its middle: a thing that tumbles through the air.
     /// - 25 fading line (API 0.4.251): two ends, the ARGB color at the first and that at the other, width in pixels,
     ///   flags as in 1. It goes over from the one color into the other: a line that fades away.
+    /// - 26 tinted item (API 0.4.259): middle, size, color, four numbers of a quaternion x, y, z, w, what its model
+    ///   is shown as (0 as it is, 1 as in an item frame, 2 as on the ground), flags (1, 2), item, length. As 7,
+    ///   turned about its middle, its colors multiplied by that one and as see-through as its alpha says: the
+    ///   ghost of a thing that would hang there. Size 1 is its block as large as a block.
     ///
     /// The blocks of a living body (`physics`) are in a plot far away. A layer whose origin is in one, and what
     /// comes after a 20 with a place in one, is seen where the body is and goes and turns with it in every

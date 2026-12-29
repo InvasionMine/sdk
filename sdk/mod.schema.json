@@ -2477,6 +2477,32 @@
         }
       ]
     },
+    "CartDef": {
+      "additionalProperties": false,
+      "description": "`[entities.cart]` (API 0.4.259): a minecart of a mod. What is not given is as with the game's.",
+      "properties": {
+        "blast_proof": {
+          "default": false,
+          "description": "Blasts push it without damage.",
+          "type": "boolean"
+        },
+        "carries": {
+          "default": true,
+          "description": "False: nobody gets into it, and it does not pick up mobs it runs into (`canBeRidden` of NeoForge).",
+          "type": "boolean"
+        },
+        "speed": {
+          "default": null,
+          "description": "The most blocks it goes along rails in a tick, above 0 up to 0.4, as `getMaxCartSpeedOnRail` of\nNeoForge. The game's go 0.4, in water 0.2.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "ChargeDef": {
       "additionalProperties": false,
       "description": "A number the engine keeps in the stack and shows as a bar on the icon.",
@@ -3711,6 +3737,17 @@
           "default": false,
           "description": "The blocks of the `minecraft:block_display`s that ride it are lit as blocks that stand in the world (API 0.4.256):\neach side as dark as there, however they lean. By default as those of the game, like creatures.",
           "type": "boolean"
+        },
+        "cart": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CartDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.259: how a minecart of the mod differs from the game's (`[entities.cart]`): whether it carries\nanybody, how fast it goes, whether blasts hurt it. Such a vehicle may have a `size`, too."
         },
         "category": {
           "default": null,
@@ -8369,6 +8406,14 @@
           "default": false,
           "description": "One look for a machine of several blocks (API 0.4.36): while the structure is whole,\nclients draw none of its blocks, the machine's own too, only this look; while it is not,\nno look. A pattern's look is drawn at the machine's block as it faces, a box's at its\nlower north-west corner as if it faced north.",
           "type": "boolean"
+        },
+        "words": {
+          "default": [],
+          "description": "Properties of the block that are words, for the script to read (API 0.4.259): with `words = [\"shape\"]` the\ninput `shape_corner_left` is 1 while the block has `shape=corner_left`, and 0 otherwise.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -15323,6 +15368,11 @@
           "description": "Floats up and down, like a dropped thing.",
           "type": "boolean"
         },
+        "bright": {
+          "default": false,
+          "description": "API 0.4.259: it is as bright as can be, wherever the machine is, as things in a lit case are.",
+          "type": "boolean"
+        },
         "display": {
           "allOf": [
             {
@@ -15355,6 +15405,11 @@
         "hits": {
           "default": false,
           "description": "While the slot holds something, a hit on the block takes that out (the mod's\n`block-hit-handler`), and the block stays (API 0.4.229): in creative mode clients do not break the\nblock ahead of the server then.",
+          "type": "boolean"
+        },
+        "hits_wait": {
+          "default": false,
+          "description": "API 0.4.259: with `hits`, in survival too clients wait for the server's word before they dig, so that a\nhit that takes something out makes no sound of digging and a held button digs from the start after it.",
           "type": "boolean"
         },
         "mob": {
@@ -16009,6 +16064,13 @@
         "stacks": {
           "default": 1,
           "description": "How many stacks of an item it holds (API 0.4.93): with 4, 256 cobblestone or 64 ender\npearls, both with `limit` above the item's own. What does not stack stays one.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "store": {
+          "default": 0,
+          "description": "How many stacks of all things together the slots of the grid hold (API 0.4.259), 1 to 1 000 000: each slot\nkeeps any number of one thing, as with `endless`, and what of a thing is over its whole stacks counts as\none more. Players, hoppers and pipes put in no more. A click takes a stack, one with the other\nbutton half of what the first would, and Shift takes a stack into the rows of the player, from their last\nslot back, then into the hotbar; keys do nothing. The number of every thing is drawn small: `64`,\n`1.5k`, `12k`, `3m`; the tooltip has it only where `more_tooltip` says `{count}`, and `{room}`\nthere is how many more go in. Goes without `endless` and without what that goes without.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -17526,7 +17588,7 @@
           "type": "array"
         },
         "icon": {
-          "description": "The item on the tab.",
+          "description": "The item on the tab, with components as in `items` (API 0.4.259).",
           "type": "string"
         },
         "id": {

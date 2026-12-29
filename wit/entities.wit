@@ -30,6 +30,13 @@ interface entities {
     /// in sight and this player, in the pose they are in, by the places the server last told.
     boxes: func(uuids: list<string>) -> list<option<tuple<vec3, vec3>>>;
 
+    /// How far entities went in their last tick, by their UUIDs, in blocks (API 0.4.259): the place they are at less the one
+    /// they were at when the tick began, as `position() - xOld` of the game tells it. It is not the velocity, which
+    /// is what they are about to go and of a walking mob is less. Of a player it is the step its client made last,
+    /// as `known-movement`. For shots that lead or trail their target by it. `none` for one that is not there. At most
+    /// 1024 at once, the rest come back as `none`. On the server only.
+    steps-of: func(uuids: list<string>) -> list<option<vec3>>;
+
     /// Where an entity or a player looks (API 0.4.158).
     record sight {
         /// Its eyes, lower for one that sneaks, swims or glides.
@@ -1285,6 +1292,10 @@ interface riding {
     /// A minecart shakes as on an activator rail, without harm to it (API 0.4.244). False for what is no minecart and
     /// for one that shakes already.
     shake: func(cart: string) -> bool;
+    /// A boat or a minecart rocks as after a blow that left so much damage on it, 0 to 40 (API 0.4.259): a blow of 1 leaves
+    /// 10, more than 40 break one, and it loses 1 in a tick. It breaks of nothing here, and what it had before is
+    /// forgotten: a target that is hit again and again. False for what is neither and for other numbers.
+    rock: func(vehicle: string, damage: f32) -> bool;
     /// How far a minecart that shakes leans to its side now, in degrees, as clients draw it (API 0.4.244): for what a
     /// mod draws on it. 0 for one that stands straight and for what is no minecart.
     lean: func(cart: string) -> f32;

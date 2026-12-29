@@ -61,7 +61,7 @@ pub enum Hook<'a> {
     /// ahead, as the axes of the world for somebody who looks south. For what is a wand in a hand.
     Sight(&'a str, [f32; 3]),
     /// The feet of the entity with an offset that turns with its body in the same way (API 0.4.232): for
-    /// what is on its back.
+    /// what is on its back. A minecart is as it is drawn (API 0.4.259): on its track, tilted and rocked with it.
     Body(&'a str, [f32; 3]),
 }
 
@@ -132,6 +132,17 @@ impl Default for StripPoint {
             color: 0xFFFF_FFFF,
         }
     }
+}
+
+/// What the model of a [`Drawing::tinted_item`] is shown as (API 0.4.259).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ItemShown {
+    /// As it is, in its block.
+    Bare,
+    /// As in an item frame.
+    Fixed,
+    /// As it lies on the ground.
+    Ground,
 }
 
 /// How a [`Drawing::jet`] burns (API 0.4.244).
@@ -479,6 +490,39 @@ impl Drawing {
         self.ops.extend(turn.map(f32::to_bits));
         self.ops.push(flags);
         self.string(block);
+    }
+
+    /// An item (or a stack, as [`Drawing::stack`] writes one) turned about its middle by a quaternion x, y, z, w, its
+    /// colors multiplied by `color` and as see-through as the alpha of that says (API 0.4.259): the ghost of a thing
+    /// that is not there yet. `size` is as large as its block is drawn; `shown` is what its model is shown as.
+    /// Flags: `THROUGH` (then fully bright), `LIT`.
+    pub fn tinted_item(
+        &mut self,
+        middle: [f32; 3],
+        size: f32,
+        turn: [f32; 4],
+        color: u32,
+        (shown, flags): (ItemShown, u32),
+        item: &str,
+    ) {
+        self.op(26, &middle);
+        self.ops.extend([size.to_bits(), color]);
+        self.ops.extend(turn.map(f32::to_bits));
+        self.ops.extend([shown as u32, flags]);
+        self.string(item);
+    }
+
+    /// A stack as [`Drawing::tinted_item`] draws an item (API 0.4.259), with the looks of its components.
+    pub fn tinted_stack(
+        &mut self,
+        middle: [f32; 3],
+        size: f32,
+        turn: [f32; 4],
+        color: u32,
+        how: (ItemShown, u32),
+        stack: &ItemStack,
+    ) {
+        self.tinted_item(middle, size, turn, color, how, &described(stack));
     }
 
     /// Text on a plane (API 0.4.138): its lines run along `right`, its top is towards `up`, and it is

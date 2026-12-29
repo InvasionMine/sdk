@@ -329,7 +329,8 @@ interface channel {
     /// Server: sends to this mod on one player's client; ignored when that client does not run
     /// the mod. Ignored on the client.
     to-client: func(player: string, payload: list<u8>);
-    /// Client: sends to this mod on the server. Ignored on the server.
+    /// Client: sends to this mod on the server. Ignored on the server. The server knows by then which slot
+    /// of the hotbar the player holds, though it was picked in this very frame (API 0.4.259).
     to-server: func(payload: list<u8>);
 }
 

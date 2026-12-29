@@ -58,22 +58,23 @@ pub use command::{
 };
 pub use config::Config;
 pub use draw::{
-    BeamLook, Drawing, Frames, Hook, Jet, JetShape, StripPoint, Tiles, WakeLook, WakePoint, flags,
+    BeamLook, Drawing, Frames, Hook, ItemShown, Jet, JetShape, StripPoint, Tiles, WakeLook,
+    WakePoint, flags,
 };
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
     Aims, Animations, Assembly, Attacks, Background, Biomes, BlockHits, Blocks, Blows, Bodies,
     BoneMeals, Books, Carries, Carvers, Chunks, ClickGuesses, Clicks, Column, Crafting,
-    CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, Effects, EntityHits,
-    EntityMenus, Expiry, Features, FluidOffers, FluidStores, Generators, Gui, Hands, Happenings,
-    Harvests, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items, Keyboard,
-    Launches, Lightning, LivingBodies, Logins, Loot, Lootings, Lying, LyingTicks, MachineLife,
-    MachineSettle, MachineWorld, Machines, Maps, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
-    Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals, Rails, ResourceReload,
-    Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps, Structures,
-    Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees,
-    UseOn, Web, WindowTicks,
+    CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, EachFrame, Effects,
+    EntityHits, EntityMenus, Expiry, Features, FluidOffers, FluidStores, Generators, Gui, Hands,
+    Happenings, Harvests, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items,
+    Keyboard, Launches, Lightning, LivingBodies, Logins, Loot, Lootings, Lying, LyingTicks,
+    MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlots, MenuText, Menus, Mobs,
+    Mod, Motion, Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals, Rails,
+    ResourceReload, Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps,
+    Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches,
+    Transfers, Trees, UseOn, Web, WindowTicks,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -122,6 +123,7 @@ pub mod api {
                 import tachyon:api/stages@0.4.0;
                 import tachyon:api/skies@0.4.0;
                 import tachyon:api/held-looks@0.4.0;
+                import tachyon:api/held-models@0.4.0;
                 import tachyon:api/lights@0.4.0;
                 import tachyon:api/sheets@0.4.0;
                 import tachyon:api/entity-menus@0.4.0;
@@ -711,6 +713,16 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_window_ticks",
+        });
+    }
+    pub mod frames {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-frames; world frames { export tachyon:api/frame-handler@0.4.0; }",
+            world: "tachyon:sdk-frames/frames",
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_frames",
         });
     }
     pub mod expiry {
@@ -1338,6 +1350,7 @@ pub mod events {
     pub use crate::exports::fluid_stores::exports::tachyon::api::fluid_store_handler::{
         FluidStore, StoreMove, StoreTank, StoreTanks,
     };
+    pub use crate::exports::frames::exports::tachyon::api::frame_handler::Frame;
     pub use crate::exports::generators::exports::tachyon::api::generator_handler::ChunkRequest;
     pub use crate::exports::gui::exports::tachyon::api::gui_handler::{
         GuiEvent, KeyPress, Pointer, Press, Scroll, Typed,
@@ -1445,28 +1458,28 @@ pub mod prelude {
     };
     pub use crate::api::{
         background, builds, carrying, catalog, channel, commands, crafting_windows, database,
-        effects, entities, entity_menus, files, food, game, gui, happenings, held_looks, hud,
-        inventory, items, keyboard, keys, lenses, lights, living, logins, look_parts, lying,
-        machines, maps, menus, mobs, mods, moving, networks, overlays, pack_files, permissions,
-        physics, projectiles, pulses, recipes, registries, resource_files, riding, scene,
-        scheduler, schematics, screens, settings, sheets, sound_streams, storage, terminals,
-        text_grids, textures, view, web, world,
+        effects, entities, entity_menus, files, food, game, gui, happenings, held_looks,
+        held_models, hud, inventory, items, keyboard, keys, lenses, lights, living, logins,
+        look_parts, lying, machines, maps, menus, mobs, mods, moving, networks, overlays,
+        pack_files, permissions, physics, projectiles, pulses, recipes, registries, resource_files,
+        riding, scene, scheduler, schematics, screens, settings, sheets, sound_streams, storage,
+        terminals, text_grids, textures, view, web, world,
     };
     pub use crate::events::*;
     pub use crate::{
         Aims, Assembly, Attacks, Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Bodies,
         BoneMeals, Carries, Carvers, Chunks, ClickGuesses, Clicks, Column, Command, Config,
         Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers,
-        Drawing, Effects, EntityHits, EntityMenus, Expiry, Features, FluidOffers, FluidStores,
-        Frames, Generators, Gui, Hands, Happenings, Harvests, Hook, Hurts, Impacts, Ingredients,
-        Input, Inventories, ItemPredicates, Items, Keyboard, Launches, Lightning, LivingBodies,
-        Logins, Loot, Lootings, Lying, LyingTicks, MachineLife, MachineSettle, MachineWorld,
-        Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion, Notes, OldData,
-        OldEntities, OldItems, Picks, Pickups, Portals, Rails, ResourceReload, Schematics,
-        Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps, StripPoint, Structures,
-        Styled, Suggestions, Teleports, Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches,
-        Transfers, Trees, UseOn, Web, WindowTicks, argument, flags, identifier, item_or_tag,
-        literal, long_argument, number_argument, snbt_argument,
+        Drawing, EachFrame, Effects, EntityHits, EntityMenus, Expiry, Features, FluidOffers,
+        FluidStores, Frames, Generators, Gui, Hands, Happenings, Harvests, Hook, Hurts, Impacts,
+        Ingredients, Input, Inventories, ItemPredicates, Items, Keyboard, Launches, Lightning,
+        LivingBodies, Logins, Loot, Lootings, Lying, LyingTicks, MachineLife, MachineSettle,
+        MachineWorld, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
+        Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals, Rails, ResourceReload,
+        Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps, StripPoint,
+        Structures, Styled, Suggestions, Teleports, Terminals, Tiles, Tnt, TooltipThings, Tooltips,
+        Touches, Transfers, Trees, UseOn, Web, WindowTicks, argument, flags, identifier,
+        item_or_tag, literal, long_argument, number_argument, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

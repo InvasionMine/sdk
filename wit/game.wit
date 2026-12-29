@@ -112,6 +112,10 @@ interface game {
     /// (resolved to their name) or any scoreboard entry name (including offline players). None when
     /// not in a team, and on the client.
     team-of: func(member: string) -> option<string>;
+    /// Whether the scoreboard team of `member`, named as for `team-of`, lets nobody in it hurt another
+    /// (`/team modify … friendlyFire false`, API 0.4.259). A mod whose shots deal damage of their own asks it as the game
+    /// does for its own blows. False without a team, and on the client.
+    team-spares-its-own: func(member: string) -> bool;
     /// Runs a command; without a source, as the server with permission level 4 at the world
     /// spawn. It runs at once and returns its result even when called in the middle of another
     /// command (from a function or a hook a command set off), like Minecraft's
@@ -449,6 +453,17 @@ interface game {
     /// when `set-flight` takes the flight; it is not saved, so give it again when the player joins. On the
     /// server only.
     set-flight-crouch: func(player: string, crouches: bool) -> result<_, string>;
+    /// Whether a player lies wherever it is (API 0.4.259), as one that crawls under a low ceiling: by the pose
+    /// `SWIMMING`, as `setForcedPose` of NeoForge takes it. It is 0.6 blocks high with its eyes at 0.4, goes as
+    /// slowly as one that sneaks and does not begin to run. Others see it, also in the game's own client; in
+    /// Tachyon's the player itself lies down as soon as the message is there. A client of the game goes on standing
+    /// for itself. Every mod asks for itself: the player lies while any mod wants it. Spectators never do. It lasts
+    /// until the mod changes it or the player leaves; it is not saved, so give it again when the player joins.
+    /// On the server only.
+    set-lying: func(player: string, lies: bool) -> result<_, string>;
+    /// How long a message goes to a player and back, in milliseconds (API 0.4.259), as the list of players shows it: for
+    /// what has to know where others stood on the screen of who shot. None for no player online, and on the client.
+    latency-of: func(player: string) -> option<u32>;
     /// Keeps a player from flying (API 0.4.257), as a place where nobody flies does: the flight that mods
     /// give (`set-flight`) ends and does not start, but for those of the mods `except`; elytra and `set-glide` do
     /// not open; the jetpacks of mods (`set-jetpack`) but those of `except` do not work and burn

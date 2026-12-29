@@ -694,8 +694,9 @@ interface gui {
     ///   their own (`tachyon:lit`).
     /// - 63 shown tooltip: first, count, turn, x, y (API 0.4.244): the whole tooltip of one of `count` stacks (at
     ///   most 64) of this mod's `set-stacks` from `first` on, as if the mouse were at `x, y`, so over a hotbar
-    ///   too. Only a stack with more to say than its name has one. With `n` such stacks it is that of the
-    ///   stack `first + turn % n`, or none if that one has only a name. Not in looks of `catalog`.
+    ///   too. Only a stack with more to say than its name has one, or (API 0.4.259) one a mod draws in
+    ///   (`keys.draw-in-tooltip`). With `n` such stacks it is that of the stack `first + turn % n`, or none if
+    ///   that one has only a name. Not in looks of `catalog`.
     /// - 64 soft field: x, y, width, height, field, color, text, length (API 0.4.244). As 43, drawn as the fields of
     ///   DragonLib are: without a shadow and half a pixel higher, the cursor a line of eleven pixels wherever it is,
     ///   marked text under a clear blue. Its hint, the text, is grey whatever the color.

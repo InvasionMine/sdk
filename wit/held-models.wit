@@ -1,0 +1,309 @@
+// Part of the package tachyon:api (its description is in api.wit): models in hands that code poses itself, and the
+// frames of the picture.
+
+/// Models in a hand whose every part the client half of a mod places by itself (API 0.4.259), for a mod with an
+/// animation of its own: a gun whose scripts blend animations, with sights and magazines on its bones, shells in the
+/// air and light at the muzzle. The mod says what is to be seen, the engine draws just that until the next call:
+/// say it anew in every frame from `frame-handler`, or once for what stands still in the hands of others. For what
+/// the files of GeckoLib animate by themselves `held-looks` is easier. Client only.
+///
+/// Parts are the bones of a model of GeckoLib, by number: their place in `parts`. They measure as the parts of the
+/// game's models do: pixels from where the parent turns, y down, the feet of the model at 24.
+interface held-models {
+    use types.{identifier, item-stack, vec3};
+
+    /// x, y and z.
+    type triple = tuple<f32, f32, f32>;
+    /// Red, green, blue and alpha.
+    type rgba = tuple<u8, u8, u8, u8>;
+
+    /// Four columns: where the axes of what is placed point to, and where its origin is, in blocks.
+    record matrix {
+        x: triple,
+        y: triple,
+        z: triple,
+        w: triple,
+    }
+
+    /// A bone as the file has it.
+    record part {
+        /// In small letters with `_` between words, as everywhere: `muzzleFlash` is `muzzle_flash`.
+        name: string,
+        /// The number of the bone it is on, always less than its own.
+        parent: option<u32>,
+        /// Pixels from where the parent turns.
+        offset: triple,
+        /// Radians, about x, then y, then z.
+        turn: triple,
+        /// It has cubes of its own.
+        has-cubes: bool,
+    }
+
+    /// Where a part is in place of how the file has it.
+    record part-place {
+        part: u32,
+        /// Pixels from where the parent turns.
+        offset: triple,
+        /// A quaternion: x, y, z, w.
+        turn: tuple<f32, f32, f32, f32>,
+        scale: triple,
+    }
+
+    enum paint {
+        /// A texel shows or does not; from both sides.
+        cut-out,
+        /// The same, but the backs of the cubes do not show, as those of the game's guns and mobs.
+        cut-out-fronts,
+        /// See-through as its alpha says.
+        blended,
+        /// Its light is added to what is behind it.
+        added,
+    }
+
+    /// What a lens with an eye for warmth sees as warm.
+    record warmth {
+        /// Living things that are cold all the same: `minecraft:armor_stand`. At most 256.
+        cold: list<identifier>,
+        /// What does not live and is warm. At most 256.
+        also: list<identifier>,
+    }
+
+    /// A shader of the mod makes something else of the picture in a glass, hands and all, once they are drawn: colors at
+    /// the rim, a look through a camera. The cross-hair and words `within` the glass come over it.
+    record lens {
+        /// `mymod:night` for `assets/mymod/shaders/glass/night.wgsl`.
+        shader: identifier,
+        /// Numbers for it; at most 16.
+        values: list<f32>,
+        /// It asks where warm things are seen.
+        warmth: option<warmth>,
+    }
+
+    /// The glass of a sight or a scope, in the first person only: what lies behind it shows just through it.
+    record glass {
+        /// The part that is the glass, with what is on it but the cross-hair; as the eye sees it, it counts as one
+        /// round thing without dents.
+        glass: u32,
+        /// The part that the eye does not see through the glass: the tube of a scope.
+        tube: option<u32>,
+        /// The part round the glass that stands before its edge, as the ring of a scope: what it hides of the glass is
+        /// not of the glass then. What shows within the glass and what a lens changes ends where the ring begins.
+        ring: option<u32>,
+        /// The part that shows only within the glass, and only within the hole when there is one: the cross-hair.
+        reticle: option<u32>,
+        /// A round hole in the glass, which is drawn around it then, for a scope that is dark but for where the eye
+        /// is behind it: how far its middle is to the right and up, and how wide it is from there, in blocks at one
+        /// block from the eye. Without one the glass is clear and is not drawn.
+        hole: option<triple>,
+        /// The cross-hair is no further off than the glass, so that nothing behind the glass hides it.
+        over: bool,
+        /// Within its hole nothing else of the view shows but the piece it is of: not the gun under a scope, nor an
+        /// arm, smoke or words. The world does.
+        alone: bool,
+        /// What the glass makes of all that is seen through it, within its hole when there is one.
+        lens: option<lens>,
+    }
+
+    record piece {
+        /// A model of GeckoLib as `held-looks` names it, `mymod:gun.ak47`.
+        model: identifier,
+        /// `mymod:gun/ak47` for `textures/gun/ak47.png`.
+        texture: identifier,
+        /// From blocks of the model, y down, to where the view counts from.
+        root: matrix,
+        /// Parts that are not where the file has them; at most one of each.
+        places: list<part-place>,
+        /// Parts that do not show, nor what is on them.
+        hidden: list<u32>,
+        /// Parts at full light, that no side of them is darker, without what is on them.
+        bright: list<u32>,
+        /// The sky and the block light it is in, 0 to 15 each, in place of the holder's.
+        light: option<tuple<u8, u8>>,
+        paint: paint,
+        /// Red, green, blue and alpha it is multiplied by.
+        color: rgba,
+        glasses: list<glass>,
+    }
+
+    /// A flat face: its corners one after another round it, seen from both sides.
+    record face {
+        corners: tuple<triple, triple, triple, triple>,
+        /// u and v, 0 to 1, of the corners.
+        uv: tuple<tuple<f32, f32>, tuple<f32, f32>, tuple<f32, f32>, tuple<f32, f32>>,
+        /// Red, green, blue and alpha at the corners; between them they go from one to another.
+        colors: tuple<rgba, rgba, rgba, rgba>,
+    }
+
+    /// Faces with one picture, placed by themselves: smoke, a beam.
+    record sheet {
+        texture: identifier,
+        light: option<tuple<u8, u8>>,
+        paint: paint,
+        faces: list<face>,
+        /// A glass of the view, counted over all its pieces from 0, that it shows only within, as its cross-hair does;
+        /// a face that is cut so has the color of its first corner.
+        within: option<u32>,
+    }
+
+    /// A line in the game's font.
+    record words {
+        text: string,
+        /// From pixels of the font, x to the right and y down from the upper left corner of the line.
+        root: matrix,
+        /// How much of its width it is moved to the left by: 0, 0.5 for the middle, 1.
+        align: f32,
+        color: rgba,
+        light: tuple<u8, u8>,
+        shadow: bool,
+        /// As that of a sheet.
+        within: option<u32>,
+    }
+
+    /// An arm of the holder with its sleeve. First person only.
+    record bare-arm {
+        /// The right arm, or else the left one.
+        right: bool,
+        /// With what is worn on the chest, which the game does not draw on the arms of the first person.
+        dressed: bool,
+        /// From blocks of the player's model, y down, whose arm hangs from its shoulder there.
+        root: matrix,
+        /// The sky and the block light it is in, 0 to 15 each, in place of the holder's.
+        light: option<tuple<u8, u8>>,
+    }
+
+    /// A limb of the holder turned otherwise than the game has it: arms that hold up a gun. Third person only.
+    record limb {
+        /// A part of the player's model: `right_arm`, `left_arm`, `head`, `body`, `right_leg` or `left_leg`.
+        part: string,
+        /// Radians about x, y and z as the parts of the game's models turn; an axis with none stays as the game has it.
+        turn: tuple<option<f32>, option<f32>, option<f32>>,
+        /// To each of those comes what another part is turned by then about the same axis: `head` for arms that
+        /// go where the holder looks.
+        along: option<string>,
+        /// Where it hangs goes round the middle too as far as `along` is turned about y, as shoulders do with a body.
+        around: bool,
+    }
+
+    /// What a hand shows. In the first person places count from the eye: x to the right, y up and z to the viewer;
+    /// the bob of the walk and the lag of the hand are the mod's to add (`frame`), the tilt of a hit comes by itself.
+    /// In the third person they count
+    /// from the hand as the game turns it for an item, before `display` of its model; the arms are not drawn then.
+    record view {
+        /// Shows only while this item is in the hand; with none, whatever is in it, in the first person nothing too:
+        /// for what still goes on when the item is no longer there.
+        item: option<identifier>,
+        /// At most 64. What is cut out is drawn first, then what is blended, then what is added, then words; those
+        /// of one kind one after another.
+        pieces: list<piece>,
+        /// At most 64 with 4096 faces.
+        sheets: list<sheet>,
+        /// At most 64.
+        words: list<words>,
+        /// At most 4.
+        arms: list<bare-arm>,
+        /// How the holder stands with it, as others see it; at most 16, one after another. It holds in every pose of the
+        /// game: `view.doings-of` tells when somebody swims, climbs or sleeps.
+        stands: list<limb>,
+    }
+
+    /// What the player or mob `holder` (a UUID) has in a hand looks like to its own eyes and to others, in place of
+    /// the item and of what `held-looks` says; with `none` as without this call. When a view without `item` is gone
+    /// from the main hand, what is in the hand comes up from below, as after a switch.
+    show: func(holder: string, off-hand: bool, first-person: option<view>, third-person: option<view>) -> result<_, string>;
+    /// What the player or mob `holder` (a UUID) has about its body besides what is in its hands, a gun on the back, as
+    /// others see it and as menus show the player: the pieces of a view, the rest of it does not count; `none` for
+    /// nothing. Places count from the middle of its model as it stands, in blocks, y down, the feet at 1.5; they go
+    /// with the whole of it, not with a part that bends.
+    carry: func(holder: string, what: option<view>) -> result<_, string>;
+    /// The bones of a model, in their order; none for a model there is not. New resource packs may change it.
+    parts: func(model: identifier) -> option<list<part>>;
+    /// Where a hand is in the world: where a view of the third person counts from.
+    record hand-place {
+        at: vec3,
+        /// Where its axes point to, in blocks.
+        x: triple,
+        y: triple,
+        z: triple,
+    }
+    /// Where a hand that shows a view of the third person was in the last picture, by the UUID of its holder: for
+    /// smoke at the muzzle of a gun. None when it was not in that picture.
+    hand-of: func(holder: string, off-hand: bool) -> option<hand-place>;
+    /// Turns the picture this client's player sees at once, as `view.lean-camera` does within a tick: `yaw` to the
+    /// right, `pitch` down and `roll` of the head to the right, in degrees. It stays until the next call; the two
+    /// add up.
+    lean-now: func(yaw: f32, pitch: f32, roll: f32);
+    /// Turns the player's look at once by so many degrees, `yaw` to the right and `pitch` down: the kick of a shot.
+    turn-now: func(yaw: f32, pitch: f32);
+    /// How wide what is `around` is seen, and what is in the `hands`, in degrees from the bottom of the picture to
+    /// its top, 1 to 170, in place of what `frame` says; none leaves it to the game. It stays until the next call and
+    /// ends with the mod.
+    set-views: func(around: option<f32>, hands: option<f32>);
+    /// How many times as far as in the game the picture and the hands tilt when the player is hurt, 0 to 16. It
+    /// stays until the next call and ends with the mod.
+    set-hurt-tilt: func(times: f32);
+    /// How many times as far as in the game the mouse turns this client's player, 0 to 16, and the highest and the
+    /// lowest pitch it leads the look to, in degrees: -90 is straight up, 90 straight down. A look that is past one of them
+    /// already only comes back. It stays until the next call and ends with the mod.
+    set-mouse: func(times: f32, pitch: option<tuple<f32, f32>>);
+
+    /// A stack that is to be seen somewhere else than in a hand that `show` speaks of: on the ground, in a frame, on
+    /// a head, in the hand of a mob, in a menu.
+    record unseen {
+        id: u32,
+        item: item-stack,
+        /// Where: `ground`, `fixed` (frames and shelves), `on_shelf`, `head`, `gui`, `thirdperson_righthand`,
+        /// `thirdperson_lefthand`, `firstperson_righthand`, `firstperson_lefthand` or `none`, as the files of item
+        /// models name them.
+        place: string,
+    }
+    /// The stacks of this mod whose look nobody said yet, at most 16 at once, the longest waiting first. Only those come
+    /// here whose file in `items/` has the special model `tachyon:posed`; until the answer they are not seen. Ask in every
+    /// frame: when nothing waits it costs next to nothing.
+    wanted: func() -> list<unseen>;
+    /// What such a stack looks like: the pieces of a view, the rest of it does not count; none for nothing. Places count
+    /// from the middle of the block that a model of an item fills, x to the right, y up and z to the viewer, after
+    /// `display` of its model. The engine keeps it for all stacks alike in this place, and one that is no longer
+    /// known by its number is refused.
+    answer: func(id: u32, what: option<view>) -> result<_, string>;
+    /// Forgets all answers of this mod: its stacks look otherwise now, for a setting or for new resource packs.
+    ask-anew: func();
+}
+
+/// An optional export, on the client (API 0.4.259): every frame of the picture while a world is there, before
+/// anything of it is drawn, after the ticks that fell into it. Meant for `held-models`: what it says shows in this
+/// very frame. It costs as often as there are frames, hundreds of times a second: do little here. The layer
+/// of the HUD (`hud.draw`) and those of the scene show in it as well; what else a mod says here comes with the next
+/// tick. The world `frame-mod`.
+interface frame-handler {
+    record frame {
+        /// Seconds of the pictures since the world was entered; it goes on while the game is paused.
+        seconds: f64,
+        /// The part of the next tick that is over.
+        partial: f32,
+        /// How the player looks, in degrees: yaw and pitch.
+        look: tuple<f32, f32>,
+        /// How many degrees the hands lag behind that, yaw and pitch: the game turns them back by a tenth of it.
+        lag: tuple<f32, f32>,
+        /// How far the player walked, for the bob of the walk, and how strongly it shows; 0 with the option off.
+        walk: tuple<f32, f32>,
+        /// The option "View Bobbing" is on.
+        bobs: bool,
+        /// How far the main hand is lowered for another thing, 0 to 1.
+        lowered: f32,
+        /// Where the last hit came from, in degrees as the game has them: 90 is from the front, 270 from behind.
+        hurt-from: f32,
+        /// Degrees from the bottom of the picture to its top as the game has them now: of the world, and of the hands.
+        views: tuple<f32, f32>,
+        /// How many times as wide the world is seen for how fast the player goes and for a drawn bow, 1 for one that
+        /// walks: it is in `views` already.
+        pace: f32,
+        /// Pixels of the picture.
+        size: tuple<u32, u32>,
+        /// The world stands still.
+        paused: bool,
+        /// The player sees by its own eyes.
+        first-person: bool,
+    }
+
+    on-frame: func(frame: frame);
+}

@@ -513,6 +513,18 @@ world held-looks-mod {
     import held-looks;
 }
 
+/// A client mod that poses what is held by itself (API 0.4.259): `held-models`.
+world held-models-mod {
+    include game-mod;
+    import held-models;
+}
+
+/// A client mod that hears every frame of the picture (API 0.4.259).
+world frame-mod {
+    include held-models-mod;
+    export frame-handler;
+}
+
 /// A client mod with lamps that go about (API 0.4.249): `lights`.
 world lights-mod {
     include client-mod;

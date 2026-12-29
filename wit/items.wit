@@ -428,6 +428,23 @@ interface items {
     /// packages an addon brings. The list replaces the mod's last one and lasts while the server runs, an
     /// empty list lets all in again. Only the server keeps them out, as with `set-filled-outside`.
     set-kept-outside: func(items: list<identifier>) -> result<_, string>;
+    /// A name for the stacks of an item that have a value in their data (API 0.4.259).
+    record named-by {
+        /// A key at the top of `minecraft:custom_data`.
+        key: string,
+        /// What is under it: a text, or a number without the letter of its type, `1` for `1b` too.
+        value: string,
+        /// Best a `translate`, which every player reads in their own language.
+        name: text,
+    }
+    /// What the stacks of an item of this mod are called by what is in their data (API 0.4.259), as an item of the
+    /// game whose `Item.getName` looks at the stack: one item that is every gun of a pack. The keys are looked at in
+    /// the order they first stand in the list, and the first with a value that has a name here says it. A name somebody
+    /// gave the stack and its `minecraft:item_name` go before. It holds wherever the item's own name would stand: in
+    /// tooltips, over the hotbar, in searches, in chat. Each side says it for itself: the client for what its player
+    /// sees, the server for the texts it sends, both until they stop or leave the world. The list replaces the last
+    /// one of that item, an empty one takes the names away; at most 4096. Refused for items of other mods.
+    set-names: func(item: identifier, names: list<named-by>) -> result<_, string>;
 }
 
 /// What the items a mod declared tell it. Optional: a mod that exports it is built for the world

@@ -523,6 +523,13 @@ interface %world {
     /// (`dig-part-with` and `dig-with` do that), and blocks of mods that hear the blows of players hear
     /// nothing. Whether it was one of those three. On the server only.
     hit-block: func(dimension: identifier, pos: block-pos) -> bool;
+    /// A shot of the mod that is no entity strikes a block at `point` of its side `face` (API 0.4.259), as
+    /// `onProjectileHit` of the game tells the block: a target gives its signal and counts for `shooter`, a bell
+    /// rings where it can swing, a big dripleaf tips, amethyst chimes. As with every shot that is not one of
+    /// `#minecraft:impact_projectiles`, a decorated pot and a chorus flower stay whole. `shooter` is the UUID of
+    /// who shot. The advancement for the bull's eye asks for an entity and does not come. False where nothing is
+    /// loaded. On the server only.
+    shoot-block: func(dimension: identifier, pos: block-pos, face: direction, point: vec3, shooter: option<string>) -> bool;
     /// Uses an item on a block with nobody behind it (API 0.4.166), for a mob that works with what it
     /// holds and for anything else without slots: what `machines.use-on` does with the item of a
     /// slot. A hoe, an axe or a shovel changes the block and wears, a bucket pours or fills, flint

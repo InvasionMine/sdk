@@ -960,6 +960,10 @@ The game's registries and tags, data packs included; items and blocks that mods 
 
 ### `ids: func(registry: identifier) -> list<identifier>`
 
+### `ids-with: func(registry: identifier, any: list<string>) -> list<identifier>`
+
+The ids of `ids` that have one of these texts in them, in the same order (API 0.4.253): `_log` for whatever is called a log. With many mods `ids` copies ten thousand names of items, which is felt in a tick.
+
 ### `tag: func(registry: identifier, tag: identifier) -> list<identifier>`
 
 Members of a tag, written with or without `#`.
@@ -3850,6 +3854,20 @@ How the lamps of bodies light the world.
 ### `shine-around: func(how: option<shining>)`
 
 Whether the lamps of bodies, of all mods, light the world around them, where dynamic lights of Minecraft would: a lamp is as bright as its block tells and nothing 7.75 blocks away. None ends it, and so it is without a word; of several mods the most counts. Forgotten when the player leaves the world. Only on the client.
+
+### record `sea-glow`
+
+A sea of light living bodies dip into, one to a dimension.
+
+- `dimension: identifier`
+- `y: f64` — The height it begins at.
+- `picture: identifier` — What shines, `minecraft:entity/end_portal/end_portal`: it lies over 25 blocks, again and again, and goes on slowly.
+- `colors: list<tuple<f32, f32, f32>>` — The colours of its layers from above, red, green and blue, 1 to 64 of them: there are 48 layers, half a block apart, which take them by turns. Red and green also move the picture of a layer.
+- `sunk: option<tuple<f32, f32, f32>>` — What of a living body is below turns into this colour, all of it 30 blocks down. None: nothing does.
+
+### `glow-below: func(seas: list<sea-glow>)`
+
+Where living bodies dip into a sea, layers of a picture shine right below them, as in the sea of the End of Create Simulated (API 0.4.253). Said again it takes the place of what this mod said before; an empty list ends it. Forgotten when the player leaves the world. With a shader pack, in views through portals and on a stage nothing of it shows. Only on the client.
 
 ### record `seat-view`
 
@@ -7485,6 +7503,10 @@ A crafting grid after crafting once.
 ### `of-kind: func(kind: identifier) -> list<recipe>`
 
 Every recipe of a type, by id.
+
+### `of-kind-from: func(kind: identifier, start: u32, count: u32) -> list<recipe>`
+
+So many of the same list from a place on (API 0.4.253), for a mod that reads thousands a few in a tick: `of-kind` copies the files of all at once. The list is another one after `data-reloaded`.
 
 ### `kinds: func() -> list<identifier>`
 

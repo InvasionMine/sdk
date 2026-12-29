@@ -314,6 +314,26 @@ interface moving {
     /// Only on the client.
     shine-around: func(how: option<shining>);
 
+    /// A sea of light living bodies dip into, one to a dimension.
+    record sea-glow {
+        dimension: identifier,
+        /// The height it begins at.
+        y: f64,
+        /// What shines, `minecraft:entity/end_portal/end_portal`: it lies over 25 blocks, again and again, and
+        /// goes on slowly.
+        picture: identifier,
+        /// The colours of its layers from above, red, green and blue, 1 to 64 of them: there are 48 layers, half
+        /// a block apart, which take them by turns. Red and green also move the picture of a layer.
+        colors: list<tuple<f32, f32, f32>>,
+        /// What of a living body is below turns into this colour, all of it 30 blocks down. None: nothing does.
+        sunk: option<tuple<f32, f32, f32>>,
+    }
+    /// Where living bodies dip into a sea, layers of a picture shine right below them, as in the sea of the End of
+    /// Create Simulated (API 0.4.253). Said again it takes the place of what this mod said before; an empty list ends
+    /// it. Forgotten when the player leaves the world. With a shader pack, in views through portals and on a
+    /// stage nothing of it shows. Only on the client.
+    glow-below: func(seas: list<sea-glow>);
+
     /// What a player sees who sits in a body.
     record seat-view {
         /// In first person: where in the body the eyes are, and the look tilts with it. None: over the seat.

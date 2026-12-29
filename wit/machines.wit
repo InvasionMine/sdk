@@ -1725,6 +1725,9 @@ interface recipes {
     get: func(id: identifier) -> option<recipe>;
     /// Every recipe of a type, by id.
     of-kind: func(kind: identifier) -> list<recipe>;
+    /// So many of the same list from a place on (API 0.4.253), for a mod that reads thousands a few in a tick:
+    /// `of-kind` copies the files of all at once. The list is another one after `data-reloaded`.
+    of-kind-from: func(kind: identifier, start: u32, count: u32) -> list<recipe>;
     /// Every type `of-kind` has recipes of, sorted (API 0.4.229): the game's, those of mods and the
     /// engine's own, so a mod can walk all recipes. A type no file has a recipe of, or whose recipes
     /// `remove` took away, is not here. Recipes that `crafting-handler` code answers are not files,

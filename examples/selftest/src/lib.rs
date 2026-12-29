@@ -53,7 +53,7 @@ use exports::tachyon::api::spared_handler::{self, SparedHit};
 use exports::tachyon::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
 use tachyon::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, accept_item_or_tag,
-    accept_long, blame, register, reply, require_permission,
+    accept_long, accept_number, blame, register, reply, require_permission,
 };
 use tachyon::api::entities::ModifierOperation;
 use tachyon::api::events::{Event, EventKind, Filter, Outcome, subscribe, subscribe_filtered};
@@ -1852,6 +1852,11 @@ fn rules(c: &mut Checks) -> Result<(), String> {
     c.is(
         "no number is there",
         accept_long(&entities, Some(2), Some(1)).is_err(),
+    )?;
+    c.is(
+        "no share is there",
+        accept_number(&entities, Some(1.0), Some(0.5)).is_err()
+            && accept_number(&entities, Some(f64::NAN), None).is_err(),
     )?;
     c.is(
         "a word is no item",

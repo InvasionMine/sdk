@@ -4815,6 +4815,10 @@ Puts a node of one of this mod's commands, with everything under it, behind a pe
 
 Makes an argument of one of this mod's commands a whole number of 64 bits (API 0.4.229), from `least` to `most`, without a bound where there is none: `brigadier:long`, with the words of the game for what is no such number. Its value is a `text`, the number in decimal digits (`-5`). The kind `register` gave the argument no longer counts. Valid only during `init`, after `register`; `path` as for `set-suggestions`. Refused for a node that is no argument, for one with a kind of `register-typed` and for `least` above `most`.
 
+### `accept-number: func(path: list<string>, least: option<f64>, most: option<f64>) -> result<_, string>`
+
+Makes an argument of one of this mod's commands a number with a point (API 0.4.258), from `least` to `most`, without a bound where there is none: `brigadier:double`, with the words of the game for a number outside. Its value is a `number`. The kind `register` gave the argument no longer counts. Valid as `accept-long` is; refused for a bound that is not finite, too.
+
 ### `accept-item-or-tag: func(path: list<string>) -> result<_, string>`
 
 Makes an argument of one of this mod's commands an item or a tag of items (API 0.4.229): `minecraft:stone`, `stone`, an item with components (`potion[potion_contents="water"]`) or `#minecraft:planks`. Its value is an `item` with the count 1, or for a tag a `text`, `#` and the whole id. An item and a tag nobody knows are errors with their place in the line, as in the game's commands, and it suggests both. Every client knows it as `minecraft:item_predicate`; what else that takes (`*`, tests of components) is an error here. Valid as `accept-long` is.

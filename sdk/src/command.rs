@@ -4,7 +4,8 @@ use std::ops::{Bound, RangeBounds};
 
 use crate::api::commands::{
     ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, MoreKind, MoreKindOf,
-    accept_item_or_tag, accept_long, blame, register, register_typed, require_permission,
+    accept_item_or_tag, accept_long, accept_number, blame, register, register_typed,
+    require_permission,
 };
 use crate::api::types::{BlockPos, Entity, ItemStack, Player, Vec3};
 
@@ -25,18 +26,22 @@ pub struct Node {
     children: Vec<Node>,
 }
 
-/// The kinds of `accept-long` and `accept-item-or-tag` (API 0.4.229).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The kinds of `accept-long` and `accept-item-or-tag` (API 0.4.229) and of `accept-number` (API 0.4.258).
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum LaterKind {
     Long {
         least: Option<i64>,
         most: Option<i64>,
     },
+    Number {
+        least: Option<f64>,
+        most: Option<f64>,
+    },
     ItemOrTag,
 }
 
 /// What is said of a node of a command once it is registered (API 0.4.229).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 enum Rule {
     Kind(LaterKind),
     Needs(String),
@@ -46,6 +51,7 @@ impl Rule {
     fn say(&self, path: &[String]) -> Result<(), String> {
         match self {
             Self::Kind(LaterKind::Long { least, most }) => accept_long(path, *least, *most),
+            Self::Kind(LaterKind::Number { least, most }) => accept_number(path, *least, *most),
             Self::Kind(LaterKind::ItemOrTag) => accept_item_or_tag(path),
             Self::Needs(permission) => require_permission(path, permission),
         }
@@ -109,6 +115,23 @@ pub fn long_argument(name: &str, range: impl RangeBounds<i64>) -> Node {
     Node {
         later: Some(LaterKind::Long { least, most }),
         ..argument(name, ArgumentKind::Word)
+    }
+}
+
+/// An argument that is a number with a point in `range` (API 0.4.258), `0.0..=1.0`, with the errors of
+/// the game for others; [`Invocation::number_at`] reads it. A bound left out of the range by `..`
+/// is in it here: the game has no other.
+pub fn number_argument(name: &str, range: impl RangeBounds<f64>) -> Node {
+    let bound = |bound: Bound<&f64>| match bound {
+        Bound::Included(at) | Bound::Excluded(at) => Some(*at),
+        Bound::Unbounded => None,
+    };
+    Node {
+        later: Some(LaterKind::Number {
+            least: bound(range.start_bound()),
+            most: bound(range.end_bound()),
+        }),
+        ..argument(name, ArgumentKind::Number)
     }
 }
 
@@ -416,6 +439,10 @@ mod tests {
                 ("prices set what price".into(), long(Some(0), None)),
             ]
         );
+        let share = number_argument("share", 0.0..=1.0);
+        let (least, most) = (Some(0.0), Some(1.0));
+        assert_eq!(share.later, Some(LaterKind::Number { least, most }));
+        assert_eq!(share.argument, Some(ArgumentKind::Number));
         // The kind the list has stands for whatever is said later.
         let (spec, kinds) = command.typed_spec();
         assert_eq!(spec.nodes[3].argument, Some(ArgumentKind::Word));

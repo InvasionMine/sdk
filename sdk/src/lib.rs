@@ -53,7 +53,8 @@ pub mod stack;
 mod text;
 
 pub use command::{
-    Command, Node, argument, identifier, item_or_tag, literal, long_argument, snbt_argument,
+    Command, Node, argument, identifier, item_or_tag, literal, long_argument, number_argument,
+    snbt_argument,
 };
 pub use config::Config;
 pub use draw::{
@@ -1465,7 +1466,7 @@ pub mod prelude {
         Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps, StripPoint, Structures,
         Styled, Suggestions, Teleports, Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches,
         Transfers, Trees, UseOn, Web, WindowTicks, argument, flags, identifier, item_or_tag,
-        literal, long_argument, snbt_argument,
+        literal, long_argument, number_argument, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

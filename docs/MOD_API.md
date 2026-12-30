@@ -732,6 +732,10 @@ How long a message goes to a player and back, in milliseconds (API 0.4.259), as 
 
 Keeps a player from flying (API 0.4.257), as a place where nobody flies does: the flight that mods give (`set-flight`) ends and does not start, but for those of the mods `except`; elytra and `set-glide` do not open; the jetpacks of mods (`set-jetpack`) but those of `except` do not work and burn nothing; `jump-lift` of `set-motion-tweaks` lifts nobody, and `view.move-player` in its client neither lifts it in the air nor slows its fall. What the mods gave stays given and works again once it is allowed. What the mod itself gives is forbidden too, unless it names itself. In creative mode and for spectators all goes on. Every mod forbids for itself, and what one of them forbids is forbidden: none takes it back. It lasts, also in other dimensions, until then, until the mod stops or the player leaves; it is not saved, so say it again when the player joins or comes. At most 64 mods in `except`. On the server only.
 
+### `wake-up: func(player: string) -> bool`
+
+Gets a player out of bed (API 0.4.266), as the button of the sleep screen. False when they do not sleep. On the server only.
+
 ### record `fluid-walk`
 
 The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets of ProjectE let it.
@@ -860,6 +864,10 @@ Fog that closes in on one player (API 0.4.150).
 ### `set-fog: func(player: string, fog: option<fog>) -> result<_, string>`
 
 Closes fog in on a player, or with none lets it go (API 0.4.150). Only the player sees it, and only with Tachyon's client; nothing of the game changes. Under water, in lava and with blindness or darkness their own fog counts. One for all mods: the last call counts. It lasts through dimensions until a mod takes it away or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+
+### `look-through: func(player: string, entity: option<string>, ticks: u32) -> bool`
+
+A player sees through the eyes of another entity of its dimension for `ticks` (API 0.4.266), at most 72000, or with none through its own again: a scrying orb, a familiar. Only the picture goes there, with the look of the entity and without the hands: the body stays where it is, walks by its keys and is seen there, and an item in use stays in use. The next call begins the time anew, so whoever calls it every second with 60 ticks ends it by saying nothing. It ends as well when the entity is gone or the player dies, leaves or changes the dimension, and does nothing while the client does not have the entity: no chunks are sent for it. Only with Tachyon's client, and not for a spectator who looks through somebody already. False when one of the two is not there.
 
 ### `climb-of: func(player: string) -> option<climb>`
 
@@ -2156,6 +2164,20 @@ Has the block at a place tick after `delay` ticks (1 to 72000), as the game's sc
 
 While `block-handler.random-ticks` runs: which of its ticks, counted from 0, are of blocks with `neighbors` that came themselves, and nothing they hear of has changed beside them since (API 0.4.244), as `onPlace` of the game against `neighborChanged`. One that came with a change beside it is not among them. Empty at any other time and on the client.
 
+### flags `tick-cause`
+
+Why a block ticks (API 0.4.266); more than one of them may be true of it.
+
+- `random` — A random tick picked it (`random_ticks`).
+- `beside` — Something changed beside it (`neighbors`), as `neighborChanged` of the game.
+- `due` — The tick `schedule-tick` asked for was due, as `tick`.
+- `came` — It came itself (`neighbors`), as `onPlace`.
+- `gone` — Another block took its place (`hears_gone`), as `onRemove`; the tick has the state it had.
+
+### `tick-reasons: func() -> list<tick-cause>`
+
+While `block-handler.random-ticks` runs: why each of its ticks is there, in their order (API 0.4.266). Empty at any other time and on the client.
+
 ### record `weather-state`
 
 The weather of a dimension (API 0.4.190).
@@ -2224,6 +2246,27 @@ How hard a place is (`DifficultyInstance`, API 0.4.191): by it the game dresses 
 
 The difficulty at a block (API 0.4.191), as a mob that appears there gets it. None where nothing is loaded, and on the client.
 
+### `set-passers: func(dimension: identifier, places: list<block-pos>, players: option<list<string>>) -> result<u32, string>`
+
+Lets only these players walk through the blocks at `places` as if they were not there, up to 32768 in a call; with none of `players` nobody does any more (API 0.4.266). As `getCollisionShape` of a mod that asks who comes: the wall of light its maker leaves through. Others, mobs and things meet the boxes the blocks have. It holds while the same block stands there, whatever its state, until a mod changes it or the server stops; it is not saved: say it again when the block's chunk is loaded. Player's own client in Tachyon knows of it at once, the game's own runs into the block. How many of the places it was: those not loaded are left out. On the server only.
+
+### `hear-all-block-hits: func()`
+
+Has `block-hit-handler` hear the hits of players on every block, those of the game and of other mods as well (API 0.4.266), as `PlayerInteractEvent.LeftClickBlock` of Forge and `AttackBlockCallback` of Fabric: whoever takes one keeps the player from digging. The mod of the block is asked first, then these in load order, until one takes it. In creative mode the client breaks the block at once and gets it back. Valid only during `init`.
+
+### record `village`
+
+A village as the villagers make it (API 0.4.266): 26.3 has no list of them, raids too find theirs so.
+
+- `center: block-pos` — The middle of the beds, jobs and bells its villagers have taken.
+- `radius: u32` — Blocks from there to the farthest of these, 32 at least.
+- `homes: u32` — Beds that belong to somebody.
+- `villagers: u32` — Villagers within the radius now, in loaded chunks.
+
+### `village-near: func(dimension: identifier, pos: block-pos, distance: u32) -> option<village>`
+
+The village with a bed, a job or a bell of a villager nearest to a place, at most `distance` blocks away, 128 at most (API 0.4.266), as `findNearestVillage` of old versions; what belongs to it lies within 64 blocks of that one. What nobody has taken yet makes no village: villagers of a new one do in their first day. None on the client. What players are worth there `living.reputation-of` tells for each villager.
+
 ### `structures-at: func(dimension: identifier, pos: block-pos) -> list<identifier>`
 
 The structures with a piece that holds the place (a village, a fortress), as the `location_check` of advancements and loot sees them: only those whose start chunk is loaded. Empty on the client and where nothing is loaded. Since 0.4.80. Works in `place` of `feature-handler` since API 0.4.232.
@@ -2241,6 +2284,20 @@ A structure that starts in a chunk (API 0.4.232).
 ### `structure-starts: func(dimension: identifier, chunk-x: s32, chunk-z: s32) -> list<structure-start>`
 
 The structures that start in a chunk (API 0.4.232), by its chunk coordinates, as `StructureStart` of the chunk has them: a desert temple is known by its start chunk, whatever chunks its blocks reach. Empty where the chunk is not loaded and on the client. Works in `place` of `feature-handler` for the nine chunks there are, whose structures of earlier steps stand already.
+
+### record `structure-piece`
+
+A piece of a structure (API 0.4.266).
+
+- `structure: identifier` — The structure it belongs to: `minecraft:village_plains`.
+- `template: option<identifier>` — The template of a piece of a pool, `minecraft:village/plains/streets/straight_01`; of several in one the first. None for a piece the game builds by code and for one that places a feature.
+- `from: block-pos` — The corners of its box, both inclusive.
+- `to: block-pos`
+- `turn: u8` — Quarter turns clockwise it was placed with, 0 to 3; 0 without a template.
+
+### `structure-pieces: func(dimension: identifier, chunk-x: s32, chunk-z: s32) -> list<structure-piece>`
+
+The pieces of the structures that start in a chunk, in the order they were made (API 0.4.266), as `Children` of a `StructureStart`: the streets of a village, the rooms of a fortress. By chunk coordinates, as `structure-starts`, and where that answers.
 
 ### `old-block: func(number: u32, data: u32) -> option<string>`
 
@@ -3021,6 +3078,10 @@ Milk and anything else that clears all effects (`clear_all_effects` of a consume
 
 API 0.4.194: whether milk would take `effect` from the entity if it has it: not one with `milk = false`, nor one spared by `spare-from-milk`. For food of a mod that cures as milk does. False when there is no such entity or effect, and on a client.
 
+### `hear-loaded: func()`
+
+Has `effect-handler` also hear `started` of effects somebody came with (API 0.4.266): a player who joins, a mob that is loaded; and of the weaker one that takes over when a stronger one ran out. For the same effects as ever: those with `code = true` and those of `watch`. Valid only during `init`.
+
 ## Интерфейс `effect-handler`
 
 An optional export: hears what happens to effects. Since 0.4.17.
@@ -3457,6 +3518,35 @@ The UUID of the living thing that hurt an entity or a player last (`getLastHurtB
 
 Sets it (`setLastHurtByMob`), as after a blow of `by`: wolves, golems and mobs that strike back go after it. With a player as `by` a death within 100 ticks counts as its kill too. With none it is forgotten. False when one of them is not there or does not live.
 
+### record `asleep`
+
+Somebody asleep in a bed (API 0.4.266).
+
+- `bed: block-pos` — The head of the bed.
+- `ticks: u32` — How long already: a player sleeps soundly from 100 on, where it stays. A villager has 100 at once.
+
+### `sleep-of: func(uuid: string) -> option<asleep>`
+
+Whether a player or a villager sleeps in a bed now (API 0.4.266): `isPlayerSleeping`, and with 100 ticks `isPlayerFullyAsleep`. Villagers of the game sleep at night.
+
+### `reputation-of: func(villager: string, player: string) -> option<s32>`
+
+What a villager thinks of a player (`getPlayerReputation`, API 0.4.266): 0 for a stranger, -100 and less for one whom iron golems attack; trade, cures and gifts raise it, blows and deaths lower it, and villagers tell each other. Prices go by it. None when the first is no villager that is loaded.
+
+### enum `gossip-kind`
+
+What villagers say of a player (`GossipType`, API 0.4.266). Each has its weight in the reputation, a most and a part that is forgotten every day.
+
+- `major-negative` — Times -5, at most 100, 10 a day: a villager was killed.
+- `minor-negative` — Times -1, at most 200, 20 a day: a villager was hit (25).
+- `minor-positive` — Times 1, at most 25, 1 a day.
+- `major-positive` — Times 5, at most 20, never forgotten: a zombie villager was cured (20).
+- `trading` — Times 1, at most 25, 2 a day: a trade (2).
+
+### `gossip: func(villager: string, player: string, kind: gossip-kind, amount: s32) -> bool`
+
+Has a villager say so much more of a player, or less with an `amount` below 0 (API 0.4.266); the others hear it when they meet. The player need not be online. False when the first is no villager that is loaded.
+
 ### `set-fireproof: func(uuid: string, on: bool) -> bool`
 
 Whether fire does nothing to a mob, whatever its kind (API 0.4.244): with `on` it is not hurt by fire and lava and does not burn, as if its kind were `fireImmune`, for a suit of a mod it wears. It lasts until a mod changes it or the mob is unloaded; it is not saved, so give it again when `equipment-changed` comes for a loaded mob (`watch-first-outfits`). False when there is no such mob, and for a player: `[damage]` handlers spare that.
@@ -3546,6 +3636,39 @@ Optional, on the server (API 0.4.194): hears when the living things of `living.w
 ### `stepped: func(steps: list<step>)`
 
 Those of the last tick, all in one call, at most 1024; no call without any.
+
+## Интерфейс `forms`
+
+Another shape for players and mobs (API 0.4.266): a wolf, a bat, somebody else. Everybody with Tachyon's client sees it, whoever has it too, in the third person and in the inventory. Clients of the game see them as ever; the box and the attributes of a form hold for them all the same. All of it stays until it is changed: through death, other dimensions and restarts. On the client `of` and `skin-of` answer for whom this client sees, and nothing changes there.
+
+### `set: func(uuid: string, form: option<string>) -> result<bool, string>`
+
+Turns a player or a mob into a form of a mod, `<mod>:<id>` or `<id>` of this mod (`[[forms]]` in `mod.toml`), or with none back into itself: its model with its own gait, its box and eyes, its attributes and the hand in the first person are those of the form. Whether there is such a player or mob; an error for a form nobody has.
+
+### `of: func(uuid: string) -> option<string>`
+
+The id of the form somebody is in.
+
+### record `worn-skin`
+
+The skin of a player that somebody else wears.
+
+- `name: string` — Whose it is. Without `skin` it is that of the player online with this name, as it is now, else the default skin that the name has on an offline server.
+- `skin: option<skin>` — As `logins.fetch-skin` gives it.
+- `name-tag: bool` — The name over a player's head is this one too.
+- `own-model: bool` — A mob keeps its own model and has the skin on it in place of its picture: a statue or a body whose model is laid out as a skin is, 64 by 64.
+
+### `wear-skin: func(uuid: string, skin: option<worn-skin>) -> bool`
+
+Has a player or a mob wear the skin of a player, or with none its own. Without `own-model` a mob is then drawn with the model of a player, with what it holds and wears, in the box of its kind; one in a form with a `mob` keeps the looks of that, but for `minecraft:player`. False when nobody has this UUID and for an empty name.
+
+### `skin-of: func(uuid: string) -> option<string>`
+
+The name whose skin somebody wears.
+
+### `tint: func(uuid: string, color: option<u32>) -> bool`
+
+Multiplies the colours of somebody's body by `0xAARRGGBB`, or with none leaves them: with an alpha below 255 one sees through it, as through a ghost. What it wears and holds keeps its colours. False when nobody has this UUID.
 
 ## Интерфейс `carrying`
 
@@ -5472,6 +5595,50 @@ Optional, on the server (API 0.4.244): a player hits an entity by hand, as `Atta
 
 True takes the blow: nothing more comes of it, and the mods after this one are not asked. False lets the game go on. Mods are asked in load order.
 
+## Интерфейс `sleep-handler`
+
+Optional, on the server (API 0.4.266): players lie down and get up, as `PlayerSleepInBedEvent` and `PlayerWakeUpEvent` of Forge. The world `sleep-mod`.
+
+### record `bedtime`
+
+A click on a bed: one of the game, or a block of a mod with `[blocks.bed]`.
+
+- `player: player`
+- `dimension: identifier`
+- `pos: block-pos` — The head of the bed.
+- `block: identifier`
+- `dark: bool` — It is dark enough to sleep: night or a thunderstorm.
+
+### record `bed-ways`
+
+How a player sleeps whom a mod lets sleep.
+
+- `until: option<u32>` — The time of day the clock goes on to once enough players sleep, 0 to 23999: 13000 after a day in a coffin. None: the morning, as after any night. Asked of the sleepers only when all of them have one; the nearest counts.
+- `monsters: bool` — Monsters near the bed do not matter.
+
+### variant `bed-answer`
+
+- `pass` — The mods after this one are asked, then the game's own rules.
+- `refuse(option<text>)` — They stay up; the text, if any, shows over the hotbar. The bed does not set their spawn.
+- `sleep(bed-ways)` — They sleep at any time of day and in every dimension, and nothing blows up. A bed that is taken, too far away or with a block over it still refuses. Its rule for the spawn stays as it is.
+
+### record `waking`
+
+- `player: player`
+- `dimension: identifier`
+- `pos: block-pos` — The head of the bed, which may be gone.
+- `block: identifier` — What is there now.
+- `rested: bool` — They had slept the whole 100 ticks.
+- `slept-through: bool` — The clock went on for them: enough players slept. The time is the new one already.
+
+### `lies-down: func(bed: bedtime) -> bed-answer`
+
+Asked before anything else, also before a bed blows up in the Nether; not of who is dead or asleep. The first answer that is not `pass` holds, in load order.
+
+### `woke: func(waking: waking)`
+
+They are up again, beside the bed: by themselves, by a blow, in the morning, on leaving the game.
+
 ## Интерфейс `spared-handler`
 
 Optional, on the server (API 0.4.239): hits that do nothing to a player only because they are in creative mode. The game drops them before anybody hears of them, `event.entity-damage` and the handlers above too; armour of a mod whose own shield is spent in creative mode as well needs them, as `LivingAttackEvent` of Forge 1.7.10 told of them. The world `spared-mod`. Told, not asked: the hit does nothing whatever the mods do.
@@ -5844,7 +6011,7 @@ Optional, on the server (API 0.4.125): a player hits a block of this mod, the le
 
 ### `hit: func(hit: block-hit) -> bool`
 
-True takes the hit: nothing is dug, and the player's client gets the block again. False lets the game go on, as for any block.
+True takes the hit: nothing is dug, and the player's client gets the block again. False lets the game go on, as for any block. Hits on blocks of the game and of other mods come here too for a mod that asked for them in `init` (`world.hear-all-block-hits`, API 0.4.266).
 
 ## Интерфейс `bone-meal-handler`
 
@@ -8267,6 +8434,14 @@ The raid that a raider is in, or none (API 0.4.260). Pillagers, vindicators, evo
 
 Puts another raider in the place of one, with its wave and its banner; the first leaves the raid and stays where it is, so a mod removes it (API 0.4.260). So come the raiders of a mod: at `entity-spawn` of a raider, or a tick later, spawn the other. False when `uuid` is in no raid, or `other` is no raider or is in one already.
 
+### `set-master: func(uuid: string, master: option<string>, defends: bool) -> bool`
+
+Gives a mob of any kind a player it serves without being tamed (API 0.4.266): one enslaved, charmed or summoned. It never takes them for a target, whatever they did to it, and forgets at once what it had against them. With `defends` it turns on who hurts them, whoever that is, as long as they are in its dimension; a mob with a brain of the game (a piglin, a hoglin) only lets them be. `master` is the UUID of a player, online or not; none frees the mob. It is not tamed by that: `owner-of` does not name them. Saved with the mob. False when there is no such mob or `master` is no UUID. On the server only.
+
+### `master-of: func(uuid: string) -> option<string>`
+
+The UUID of the player a mob serves by `set-master` (API 0.4.266).
+
 ### `set-target: func(uuid: string, target: option<string>) -> bool`
 
 Whom the mob's goals attack, or nobody.
@@ -9121,6 +9296,10 @@ Says how the hands show in the first person (API 0.4.194). It stays until the ne
 ### `show-crosshair: func(shown: bool)`
 
 Whether the game's crosshair shows (API 0.4.244): not while one aims along the sights of a weapon, or while the mod draws its own. It stays until the next call, or until the player leaves the world. One for all mods: the last call counts. Ignored on the server.
+
+### `move-hotbar-frame: func(to: option<s32>)`
+
+Where the frame of the chosen slot of the hotbar is (API 0.4.266): so many slots, 20 pixels each, from the first one, left of it below 0, -32 to 32, as when the choice went on to what the mod draws beside the hotbar. With none it is at the slot. What is held stays what it is. It stays until the next call, or until the player leaves the world. One for all mods: the last call counts. Ignored on the server.
 
 ### `only-sounds: func(kept: option<list<identifier>>)`
 
@@ -11374,7 +11553,7 @@ Where the slots of recipes stand, in place of those of the `kind-look` (API 0.4.
 
 ### `set-recipe-layouts: func(layouts: list<recipe-layout>) -> result<_, string>`
 
-Gives recipes their layouts, in place of all this mod gave before; at most 4096. Works while the mod runs, also over worlds, and grows `looks-version`. Fails, and changes nothing, when one breaks the rules. (API 0.4.244)
+Gives recipes their layouts, in place of all this mod gave before; at most 4096. Works while the mod runs, also over worlds, and grows `looks-version`. Fails, and changes nothing, when one breaks the rules. (API 0.4.244) Slot coordinates can reach 262 pixels (API 0.4.264).
 
 ### record `tag-part`
 
@@ -13671,6 +13850,12 @@ A mod that hears players hit entities (API 0.4.244).
 
 - include `game-mod`
 - export `entity-hit-handler`
+## Мир `sleep-mod`
+
+A mod that has its say in who sleeps (API 0.4.266).
+
+- include `game-mod`
+- export `sleep-handler`
 ## Мир `crafting-mod`
 
 A mod whose code makes recipes of crafting grids (API 0.4.137).

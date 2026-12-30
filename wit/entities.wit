@@ -793,6 +793,10 @@ interface effects {
     /// false`, nor one spared by `spare-from-milk`. For food of a mod that cures as milk does. False
     /// when there is no such entity or effect, and on a client.
     milk-takes: func(uuid: string, effect: identifier) -> bool;
+    /// Has `effect-handler` also hear `started` of effects somebody came with (API 0.4.266): a player who joins, a
+    /// mob that is loaded; and of the weaker one that takes over when a stronger one ran out. For the same effects
+    /// as ever: those with `code = true` and those of `watch`. Valid only during `init`.
+    hear-loaded: func();
 }
 
 /// An optional export: hears what happens to effects. Since 0.4.17.

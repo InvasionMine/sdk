@@ -5,7 +5,7 @@
 /// an attribute as it would be with another thing in hand, when they step onto another block, what a
 /// player keeps when it dies. On the client these find nothing and change nothing.
 interface living {
-    use types.{identifier, vec3, hand, item-stack};
+    use types.{identifier, block-pos, vec3, hand, item-stack};
     use entities.{attribute-value, blow};
 
     /// An effect to give, with all that `MobEffectInstance` has.
@@ -37,6 +37,37 @@ interface living {
     /// go after it. With a player as `by` a death within 100 ticks counts as its kill too. With none
     /// it is forgotten. False when one of them is not there or does not live.
     set-last-hurt-by: func(uuid: string, by: option<string>) -> bool;
+    /// Somebody asleep in a bed (API 0.4.266).
+    record asleep {
+        /// The head of the bed.
+        bed: block-pos,
+        /// How long already: a player sleeps soundly from 100 on, where it stays. A villager has 100 at once.
+        ticks: u32,
+    }
+    /// Whether a player or a villager sleeps in a bed now (API 0.4.266): `isPlayerSleeping`, and with 100 ticks
+    /// `isPlayerFullyAsleep`. Villagers of the game sleep at night.
+    sleep-of: func(uuid: string) -> option<asleep>;
+    /// What a villager thinks of a player (`getPlayerReputation`, API 0.4.266): 0 for a stranger, -100 and less
+    /// for one whom iron golems attack; trade, cures and gifts raise it, blows and deaths lower it, and villagers tell
+    /// each other. Prices go by it. None when the first is no villager that is loaded.
+    reputation-of: func(villager: string, player: string) -> option<s32>;
+    /// What villagers say of a player (`GossipType`, API 0.4.266). Each has its weight in the reputation, a most and a
+    /// part that is forgotten every day.
+    enum gossip-kind {
+        /// Times -5, at most 100, 10 a day: a villager was killed.
+        major-negative,
+        /// Times -1, at most 200, 20 a day: a villager was hit (25).
+        minor-negative,
+        /// Times 1, at most 25, 1 a day.
+        minor-positive,
+        /// Times 5, at most 20, never forgotten: a zombie villager was cured (20).
+        major-positive,
+        /// Times 1, at most 25, 2 a day: a trade (2).
+        trading,
+    }
+    /// Has a villager say so much more of a player, or less with an `amount` below 0 (API 0.4.266); the others hear
+    /// it when they meet. The player need not be online. False when the first is no villager that is loaded.
+    gossip: func(villager: string, player: string, kind: gossip-kind, amount: s32) -> bool;
     /// Whether fire does nothing to a mob, whatever its kind (API 0.4.244): with `on` it is not hurt by fire and
     /// lava and does not burn, as if its kind were `fireImmune`, for a suit of a mod it wears. It lasts
     /// until a mod changes it or the mob is unloaded; it is not saved, so give it again when

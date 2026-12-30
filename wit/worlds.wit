@@ -307,6 +307,12 @@ world entity-hit-mod {
     export entity-hit-handler;
 }
 
+/// A mod that has its say in who sleeps (API 0.4.266).
+world sleep-mod {
+    include game-mod;
+    export sleep-handler;
+}
+
 /// A mod whose code makes recipes of crafting grids (API 0.4.137).
 world crafting-mod {
     include game-mod;

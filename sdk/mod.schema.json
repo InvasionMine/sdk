@@ -248,6 +248,32 @@
       ],
       "type": "object"
     },
+    "AttractDef": {
+      "additionalProperties": false,
+      "properties": {
+        "reach": {
+          "description": "Blocks around the holder's box, up to 32; as much again with each level.",
+          "format": "double",
+          "type": "number"
+        },
+        "speed": {
+          "description": "The speed a shot flies to them with.",
+          "format": "float",
+          "type": "number"
+        },
+        "spread": {
+          "default": 0.0,
+          "description": "How far it may miss, as `spread` of a projectile.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "reach",
+        "speed"
+      ],
+      "type": "object"
+    },
     "AttributeDef": {
       "additionalProperties": false,
       "description": "An attribute of the mod, which every living entity has. Items, effects, enchantments and\ncommands change it as they do the game's; what it does is up to the mod's code.",
@@ -663,7 +689,7 @@
               "type": "null"
             }
           ],
-          "description": "API 0.4.254: for a block `like` a bed of the game. Players sleep in it as in a bed: `[blocks.bed]`. Without the\ntable it only looks like one."
+          "description": "API 0.4.254: for a block `like` a bed of the game. Players sleep in it as in a bed: `[blocks.bed]`. Without the\ntable it only looks like one. API 0.4.266: or for any block with the `properties` of a bed, `facing` (north, south,\nwest, east), `part` (head, foot) and `occupied` (true, false): a coffin of stone."
         },
         "big_outline": {
           "default": false,
@@ -809,6 +835,11 @@
         "dispensed": {
           "default": false,
           "description": "API 0.4.244: a dispenser that faces it asks `dispense-handler` of this mod about whatever it fires,\nthings of the game and of other mods too, before their own behaviour.",
+          "type": "boolean"
+        },
+        "dispensed_beside": {
+          "default": false,
+          "description": "API 0.4.266: so does a dispenser it only touches, with whatever side: bottles are filled at a cauldron beside it.\nThe block it faces is asked first, then those beside it: down, up, north, south, west, east.",
           "type": "boolean"
         },
         "drops": {
@@ -2036,6 +2067,38 @@
       "required": [
         "from",
         "back"
+      ],
+      "type": "object"
+    },
+    "BrakeDef": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "After so many blocks of a fall.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "keeps": {
+          "default": [],
+          "description": "The landing counts so many blocks at most; without it all they fell.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "speed": {
+          "description": "They fall no faster than this.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "after",
+        "speed"
       ],
       "type": "object"
     },
@@ -3479,7 +3542,7 @@
         },
         "climb": {
           "default": null,
-          "description": "`air`: the most speed up or down from the driver's look, 0 to 30.",
+          "description": "`air` and `look`: the most speed up or down from the driver's look, 0 to 30.",
           "format": "float",
           "type": [
             "number",
@@ -3531,7 +3594,7 @@
           ]
         },
         "on": {
-          "description": "`ground` (wheels: it steps up, turns as fast as it goes, falls off ledges), `water` (it\nfloats as a boat and is stuck on land) or `air` (it holds its height when fast enough and\nclimbs or sinks where the driver looks).",
+          "description": "`ground` (wheels: it steps up, turns as fast as it goes, falls off ledges), `water` (it\nfloats as a boat and is stuck on land), `air` (it holds its height when fast enough and\nclimbs or sinks where the driver looks) or `look` (API 0.4.266: no weight under its driver, whom\nit carries alone; it goes where they look and turns by itself to where it went).",
           "type": "string"
         },
         "reverse": {
@@ -3696,6 +3759,17 @@
           "description": "It acts once, at once, as instant health does.",
           "type": "boolean"
         },
+        "look": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/EffectLookDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How whoever has it looks to everybody: `[effects.look]` (API 0.4.266)."
+        },
         "milk": {
           "default": true,
           "description": "Milk takes it away, with everything else that takes away all effects as milk does\n(API 0.4.179); `false` keeps it. `/effect clear`, death and the totem take it all the same.",
@@ -3707,6 +3781,17 @@
             "$ref": "#/definitions/EffectModifierDef"
           },
           "type": "array"
+        },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MotionDef2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How whoever has it moves (API 0.4.266): `[effects.motion]`."
         },
         "name": {
           "description": "Shown without a translation for `effect.<mod>.<id>`.",
@@ -3720,6 +3805,28 @@
             "null"
           ]
         },
+        "projectiles": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/NearShotsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it does to arrows and to what is thrown near whoever has it (API 0.4.266): `[effects.projectiles]`."
+        },
+        "row": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/EffectRowDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What its row beside the inventory says: `[effects.row]` (API 0.4.266)."
+        },
         "screen": {
           "anyOf": [
             {
@@ -3731,6 +3838,17 @@
           ],
           "description": "What the player who has it sees over the world: `[effects.screen]` (API 0.4.56)."
         },
+        "size": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/EffectSizeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How large whoever has it is, by level: `[effects.size]` (API 0.4.266)."
+        },
         "sound": {
           "default": null,
           "description": "What is heard when a player gets it.",
@@ -3738,6 +3856,13 @@
             "string",
             "null"
           ]
+        },
+        "spares": {
+          "description": "Who has the effect, its time and its icon but nothing of what it does (API 0.4.266): neither `modifiers` nor\n`act`, `motion` and `projectiles`. `immune` keeps it off altogether.",
+          "items": {
+            "$ref": "#/definitions/EffectSpareDef"
+          },
+          "type": "array"
         },
         "stops_teleports": {
           "default": false,
@@ -3753,13 +3878,121 @@
       ],
       "type": "object"
     },
+    "EffectLookDef": {
+      "additionalProperties": false,
+      "description": "What an effect does to the picture of whoever has it, a player or a mob, whatever its model (API 0.4.266). Every\npart of it may be left out.",
+      "properties": {
+        "at": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "flames": {
+          "default": null,
+          "description": "Flames of this colour around the body, as if it burned. White has the fire as it is.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grow": {
+          "default": 1.0099999904632568,
+          "description": "How many times as large as the body that is.",
+          "format": "float",
+          "type": "number"
+        },
+        "model": {
+          "default": null,
+          "description": "A model of the mod's `assets/<mod>/models/entity/*.mdl` on the body, as a layer of\n`[[player_layers]]` with these keys: `model`, `texture`, `part`, `at`, `rotation`, `scale`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "overlay": {
+          "default": null,
+          "description": "A picture under `assets/<mod>/textures/entity/`, without `.png`, on the body's own model once more, in its\npose: vines, thorns, spots.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "part": {
+          "default": null,
+          "description": "The part of the body the whole model hangs on, `head`; without it its parts go by their names.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotation": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "texture": {
+          "default": null,
+          "description": "The picture of the model; by default the one named like it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tint": {
+          "default": [],
+          "description": "The colours of the body are multiplied by the one of its level, `\"#ff8080\"`; levels above the last\nhave the last.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "EffectModifierDef": {
       "additionalProperties": false,
       "description": "A change of an attribute at level I; every level adds as much again.",
       "properties": {
         "amount": {
+          "default": null,
+          "description": "Needed without `amounts`.",
           "format": "double",
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "amounts": {
+          "default": [],
+          "description": "The amount of each level in place of `amount`, up to 16, the last for all above (API 0.4.266).",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
         },
         "attribute": {
           "type": "string"
@@ -3769,8 +4002,109 @@
         }
       },
       "required": [
-        "attribute",
-        "amount"
+        "attribute"
+      ],
+      "type": "object"
+    },
+    "EffectRowDef": {
+      "additionalProperties": false,
+      "description": "What the row of an effect beside the inventory says (API 0.4.266). With `icon = false` of the effect it is a row\nwithout a picture, and the icon over the interface stays away.",
+      "properties": {
+        "by_time": {
+          "default": [],
+          "description": "The same by the time it has left: the one with the number `ticks / every`, and after the last the first again.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "every": {
+          "default": null,
+          "description": "Ticks each of `by_time` stands, 1 to 72000; 20 by default.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "names": {
+          "default": [],
+          "description": "Translation keys, or texts, in place of the name and the level, by level; levels above the last have the\nlast.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "EffectSizeDef": {
+      "additionalProperties": false,
+      "description": "How large an effect makes whoever has it, a player or a mob, with the box, the eyes and the picture (API 0.4.266): the\nattribute `minecraft:scale` besides what else changes it, which clients of the game follow too.",
+      "properties": {
+        "blocks_a_tick": {
+          "default": 0.0,
+          "description": "Blocks its height grows or shrinks in a tick until it is there; at once by default. When the effect ends it is\nitself again at once.",
+          "format": "float",
+          "type": "number"
+        },
+        "eyes_below_top": {
+          "default": null,
+          "description": "How far under the top of the box the eyes of a player's picture are meanwhile, in blocks at any size,\nwhile it stands: 0.18 for a player as ever. Without it they go with the size.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "levels": {
+          "description": "How many times as large as without the effect, by level, 0.0625 to 16: 1 is as before. Levels above the last\nhave the last.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "levels"
+      ],
+      "type": "object"
+    },
+    "EffectSpareDef": {
+      "additionalProperties": false,
+      "description": "Whom an effect spares, and at which levels (API 0.4.266).",
+      "properties": {
+        "from": {
+          "default": 0,
+          "description": "From this amplifier on, 0 for level I; 0 by default.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "to": {
+          "default": null,
+          "description": "Up to this amplifier, itself too; all above by default.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "who": {
+          "description": "Types of entities and `#tags`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "who"
       ],
       "type": "object"
     },
@@ -4008,7 +4342,7 @@
           "description": "API 0.4.179: a frame `like` an item frame or a glowing one: how it differs from the game's\n(`[entities.frame]`). It keeps all else of the frame: the map in it, the comparator, the\nturns of what it holds, what it drops."
         },
         "goals": {
-          "description": "What it does by itself, the most important first, in place of the goals of `like`. An\nempty list leaves everything to the mod's code.",
+          "description": "What it does by itself in place of the goals of `like`, in insertion order. An empty\nlist leaves everything to the mod's code.",
           "items": {
             "$ref": "#/definitions/GoalDef"
           },
@@ -4024,6 +4358,14 @@
         "inherit_tags": {
           "default": null,
           "description": "Whether it is in the game's entity type tags `like` is in; true by default.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "leashable": {
+          "default": null,
+          "description": "API 0.4.266: whether a lead takes it (`canBeLeashed`), whatever `like` is: villagers, fish and monsters of the\ngame refuse one, animals do not.",
           "type": [
             "boolean",
             "null"
@@ -5619,6 +5961,242 @@
       ],
       "type": "object"
     },
+    "FormAlsoDef": {
+      "additionalProperties": false,
+      "description": "One more of the creature.",
+      "properties": {
+        "age": {
+          "default": 0.0,
+          "description": "Ticks its animation is ahead.",
+          "format": "float",
+          "type": "number"
+        },
+        "at": {
+          "description": "Blocks to the right of the look, up and ahead. Whoever looks up or down has it less far aside and\nahead, by the cosine of that.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "type": "object"
+    },
+    "FormDef": {
+      "additionalProperties": false,
+      "description": "A form a mod turns somebody into.",
+      "properties": {
+        "also": {
+          "description": "More of the same creature that go with it: `[[forms.also]]`.",
+          "items": {
+            "$ref": "#/definitions/FormAlsoDef"
+          },
+          "type": "array"
+        },
+        "camera": {
+          "default": null,
+          "description": "How high the eyes of a player's picture are in the first person, where they are not those of\n`eye_height`. Also what the crosshair looks from.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "camera_speed": {
+          "default": null,
+          "description": "Blocks a second the eyes of the picture get there with; at once by default. Out of the form they are\nback at once.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "eye_height": {
+          "default": null,
+          "description": "How high its eyes are, with `size`: 0.85 of the height by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "hand": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FormHandDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The empty main hand of a player in the first person: `[forms.hand]`."
+        },
+        "held": {
+          "default": true,
+          "description": "What is in the hands is drawn on the body too, where the model has hands; `false` leaves it out.",
+          "type": "boolean"
+        },
+        "id": {
+          "description": "The path of the id, as for items.",
+          "type": "string"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FormItemDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "An item in the first person that is not in use: `[forms.item]`."
+        },
+        "mob": {
+          "default": null,
+          "description": "The type of the entity it is drawn as, of the game or of a mod: `minecraft:wolf`, or the path of one of\nthe mod's own. `minecraft:player` is the model of a player. Without it the own model stays.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "modifiers": {
+          "description": "What it changes in attributes while it lasts, as an effect at level I does.",
+          "items": {
+            "$ref": "#/definitions/EffectModifierDef"
+          },
+          "type": "array"
+        },
+        "size": {
+          "default": null,
+          "description": "The width and the height of its box in blocks, in every pose, before the attribute\n`minecraft:scale`. Without it the own box stays, with its poses.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "FormHandDef": {
+      "additionalProperties": false,
+      "description": "The empty hand of a form.",
+      "properties": {
+        "hidden": {
+          "default": false,
+          "description": "There is no arm.",
+          "type": "boolean"
+        },
+        "rotation": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Degrees it is turned there about z, x and y, in this order and before the shift.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "shift": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Blocks it is moved to the right, up and back before the game puts the arm in its place.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "texture": {
+          "default": null,
+          "description": "The picture of the arm under `assets/<mod>/textures/entity/`, without `.png`, laid out as a skin;\nthat of the player without it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "FormItemDef": {
+      "additionalProperties": false,
+      "description": "An item in the hand of a form.",
+      "properties": {
+        "rotation": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Degrees it is turned after that about z, x and y.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "shift": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Blocks all of it is moved to the right, up and back.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "FrameDef": {
       "additionalProperties": false,
       "description": "A picture of 18 by 18 under a slot. It is faint while the slot is not there.",
@@ -6219,6 +6797,15 @@
             "null"
           ]
         },
+        "chance": {
+          "default": null,
+          "description": "`look_at`, `look_at_player`: how likely it begins in a tick, above 0 to 1, 0.02 by default (API 0.4.266).",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "controls": {
           "default": null,
           "description": "`code`: what it keeps the goals after it from doing: `move`, `look`, `jump`, `target`;\n`move` and `look` by default.",
@@ -6270,7 +6857,7 @@
         },
         "interval": {
           "default": null,
-          "description": "`shoot`: ticks between two shots, 40 by default.",
+          "description": "`shoot`: ticks between shots (40). `fly_about`: average ticks between destinations (20).\n`hunt`: random search interval in ticks (10), as in NearestAttackableTargetGoal (API 0.4.266).",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -6295,6 +6882,22 @@
             "null"
           ]
         },
+        "night": {
+          "default": null,
+          "description": "`move_through_village`: only at night (API 0.4.266).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "normal": {
+          "default": null,
+          "description": "`break_door`: on normal difficulty too, not only on hard (API 0.4.266).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "of": {
           "default": null,
           "description": "Whom it hunts or avoids: an entity id; players by default.",
@@ -6305,7 +6908,7 @@
         },
         "priority": {
           "default": null,
-          "description": "Its place among the goals of a mob of the game, 0 to 100, lower first: only in\n`[[game_mobs]]`, where it is needed (API 0.4.70).",
+          "description": "Goal priority, 0 to 100, lower wins. Required in `[[game_mobs]]` and `[entities.nature]`.\nIn `[[entities]].goals` (API 0.4.266) it defaults to the zero-based list position.\nEqual priorities keep insertion order and cannot displace each other.",
           "format": "int32",
           "type": [
             "integer",
@@ -6334,6 +6937,14 @@
           "format": "double",
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "still": {
+          "default": null,
+          "description": "`look_at`, `look_at_player`: it stands still meanwhile (`InteractGoal`, `EntityAIWatchClosest2`; API 0.4.266).",
+          "type": [
+            "boolean",
             "null"
           ]
         },
@@ -8312,6 +8923,53 @@
       ],
       "type": "object"
     },
+    "LiftDef2": {
+      "additionalProperties": false,
+      "properties": {
+        "a_level": {
+          "default": 0,
+          "description": "Blocks more with each level above the first.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "description": "Whatever is no air so many blocks under their feet lifts them, 1 to 64.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "player_from": {
+          "default": 0.0,
+          "description": "For players `height` is counted from so many blocks over their feet, 0 to 2: 1.62 where a mod took the place\nof a player for their eyes, as Minecraft up to 1.7.10 had it.",
+          "format": "double",
+          "type": "number"
+        },
+        "sink": {
+          "default": 0.0,
+          "description": "The speed down when there is only air, 0 by default: they hang where they are.",
+          "format": "double",
+          "type": "number"
+        },
+        "sink_one_in": {
+          "default": 1,
+          "description": "They sink in one tick out of so many, drawn anew each time, and hang in the others; 1 by default.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "up": {
+          "description": "The speed up then.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "height",
+        "up"
+      ],
+      "type": "object"
+    },
     "LightSignalDef": {
       "additionalProperties": false,
       "description": "`light_signal`: the block gives a redstone signal by the light around it and keeps it in its\nproperty `power`.",
@@ -8549,6 +9207,17 @@
           ],
           "description": "The front of the block shows what `machines.set-part-screen` and `set-part-lines` give it, as the\nfront of a part (API 0.4.240): `[machines.look.screen]`."
         },
+        "skin": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LookSkinDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The model wears the skin of the player whose `minecraft:profile` the thing in a slot has (API 0.4.266), and `texture`\nlies over that, as much as it is opaque: a statue of somebody. The model is laid out as a skin is, 64 by\n64. The number of the slot, or `{ slot, color }` with what the skin is multiplied by. Without a profile\nit is a default skin."
+        },
         "solids": {
           "description": "Boxes entities bump into beside those of the block, or that the crosshair finds there (API 0.4.244),\nwhile a number says so (API 0.4.226). Only for a look that is `still`.",
           "items": {
@@ -8754,6 +9423,14 @@
             "null"
           ]
         },
+        "opaque_by": {
+          "default": null,
+          "description": "Each player sets how opaque it is (API 0.4.266): the id of a `[[settings]]` that is a number, whose default is\nabove 0. It is as many times as opaque as `color` says as the setting is of its default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "paint": {
           "anyOf": [
             {
@@ -8874,6 +9551,14 @@
           "default": {},
           "description": "Pictures shown in place of those the model names, each as large as the one it stands for:\n`{ \"block/oak_planks\" = \"minecraft:block/spruce_planks\" }`.",
           "type": "object"
+        },
+        "tint": {
+          "default": null,
+          "description": "Its colour is a number of the machine, 0xRRGGBB as `0x20A0FF` or `r << 16 | g << 8 | b` (API 0.4.266): a brew of any\ncolour. In place of `color` but for how opaque that is, at once, and not with `paint` or `flashes`.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "when": {
           "anyOf": [
@@ -9255,6 +9940,14 @@
           ],
           "description": "The whole speed is so many times that: a number of the machine × `factor` + `add`."
         },
+        "tint": {
+          "default": null,
+          "description": "The colour of the particle is a number of the machine, 0xRRGGBB, as `tint` of a part (API 0.4.266); not with\n`paint`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "tone": {
           "anyOf": [
             {
@@ -9460,6 +10153,35 @@
           "type": "array"
         }
       ]
+    },
+    "LookSkinDef": {
+      "anyOf": [
+        {
+          "description": "The slot with the thing that has the profile.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "properties": {
+            "color": {
+              "description": "`#rrggbb`",
+              "type": "string"
+            },
+            "slot": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "slot",
+            "color"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "Whose skin the model of a look wears (API 0.4.266)."
     },
     "LootCountDef": {
       "additionalProperties": false,
@@ -10983,6 +11705,64 @@
       },
       "type": "object"
     },
+    "MotionDef2": {
+      "additionalProperties": false,
+      "description": "How an effect moves whoever has it, in every tick (API 0.4.266). A player is moved by their own client, Tachyon's\nalone, so nothing lags; a mob by the server. Speeds are in blocks a tick, lists are by level with the last entry for\nall above.",
+      "properties": {
+        "brake": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BrakeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Slows a fall down."
+        },
+        "lift": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LiftDef2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Keeps them over what is under them; falls end."
+        },
+        "press": {
+          "default": null,
+          "description": "The speed down they have in every tick, whatever else moves them up; a jump still lifts them for its tick.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "swim": {
+          "default": null,
+          "description": "What the speed sideways of a player is multiplied by in every tick in water with the forward key held, 0 to 4;\nnothing beside `press`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WeightDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Takes players to the bottom of water; mobs do not mind."
+        }
+      },
+      "type": "object"
+    },
     "MovedDef": {
       "additionalProperties": false,
       "description": "The other place of a slot (`moved`).",
@@ -11097,6 +11877,35 @@
           "type": "string"
         }
       ]
+    },
+    "NearShotsDef": {
+      "additionalProperties": false,
+      "description": "What an effect does to arrows, tridents and thrown things near whoever has it (API 0.4.266); not to fireballs, bobbers\nand rockets, nor to what sticks in a block. The engine looks around each shot, no code is called.",
+      "properties": {
+        "attract": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AttractDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Draws all shots to the holder, their own too."
+        },
+        "reflect": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ReflectDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Turns back the shots of others."
+        }
+      },
+      "type": "object"
     },
     "NumberDef": {
       "additionalProperties": false,
@@ -12305,6 +13114,11 @@
           },
           "type": "array"
         },
+        "turns_back": {
+          "default": false,
+          "description": "It turns back from where it is (API 0.4.266): when the number changes while a track still goes, the other one\nbegins as many ticks before its end as this one has gone, as a lid that is shut half open. With two `tracks`\nof as many ticks, the second the first one backwards.",
+          "type": "boolean"
+        },
         "value": {
           "type": "string"
         }
@@ -12859,6 +13673,12 @@
             "null"
           ]
         },
+        "color_stray": {
+          "default": 0.0,
+          "description": "API 0.4.266: each particle has a colour a little its own: red, green and blue each by chance up to this part more or\nless, 0 to 1.",
+          "format": "float",
+          "type": "number"
+        },
         "colors": {
           "default": [],
           "description": "Colours over its life, from the first to the last: `[\"#ffe080\", \"#ff4000\"]`. The picture\nis multiplied by them.",
@@ -13155,6 +13975,17 @@
           "default": false,
           "description": "It starts turned by any angle.",
           "type": "boolean"
+        },
+        "whirl": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WhirlDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.266: it whirls on its way: before each step, the first one too, its way turns about the vertical, and its\nspeed sideways and up grows or wanes: `whirl = { turn = 0.5, side = 1.08, up = 0.85 }`."
         },
         "widens": {
           "default": [],
@@ -15113,6 +15944,26 @@
       ],
       "type": "object"
     },
+    "ReflectDef": {
+      "additionalProperties": false,
+      "properties": {
+        "reach": {
+          "description": "Blocks around the holder's box, up to 32.",
+          "format": "double",
+          "type": "number"
+        },
+        "times": {
+          "description": "The part of its speed a shot keeps, the other way, in every tick it is there; as much again with each level.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "reach",
+        "times"
+      ],
+      "type": "object"
+    },
     "RenderDef": {
       "oneOf": [
         {
@@ -16566,6 +17417,16 @@
             "null"
           ]
         },
+        "every": {
+          "default": null,
+          "description": "Ticks for which it is silent after its `ambient` sound, 80 for monsters and 120 for animals; then it speaks\nagain sooner or later (`getAmbientSoundInterval`, API 0.4.266).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "hurt": {
           "default": null,
           "type": [
@@ -16573,8 +17434,41 @@
             "null"
           ]
         },
+        "no": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pitch": {
+          "default": null,
+          "description": "What the pitch of its voice is multiplied by, beside the usual wobble (API 0.4.266).",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "step": {
           "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "volume": {
+          "default": null,
+          "description": "How loud its voice is, all of these but the steps: 1 is heard 16 blocks away, 2 twice as far (API 0.4.266).",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "yes": {
+          "default": null,
+          "description": "What a merchant says to a payment that will do and to one that will not (API 0.4.266).",
           "type": [
             "string",
             "null"
@@ -17030,6 +17924,17 @@
           "description": "A source with air under it goes down whole, block by block, and leaves nothing where it was, as wet concrete.",
           "type": "boolean"
         },
+        "reach": {
+          "default": null,
+          "description": "Eighths that run from a source, and from where it falls, into the blocks beside it (API 0.4.266), 1 to 7; as many\nas it has without `drop` otherwise. So a fluid of 1.7.10 whose `quantaPerBlock` is 5 runs 4 blocks, 4, 3, 2 and\n1 eighths high: `reach = 4`.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "slope": {
           "default": null,
           "description": "Blocks it looks for a way down (`slopeFindDistance`), 1 to 8: water 4, lava 2.",
@@ -17447,6 +18352,11 @@
         {
           "const": "not_carts",
           "description": "Everybody but minecarts (API 0.4.244), as a rail with walls that carts drive through.",
+          "type": "string"
+        },
+        {
+          "const": "not_players",
+          "description": "Everybody and everything but players (API 0.4.266): mobs, items, arrows, boats and minecarts.",
           "type": "string"
         }
       ]
@@ -18810,6 +19720,66 @@
       ],
       "type": "object"
     },
+    "TruceDef": {
+      "additionalProperties": false,
+      "description": "These mobs never take those for a target, by themselves or in revenge, and forget one the rule comes to\ncover. All that is given has to hold at once; several rules add up.",
+      "properties": {
+        "mobs": {
+          "default": [],
+          "description": "Who does not attack: types of entities and `#tags`; every mob without it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "setting": {
+          "default": null,
+          "description": "A setting of the mod that is true or false: only while it is true when the server starts.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "spares": {
+          "default": [],
+          "description": "Whom: types and `#tags`; players without it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "strikes_back": {
+          "default": false,
+          "description": "A mob goes for whoever hurt it last all the same.",
+          "type": "boolean"
+        },
+        "tagged": {
+          "default": null,
+          "description": "Only while the spared one has this command tag (`entities.add-tag`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "under": {
+          "default": null,
+          "description": "Only while the mob has this effect.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wearing": {
+          "default": [],
+          "description": "Only while the spared one wears one of these on the head, the body, the legs or the feet: items and\n`#tags`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "TumbleDef": {
       "additionalProperties": false,
       "description": "`tumble` of `[[projectiles]]` (API 0.4.226): one with a fuse that strikes a block stops short of it and\nrolls on by chance, however often.",
@@ -19208,6 +20178,44 @@
       },
       "type": "object"
     },
+    "WeightDef": {
+      "additionalProperties": false,
+      "properties": {
+        "a_level": {
+          "default": 0.0,
+          "description": "As much more with each level above the first.",
+          "format": "double",
+          "type": "number"
+        },
+        "grounds_flight": {
+          "default": null,
+          "description": "One who flies by the leave of a mod goes down at this speed; not in creative mode.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "most": {
+          "default": null,
+          "description": "At most this; without it no limit but 4.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "times": {
+          "description": "What a speed down is multiplied by in every tick in water off the ground, 1 to 4.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "times"
+      ],
+      "type": "object"
+    },
     "WhenDef": {
       "additionalProperties": false,
       "description": "What differs in the states of a block with some property values.",
@@ -19401,6 +20409,33 @@
       },
       "required": [
         "state"
+      ],
+      "type": "object"
+    },
+    "WhirlDef": {
+      "additionalProperties": false,
+      "description": "How a particle whirls (API 0.4.266).",
+      "properties": {
+        "side": {
+          "default": 1.0,
+          "description": "What its speed sideways is multiplied by, 0 to 2.",
+          "format": "float",
+          "type": "number"
+        },
+        "turn": {
+          "description": "Radians its way turns a tick, from south to east, as `Vec3.rotateAroundY` does; -7 to 7.",
+          "format": "float",
+          "type": "number"
+        },
+        "up": {
+          "default": 1.0,
+          "description": "What its speed up or down is multiplied by, 0 to 2.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "turn"
       ],
       "type": "object"
     },
@@ -20094,6 +21129,13 @@
       ],
       "description": "What stands for the blocks and items of a mod of Forge in worlds of Minecraft 1.7.10 (API 0.4.178):\n`[forge]`."
     },
+    "forms": {
+      "description": "What the mod's code turns players and mobs into (API 0.4.266): `[[forms]]`.",
+      "items": {
+        "$ref": "#/definitions/FormDef"
+      },
+      "type": "array"
+    },
     "game_mobs": {
       "description": "Goals and behaviours the mod adds to mobs of the game (API 0.4.70): `[[game_mobs]]`.",
       "items": {
@@ -20299,6 +21341,13 @@
         }
       ],
       "description": "How the lists of the mod's menus look and what they say (API 0.4.155): `[terminals]`."
+    },
+    "truces": {
+      "description": "Whom mobs leave alone (API 0.4.266): `[[truces]]`.",
+      "items": {
+        "$ref": "#/definitions/TruceDef"
+      },
+      "type": "array"
     },
     "world_biomes": {
       "description": "Biomes put into the overworld or the Nether (API 0.4.150): `[[world_biomes]]`.",

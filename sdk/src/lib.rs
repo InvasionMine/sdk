@@ -72,9 +72,9 @@ pub use handlers::{
     Keyboard, Launches, Lightning, LightningSpawns, LivingBodies, Logins, Loot, Lootings, Lying,
     LyingTicks, MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlots, MenuText,
     Menus, Mobs, Mod, Motion, Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals,
-    Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking,
-    Steps, Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches,
-    Transfers, Trees, UseOn, Web, WindowTicks,
+    Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots, Sleep, Slots, SparedHits,
+    Stacking, Steps, Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips,
+    Touches, Transfers, Trees, UseOn, Web, WindowTicks,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -116,6 +116,7 @@ pub mod api {
                 import tachyon:api/projectiles@0.4.0;
                 import tachyon:api/riding@0.4.0;
                 import tachyon:api/living@0.4.0;
+                import tachyon:api/forms@0.4.0;
                 import tachyon:api/carrying@0.4.0;
                 import tachyon:api/moving@0.4.0;
                 import tachyon:api/physics@0.4.0;
@@ -594,6 +595,17 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_entity_hits",
+        });
+    }
+    pub mod sleep {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-sleep; world sleep { export tachyon:api/sleep-handler@0.4.0; }",
+            world: "tachyon:sdk-sleep/sleep",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_sleep",
         });
     }
     pub mod carries {
@@ -1427,6 +1439,9 @@ pub mod events {
         ShotAnswer, ShotHit, ShotTarget, StruckBlock,
     };
     pub use crate::exports::shot_tick::exports::tachyon::api::shot_tick_handler::TickedShot;
+    pub use crate::exports::sleep::exports::tachyon::api::sleep_handler::{
+        BedAnswer, BedWays, Bedtime, Waking,
+    };
     pub use crate::exports::slots::exports::tachyon::api::slot_handler::{
         Gesture, SlotAnswer, SlotClick, SlotEvent,
     };
@@ -1471,7 +1486,7 @@ pub mod prelude {
     };
     pub use crate::api::{
         background, builds, carrying, catalog, channel, commands, crafting_windows, database,
-        effects, entities, entity_menus, files, food, game, gui, happenings, held_looks,
+        effects, entities, entity_menus, files, food, forms, game, gui, happenings, held_looks,
         held_models, hud, inventory, items, keyboard, keys, lenses, lights, living, logins,
         look_parts, lying, machines, maps, menus, mobs, mods, moving, networks, overlays,
         pack_files, permissions, physics, projectiles, pulses, recipes, registries, resource_files,

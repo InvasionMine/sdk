@@ -14,21 +14,22 @@ use crate::api::moving::BodyId;
 use crate::api::types::{BlockPos, ItemStack, Text, Vec3};
 use crate::api::world::BlockChange;
 use crate::events::{
-    Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, BiomeRequest, BlockClick, BlockHit,
-    BlockKnock, BlockLift, BlockPick, BlockSurface, BlowAnswer, BodyClick, BodyImpact, BodyPassage,
-    Bolt, BoltSpawn, BookChange, BrokenBlock, Carried, CarveRequest, ChunkArrival, ChunkRequest,
-    Click, ClickGuess, Contact, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange,
-    DigStart, Dispensed, Dispensing, EffectMoment, Ending, EntityHit, EntityLift, ExperienceDrop,
-    FeaturePlace, Feeding, FluidOffer, FluidStore, Frame, GridCraft, GuiEvent, HandUse, Happening,
-    Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress,
-    ItemReaction, ItemUse, Jump, KeyboardEvent, Keyframe, Kill, Landing, LaunchedShot, LiftedLoad,
-    LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook, MapEvent,
-    MenuPress, MobLoot, MovingThing, OldEntity, OldItem, OldMachine, OwnClick, Pickup, PlayedNote,
-    PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick, Reaction, SchematicEvent,
-    Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken, SlotAnswer, SlotEvent,
-    SparedHit, StackClick, Stacked, Step, StoreMove, StoreTanks, Strike, StructureBlock,
-    StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting, ThingsRow, TickedShot,
-    Tooltip, Touch, Transfer, TreeGrowth, UseResult, Verdict, Wearing, WorldInput,
+    Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, BedAnswer, Bedtime, BiomeRequest,
+    BlockClick, BlockHit, BlockKnock, BlockLift, BlockPick, BlockSurface, BlowAnswer, BodyClick,
+    BodyImpact, BodyPassage, Bolt, BoltSpawn, BookChange, BrokenBlock, Carried, CarveRequest,
+    ChunkArrival, ChunkRequest, Click, ClickGuess, Contact, CraftingGrid, DamageBlow, DealtHit,
+    Death, Deed, DigChange, DigStart, Dispensed, Dispensing, EffectMoment, Ending, EntityHit,
+    EntityLift, ExperienceDrop, FeaturePlace, Feeding, FluidOffer, FluidStore, Frame, GridCraft,
+    GuiEvent, HandUse, Happening, Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems,
+    ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, KeyboardEvent, Keyframe, Kill, Landing,
+    LaunchedShot, LiftedLoad, LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing,
+    MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, MovingThing, OldEntity, OldItem,
+    OldMachine, OwnClick, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass,
+    RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake,
+    ShownTaken, SlotAnswer, SlotEvent, SparedHit, StackClick, Stacked, Step, StoreMove, StoreTanks,
+    Strike, StructureBlock, StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting,
+    ThingsRow, TickedShot, Tooltip, Touch, Transfer, TreeGrowth, UseResult, Verdict, Waking,
+    Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -483,6 +484,18 @@ pub trait BlockHits: Mod {
 pub trait EntityHits: Mod {
     /// True takes the blow: nothing more comes of it. False lets the game go on.
     fn hit_entity(&mut self, hit: EntityHit) -> bool;
+}
+
+/// Has its say when players lie down, and hears when they get up, on the server: `run!(MyMod, sleep)`. The mod's
+/// world is `sleep-mod` (API 0.4.266), as `PlayerSleepInBedEvent` and `PlayerWakeUpEvent` of Forge.
+pub trait Sleep: Mod {
+    /// A click on a bed, before any rule of the game; the first answer of a mod but `Pass` holds.
+    fn lies_down(&mut self, bed: Bedtime) -> BedAnswer;
+
+    /// They are up again.
+    fn woke(&mut self, waking: Waking) {
+        let _ = waking;
+    }
 }
 
 /// Says what players may lift and carry about, on the server: `run!(MyMod, carries)`. The mod's world is
@@ -1397,6 +1410,7 @@ impl<M: Mod> State<M> {
 /// `item_predicates` (API 0.4.190), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229),
 /// `expiry`, `old_items` and `chunks` (API 0.4.232), `spared_hits` (API 0.4.239), `bone_meals`,
 /// `entity_hits`, `lightning`, `lying_ticks`, `web` and `window_ticks` (API 0.4.244), `frames` (API 0.4.259).
+/// `sleep` (API 0.4.266).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -2611,6 +2625,22 @@ macro_rules! __part {
 
         $crate::exports::entity_hits::export_entity_hits!(
             $component with_types_in $crate::exports::entity_hits
+        );
+    };
+    (sleep, $component:ident, $state:ident) => {
+        impl $crate::exports::sleep::exports::tachyon::api::sleep_handler::Guest for $component {
+            fn lies_down(bed: $crate::events::Bedtime) -> $crate::events::BedAnswer {
+                let pass = || $crate::events::BedAnswer::Pass;
+                $state.with(|m| m.call(|m| $crate::Sleep::lies_down(m, bed), pass))
+            }
+
+            fn woke(waking: $crate::events::Waking) {
+                $state.with(|m| m.call(|m| $crate::Sleep::woke(m, waking), || ()))
+            }
+        }
+
+        $crate::exports::sleep::export_sleep!(
+            $component with_types_in $crate::exports::sleep
         );
     };
     (stacking, $component:ident, $state:ident) => {

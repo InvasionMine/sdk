@@ -5,12 +5,50 @@
 # over the head, seen in first person too, leaning with the look as Better Combat's attacks (API
 # next). The key G of the client half swings at once on the player's own client and asks the server
 # half to swing for everyone else. Everyone with tachyon's client sees it; the game's client does not.
+# Beside them forms (API 0.4.266): /become wolf, /become bats and /become me, and /skin <name>.
 [mod]
 id = "emotes"
 name = "Emotes"
 version = "0.1.0"
-api = "^0.4.189"
+api = "^0.4.266"
 environment = "both"
 entry = "emotes.wasm"
 description = "Анимации тела игрока, как у playerAnimator: /wave машет рукой, /dance танцует до /emote stop, удар мечом и /slash — замах над головой, видный и от первого лица и с наклоном за взглядом, как у Better Combat; клавиша G замахивается сразу, не дожидаясь сервера"
 authors = ["tachyon"]
+
+# What /become makes of a player: a wolf that goes through a gap one block high, steps onto a whole
+# block and has a paw, and three bats without a hand.
+[[forms]]
+id = "wolf"
+mob = "minecraft:wolf"
+size = [0.6, 0.8]
+eye_height = 0.7
+camera_speed = 1.2
+held = false
+modifiers = [
+    { attribute = "minecraft:step_height", amount = 0.4 },
+    { attribute = "minecraft:movement_speed", amount = 0.3, operation = "add_multiplied_base" },
+]
+[forms.hand]
+rotation = [-20, 0, 30]
+shift = [-0.3, 0.1, -0.5]
+scale = [1, 1, 2]
+[forms.item]
+shift = [-0.4, 0.1, 0]
+rotation = [0, 0, -20]
+
+[[forms]]
+id = "bats"
+mob = "minecraft:bat"
+size = [0.3, 0.6]
+eye_height = 0.48
+held = false
+hand = { hidden = true }
+[[forms.also]]
+at = [0.7, -0.4, -0.3]
+scale = 0.8
+age = 2
+[[forms.also]]
+at = [-0.7, -0.4, -0.3]
+scale = 0.8
+age = 7

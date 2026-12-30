@@ -1478,6 +1478,22 @@ interface %world {
     /// the game against `neighborChanged`. One that came with a change beside it is not among them. Empty at
     /// any other time and on the client.
     newcomers: func() -> list<u32>;
+    /// Why a block ticks (API 0.4.266); more than one of them may be true of it.
+    flags tick-cause {
+        /// A random tick picked it (`random_ticks`).
+        random,
+        /// Something changed beside it (`neighbors`), as `neighborChanged` of the game.
+        beside,
+        /// The tick `schedule-tick` asked for was due, as `tick`.
+        due,
+        /// It came itself (`neighbors`), as `onPlace`.
+        came,
+        /// Another block took its place (`hears_gone`), as `onRemove`; the tick has the state it had.
+        gone,
+    }
+    /// While `block-handler.random-ticks` runs: why each of its ticks is there, in their order (API 0.4.266). Empty at any
+    /// other time and on the client.
+    tick-reasons: func() -> list<tick-cause>;
 
     /// The weather of a dimension (API 0.4.190).
     record weather-state {
@@ -1566,6 +1582,37 @@ interface %world {
     /// The difficulty at a block (API 0.4.191), as a mob that appears there gets it. None where nothing
     /// is loaded, and on the client.
     local-difficulty: func(dimension: identifier, pos: block-pos) -> option<place-difficulty>;
+    /// Lets only these players walk through the blocks at `places` as if they were not there, up to 32768 in a call;
+    /// with none of `players` nobody does any more (API 0.4.266). As `getCollisionShape` of a mod that asks who comes: the
+    /// wall of light its maker leaves through. Others, mobs and things meet the boxes the blocks have. It holds while
+    /// the same block stands there, whatever its state, until a mod changes it or the server stops; it is not saved: say
+    /// it again when the block's chunk is loaded. Player's own client in Tachyon knows of it at once, the game's own
+    /// runs into the block. How many of the places it was: those not loaded are left out. On the server only.
+    set-passers: func(dimension: identifier, places: list<block-pos>, players: option<list<string>>) -> result<u32, string>;
+
+    /// Has `block-hit-handler` hear the hits of players on every block, those of the game and of other mods as well
+    /// (API 0.4.266), as `PlayerInteractEvent.LeftClickBlock` of Forge and `AttackBlockCallback` of Fabric: whoever takes one
+    /// keeps the player from digging. The mod of the block is asked first, then these in load order, until one takes
+    /// it. In creative mode the client breaks the block at once and gets it back. Valid only during `init`.
+    hear-all-block-hits: func();
+
+    /// A village as the villagers make it (API 0.4.266): 26.3 has no list of them, raids too find theirs so.
+    record village {
+        /// The middle of the beds, jobs and bells its villagers have taken.
+        center: block-pos,
+        /// Blocks from there to the farthest of these, 32 at least.
+        radius: u32,
+        /// Beds that belong to somebody.
+        homes: u32,
+        /// Villagers within the radius now, in loaded chunks.
+        villagers: u32,
+    }
+    /// The village with a bed, a job or a bell of a villager nearest to a place, at most `distance` blocks away,
+    /// 128 at most (API 0.4.266), as `findNearestVillage` of old versions; what belongs to it lies within 64 blocks
+    /// of that one. What nobody has taken yet makes no village: villagers of a new one do in their first day. None
+    /// on the client. What players are worth there `living.reputation-of` tells for each villager.
+    village-near: func(dimension: identifier, pos: block-pos, distance: u32) -> option<village>;
+
     /// The structures with a piece that holds the place (a village, a fortress), as the
     /// `location_check` of advancements and loot sees them: only those whose start chunk is
     /// loaded. Empty on the client and where nothing is loaded. Since 0.4.80. Works in `place` of
@@ -1590,6 +1637,24 @@ interface %world {
     /// `feature-handler` for the nine chunks there are, whose structures of earlier steps
     /// stand already.
     structure-starts: func(dimension: identifier, chunk-x: s32, chunk-z: s32) -> list<structure-start>;
+
+    /// A piece of a structure (API 0.4.266).
+    record structure-piece {
+        /// The structure it belongs to: `minecraft:village_plains`.
+        structure: identifier,
+        /// The template of a piece of a pool, `minecraft:village/plains/streets/straight_01`; of several in one the
+        /// first. None for a piece the game builds by code and for one that places a feature.
+        template: option<identifier>,
+        /// The corners of its box, both inclusive.
+        %from: block-pos,
+        to: block-pos,
+        /// Quarter turns clockwise it was placed with, 0 to 3; 0 without a template.
+        turn: u8,
+    }
+    /// The pieces of the structures that start in a chunk, in the order they were made (API 0.4.266), as `Children` of a
+    /// `StructureStart`: the streets of a village, the rooms of a fortress. By chunk coordinates, as `structure-starts`,
+    /// and where that answers.
+    structure-pieces: func(dimension: identifier, chunk-x: s32, chunk-z: s32) -> list<structure-piece>;
 
     /// The block state that stands now for a block of a world of Minecraft 1.7.10 with mods of Forge, by the
     /// number it had there and its data value, 0 to 15 (API 0.4.232): `minecraft:spruce_log[axis=x]`, and for a

@@ -4,7 +4,7 @@
 id = "alchemy"
 name = "Alchemy"
 version = "0.1.0"
-api = "^0.4.153"
+api = "^0.4.266"
 environment = "server"
 entry = "alchemy.wasm"
 description = "Холод и Возвращение: свои эффекты, зелья, атрибут, тип урона и добавка к луту зимогоров"
@@ -58,6 +58,10 @@ damage_type = "chill"
 [effects.screen]
 shader = true
 alpha = 0.8
+# Everybody sees who is cold (API 0.4.266): blue, and more so with each level, in a crust of ice.
+[effects.look]
+overlay = "frost"
+tint = ["#c8e4ff", "#90c8ff"]
 
 # Only code: it ends where it began.
 [[effects]]

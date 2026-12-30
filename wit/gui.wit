@@ -369,6 +369,7 @@ interface catalog {
     /// Gives recipes their layouts, in place of all this mod gave before; at most 4096. Works while the mod
     /// runs, also over worlds, and grows `looks-version`. Fails, and changes nothing, when one breaks the
     /// rules. (API 0.4.244)
+    /// Slot coordinates can reach 262 pixels (API 0.4.264).
     set-recipe-layouts: func(layouts: list<recipe-layout>) -> result<_, string>;
 
     /// So many items of a tag (API 0.4.179).

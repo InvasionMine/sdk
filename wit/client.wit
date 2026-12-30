@@ -396,6 +396,11 @@ interface view {
     /// the mod draws its own. It stays until the next call, or until the player leaves the world. One for all
     /// mods: the last call counts. Ignored on the server.
     show-crosshair: func(shown: bool);
+    /// Where the frame of the chosen slot of the hotbar is (API 0.4.266): so many slots, 20 pixels each, from the first
+    /// one, left of it below 0, -32 to 32, as when the choice went on to what the mod draws beside the hotbar. With none
+    /// it is at the slot. What is held stays what it is. It stays until the next call, or until the player
+    /// leaves the world. One for all mods: the last call counts. Ignored on the server.
+    move-hotbar-frame: func(to: option<s32>);
     /// While a list is given, only these sounds start (API 0.4.244): no music and no click of a screen either. What
     /// plays at that moment stops for good. With `none` everything is heard again. It stays until the next call,
     /// or until the player leaves the world. One for all mods: the last call counts. Ignored on the server.

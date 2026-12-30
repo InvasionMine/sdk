@@ -16,6 +16,9 @@
 //! only because they are in creative mode (`spared-handler`). It says in chat which block lightning
 //! strikes (`lightning-handler`, API 0.4.244) and where the bolt spawned
 //! (`lightning-spawn-handler`, API 0.4.264).
+//! Who holds nothing but daylight against sleep lies down at noon in a red
+//! bed until evening, and in a black one nobody sleeps (`sleep-handler`, API 0.4.266). It hears hits on every block and
+//! lets nobody dig a lodestone (`world::hear_all_block_hits`, API 0.4.266).
 
 wit_bindgen::generate!({
     path: "../../wit",
@@ -33,6 +36,8 @@ wit_bindgen::generate!({
             include tachyon:api/lightning-mod@0.4.0;
             include tachyon:api/lightning-spawn-mod@0.4.0;
             include tachyon:api/spared-mod@0.4.0;
+            include tachyon:api/sleep-mod@0.4.0;
+            include tachyon:api/block-hit-mod@0.4.0;
             import tachyon:api/items@0.4.0;
         }
     ",
@@ -40,6 +45,7 @@ wit_bindgen::generate!({
     generate_all,
 });
 
+use exports::tachyon::api::block_hit_handler::{self, BlockHit};
 use exports::tachyon::api::dig_progress_handler::{self, DigChange};
 use exports::tachyon::api::handler::Guest;
 use exports::tachyon::api::happening_handler;
@@ -52,6 +58,7 @@ use exports::tachyon::api::portal_handler::{
     self, PortalAnswer, PortalExit, PortalKind, PortalTrip,
 };
 use exports::tachyon::api::shot_handler::{self, ShotAnswer, ShotHit, ShotTarget};
+use exports::tachyon::api::sleep_handler::{self, BedAnswer, BedWays, Bedtime, Waking};
 use exports::tachyon::api::spared_handler::{self, SparedHit};
 use exports::tachyon::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
 use tachyon::api::commands::{
@@ -1888,6 +1895,7 @@ impl Guest for Selftest {
         std::panic::set_hook(Box::new(|panic| {
             write(Level::Error, &panic.to_string().replace('\n', " "));
         }));
+        world::hear_all_block_hits();
         register(&CommandSpec {
             nodes: vec![
                 node(None, "selftest", None, true),
@@ -2267,6 +2275,36 @@ impl spared_handler::Guest for Selftest {
             "{} feel nothing of {} ({}) with {with}",
             hit.victim.name, hit.amount, hit.cause
         ));
+    }
+}
+
+impl block_hit_handler::Guest for Selftest {
+    /// Nobody digs a lodestone, though it is the game's.
+    fn hit(hit: BlockHit) -> bool {
+        hit.block == "minecraft:lodestone"
+    }
+}
+
+impl sleep_handler::Guest for Selftest {
+    /// Red beds are for the day, black ones for nobody.
+    fn lies_down(bed: Bedtime) -> BedAnswer {
+        match &*bed.block {
+            "minecraft:red_bed" if !bed.dark => BedAnswer::Sleep(BedWays {
+                until: Some(13_000),
+                monsters: true,
+            }),
+            "minecraft:black_bed" => BedAnswer::Refuse(Some(Text::Plain("Not this one".into()))),
+            _ => BedAnswer::Pass,
+        }
+    }
+
+    fn woke(waking: Waking) {
+        let how = match (waking.rested, waking.slept_through) {
+            (_, true) => "after the night",
+            (true, _) => "rested",
+            _ => "too early",
+        };
+        saw(format!("{} up {how}", waking.player.name));
     }
 }
 

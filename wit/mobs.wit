@@ -84,6 +84,16 @@ interface mobs {
     /// `other` is no raider or is in one already.
     take-raid-place: func(uuid: string, other: string) -> bool;
 
+    /// Gives a mob of any kind a player it serves without being tamed (API 0.4.266): one enslaved, charmed or summoned. It
+    /// never takes them for a target, whatever they did to it, and forgets at once what it had against
+    /// them. With `defends` it turns on who hurts them, whoever that is, as long as they are in its dimension; a mob with a
+    /// brain of the game (a piglin, a hoglin) only lets them be. `master` is the UUID of a player, online or not;
+    /// none frees the mob. It is not tamed by that: `owner-of` does not name them. Saved with the mob. False when
+    /// there is no such mob or `master` is no UUID. On the server only.
+    set-master: func(uuid: string, master: option<string>, defends: bool) -> bool;
+    /// The UUID of the player a mob serves by `set-master` (API 0.4.266).
+    master-of: func(uuid: string) -> option<string>;
+
     /// Whom the mob's goals attack, or nobody.
     set-target: func(uuid: string, target: option<string>) -> bool;
     /// One hit with the mob's attack damage and what it holds, with the swing of the arm,

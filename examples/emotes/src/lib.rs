@@ -11,6 +11,9 @@
 //! waiting for the server, and asks the server half over the mod's channel to swing for everyone
 //! else; the server's word of that swing does not start it again on the player's client.
 //!
+//! `/become wolf` and `/become bats` turn the player into another creature, a `[[forms]]` of `mod.toml` (API
+//! next), and `/become me` back; `/skin <name>` has it wear the skin of a player.
+//!
 //! Everyone with tachyon's client sees it; the game's client does not.
 
 use tachyon_sdk::api::game::{BodyAnimation, BodyFirstPerson, BodyLean, BodyOptions};
@@ -19,6 +22,8 @@ use tachyon_sdk::prelude::*;
 /// The layer of emotes, under that of blows.
 const EMOTE: &str = "emote";
 const BLOW: &str = "blow";
+/// The word for the player's own form and skin.
+const ME: &str = "me";
 /// What the client half asks of the server half over the channel.
 const SWING: &[u8] = b"slash";
 
@@ -118,6 +123,14 @@ impl Mod for Emotes {
         Command::new("emote", "Ends your emote")
             .then(literal("stop").runs())
             .register()?;
+        let forms = argument("form", ArgumentKind::Word).suggest(&["wolf", "bats", ME]);
+        Command::new("become", "Turns you into another creature")
+            .then(forms.runs())
+            .register()?;
+        let name = argument("name", ArgumentKind::Word).runs();
+        Command::new("skin", "Has you wear the skin of a player, or \"me\" your own")
+            .then(name)
+            .register()?;
         Ok(Self)
     }
 
@@ -163,11 +176,27 @@ impl Mod for Emotes {
     }
 
     fn command(&mut self, call: Invocation) -> Result<i32, String> {
+        let word = call.arguments.iter().find_map(|own| match &own.value {
+            commands::ArgumentValue::Text(word) => Some(word.as_str()),
+            _ => None,
+        });
         let player = call.player.ok_or("only players have a body")?;
         match call.command.as_str() {
             "wave" => game::play_body_animation(&player.uuid, &animation("wave", EMOTE, 0, 4))?,
             "dance" => game::play_body_animation(&player.uuid, &animation("dance", EMOTE, 0, 6))?,
             "slash" => swing(&player.uuid)?,
+            "become" => {
+                forms::set(&player.uuid, word.filter(|form| *form != ME))?;
+            }
+            "skin" => {
+                let skin = word.filter(|name| *name != ME).map(|name| forms::WornSkin {
+                    name: name.into(),
+                    skin: logins::fetch_skin(name),
+                    name_tag: true,
+                    own_model: false,
+                });
+                forms::wear_skin(&player.uuid, skin.as_ref());
+            }
             _ => {
                 let stopped = game::stop_body_animation(&player.uuid, EMOTE, 6);
                 return Ok(i32::from(stopped));

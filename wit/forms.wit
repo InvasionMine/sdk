@@ -1,0 +1,43 @@
+// Part of the package tachyon:api (its description is in api.wit): what players and mobs are drawn as.
+
+/// Another shape for players and mobs (API 0.4.266): a wolf, a bat, somebody else. Everybody with Tachyon's client sees it,
+/// whoever has it too, in the third person and in the inventory. Clients of the game see them as ever; the box and
+/// the attributes of a form hold for them all the same. All of it stays until it is changed: through death, other
+/// dimensions and restarts. On the client `of` and `skin-of` answer for whom this client sees, and nothing
+/// changes there.
+interface forms {
+    use logins.{skin};
+
+    /// Turns a player or a mob into a form of a mod, `<mod>:<id>` or `<id>` of this mod (`[[forms]]` in `mod.toml`), or
+    /// with none back into itself: its model with its own gait, its box and eyes, its attributes and the hand in the
+    /// first person are those of the form. Whether there is such a player or mob; an error for a form nobody has.
+    set: func(uuid: string, form: option<string>) -> result<bool, string>;
+    /// The id of the form somebody is in.
+    of: func(uuid: string) -> option<string>;
+
+    /// The skin of a player that somebody else wears.
+    record worn-skin {
+        /// Whose it is. Without `skin` it is that of the player online with this name, as it is now, else the
+        /// default skin that the name has on an offline server.
+        name: string,
+        /// As `logins.fetch-skin` gives it.
+        skin: option<skin>,
+        /// The name over a player's head is this one too.
+        name-tag: bool,
+        /// A mob keeps its own model and has the skin on it in place of its picture: a statue or a body whose model
+        /// is laid out as a skin is, 64 by 64.
+        own-model: bool,
+    }
+
+    /// Has a player or a mob wear the skin of a player, or with none its own. Without `own-model` a mob is then drawn with
+    /// the model of a player, with what it holds and wears, in the box of its kind; one in a form with a `mob` keeps the
+    /// looks of that, but for `minecraft:player`. False when nobody has this UUID and for an empty name.
+    wear-skin: func(uuid: string, skin: option<worn-skin>) -> bool;
+    /// The name whose skin somebody wears.
+    skin-of: func(uuid: string) -> option<string>;
+
+    /// Multiplies the colours of somebody's body by `0xAARRGGBB`, or with none leaves them: with an alpha below 255 one
+    /// sees through it, as through a ghost. What it wears and holds keeps its colours. False when nobody
+    /// has this UUID.
+    tint: func(uuid: string, color: option<u32>) -> bool;
+}

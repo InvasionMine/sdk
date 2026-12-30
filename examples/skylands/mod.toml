@@ -14,7 +14,7 @@
 id = "skylands"
 name = "Skylands"
 version = "0.1.0"
-api = "^0.4.232"
+api = "^0.4.266"
 environment = "server"
 entry = "skylands.wasm"
 description = "Летающие острова за рамкой из светокамня, туман, который течёт, якорь для чанков, святилища, которые строит код, и мир террас с биомами и пещерами, который код делает сам, с галереями, которые код прорубает, и арками, которые он ставит"
@@ -63,12 +63,14 @@ lying = true
 inside = "minecraft:water"
 
 # Mist flows as water does and stays apart from it. It is drawn with the game's water pictures in
-# its own colour.
+# its own colour. It is thin: beside its source it is half a block high, and it runs four blocks, each time an
+# eighth lower (API 0.4.266).
 [[fluids]]
 id = "mist"
 name = "Mist"
 color = "#d8e4ff"
 flows = "water"
+spread = { reach = 4 }
 bucket = "mist_bucket"
 
 # A gas (API 0.4.153): it goes up and gathers under ceilings, and there is only as much of it as was

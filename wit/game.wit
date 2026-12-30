@@ -475,6 +475,9 @@ interface game {
     /// also in other dimensions, until then, until the mod stops or the player leaves; it is not saved, so say it
     /// again when the player joins or comes. At most 64 mods in `except`. On the server only.
     forbid-flight: func(player: string, except: option<list<string>>) -> result<_, string>;
+    /// Gets a player out of bed (API 0.4.266), as the button of the sleep screen. False when they do not sleep. On the
+    /// server only.
+    wake-up: func(player: string) -> bool;
     /// The fluids a player stands on the top of (API 0.4.229), as the Evertide and Volcanite amulets
     /// of ProjectE let it.
     record fluid-walk {
@@ -687,6 +690,15 @@ interface game {
     /// dimensions until a mod takes it away or the player leaves; it is not saved, so give it
     /// again when the player joins. On the server only.
     set-fog: func(player: string, fog: option<fog>) -> result<_, string>;
+    /// A player sees through the eyes of another entity of its dimension for `ticks` (API 0.4.266), at most 72000, or with
+    /// none through its own again: a scrying orb, a familiar. Only the picture goes there, with the look of
+    /// the entity and without the hands: the body stays where it is, walks by its keys and is seen there,
+    /// and an item in use stays in use. The next call begins the time anew, so whoever calls it every
+    /// second with 60 ticks ends it by saying nothing. It ends as well when the entity is gone or the
+    /// player dies, leaves or changes the dimension, and does nothing while the client does not have the
+    /// entity: no chunks are sent for it. Only with Tachyon's client, and not for a spectator who looks
+    /// through somebody already. False when one of the two is not there.
+    look-through: func(player: string, entity: option<string>, ticks: u32) -> bool;
     /// How a player climbs walls; none when the player is not on the server. Since 0.4.98.
     climb-of: func(player: string) -> option<climb>;
     /// Whether an online player completed an advancement, or with `criterion` one criterion of

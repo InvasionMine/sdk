@@ -313,7 +313,8 @@ interface block-hit-handler {
     }
 
     /// True takes the hit: nothing is dug, and the player's client gets the block again. False
-    /// lets the game go on, as for any block.
+    /// lets the game go on, as for any block. Hits on blocks of the game and of other mods come here too for a mod
+    /// that asked for them in `init` (`world.hear-all-block-hits`, API 0.4.266).
     hit: func(hit: block-hit) -> bool;
 }
 

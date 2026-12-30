@@ -686,6 +686,62 @@ interface entity-hit-handler {
     hit: func(hit: entity-hit) -> bool;
 }
 
+/// Optional, on the server (API 0.4.266): players lie down and get up, as `PlayerSleepInBedEvent` and
+/// `PlayerWakeUpEvent` of Forge. The world `sleep-mod`.
+interface sleep-handler {
+    use types.{identifier, block-pos, player, text};
+
+    /// A click on a bed: one of the game, or a block of a mod with `[blocks.bed]`.
+    record bedtime {
+        player: player,
+        dimension: identifier,
+        /// The head of the bed.
+        pos: block-pos,
+        block: identifier,
+        /// It is dark enough to sleep: night or a thunderstorm.
+        dark: bool,
+    }
+
+    /// How a player sleeps whom a mod lets sleep.
+    record bed-ways {
+        /// The time of day the clock goes on to once enough players sleep, 0 to 23999: 13000 after a day in a
+        /// coffin. None: the morning, as after any night. Asked of the sleepers only when all of them have one; the
+        /// nearest counts.
+        until: option<u32>,
+        /// Monsters near the bed do not matter.
+        monsters: bool,
+    }
+
+    variant bed-answer {
+        /// The mods after this one are asked, then the game's own rules.
+        pass,
+        /// They stay up; the text, if any, shows over the hotbar. The bed does not set their spawn.
+        refuse(option<text>),
+        /// They sleep at any time of day and in every dimension, and nothing blows up. A bed that is taken, too far
+        /// away or with a block over it still refuses. Its rule for the spawn stays as it is.
+        sleep(bed-ways),
+    }
+
+    record waking {
+        player: player,
+        dimension: identifier,
+        /// The head of the bed, which may be gone.
+        pos: block-pos,
+        /// What is there now.
+        block: identifier,
+        /// They had slept the whole 100 ticks.
+        rested: bool,
+        /// The clock went on for them: enough players slept. The time is the new one already.
+        slept-through: bool,
+    }
+
+    /// Asked before anything else, also before a bed blows up in the Nether; not of who is dead or asleep. The first
+    /// answer that is not `pass` holds, in load order.
+    lies-down: func(bed: bedtime) -> bed-answer;
+    /// They are up again, beside the bed: by themselves, by a blow, in the morning, on leaving the game.
+    woke: func(waking: waking);
+}
+
 /// Optional, on the server (API 0.4.239): hits that do nothing to a player only because they are in
 /// creative mode. The game drops them before anybody hears of them, `event.entity-damage` and the
 /// handlers above too; armour of a mod whose own shield is spent in creative mode as well needs them, as

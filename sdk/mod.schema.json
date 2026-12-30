@@ -786,6 +786,14 @@
             "null"
           ]
         },
+        "copies": {
+          "default": null,
+          "description": "API 0.4.268: the game's block whose properties it has, as `Properties.ofFullCopy` of the game, when `like` only says how\nit behaves and what shape it is: hardness, sound, light, map colour, tool, slipperiness, whether anybody bumps into\nit, whether it stops light, redstone and mobs. The other fields go over it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "cracks": {
           "default": null,
           "description": "API 0.4.244: `false`: no cracks show on it while it is dug.",
@@ -844,7 +852,7 @@
         },
         "drops": {
           "default": null,
-          "description": "What breaking it drops: an item id; by default the block's own item. `none` drops nothing.\nA loot table in the mod's `data/` goes before this.",
+          "description": "What breaking it drops: an item id; by default the block's own item. `none` drops nothing.\nAPI 0.4.268: `itself` always drops one item of the block, also when it is blown up, and of a block two cells tall only the\nlower half does.\nA loot table in the mod's `data/` goes before this.",
           "type": [
             "string",
             "null"
@@ -1570,6 +1578,17 @@
             "null"
           ]
         },
+        "spike": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SpikeDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.268: `\"still\"`, for a block `like` `minecraft:pointed_dripstone`. It only stands where it was put: it joins all other\nblocks with this word and none without, does not fall or break when nothing holds it, does not grow and does not drip."
+        },
         "spreads": {
           "anyOf": [
             {
@@ -1669,6 +1688,17 @@
             }
           ],
           "description": "How it turns when placed (API 0.4.16)."
+        },
+        "twin": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TwinDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.268: it takes two cells, which a player places and breaks together: `[blocks.twin]`."
         },
         "uses": {
           "anyOf": [
@@ -2797,6 +2827,484 @@
       "required": [
         "max"
       ],
+      "type": "object"
+    },
+    "ChoiceCraftDef": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "default": null,
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sprite": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_all": {
+          "default": null,
+          "description": "The text while Shift is held.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_at": {
+          "default": null,
+          "description": "The middle of the text and its top.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ChoiceGridDef": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "default": null,
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "clip": {
+          "default": null,
+          "description": "What of the grid is seen: x, y, width, height.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "columns": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "glow": {
+          "default": null,
+          "description": "A colour over the item under the mouse, `#80ffffff`; without it the game's own light of slots.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reach": {
+          "default": null,
+          "description": "The first and the last pixel down where the mouse finds a place.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "rows": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sprite": {
+          "default": null,
+          "description": "A GUI sprite of 18 by 18 under each place.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "default": null,
+          "description": "Pixels a notch of the wheel scrolls.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ChoiceLookDef": {
+      "additionalProperties": false,
+      "properties": {
+        "craft": {
+          "$ref": "#/definitions/ChoiceCraftDef"
+        },
+        "grid": {
+          "$ref": "#/definitions/ChoiceGridDef"
+        },
+        "height": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "inventory": {
+          "default": null,
+          "description": "The first of the player's slots; the hotbar is 58 lower.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "inventory_label": {
+          "default": null,
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "marks": {
+          "default": null,
+          "description": "Colours over the player's slots while something is chosen, `#aarrggbb`: the slot itself, the same\nitem, all others.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "mode": {
+          "default": null,
+          "description": "The number of the mode chosen at first, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "modes": {
+          "description": "`[[choice_menus.look.modes]]`: buttons that say which blocks stand in the preview.",
+          "items": {
+            "$ref": "#/definitions/ChoiceModeDef"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "preview": {
+          "$ref": "#/definitions/ChoicePreviewDef"
+        },
+        "search": {
+          "default": null,
+          "description": "The text of the search: x, y, width, height.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "texture": {
+          "default": null,
+          "description": "A picture of 256 by 256, `chipped:textures/gui/container/workbench.png`; without it a plain panel.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "default": null,
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "width": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ChoiceMenuDef": {
+      "additionalProperties": false,
+      "description": "A menu without slots of its own: a click on a stack of the inventory lists what it may become, and one of\nthese takes its place, as many as there were.",
+      "properties": {
+        "blocks": {
+          "default": [],
+          "description": "Blocks that open the menu when used, whatever is in the hand. It has the name of the block.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "The path of the id, as for items; the menus of a mod share the ids.",
+          "type": "string"
+        },
+        "items": {
+          "default": [],
+          "description": "Items that open it from either hand. It has the name of the item.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "look": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ChoiceLookDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the window looks."
+        },
+        "recipes": {
+          "description": "The type of the recipes, a path of `[[recipe_types]]` or an id. Each ingredient of `ingredients` in\nsuch a recipe is a group, mostly a tag: every item of it becomes any other, one for one. An item of\nseveral ingredients has the items of all of them; an item of several recipes those of the first.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "recipes"
+      ],
+      "type": "object"
+    },
+    "ChoiceModeDef": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "description": "x, y, width, height.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "blocks": {
+          "description": "Where blocks stand: x, y up, z.",
+          "items": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "offset": {
+          "default": [
+            0,
+            0
+          ],
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "sprite": {
+          "description": "A GUI sprite; the one with `_highlighted` shows under the mouse.",
+          "type": "string"
+        },
+        "tooltip": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "sprite",
+        "blocks"
+      ],
+      "type": "object"
+    },
+    "ChoicePreviewDef": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "default": null,
+          "description": "The middle of the first block.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "edge": {
+          "default": null,
+          "description": "Pixels of an edge of a block, 1 to 128.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "lights": {
+          "default": null,
+          "description": "The two vectors a mod gives to `RenderSystem.setupGui3DDiffuseLighting`.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "pitch": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "tall": {
+          "default": null,
+          "description": "How far a door or another block of two halves is moved, in place of the `offset` of the mode.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "text": {
+          "default": null,
+          "description": "A line over the preview: a key of the language files.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_at": {
+          "default": null,
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "yaw": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
       "type": "object"
     },
     "ClicksDef": {
@@ -17898,6 +18406,16 @@
       ],
       "type": "object"
     },
+    "SpikeDef": {
+      "description": "How a block like pointed dripstone differs from it.",
+      "oneOf": [
+        {
+          "const": "still",
+          "description": "It only stands.",
+          "type": "string"
+        }
+      ]
+    },
     "SpreadDef": {
       "additionalProperties": false,
       "description": "`spread` of a fluid (API 0.4.244).",
@@ -19931,6 +20449,50 @@
       },
       "type": "object"
     },
+    "TwinDef": {
+      "additionalProperties": false,
+      "description": "The second cell of a block that takes two. It has to give way when the block is placed.",
+      "properties": {
+        "at": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/TwinSideDef"
+            }
+          ],
+          "description": "Where the other is, counted from `facing`; `right` is clockwise of it, seen from above."
+        },
+        "by": {
+          "description": "The one of its `properties` that says which of the two a cell is.",
+          "type": "string"
+        },
+        "values": {
+          "description": "Its values: of the cell the item is used at, and of the other.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "by",
+        "values"
+      ],
+      "type": "object"
+    },
+    "TwinSideDef": {
+      "description": "Where the second cell is.",
+      "enum": [
+        "right",
+        "left",
+        "ahead",
+        "behind",
+        "up",
+        "down"
+      ],
+      "type": "string"
+    },
     "UnitDef": {
       "additionalProperties": false,
       "description": "A unit amounts of a fluid are told in (API 0.4.179).",
@@ -20293,6 +20855,14 @@
             }
           ],
           "description": "API 0.4.244."
+        },
+        "invisible": {
+          "default": null,
+          "description": "API 0.4.268: `true`: no model is drawn in these states (`RenderShape.INVISIBLE`), as of the half of a block that the other\nhalf draws.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "light": {
           "default": null,
@@ -21044,6 +21614,13 @@
       "description": "Fluids of mods that burn (API 0.4.244): `[[burning_fluids]]`.",
       "items": {
         "$ref": "#/definitions/BurningFluidDef"
+      },
+      "type": "array"
+    },
+    "choice_menus": {
+      "description": "Menus in which a player picks what a stack becomes (API 0.4.268): `[[choice_menus]]`.",
+      "items": {
+        "$ref": "#/definitions/ChoiceMenuDef"
       },
       "type": "array"
     },

@@ -175,8 +175,6 @@ interface look-parts {
         grounded,
         /// As its model says it is held in the right hand of somebody else (`display.thirdperson_righthand`).
         in-hand,
-        /// As its model says it is seen in a slot (`display.gui`), its front to the south of the part (API 0.4.260).
-        in-slot,
     }
 
     /// A stack in place of a model, as item frames show it but at half its size: what is on belts and
@@ -384,6 +382,20 @@ interface look-parts {
     /// the end of the tick, of each part once. Returns how many were taken: those at a block that is
     /// not loaded, with a name or numbers that cannot be, or past 1024 parts at one block are not.
     set: func(parent: parent, edits: list<edit>) -> u32;
+
+    /// A stack in a part, seen as in a slot (API 0.4.265).
+    record slot-thing {
+        block: block-pos,
+        /// The part, as in `edit`.
+        name: string,
+        number: u32,
+        /// Its `stance` does not count.
+        thing: thing-part,
+    }
+
+    /// The same as `set` with `change.thing`, but each stack is seen as its model says it is in a slot
+    /// (`display.gui`), its front to the south of the part (API 0.4.265).
+    set-slot-things: func(parent: parent, things: list<slot-thing>) -> u32;
 
     /// Takes away everything set at a block; whether there was something.
     clear: func(parent: parent, block: block-pos) -> bool;

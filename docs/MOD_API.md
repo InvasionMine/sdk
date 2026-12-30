@@ -4611,7 +4611,6 @@ How a stack is held out.
 - `framed` — It stands before a wall, its front to the north of the part, as the item of a filter of Create: one that looks like a block 65/64 times `scale` as large, a flat one 33/64 times and 0.15 of that nearer to whoever looks at the wall.
 - `grounded` — As its model says it lies on the ground (`display.ground`); it stands.
 - `in-hand` — As its model says it is held in the right hand of somebody else (`display.thirdperson_righthand`).
-- `in-slot` — As its model says it is seen in a slot (`display.gui`), its front to the south of the part (API 0.4.260).
 
 ### record `thing-part`
 
@@ -4730,6 +4729,19 @@ Models that are built into the world as blocks are (API 0.4.244): clients mesh t
 ### `set: func(parent: parent, edits: list<edit>) -> u32`
 
 Changes parts, all in one call: at most 65536 edits, heard in their order. Clients are told at the end of the tick, of each part once. Returns how many were taken: those at a block that is not loaded, with a name or numbers that cannot be, or past 1024 parts at one block are not.
+
+### record `slot-thing`
+
+A stack in a part, seen as in a slot (API 0.4.265).
+
+- `block: block-pos`
+- `name: string` — The part, as in `edit`.
+- `number: u32`
+- `thing: thing-part` — Its `stance` does not count.
+
+### `set-slot-things: func(parent: parent, things: list<slot-thing>) -> u32`
+
+The same as `set` with `change.thing`, but each stack is seen as its model says it is in a slot (`display.gui`), its front to the south of the part (API 0.4.265).
 
 ### `clear: func(parent: parent, block: block-pos) -> bool`
 

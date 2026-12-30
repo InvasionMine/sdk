@@ -6682,6 +6682,10 @@ What the mouse of a player with an open menu carries (API 0.4.194); none when no
 
 Puts something else on the mouse of a player with an open menu, or nothing with air (API 0.4.194): what it carried is gone. For windows that do with it what no slot does, as a tank a bucket is emptied into. False without an open menu, and for a spectator, whose clicks the game does not carry out (API 0.4.229). Refused for an item nobody knows. On the server only.
 
+### `commit-menu-stacks: func(player: string, menu: identifier, player-slots: list<slot>, carried: option<item-stack>, machine-slot: option<tuple<block-ref, slot>>) -> result<bool, string>`
+
+Writes the player's slots, cursor and one machine slot together (API 0.4.262). The menu id must still match the open menu. The machine must be in the player's dimension. Player slot numbers are 0 to 35 and 99 (offhand). An absent cursor or machine leaves it alone. False for a missing player, another menu or a spectator. Invalid stacks, slots or repeated indices return an error. On false or error no stack changes. On the server only.
+
 ### `refuse-click: func(player: string) -> bool`
 
 Takes back the click that `changed` of `menu-slot-handler` is told of (API 0.4.174): the slots of the machine, the item or the player's menu of `[[player_menus]]` (API 0.4.229), the player's inventory, the block beside (`[machines.menu.side]`, API 0.4.255) and what the mouse carries are as they were before it, and the answer of `changed` counts for nothing. For slots whose rules only the code knows, what `accepts`, `most` and `when` cannot say. False outside of `changed`, and for a click that threw something out of the menu: that stays done. On the server only.

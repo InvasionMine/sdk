@@ -300,6 +300,13 @@ interface machines {
     /// emptied into. False without an open menu, and for a spectator, whose clicks the game does not
     /// carry out (API 0.4.229). Refused for an item nobody knows. On the server only.
     set-carried-stack: func(player: string, item: item-stack) -> result<bool, string>;
+
+    /// Writes the player's slots, cursor and one machine slot together (API 0.4.262). The menu id
+    /// must still match the open menu. The machine must be in the player's dimension. Player slot
+    /// numbers are 0 to 35 and 99 (offhand). An absent cursor or machine leaves it alone.
+    /// False for a missing player, another menu or a spectator. Invalid stacks, slots or repeated
+    /// indices return an error. On false or error no stack changes. On the server only.
+    commit-menu-stacks: func(player: string, menu: identifier, player-slots: list<slot>, carried: option<item-stack>, machine-slot: option<tuple<block-ref, slot>>) -> result<bool, string>;
     /// Takes back the click that `changed` of `menu-slot-handler` is told of (API 0.4.174): the slots of
     /// the machine, the item or the player's menu of `[[player_menus]]` (API 0.4.229), the player's
     /// inventory, the block beside (`[machines.menu.side]`, API 0.4.255) and what the mouse carries are as they

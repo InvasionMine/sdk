@@ -90,6 +90,14 @@ interface skies {
     /// The sky is that of the game again, in all dimensions.
     clear: func();
 
+    /// From an eye below this height the lower half of the sky of a dimension is black (API 0.4.269): 63 in the game, the
+    /// bottom of the world in a superflat one. `none` leaves it to the game. It needs no drawing, `clear` takes it
+    /// back too. At most 8 dimensions of a mod, together with those of `set-dark-edges`.
+    set-horizon: func(dimension: identifier, height: option<f32>) -> result<_, string>;
+    /// Whether the edges of the screen darken in this dimension with the darkness at the eye (API 0.4.269), as they do in
+    /// the game. They still redden at the border of the world. `clear` brings them back.
+    set-dark-edges: func(dimension: identifier, darken: bool) -> result<_, string>;
+
     /// A dimension that shows through a portal now, and where the eye is in it: carried through the nearest portal
     /// that leads there.
     record beyond {

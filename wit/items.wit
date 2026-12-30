@@ -242,6 +242,10 @@ interface items {
     /// that lets one of the item fly out all the same. The smoke stays. False, and nothing happens,
     /// at any other time and on the client.
     fail-dispense: func() -> bool;
+    /// Called while the mod answers `dispense-handler.dispense` (API 0.4.269): the dispenser makes no sound of its own,
+    /// as a `DefaultDispenseItemBehavior` that overrides `playSound` and plays its own; without `smoke` it
+    /// puffs none either (`playAnimation`). False, and nothing happens, at any other time and on the client.
+    hush-dispense: func(smoke: bool) -> bool;
     /// A number of its own of the item in a slot (`values` of `[items.inventory]`), which
     /// buttons and number fields of its menu set: 0 until set. None when the slot holds no item
     /// with such a number. Since 0.4.95.
@@ -662,7 +666,7 @@ interface dispense-handler {
     use types.{identifier, block-pos, direction, item-stack};
 
     /// A dispenser fires an item of the mod, or (API 0.4.244) any item at a block of the mod with
-    /// `dispensed = true`.
+    /// `dispensed = true`, or (API 0.4.269) an item that `dispenses` of `mod.toml` names.
     record dispensing {
         dimension: identifier,
         /// The dispenser.

@@ -788,6 +788,21 @@ How heavy boots move a player in lava (API 0.4.244), each part 0 to 2: what its 
 
 Lets a player or a mob walk on the bottom of water instead of floating and swimming, or with none lets it move as in the game (API 0.4.244): in each tick in water, after the keys are read and before the player moves. It neither sprints nor begins to swim there and hears no sounds of being under water; one that swims already goes on. Not for spectators, in flight or while it rides. Only Tachyon's client walks so. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. A mob is moved by the server, whatever client looks at it; give it again when `equipment-changed` comes for a loaded mob (`living.watch-first-outfits`). On the server only.
 
+### record `tread`
+
+What the ground and water do to who walks (API 0.4.269).
+
+- `free: bool` — No block slows the player, lowers its jump, lets it slide or holds it as a cobweb does: soul sand, honey, ice, slime and berry bushes are as stone and air to it.
+- `water: bool` — Still water carries it, half a block above the bottom of its top block, as lava carries a strider: it walks and jumps there as on land, and a fall ends there without harm. It sinks while it sneaks, and from more than 0.4 blocks of water it comes up only by swimming. It sprints there only with `free`.
+
+### `set-tread: func(player: string, tread: option<tread>) -> result<_, string>`
+
+Changes what slows a player and what holds it, or with none lets it walk as in the game (API 0.4.269): the boots of a mod nothing holds back, and those that walk on water. Only Tachyon's client walks so. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves, also in other dimensions; it is not saved, so give it again when the player joins. On the server only.
+
+### `set-walk-tiring: func(player: string, times: f32) -> result<_, string>`
+
+How many times as much as in the game the ways and the jumps of a player tire it (API 0.4.269), 0 to 100: 0.5 for one who gets twice as far on a meal, 1 as in the game. What it does besides, digging, fights and healing, tires as ever. One for all mods: the last call counts. It lasts and ends as `set-tread`. On the server only.
+
 ### record `jetpack-boost`
 
 What a key more gives a jetpack while the player holds it and there is fuel for it (API 0.4.226).
@@ -1081,6 +1096,14 @@ Blocks and everything else that has a place. Blocks are only read and changed in
 - `motion-blocking` — The highest block that is solid or holds a fluid.
 - `motion-blocking-no-leaves` — The same without leaves.
 
+### record `random-state`
+
+Where a random of the game's features stands (API 0.4.269), see `feature-random`: the two halves of its xoroshiro128++, and the second of the last two gaussians when nobody has taken it yet.
+
+- `low: s64`
+- `high: s64`
+- `spare: option<f64>`
+
 ### record `light-level`
 
 - `block: u8` — Light of torches, lava and the like, 0 to 15.
@@ -1336,7 +1359,7 @@ What the rays of an explosion did (API 0.4.226).
 
 ### `block-kinds: func(dimension: identifier, from: block-pos, to: block-pos) -> result<list<string>, string>`
 
-The kinds of blocks in a box (API 0.4.226), up to 1024 blocks along each axis. Parts that are not loaded are left out, and there may be some that stand just beside it or no longer.
+The kinds of blocks in a box (API 0.4.226), up to 1024 blocks along each axis. Parts that are not loaded are left out, and there may be some that stand just beside it or no longer. On the client since API 0.4.269, for the dimension it is in.
 
 ### `cast-blast: func(dimension: identifier, blast: ray-blast) -> result<ray-outcome, string>`
 
@@ -1433,7 +1456,7 @@ How somebody who is not there clicks to place a block (API 0.4.244).
 
 ### `click-as: func(player: string, hand: hand, pos: block-pos, face: direction, point: vec3, only-block: bool) -> bool`
 
-A right click of a player on a block (API 0.4.194), as if their client had sent it, at any distance and in the player's dimension: the event `block-interact` for other mods, the block, then the item in `hand`; what comes of it costs the player what it costs in the game, and the arm swings. `face` and `point`, in world coordinates, are where they click. With `only-block` only the block itself answers, as a chest that opens or a bush that gives its berries: neither the event nor the item, and the arm rests. The mod that asks is busy and hears nothing of it: what its own items and blocks do with the click it does itself, before or after it asks (before API 0.4.195 such a click was done again in the next tick). Whether something came of it. On the server only.
+A right click of a player on a block (API 0.4.194), as if their client had sent it, at any distance and in the player's dimension: the event `block-interact` for other mods, the block, then the item in `hand`; what comes of it costs the player what it costs in the game, and the arm swings. `face` and `point`, in world coordinates, are where they click. With `only-block` only the block itself answers, as a chest that opens or a bush that gives its berries: neither the event nor the item, and the arm rests; since API 0.4.269 also for a player who sneaks with something in hand. The mod that asks is busy and hears nothing of it: what its own items and blocks do with the click it does itself, before or after it asks (before API 0.4.195 such a click was done again in the next tick). Whether something came of it. On the server only.
 
 ### record `stand-in`
 
@@ -1602,6 +1625,10 @@ Merges an SNBT compound into the block entity's data, as `/data merge block` doe
 
 Makes the land from one corner to the other another biome (API 0.4.166), as `/fillbiome` does: taint that creeps, land that is cleansed. Biomes lie in cells of 4×4×4 blocks, so whole cells change, those of both corners too; at most 32768 cells in a call. With `replaces`, ids and `#tags` of biomes, only cells with one of those change. How many cells changed; players who see them hear of it at once, in one packet a call, so many cells in one call are better than many calls. Refused for a biome nobody knows and where a chunk is not loaded. On the server only. `place` of `feature-handler` may ask it as well (API 0.4.232): the cells change with the blocks of the feature, `biome` tells the old one until then, and only biomes the dimension's generator has are known there: those of its biome source and of `[[world_biomes]]`.
 
+### `leave-entity: func(dimension: identifier, pos: vec3, entity: string) -> result<_, string>`
+
+Leaves an entity in the land that `place` of `feature-handler` puts a feature on (API 0.4.269): the wraith of a graveyard, the ravens of a monolith. `entity` is its type and what it is saved as, `minecraft:armor_stand{Rotation:[90f,0f]}`; a mob stays there for good only with `PersistenceRequired:1b`. It comes into the world with the chunk, and only if the feature puts blocks. At most 256 for one place, in the nine chunks around it. One that grows from a sapling leaves none. Anywhere else it is refused: `entities.spawn` is for that.
+
 ### `generated-biome: func(dimension: identifier, pos: block-pos) -> option<identifier>`
 
 The biome the world's generator puts into the cell of 4×4×4 blocks a place is in (API 0.4.232), whatever stands there now: what a land that was changed was before (`getBiomeGenAt` of 1.7.10, `BiomeSource.getNoiseBiome`). In a world made by another version it is what today's generator would put. None for a dimension that is not there and one without a generator, and on the client. Works in `place` of `feature-handler` too.
@@ -1609,6 +1636,18 @@ The biome the world's generator puts into the cell of 4×4×4 blocks a place is 
 ### `generated-height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>`
 
 The y above the highest block of a column that counts for the heightmap, as the generator's noise makes it, before its surface, caves, structures and features, whatever stands there now and whether or not it is loaded (API 0.4.244; `ChunkGenerator.getBaseHeight` of the game). It is worked out anew on every call, so keep what you ask for again. None for a dimension that is not there and one without a generator, and on the client. Works in `place` of `feature-handler` and in `carve` of `carver-handler` too, for any column of their dimension.
+
+### `terrain-height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>`
+
+The y above the highest block of a column as the land was before anything was put on it (API 0.4.269): with its surface and its caves, without structures, trees and what else came later (`WORLD_SURFACE_WG` and `OCEAN_FLOOR_WG` of the game). Only `world-surface` and `ocean-floor` are kept, and only code that puts something on the land may ask: `place` of `feature-handler` and `build` of `layout-handler`, for the chunks around them. None for the others and everywhere else: the game forgets it when a chunk is done.
+
+### `feature-random: func() -> option<random-state>`
+
+Where the random that the game draws the features of a chunk from stands (API 0.4.269), while `place` of `feature-handler` runs; none everywhere else. A feature of the game goes on drawing from it, and its placement draws the next place after that. A mod whose feature has to stand block for block where the one of the original does, with everything after it, takes the state, draws as the original does (`WorldgenRandom`: every number of the high bits of xoroshiro128++) and gives it back with `leave-feature-random`. For the rest `random` of `feature-place` is enough.
+
+### `leave-feature-random: func(state: random-state)`
+
+Gives the random back as the feature leaves it (API 0.4.269), also of a feature that puts nothing. Without it the game goes on as if the feature had drawn one number. Does nothing outside `place` of `feature-handler`.
 
 ### `seed: func() -> s64`
 
@@ -1817,7 +1856,7 @@ The boxes of a block state, for `shape-of`: each the corners of the least and th
 
 ### `shape-of: func(state: string) -> option<state-shape>`
 
-The boxes of a block state wherever it stands (API 0.4.244), as at the place 0 0 0 with nothing around it: a block nobody has put down yet can be asked for its shape. What a machine makes of its own shape (`machines.set-part-boxes`) is not in it. None for a block nobody knows. The state and the side as for `block-info`.
+The boxes of a block state wherever it stands (API 0.4.244), as at the place 0 0 0 with nothing around it: a block nobody has put down yet can be asked for its shape. What a machine makes of its own shape (`machines.set-part-boxes`) is not in it. None for a block nobody knows. The state and the side as for `block-info`. Works in `place` of `feature-handler` and in `build` of `layout-handler` too (API 0.4.269).
 
 ### `map-color: func(state: string) -> option<u8>`
 
@@ -2219,6 +2258,10 @@ Whether rain falls on a block now (`isRainingAt`, API 0.4.190): it rains, nothin
 
 A bolt of lightning at a place, as `/summon minecraft:lightning_bolt` (API 0.4.229), where the game would not draw it to a lightning rod: it lights fires on normal and hard, burns and hurts what is near, which may turn into another mob, strikes the block under it (a rod there is powered, copper gets clean), and players within 256 blocks see and hear it. With `visual-only` it lights nothing and hurts nobody (`setVisualOnly`). `cause` is an online player as `setCause` makes it: whatever the bolt strikes counts for its advancement trigger `channeled_lightning`, while the player is in the bolt's dimension; the bolt hurts on nobody's behalf all the same. The UUID of the bolt; an error for a dimension or a chunk that is not loaded, a place outside the world, or a `cause` that is no player online. On the server only.
 
+### `bolt-spares: func(bolt: string, who: list<string>, items: bool) -> bool`
+
+Whom a bolt of lightning leaves alone (API 0.4.269), as a mod for NeoForge does by cancelling `EntityStruckByLightningEvent`: entities with these UUIDs, players among them, neither burn nor get hurt nor turn into others, and with `items` no item on the ground and no experience orb does. It takes the place of what was asked for this bolt before. Call it right after `strike-lightning`, or from `lightning-handler` for any other bolt: the bolt hits nobody before that. Its fires burn everybody. False for a bolt that is not there, and on the client.
+
 ### `apply-lightning: func(dimension: identifier, bolt: string, targets: list<string>) -> result<u32, string>`
 
 Applies `Entity.thunderHit` to selected living entities using a bolt before its first tick (API 0.4.264). Pass its UUID from `strike-lightning` or `lightning-spawn-handler`. Dead, absent and repeated targets are skipped. A visual-only bolt hits nobody. At most 1024 target UUIDs. Returns how many entities the call reached. On the server only.
@@ -2330,6 +2373,40 @@ A mark of a mod on a map of the game (API 0.4.244).
 
 Puts a mark on a map under a key of this mod, in place of the one it had, or takes it away with `none` (API 0.4.244), as a map clicked on a banner has the banner. It is saved with the map and shows in the hand and in a frame, to our clients only. False for no such map, for a place off the map, for a map with 256 marks and markers and when there is none to take away, and on the client. Fails for a size or an id that can not be.
 
+### `center-map: func(map-id: s32, x: s32, z: s32) -> bool`
+
+Puts the middle of a map at this very place (API 0.4.269): a new one has it on the grid of the game's maps. What is drawn on it stays where it is on the paper. False for no such map and on the client.
+
+### record `map-heights`
+
+The heights a map shows, for `bound-map` (API 0.4.269).
+
+- `low: f64` — The lowest place that is on it.
+- `high: f64` — The lowest above it.
+
+### `bound-map: func(map-id: s32, heights: option<map-heights>) -> bool`
+
+Whose feet are out of these heights has the round mark of who is off the map, in place of the arrow (API 0.4.269): a map of one floor of a maze. Saved with the map; `none` takes it back. False for no such map and on the client.
+
+### `own-map: func(map-id: s32, only-mods: bool) -> bool`
+
+Whether only mods draw on a map (API 0.4.269): the land around who holds it stays off it, held as an item of the game and by `hold-map` too. Saved with the map. False for no such map and on the client.
+
+### record `map-facts`
+
+What a map is of, for `map-info` (API 0.4.269).
+
+- `dimension: identifier`
+- `x: s32` — The block in the middle.
+- `z: s32`
+- `scale: u8` — A pixel is `1 << scale` blocks wide.
+- `locked: bool` — Locked on a cartography table, or made so: it does not change any more.
+- `heights: option<map-heights>` — As `bound-map` set them.
+
+### `map-info: func(map-id: s32) -> option<map-facts>`
+
+What a map is of (API 0.4.269). None for no such map and on the client.
+
 ### `map-colors: func(map-id: s32) -> option<list<u8>>`
 
 The 128 by 128 colours of a map, row after row; none for no such map. Since 0.4.90.
@@ -2353,7 +2430,7 @@ Which land a map shows, by its `minecraft:map_id` (API 0.4.260). None for no suc
 
 ### `world-spawn: func() -> option<tuple<identifier, block-pos>>`
 
-Where the world sets new players down (API 0.4.244), as `/setworldspawn` sets it: the dimension and the block. On the server; none on the client, whose compasses know it by themselves.
+Where the world sets new players down (API 0.4.244), as `/setworldspawn` sets it: the dimension and the block. On the server; none on the client, whose compasses know it by themselves. Code that makes the land may ask it too (API 0.4.269): `place` of `feature-handler`, `carve` of `carver-handler`, `lay` and `build` of `layout-handler`. There it is 0, 0, 0 of the overworld while a new world has none yet, as in the game.
 
 ### record `biome-facts`
 
@@ -2418,6 +2495,10 @@ The biomes of many columns, as `poll-biome-map` has them (API 0.4.244).
 ### `start-biome-map: func(dimension: identifier, y: s32, xs: list<s32>, zs: list<s32>) -> result<u64, string>`
 
 Asks what `generated-biome` tells for the height `y` in every column of `xs` and `zs`, all at once and on another thread, and returns the handle for `poll-biome-map` (API 0.4.244): for maps of a world. There are at most 262144 columns, and at most 32 maps and searches of a mod run at once; they share half of the server's cores with the biome searches. On the server only.
+
+### `start-ragged-biome-map: func(dimension: identifier, y: s32, xs: list<s32>, zs: list<s32>) -> result<u64, string>`
+
+The same as `biome` has them for a place in a land that is there (API 0.4.269), with the ragged edges of the biomes in place of the cells of four blocks: the magic map of the Twilight Forest.
 
 ### `poll-biome-map: func(handle: u64) -> result<option<biome-map>, string>`
 
@@ -2606,7 +2687,11 @@ The entity's data as SNBT: all of it with an empty path, or what an NBT path (`a
 
 ### `merge-data: func(uuid: string, data: string) -> result<_, string>`
 
-Merges an SNBT compound into the entity's data, as `/data merge entity` does. Players refuse.
+Merges an SNBT compound into the entity's data, as `/data merge entity` does. Players refuse. `DeathLootTable` and `DeathLootTableSeed` name the loot of a living mob since API 0.4.269.
+
+### `given-data: func(uuid: string) -> option<string>`
+
+What an entity of a mod was given that the game has no name for, as an SNBT compound: the other keys of `/summon`, `/data merge entity`, a spawner, a spawn egg, a structure or a world an original of the mod saved (`{AgeTicks:240000,Gender:1b}`), for the mod to read under the names it knows. Told once: what was read is gone, and it is not saved. Read it when the entity appears. API 0.4.269.
 
 ### `set-custom-data: func(uuid: string, data: option<string>) -> result<_, string>`
 
@@ -2745,6 +2830,14 @@ What a kind of entity is (API 0.4.229), one of the game or of a mod: `minecraft:
 
 Sets that time (API 0.4.179), 200 at most: 0 lets the next hit land in full at once. False for what is not there or does not live, and on the client.
 
+### `invulnerable-time: func(uuid: string) -> option<u32>`
+
+The ticks nothing at all hurts an entity or a player yet (`invulnerableTime` of the game since 26.x, which is not the time after a hit: that is `hurt-cooldown`). While it lasts mobs do not take it for an enemy (`canBeSeenAsEnemy`), so those that were after it give up. None for what is not there. On the server only. API 0.4.269.
+
+### `set-invulnerable-time: func(uuid: string, ticks: u32) -> bool`
+
+Sets that time, 200 at most: for a shield of a mod that broke and leaves a moment of peace. False for what is not there, and on the client. API 0.4.269.
+
 ### `attack: func(player: string, target: string, hand: hand) -> result<bool, string>`
 
 A player attacks `target` as with the attack key, with what `hand` holds (API 0.4.179), for the off-hand blows of Tinkers' Construct: the attribute modifiers of that item for the main hand take the place of those of the main hand's, its enchantments act, it sweeps and hits critically as the game decides, wears, and the hand swings for everyone. The strength of the blow comes from that hand's own time since its last blow: the main hand's is the game's, the off hand's the engine keeps (both are full again after `1 / attack_speed` seconds). How far the player reaches the mod decides: the target may be up to 64 blocks away. Whether it hurt; an error for one who is not online, dead or a spectator, a target that is gone, in another dimension, farther away, the player itself or an item, an arrow or a trident. On the server only.
@@ -2832,6 +2925,10 @@ Strikes a projectile back (API 0.4.251), as a blow of a player does (`Projectile
 ### `spin-attack: func(player: string, ticks: u32) -> bool`
 
 API 0.4.194: a player spins for `ticks` as with a trident of Riptide (`startAutoSpinAttack` of 1.20), and strikes the first living thing it touches as with a click: with what it holds in the main hand. It does not move by that: give it a velocity. Every client sees the spin. 0 ends one. False for nobody online and for more than 1200 ticks; nothing on a client.
+
+### `spin-attack-with: func(player: string, ticks: u32, damage: f32, off-hand: bool) -> bool`
+
+API 0.4.269: a player spins for `ticks` with what is in a hand, as `startAutoSpinAttack(ticks, damage, stack)` of 1.21 has them do for a trident of Riptide: the first living thing they touch is struck for `damage` (8 for a trident) and the enchantments of what spins, and they bounce off it. It does not move them by that: give them a velocity before, and lift them off the ground with `move-by`, for the ground would slow them. Every client sees the spin; `spin-attack` with 0 ends it. False for nobody online, for no ticks and more than 1200, and for damage below zero; nothing on a client.
 
 ### `move-by: func(uuid: string, delta: vec3) -> option<vec3>`
 
@@ -3226,6 +3323,10 @@ Makes a flying projectile of `[[projectiles]]` like a snowball go off near `targ
 
 Makes a flying projectile of `[[projectiles]]` like a snowball go off in so many ticks, whatever the `fuse` of its entry says and even after water put it out (API 0.4.226). Not saved. False when it is gone or like an arrow, and on the client.
 
+### `fly-through: func(projectile: string, ticks: u32) -> bool`
+
+For so many ticks from now a flying projectile of `[[projectiles]]` goes through blocks, whatever the `through_blocks` of its entry says (API 0.4.269); 0 makes it meet them from now on. For what comes back to its thrower through walls after it struck something. It still hits whom it meets. Not saved. False when it is gone or like an arrow, and on the client.
+
 ### record `tuning`
 
 What one flying projectile of `[[projectiles]]` does otherwise than its entry says, as the fields of the same names; what is absent stays as it was. Since 0.4.89.
@@ -3457,6 +3558,18 @@ A boat or a minecart rocks as after a blow that left so much damage on it, 0 to 
 ### `lean: func(cart: string) -> f32`
 
 How far a minecart that shakes leans to its side now, in degrees, as clients draw it (API 0.4.244): for what a mod draws on it. 0 for one that stands straight and for what is no minecart.
+
+### record `seat`
+
+Where one rider sits (API 0.4.269).
+
+- `at: vec3` — From the feet of what it rides, in blocks whatever its `scale`: to its left, up and forward. It turns with the body. The rider comes there as to the `seat` of `[[entities]]`: a player's feet are 0.6 lower.
+- `steers: bool` — This player steers it, when it is a mob with `steered = "code"`: its client moves the mob, as the mod's `steer-handler` says there. Of several the first one does; without any nobody steers it, and the mob goes by itself.
+- `stays: bool` — Who gets off is where they sat, up on the mob, and falls from there: off the back of a dragon, out of its jaws. With their eyes in a block there they are a block over its feet. False: beside it, as with a cow.
+
+### `set-seat: func(vehicle: string, rider: string, seat: option<seat>) -> bool`
+
+Seats who rides `vehicle`, a mob or a player, somewhere else than its own seats are (API 0.4.269), and says who steers it. It lasts until the rider gets off or the next call; none takes it back. Clients see a seat go to its new place in 3 ticks, so it may move every tick. Not saved. False when the rider does not ride it, or a number is farther than 64.
 
 ## Интерфейс `launch-handler`
 
@@ -6307,6 +6420,10 @@ API 0.4.191: called while the mod answers `item-handler.used` of its item in a p
 
 Called while the mod answers `dispense-handler.dispense` (API 0.4.229): the dispenser clicks as it fails, whatever the answer is, as after `setSuccess(false)` of an `OptionalDispenseItemBehavior` that lets one of the item fly out all the same. The smoke stays. False, and nothing happens, at any other time and on the client.
 
+### `hush-dispense: func(smoke: bool) -> bool`
+
+Called while the mod answers `dispense-handler.dispense` (API 0.4.269): the dispenser makes no sound of its own, as a `DefaultDispenseItemBehavior` that overrides `playSound` and plays its own; without `smoke` it puffs none either (`playAnimation`). False, and nothing happens, at any other time and on the client.
+
 ### `value: func(owner: owner, index: s32, name: string) -> option<s32>`
 
 A number of its own of the item in a slot (`values` of `[items.inventory]`), which buttons and number fields of its menu set: 0 until set. None when the slot holds no item with such a number. Since 0.4.95.
@@ -6612,7 +6729,7 @@ Optional, on the server (API 0.4.130): what a dispenser does with the items of t
 
 ### record `dispensing`
 
-A dispenser fires an item of the mod, or (API 0.4.244) any item at a block of the mod with `dispensed = true`.
+A dispenser fires an item of the mod, or (API 0.4.244) any item at a block of the mod with `dispensed = true`, or (API 0.4.269) an item that `dispenses` of `mod.toml` names.
 
 - `dimension: identifier`
 - `pos: block-pos` — The dispenser.
@@ -8003,6 +8120,62 @@ A grid whose recipe is found.
 
 What the grid makes; none makes nothing. What stays in the cells (a bucket, an item with `crafting_remainder`) the engine sees to, whatever the answer.
 
+## Интерфейс `station-handler`
+
+What grindstones and anvils make where the code of a mod says it (API 0.4.269), as `GrindstoneEvent`, `AnvilUpdateEvent` and the item methods `getXpRepairRatio`, `isRepairable` of Forge and NeoForge do.  Both are asked whenever the slots change, before the game's own rules, with everything that lies there; mods in load order until one does not `pass`. Answer from the question alone and change nothing of the mod's own: nobody may ever take what is shown. The player takes the very stack that was shown. It runs without the world, as `crafting-handler` does: what the code asks of the game gets nothing back. A mod in a call of its own, over its budget for the tick or crashed passes, and so does an answer with an unknown item or component; the log says so.
+
+### record `grinding`
+
+What lies in a grindstone; an empty slot is air with count 0.
+
+- `top: item-stack`
+- `bottom: item-stack`
+
+### record `ground`
+
+What a grindstone makes. Taking it uses up both slots whole.
+
+- `result: item-stack`
+- `experience: option<u32>` — Points of the orbs that fall out; none as the game counts them, by the enchantments of both slots, curses aside.
+- `gives: list<item-stack>` — What the player gets besides, when the result is taken: into the inventory, and at the feet what does not fit.
+
+### variant `grinds`
+
+The answer about a grindstone.
+
+- `pass` — The game's own rules.
+- `nothing` — It makes nothing.
+- `made(ground)`
+
+### record `forging`
+
+What lies in an anvil; the left slot is never empty, the right one may be air with count 0.
+
+- `left: item-stack`
+- `right: item-stack`
+- `name: option<string>` — The name typed, if any; empty takes the name off.
+- `creative: bool` — The player pays nothing, as in creative.
+
+### record `forged`
+
+What an anvil makes.
+
+- `result: item-stack`
+- `cost: u32` — In levels, at least 1: the anvil gives nothing away for free. From 40 up the window calls it too expensive outside creative, as the game does, but it can be taken.
+- `uses: u32` — How many of the right slot it uses up; 0 leaves them. The left slot is always used up.
+
+### variant `forges`
+
+The answer about an anvil.
+
+- `pass` — The game's own rules.
+- `nothing` — It makes nothing.
+- `made(forged)`
+
+### `grind: func(what: grinding) -> grinds`
+
+### `forge: func(what: forging) -> forges`
+
 ## Интерфейс `ingredient-handler`
 
 Ingredients of recipes of the game's types that the code of a mod tests (API 0.4.190), as the `Ingredient`s of Forge and NeoForge mods with their own serializers: an object with a `type` in the namespace of the mod (`{"type": "tconstruct:no_container", "match": [...]}`), or `{"type": "tachyon:code", "code": "<mod>:<name>", ...}`, anywhere an ingredient of a crafting table, a furnace, a stonecutter or a smithing table stands, inside the ingredients of NeoForge (`neoforge:compound`, `difference`, `intersection`) too. The engine asks the mod of the namespace; without one the ingredient takes nothing.  `items` is asked once per ingredient each time the data is read: the items the recipe book, the catalogue and `recipes.needs-of` show for it, and those the engine asks `matches` about; a stack of another item does not fit. Both run without the world, as `crafting-handler` does: what the code asks of the game gets nothing back. A mod busy in a call of its own is not asked, and its ingredients take nothing meanwhile. On the client the client half of the mod is asked for the recipes of `recipes` there; the catalogue shows the items the server's half told.
@@ -8377,9 +8550,11 @@ What a mod needs to know of a mob to decide, in one piece. A thing of a mod (sin
 
 ### `get: func(uuid: string) -> option<mob>`
 
+On the client (API 0.4.269) a mob this player sees: `age` counts from then, and what only the server knows, `walking` and `target`, is not there.
+
 ### `loaded: func(kind: identifier) -> list<mob>`
 
-Loaded mobs of one kind, in every dimension.
+Loaded mobs of one kind, in every dimension; on the client (API 0.4.269) those this player sees.
 
 ### `nearest-player: func(uuid: string, distance: f64, seen: bool) -> option<entity>`
 
@@ -8398,6 +8573,10 @@ Finds a path and follows it; `speed` multiplies the mob's own speed. False when 
 ### `head-for: func(uuid: string, position: vec3, speed: f64) -> bool`
 
 Heads straight for a place without a path, for one tick: for mobs that fly or swim, or for the last step. A mod's dragon (`like = "minecraft:ender_dragon"`, API 0.4.172) flies there until it is sent elsewhere: it banks and turns as the game's dragon, so it does not stop at the place but goes through it and comes round again. `speed` is then 0 to 10 times the game's dragon's.
+
+### `strafe: func(uuid: string, forwards: f32, left: f32) -> bool`
+
+Steps along its body without turning it, for one tick: forwards (back below zero) and to its left (to the right below zero), each -1 to 1, at a quarter of its speed, as an archer of the game moves about whom it shoots at. Over an edge it steps forwards. For mobs that walk; `turn-along` turns the body. Only on the server. API 0.4.269.
 
 ### `stop: func(uuid: string) -> bool`
 
@@ -8442,6 +8621,154 @@ Gives a mob of any kind a player it serves without being tamed (API 0.4.266): on
 
 The UUID of the player a mob serves by `set-master` (API 0.4.266).
 
+### record `facing`
+
+Where a mob is turned to, in degrees (`turn-to`); what is not given stays. API 0.4.269.
+
+- `yaw: option<f32>` — Where it walks (`setYRot`).
+- `body: option<f32>` — Its body (`yBodyRot`).
+- `head: option<f32>` — Its head (`yHeadRot`).
+- `pitch: option<f32>` — Up below 0, down above it (`setXRot`), up to 90 either way.
+
+### `turn-to: func(uuid: string, facing: facing) -> bool`
+
+Turns a mob at once, as setting these fields does in a mod of Forge. What moves it goes on: in the same tick its look levels the pitch and brings the head back to the body, and a step turns the body to where it walks. False when there is no such mob or a number is none. API 0.4.269.
+
+### record `turning`
+
+How fast a mob turns by itself, in degrees (`set-turning`), from 0 to 180. API 0.4.269.
+
+- `walk: f32` — In a tick towards the way it walks: 90 for the game's mobs (`MoveControl`). A big mob with less goes round in an arc.
+- `head: f32` — How far its head turns from its body (`getMaxHeadYRot`): 75 for most mobs.
+- `look: f32` — In a tick of looking at something, its head (`getHeadRotSpeed`): 10 for most mobs.
+
+### `set-turning: func(uuid: string, turning: option<turning>) -> bool`
+
+Gives a mob speeds of turning of its own, or its usual ones back with none. Not saved: set them again when it appears. API 0.4.269.
+
+### record `stance`
+
+How a mob stands after its last move (`stance-of`). API 0.4.269.
+
+- `body-yaw: f32` — Where its body points (`yBodyRot`). The `rotation` of `mob` is that of its head, the one of `entities.get` where it walks.
+- `hit-side: bool` — It ran into something beside it (`horizontalCollision`)...
+- `hit-level: bool` — ...or above or below it (`verticalCollision`).
+- `water: f32` — How deep it stands in water and in lava, in blocks (`getFluidHeight`).
+- `lava: f32`
+
+### `stance-of: func(uuid: string) -> option<stance>`
+
+### record `swim`
+
+What a mob does in one fluid (`swimming`), or in the air (`set-flight`). API 0.4.269.
+
+- `push: option<f32>` — What its walk pushes it with in a tick (`moveRelative`); none: its speed, as a dolphin. 0.01 for fish.
+- `keeps: f32` — What a tick leaves of its speed, from 0 to 1: 0.9 for fish and dolphins.
+- `sinks: f32` — How much it sinks in a tick: 0.005 for a fish without a target; below 0 it rises.
+
+### record `swimming`
+
+What a mob does in water and lava (`set-swimming`). API 0.4.269.
+
+- `wades: f32` — Water this deep, in blocks, does not count yet: the mob goes on as on dry land, as an `isInWater` of its own does in a mod of Forge.
+- `water: option<swim>` — How it moves in deeper water and in lava; none: as its kind does.
+- `lava: option<swim>`
+- `steady: bool` — Currents do not carry it (`isPushedByFluid`).
+- `bubbles-pass: bool` — Bubble columns neither lift it nor pull it down.
+
+### `set-swimming: func(uuid: string, ways: option<swimming>) -> bool`
+
+Gives a mob its own way in fluids, or its usual one back with none. Not saved: set it again when it appears. API 0.4.269.
+
+### `set-flight: func(uuid: string, ways: option<swim>) -> bool`
+
+Has a mob move without weight wherever `set-swimming` says nothing of a fluid it is in, on the ground too: its walk pushes it through the air, up and down as well, as the `travel` of a flying mob of a mod of Forge does. Its mover should be `flying` or `code` then (`set-mover`). None: it falls and walks again. Not saved: set it again when the mob appears. API 0.4.269.
+
+### `set-path-size: func(uuid: string, size: option<tuple<f32, f32>>) -> bool`
+
+How big its paths take a mob for, as width and height in blocks (none: as big as it is): one that breaks what is in its way, or squeezes through, finds ways its box has no room for. Not saved. API 0.4.269.
+
+### `set-sprinting: func(uuid: string, on: bool) -> bool`
+
+Has a mob sprint, as `setSprinting` of the game does: it is 30% faster, bits of the ground fly from under its feet, and `entities.states` says so. Not saved. API 0.4.269.
+
+### `set-path-range: func(uuid: string, range: option<f32>) -> bool`
+
+How far the ways of a mob may lead, in blocks from where it stands, 16 to 256 (none: as far as its `follow_range`, at least 16): for one that finds its way through a hive or a maze, as `getMaxPathLength` of Minecraft and the search nodes of the navigations of Citadel. A far way costs the server more. Not saved. API 0.4.269.
+
+### `set-path-climb: func(uuid: string, blocks: option<f32>) -> bool`
+
+How high its ways may lead up at once, 1 to 16 blocks (none: a jump, or its `step_height`): for one that goes up walls (`climbs` of its `[[entities]]`), so that its way leads over them and not only at them, as the `CLIMBING` navigations of Citadel. It then climbs only where its way goes up, not whatever it runs into. Down it goes as before: no deeper than it dares to drop. Not saved. API 0.4.269.
+
+### enum `navigation`
+
+How a mob looks for its ways (`set-navigation`): the navigations of the game. API 0.4.269.
+
+- `ground` — Along the ground (`GroundPathNavigation`).
+- `walls` — Along the ground, and on towards what it finds no way to, as a spider (`WallClimberNavigation`).
+- `air` — Through the air (`FlyingPathNavigation`).
+- `water` — Through water alone (`WaterBoundPathNavigation`).
+- `amphibious` — Through water and along the ground (`AmphibiousPathNavigation`).
+- `breaching` — Through water, and up out of it (`SwimNodeEvaluator(true)`): it follows its way in the air too, as a dolphin that leaps. Made for big and fast ones: the faster it is, the farther from a place on its way it passes, and it goes straight for the farthest of the next six it has a clear way to. What holds it in one place for five seconds makes it give its way up.
+- `burrowing` — Through the air and through the blocks it passes (`passes` in `mod.toml`) alike, up and down as well, as a worm in the sand. Its own code has to move it there, for nothing holds it up (`mover::code`).
+
+### `set-navigation: func(uuid: string, navigation: navigation) -> bool`
+
+Has a mob look for its ways otherwise from now on, as one that takes off or dives; another way than before forgets its path. Not saved: set it again when the mob appears. API 0.4.269.
+
+### record `flying-mover`
+
+The mover `flying` (`FlyingMoveControl`). API 0.4.269.
+
+- `turn: f32` — How far its look goes up or down in a tick, in degrees, from 0 to 180.
+- `hovers: bool` — With nowhere to go it keeps its height (`hoversInPlace`) instead of falling.
+
+### variant `mover`
+
+What moves a mob along its way (`set-mover`). API 0.4.269.
+
+- `usual` — What moves its kind.
+- `flying(flying-mover)` — Wings: through the air, at its attribute `flying_speed`.
+- `code` — The mod's code alone, a `MoveControl` of its own: each tick it asks `wanted-by` where to, and says by `drive` or `entities.set-velocity` how.
+
+### `set-mover: func(uuid: string, mover: mover) -> bool`
+
+Gives a mob another mover. One that has flown on wings gets its weight back (`NoGravity`) with the next one. Not saved: set it again when it appears. API 0.4.269.
+
+### record `wanted`
+
+Where a mob is to go now (`wanted-by`): the next place of its path, or one a goal sends it straight to. API 0.4.269.
+
+- `place: vec3`
+- `speed: f64` — 1 for its usual pace.
+
+### `wanted-by: func(uuid: string) -> option<wanted>`
+
+Where the way of a mob with the mover `code` led it in its last tick; none when it had nowhere to go. API 0.4.269.
+
+### `drive: func(uuid: string, input: vec3, speed: f32) -> bool`
+
+What a mob with the mover `code` does with its legs, fins or wings from now on, until it is told again: how it pushes itself to its left, up and forward (`xxa`, `yya`, `zza`: the first and the last fade by 2% a tick), and its speed (`setSpeed`). False when no such mob has that mover or a number is none. API 0.4.269.
+
+### `reached: func(uuid: string) -> option<string>`
+
+Whom the goal `melee` with `hits = false` of a mob would have hit since the last time this was asked: the mod's code strikes when its animation gets that far. API 0.4.269.
+
+### record `growth`
+
+How far a mob that breeds is with growing up and with love (`AgeableMob`, `Animal`). API 0.4.269.
+
+- `age: s32` — Below 0 it is young, for so many more ticks; above 0 it has bred and rests for so many (`getAge`).
+- `love: s32` — For how many more ticks it is in love (`getInLoveTime`); 0 when it is not.
+
+### `growth-of: func(uuid: string) -> option<growth>`
+
+None for a mob that does not breed. API 0.4.269.
+
+### `fall-in-love: func(uuid: string, player: option<string>) -> bool`
+
+It falls in love as when that player feeds it (`Animal.setInLove`): for 600 ticks, with hearts for everybody who sees it, and what it breeds counts for the player. Its age is not asked. False for a mob that does not breed. `entities.merge-data` with `{InLove:0}` ends it, and with `{Age:6000}` has it rest. API 0.4.269.
+
 ### `set-target: func(uuid: string, target: option<string>) -> bool`
 
 Whom the mob's goals attack, or nobody.
@@ -8449,6 +8776,10 @@ Whom the mob's goals attack, or nobody.
 ### `attack: func(uuid: string, target: string) -> bool`
 
 One hit with the mob's attack damage and what it holds, with the swing of the arm, however far the target is. Whether it hurt.
+
+### `attack-soon: func(uuid: string, target: string) -> bool`
+
+As `attack`, but the hit lands when the mods' part of the tick is over, as the blow of `entities.strike-soon` does: the `hurt-handler`, the armour and the subscribers of this very mod hear of it too. Of what `attack` does they hear nothing. Whether both are there now. API 0.4.269.
 
 ### `set-goals: func(uuid: string, on: bool) -> bool`
 
@@ -8482,7 +8813,7 @@ Takes a goal or a brain behaviour away from this one mob by its name (as `goals`
 
 ### `play: func(uuid: string, name: string) -> bool`
 
-Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 32 names per mob, of `a-z 0-9 _`. Since API 0.4.108 the UUID may be a player's too: the inputs are then those of the scripts of its layers and the models of what it wears in slots of mods (those without `part`), seen by everyone with Tachyon's client, the player too; a player's are not saved.
+Starts an animation from its beginning for everyone who sees the mob: the input `name` of its model script holds the seconds since then. Loops and ends are the script's business. At most 128 names per mob (32 before API 0.4.269), of `a-z 0-9 _`. Since API 0.4.108 the UUID may be a player's too: the inputs are then those of the scripts of its layers and the models of what it wears in slots of mods (those without `part`), seen by everyone with Tachyon's client, the player too; a player's are not saved.
 
 ### `stop-playing: func(uuid: string, name: string) -> bool`
 
@@ -8490,9 +8821,15 @@ Ends an animation: the input is 0 again.
 
 ### `set-variable: func(uuid: string, name: string, value: f32) -> bool`
 
-Sets an input of the mob's model script. Saved with the mob. Of a player (API 0.4.108): an input of its layers' and worn models' scripts, as with `play`; not saved. Of any minecart (API 0.4.260): what picks the pictures over it (`assets/minecraft/entity_layers/minecart.json`).
+Sets an input of the mob's model script. Saved with the mob. Of a player (API 0.4.108): an input of its layers' and worn models' scripts, as with `play`; not saved. Of any minecart (API 0.4.260): what picks the pictures over it (`assets/minecraft/entity_layers/minecart.json`).  On the client too (API 0.4.269), for this player alone: it goes before what the server told of the same name, until the client loses sight of the mob. So a client half works out by itself what it can see, the swing of a tail or how far a mob has sat down, as the client of a Forge mod does, and the server tells only what the mob does. A variable in `smooth` of `[[entities]]` is drawn between game ticks. At most 256 of one mob.
+
+### `set-variables: func(uuid: string, values: list<tuple<string, f32>>) -> bool`
+
+The same for several at once. False when one of them has no room or a wrong name; the others are set. API 0.4.269.
 
 ### `variable: func(uuid: string, name: string) -> option<f32>`
+
+What an input was set to. On the client too (API 0.4.269): what the server told of an entity it sees, for the client half of a mod, as a `steer-handler` that has to know whether its mob flies.
 
 ### `get-data: func(uuid: string, key: string) -> option<list<u8>>`
 
@@ -8517,9 +8854,29 @@ How the boss bar of a mob looks (API 0.4.86), as `/bossbar` and the wither's bar
 
 Gives a mob a boss bar with its name, which every player who sees the mob sees at the top of the screen, as the wither's; `none` takes it away. Any mob, a mod's too. Saved with the mob. False when there is no such mob, a colour or notches out of range or a progress outside 0 to 1. Only on the server. Since 0.4.86.
 
+### `tint-boss-bar: func(uuid: string, tint: option<u32>) -> bool`
+
+Draws the boss bar of a mob in a colour of its own, `0xRRGGBB`: the white bar of the game times it, the notches too. `none` — the `color` of the bar again. It stays when `set-boss-bar` changes the bar and is saved with it. Clients of the game see the bar in its `color`. False when the mob has no bar of a mod or the number is no colour. Only on the server. API 0.4.269.
+
+### `name-boss-bar: func(uuid: string, name: option<text>) -> bool`
+
+Writes something else over the boss bar of a mob than its name: several that fight as one, a boss that only passes for another. `none` — its name again. It stays when `set-boss-bar` changes the bar and is saved with it. False when the mob has no bar of a mod. Only on the server. API 0.4.269.
+
 ### `boss-bar-of: func(uuid: string) -> option<boss-bar>`
 
 The boss bar a mod gave the mob. Since 0.4.86.
+
+### record `mob-size`
+
+How big a mob is. API 0.4.269.
+
+- `width: f32` — Blocks, 0.05 to 32.
+- `height: f32`
+- `eye-height: option<f32>` — Where its eyes are, from 0 to its height; `none` — at 0.85 of it, as the game has it.
+
+### `set-size: func(uuid: string, size: option<mob-size>) -> bool`
+
+Gives a mob a box of another size, as `getDefaultDimensions` of a mob that grows, crouches or takes hold of somebody; `none` gives it back its own. The box stays where its feet are, and one that grew is pushed out of the walls as the game does it. The young are as big as told; the `scale` attribute still counts. Any mob, a mod's too, but no player. Clients with Tachyon see and hit the new box, those of the game the old one. Not saved. False when there is no such mob or a number is out of range. Only on the server. API 0.4.269.
 
 ### record `dragon-ways`
 
@@ -8607,7 +8964,7 @@ What the kinds of mobs a mod declared tell it. Optional: a mod that exports it i
 
 ### `appeared: func(mobs: list<arrival>)`
 
-Mobs that appeared or were loaded since the last tick, before the first `tick` with them.
+Mobs that appeared or were loaded since the last tick, before the first `tick` with them. API 0.4.269: that `tick` comes right after this, when it is due, and players see them from then on, with the variables both set.
 
 ### `tick: func(mobs: list<mob>)`
 
@@ -8681,6 +9038,50 @@ An optional export: hears of the buttons of the mod's `[[entity_menus]]` (API 0.
 - `button: string` — The button's id in `mod.toml`.
 
 ### `pressed: func(press: menu-press)`
+
+## Интерфейс `merchants`
+
+Trading windows of mobs (API 0.4.269): the window of villagers, with deals the mod says, opened by its code at any mob, as a click on one of its own does in `mob-handler.interact`. The payment slots, picking a deal, Shift clicks and the way the client guesses ahead are those of the game. The mod keeps the deals and how often each was struck; the game counts only while the window is open. What a trade brings besides the thing (experience, a better name with its people) is up to the mod, which hears of it in `merchant-handler`. Only on the server.
+
+### record `deal`
+
+One line of the window.
+
+- `wants: item-stack` — The first price. A payment is the same item; components named here it has to carry with the same values. An item of a mod is that item and no other.
+- `also: option<item-stack>` — The second price.
+- `gives: item-stack` — What the player gets.
+- `used: u32` — How often the deal was struck before.
+- `most: u32` — After so many it is crossed out.
+
+### `open: func(player: string, mob: string, deals: list<deal>) -> result<bool, string>`
+
+Opens the window for a player, under the name of the mob. It closes by itself when the mob dies, is gone or is more than 7 blocks from the player's eyes, and when it opens for somebody else: a mob has one customer. False for no such player or mob in the player's dimension, when it is that far away, and when the player cannot open a menu now (dead, a spectator). An error for a stack that cannot be, for no deals and for more than 256.
+
+### `customer: func(mob: string) -> option<string>`
+
+The player who has the window of the mob open, by a mod.
+
+### `close: func(mob: string) -> bool`
+
+Closes the window of the mob; whether one was open.
+
+## Интерфейс `merchant-handler`
+
+An optional export: hears what players did in the trading windows the mod opened (API 0.4.269), once a tick, in order. A mod that exports it is built for the world `merchant-mod`.
+
+### variant `deed`
+
+- `struck(u32)` — The player took what a deal gives, by its number in the list the window opened with; with a Shift click once for every time.
+- `weighed(bool)` — The player changed what lies in the payment slots or picked a deal: whether it pays for one. Villagers say yes or no to that, at most once a second.
+- `closed` — The window closed. Not told of a mob that is gone.
+
+### record `bargain`
+
+- `player: string` — UUID of the player.
+- `mob: string` — UUID of the mob.
+- `deed: deed`
+
+### `heard: func(bargains: list<bargain>)`
 
 ## Интерфейс `structure-handler`
 
@@ -8827,6 +9228,92 @@ A place a feature of the mod was put at.
 ### `place: func(at: feature-place) -> option<list<block-change>>`
 
 The blocks of the feature at their places in the world, each written as for `world.set-block`, data of a block entity too, at most 32768; none when it does not fit there. They stand as they are written, and what was at these places goes, so look first. Blocks outside the nine chunks or the height of the world are left out. Leaves learn how far the nearest log of the feature is, as those of a tree do: within six steps of one, from leaf to leaf, they stay, and farther away they decay as any leaves do, unless they are `persistent=true` or a block of the mod with `decays = "touched"`. A block nobody knows puts nothing at all.
+
+## Интерфейс `layout-handler`
+
+Structures whose places, boxes and blocks the mod's code makes while the world is made (API 0.4.269): `{"type": "tachyon:code", "layout": "<mod>:<name>"}` in `worldgen/structure` of its pack, and the placement `{"type": "tachyon:code", "placement": "<mod>:<name>", "spacing": 16}` of a `worldgen/structure_set`. What a mod for NeoForge or Fabric does in a `Structure`, a `StructurePiece` and a `StructurePlacement` of its own: a castle of many rooms, a maze, a tower that grows from the seed.  Unlike one of `builder` (`structure-handler`, which the game builds once a chunk comes in), such a structure is there with the land: it stands in its step, before the features of the biome, which see it, land seen from afar has it, `/locate` finds it before anybody was there, and its pieces are boxes of their own for `structures-at`, `spawn_overrides` and the `location_check` of advancements. `terrain_adaptation` bends the land as for the game's structures; a generator of code bends its own.  It runs on threads of the world's own, as `generator-handler` does, without `init`: the same request must give the same answer, whichever thread asks and however often. `get` and `all` of `settings` work, and `write` of `log`. While `lay` runs, `generated-height` and `generated-biome` of `world` tell of any place and all of `registries` answers. While `build` runs, the land around the chunk answers all that it answers to `place` of `feature-handler`. Every other call traps.
+
+### record `start-cell`
+
+A cell of the grid of a placement of the mod.
+
+- `placement: string` — `placement` of the structure set: `<mod>:<name>`.
+- `settings: string` — The placement's object as written (JSON), with fields of the mod's own.
+- `dimension: identifier`
+- `seed: s64` — The world's seed.
+- `x: s32` — Cells are `spacing` chunks wide. The one of 0 begins at the chunk `offset` of the placement says, or at chunk 0.
+- `z: s32`
+- `chunk-x: s32` — The first chunk of the cell.
+- `chunk-z: s32`
+
+### `start-of: func(cell: start-cell) -> option<tuple<s32, s32>>`
+
+The chunk of the cell where a structure of the set may start, or none. A chunk outside the cell is none. `frequency` and `exclusion_zone` of the placement are looked at afterwards, as of any. While it is asked, `world.generated-height`, `generated-biome` and `world-spawn` answer, as for `lay`.
+
+### record `layout-request`
+
+A structure that may start in a chunk.
+
+- `structure: identifier` — Its id, as `/locate structure` takes it.
+- `layout: string` — `layout` of its file: `<mod>:<name>`.
+- `settings: string` — The structure's file as written (JSON), with fields of the mod's own.
+- `dimension: identifier`
+- `seed: s64` — The world's seed.
+- `chunk-x: s32` — The chunk it starts in.
+- `chunk-z: s32`
+- `anywhere: bool` — Whether it is put there whatever the biome, as `/place structure` does; else code that looks at the biome itself gives no layout where the structure does not belong.
+- `min-y: s32` — The lowest y of the dimension and how many blocks it is high.
+- `height: u32`
+
+### record `layout-piece`
+
+A piece of a structure: the blocks from one corner to the other, both among them.
+
+- `low: block-pos`
+- `high: block-pos`
+- `spawns: option<u32>` — Which list of `piece_spawns` of the structure's file the mobs that appear in this piece by themselves are of, from 0; none for none of them. Where pieces lie over each other the greater number counts.
+
+### record `layout`
+
+- `at: option<block-pos>` — The place whose biome has to be one of `biomes` of the structure; without one the code has looked at the biome itself.
+- `pieces: list<layout-piece>` — In the order they are built. The first one is what `structure-starts` calls the first.
+
+### `lay: func(request: layout-request) -> option<layout>`
+
+The structure that starts in the chunk, or none when it cannot stand there. The game looks for the structures that reach a chunk within eight chunks around it, so what lies farther than 128 blocks from the chunk of the start is not built.
+
+### record `piece-request`
+
+One piece of a structure in one chunk.
+
+- `start: layout-request` — What `lay` was asked for the structure.
+- `piece: u32` — Which of its pieces, from 0.
+- `chunk-x: s32` — The chunk being built, which the piece reaches: what is outside it and is not said to be `beyond` it is left out.
+- `chunk-z: s32`
+- `random: s64` — Drawn for this piece in this chunk from the random the game builds its structures from: the same whenever it is asked for again.
+
+### record `laid-block`
+
+- `pos: block-pos`
+- `block: u32` — Which of `palette`.
+- `fits: bool` — Whether the block takes its shape from those beside it once the chunk is whole, as a fence, a pane or stairs do; else it stays as it is written.
+- `beyond: bool` — Whether it is placed outside the chunk too, up to 16 blocks from it, as what a feature puts: for what hangs over the edge and the chunk beside it does not build itself.
+
+### record `laid-entity`
+
+- `pos: vec3`
+- `entity: string` — Its type and what it is saved as: `minecraft:armor_stand{Rotation:[90f,0f]}`. A mob stays there for good only with `PersistenceRequired:1b`.
+- `beyond: bool` — Whether it is put outside the chunk too, as a block is: for a piece that is built whole in one chunk. A piece that names its entities again in every chunk it reaches leaves it off, or there will be several.
+
+### record `laid-piece`
+
+- `palette: list<string>` — The blocks, each written as for `world.set-block`, data of a block entity too.
+- `blocks: list<laid-block>` — At most 131072. They stand in this order, the later one over the earlier one.
+- `entities: list<laid-entity>`
+
+### `build: func(request: piece-request) -> laid-piece`
+
+The blocks and the entities of a piece in a chunk. What the pieces before it have put there is there to look at.
 
 ## Интерфейс `chunk-handler`
 
@@ -9064,6 +9551,10 @@ Called from `tooltip-handler.tooltip-lines` (API 0.4.251): the frame of this too
 ### `room-in-tooltip: func(room: tooltip-room)`
 
 Called from `tooltip-things-handler.tooltip-things` (API 0.4.244): the rows this mod answers with take other room than the 17 pixels of a thing. One without things takes it too. For pictures laid out as some mod of Minecraft does. Outside that call, and on the server, it does nothing.
+
+### `slots-in-tooltip: func()`
+
+Called from `tooltip-things-handler.tooltip-things` (API 0.4.269): the things of the rows this mod answers with lie as in the slots of a menu. An item without an `amount` has its count and its bars over it, and an empty stack leaves its place in the row empty. Outside that call, and on the server, it does nothing.
 
 ### record `tooltip-room`
 
@@ -9390,6 +9881,14 @@ The item a block is picked as with the middle button (API 0.4.215), `minecraft:w
 ### `probe-lines: func() -> list<probe-line>`
 
 The `[[machines.probe]]` lines of the machine of a mod the player looks at (API 0.4.216), as the engine shows them under the top of the screen, once the server has told its numbers; empty otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call the engine leaves out its own box. Empty on the server.
+
+### `set-entity-lines: func(entity: string, lines: list<text>) -> bool`
+
+What your mod says of somebody this client sees, by the uuid, for a mod that tells players what they look at (API 0.4.269): Jade puts these lines under the name and the hearts, as those of a mod's own plugin for it. At most 8; an empty list takes yours away. Each mod says it for itself. The lines go with whom they are about: say them again when somebody comes back into sight, and when something of them changed. False, and nothing is kept, for who is not seen here and on the server.
+
+### `entity-lines: func(entity: string) -> list<text>`
+
+What all mods say of somebody (API 0.4.269, `set-entity-lines`), a mod's lines together, by the ids of the mods. The engine shows these lines nowhere itself. Empty on the server.
 
 ### `show-outline: func(shown: bool)`
 
@@ -9992,6 +10491,14 @@ A toast with a look of the mod's own (API 0.4.244), in the column of the others:
 - `millis: u32` — How long it shows, 500 to 30000, whatever notification time the player set.
 - `pieces: list<toast-piece>` — At most 64, drawn in this order.
 
+### record `toast-stack`
+
+A stack on a painted toast as a slot shows it, 16 by 16, without its count (API 0.4.269).
+
+- `x: s32`
+- `y: s32`
+- `stack: item-stack`
+
 ### `set-bar-layers: func(layers: list<bar-layer>) -> result<_, string>`
 
 At most 64, drawn in this order.
@@ -10031,6 +10538,10 @@ Shows a toast to a player (API 0.4.120). On the server it goes to the player's c
 ### `show-painted-toast: func(toast: painted-toast) -> result<_, string>`
 
 Shows the client's own player a toast the mod paints itself (API 0.4.244). Only on a client. It counts among the 16 toasts of mods that wait at most.
+
+### `show-painted-toast-with: func(toast: painted-toast, stacks: list<toast-stack>) -> result<_, string>`
+
+The same with at most 16 stacks over its pieces (API 0.4.269). One the client does not know is left out.
 
 ### `point-needle: func(player: string, name: string, mark: option<needle-mark>) -> result<_, string>`
 
@@ -10406,6 +10917,63 @@ An optional export, on the client (API 0.4.229): what a click with an item of th
 ### `guess: func(click: own-click) -> click-guess`
 
 Asked for both hands before the player clicks: when the block looked at, its state or side, what is in a hand or the sneaking changes, and otherwise twice a second. So answer from what the world and the player are now, and change nothing. The block itself comes first, as on the server: at one that takes the click (a chest) the answer counts for nothing.
+
+## Интерфейс `steer-handler`
+
+Optional, on the client (API 0.4.269): how a mob with `steered = "code"` goes while this player steers it, for mounts of mods with movement of their own: a dragon that glides, a horse that swims like a fish. The world `steer-mod`. Who steers it says the server half (`riding.set-seat`). The game moves a mount on the client of its rider, and so does this one: before every tick of the ride the mod says where the mob looks, how fast it is and whether it goes on its legs or flies, the engine moves it and tells the server where it came. Blocks stop it, it steps up its `step_height`, webs hold it and slime throws it as any mount.
+
+### record `steered-mob`
+
+The mob before the tick.
+
+- `uuid: string`
+- `kind: identifier`
+- `position: vec3` — Its feet.
+- `velocity: vec3` — What is left of its speed, in blocks a tick.
+- `yaw: f32` — Where it looks, in degrees.
+- `pitch: f32`
+- `on-ground: bool`
+- `blocked: bool` — Something to its side stopped it in the last tick.
+- `in-water: f64` — How deep its feet are in water and in lava, in blocks; 0 outside of them.
+- `in-lava: f64`
+- `fall-distance: f64` — Blocks it fell so far.
+- `width: f32`
+- `height: f32`
+- `movement-speed: f64` — Its attributes, with what effects and items change of them.
+- `flying-speed: f64`
+- `look-yaw: f32` — Where the player looks.
+- `look-pitch: f32`
+- `sideways: f32` — The keys of the player, held in its last tick as the game's mounts have them: to the left (1) or to the right (-1), and forward (1) or back (-1). Slower with both.
+- `forward: f32`
+- `jump: bool`
+- `sneak: bool`
+- `sprint: bool`
+
+### record `walk`
+
+On its legs, as an animal walks.
+
+- `input: vec3` — Where it pushes itself, turned with its yaw: to its left, up and forward, each -1 to 1.
+- `speed: f32` — How hard: as `movement-speed`, the speed the attribute gives.
+
+### variant `going`
+
+- `walks(walk)` — It walks, falls and steps up, and in fluids it swims, with the drag of the ground, the air or the fluid.
+- `flies(vec3)` — Nothing pulls it down and no current takes it: it moves by its velocity. The value is what of the velocity is left on each axis after the tick, 0 to 1.
+
+### record `way`
+
+How it goes in the next tick.
+
+- `yaw: f32`
+- `pitch: f32`
+- `velocity: vec3` — The speed it sets off with in this tick, in blocks a tick.
+- `going: going`
+- `seat: option<vec3>` — Where the player sits on it from now on, as the seat of `riding.set-seat`: at once, without the way to the server and back. The server goes on by its own seat. None: the seat the server gave.
+
+### `steer: func(mob: steered-mob) -> option<way>`
+
+None: it stands where it is, and falls, as a mount without keys. So does one whose mod has no time left, and a number that is none or too large is none of this.
 
 ## Интерфейс `slot-handler`
 
@@ -13533,6 +14101,14 @@ The sky of a dimension is this from now on, in place of the one this mod had dra
 
 The sky is that of the game again, in all dimensions.
 
+### `set-horizon: func(dimension: identifier, height: option<f32>) -> result<_, string>`
+
+From an eye below this height the lower half of the sky of a dimension is black (API 0.4.269): 63 in the game, the bottom of the world in a superflat one. `none` leaves it to the game. It needs no drawing, `clear` takes it back too. At most 8 dimensions of a mod, together with those of `set-dark-edges`.
+
+### `set-dark-edges: func(dimension: identifier, darken: bool) -> result<_, string>`
+
+Whether the edges of the screen darken in this dimension with the darkness at the eye (API 0.4.269), as they do in the game. They still redden at the border of the world. `clear` brings them back.
+
 ### record `beyond`
 
 A dimension that shows through a portal now, and where the eye is in it: carried through the nearest portal that leads there.
@@ -13638,6 +14214,12 @@ A mod whose items swing the arm of the player at once (API 0.4.229).
 
 - include `game-mod`
 - export `click-guess-handler`
+## Мир `steer-mod`
+
+A mod that moves its mobs itself while the player steers them (API 0.4.269).
+
+- include `game-mod`
+- export `steer-handler`
 ## Мир `transfer-mod`
 
 A mod that lays the recipes of a viewer out in its menus itself (API 0.4.229).
@@ -13740,6 +14322,13 @@ A mod whose entities carry menus with slots (API 0.4.150).
 - include `game-mod`
 - import `entity-menus`
 - export `entity-menu-handler`
+## Мир `merchant-mod`
+
+A mod whose mobs trade with players as villagers do (API 0.4.269).
+
+- include `game-mod`
+- import `merchants`
+- export `merchant-handler`
 ## Мир `login-mod`
 
 A server mod that lets players in: logins, its databases and dialogs. Since 0.4.39.
@@ -13868,6 +14457,12 @@ A mod whose code says what crafting recipes make (API 0.4.229): those of its typ
 
 - include `game-mod`
 - export `assembly-handler`
+## Мир `station-mod`
+
+A mod whose code says what grindstones and anvils make (API 0.4.269).
+
+- include `game-mod`
+- export `station-handler`
 ## Мир `ingredient-mod`
 
 A mod whose code tests ingredients of recipes of the game's types (API 0.4.190).
@@ -13930,6 +14525,12 @@ A mod whose code puts the blocks of features (API 0.4.193).
 
 - include `game-mod`
 - export `feature-handler`
+## Мир `layout-mod`
+
+A mod whose code makes structures while the world is made (API 0.4.269).
+
+- include `game-mod`
+- export `layout-handler`
 ## Мир `happening-mod`
 
 A mod that hears of more than `events` has. Since 0.4.8.

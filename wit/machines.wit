@@ -1994,6 +1994,77 @@ interface assembly-handler {
     assemble: func(what: assembling) -> option<item-stack>;
 }
 
+/// What grindstones and anvils make where the code of a mod says it (API 0.4.269), as `GrindstoneEvent`,
+/// `AnvilUpdateEvent` and the item methods `getXpRepairRatio`, `isRepairable` of Forge and NeoForge do.
+///
+/// Both are asked whenever the slots change, before the game's own rules, with everything that lies
+/// there; mods in load order until one does not `pass`. Answer from the question alone and change
+/// nothing of the mod's own: nobody may ever take what is shown. The player takes the very stack
+/// that was shown. It runs without the world, as `crafting-handler` does: what the code asks of the
+/// game gets nothing back. A mod in a call of its own, over its budget for the tick or crashed
+/// passes, and so does an answer with an unknown item or component; the log says so.
+interface station-handler {
+    use types.{item-stack};
+
+    /// What lies in a grindstone; an empty slot is air with count 0.
+    record grinding {
+        top: item-stack,
+        bottom: item-stack,
+    }
+
+    /// What a grindstone makes. Taking it uses up both slots whole.
+    record ground {
+        %result: item-stack,
+        /// Points of the orbs that fall out; none as the game counts them, by the enchantments of
+        /// both slots, curses aside.
+        experience: option<u32>,
+        /// What the player gets besides, when the result is taken: into the inventory, and at the
+        /// feet what does not fit.
+        gives: list<item-stack>,
+    }
+
+    /// The answer about a grindstone.
+    variant grinds {
+        /// The game's own rules.
+        pass,
+        /// It makes nothing.
+        nothing,
+        made(ground),
+    }
+
+    /// What lies in an anvil; the left slot is never empty, the right one may be air with count 0.
+    record forging {
+        left: item-stack,
+        right: item-stack,
+        /// The name typed, if any; empty takes the name off.
+        name: option<string>,
+        /// The player pays nothing, as in creative.
+        creative: bool,
+    }
+
+    /// What an anvil makes.
+    record forged {
+        %result: item-stack,
+        /// In levels, at least 1: the anvil gives nothing away for free. From 40 up the window calls
+        /// it too expensive outside creative, as the game does, but it can be taken.
+        cost: u32,
+        /// How many of the right slot it uses up; 0 leaves them. The left slot is always used up.
+        uses: u32,
+    }
+
+    /// The answer about an anvil.
+    variant forges {
+        /// The game's own rules.
+        pass,
+        /// It makes nothing.
+        nothing,
+        made(forged),
+    }
+
+    grind: func(what: grinding) -> grinds;
+    forge: func(what: forging) -> forges;
+}
+
 /// Ingredients of recipes of the game's types that the code of a mod tests (API 0.4.190), as the
 /// `Ingredient`s of Forge and NeoForge mods with their own serializers: an object with a `type`
 /// in the namespace of the mod (`{"type": "tconstruct:no_container", "match": [...]}`), or

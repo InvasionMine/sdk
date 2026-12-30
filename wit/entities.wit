@@ -208,8 +208,14 @@ interface entities {
     /// has. This player's own data is not told.
     data: func(uuid: string, path: string) -> option<string>;
     /// Merges an SNBT compound into the entity's data, as `/data merge entity` does. Players
-    /// refuse.
+    /// refuse. `DeathLootTable` and `DeathLootTableSeed` name the loot of a living mob since
+    /// API 0.4.269.
     merge-data: func(uuid: string, data: string) -> result<_, string>;
+    /// What an entity of a mod was given that the game has no name for, as an SNBT compound: the other keys of
+    /// `/summon`, `/data merge entity`, a spawner, a spawn egg, a structure or a world an original of the mod
+    /// saved (`{AgeTicks:240000,Gender:1b}`), for the mod to read under the names it knows. Told once: what was
+    /// read is gone, and it is not saved. Read it when the entity appears. API 0.4.269.
+    given-data: func(uuid: string) -> option<string>;
     /// API 0.4.260: what the entity keeps under `data` (`Entity.customData`), an SNBT compound in place of all
     /// that was there; none clears it. It changes nothing else of the entity. Players refuse.
     set-custom-data: func(uuid: string, data: option<string>) -> result<_, string>;
@@ -375,6 +381,14 @@ interface entities {
     /// Sets that time (API 0.4.179), 200 at most: 0 lets the next hit land in full at once. False for
     /// what is not there or does not live, and on the client.
     set-hurt-cooldown: func(uuid: string, ticks: u32) -> bool;
+    /// The ticks nothing at all hurts an entity or a player yet (`invulnerableTime` of the game since 26.x, which is
+    /// not the time after a hit: that is `hurt-cooldown`). While it lasts mobs do not take it for an enemy
+    /// (`canBeSeenAsEnemy`), so those that were after it give up. None for what is not there. On the server only.
+    /// API 0.4.269.
+    invulnerable-time: func(uuid: string) -> option<u32>;
+    /// Sets that time, 200 at most: for a shield of a mod that broke and leaves a moment of peace. False for what
+    /// is not there, and on the client. API 0.4.269.
+    set-invulnerable-time: func(uuid: string, ticks: u32) -> bool;
     /// A player attacks `target` as with the attack key, with what `hand` holds (API 0.4.179), for the
     /// off-hand blows of Tinkers' Construct: the attribute modifiers of that item for the main hand
     /// take the place of those of the main hand's, its enchantments act, it sweeps and hits
@@ -495,6 +509,13 @@ interface entities {
     /// the main hand. It does not move by that: give it a velocity. Every client sees the spin. 0
     /// ends one. False for nobody online and for more than 1200 ticks; nothing on a client.
     spin-attack: func(player: string, ticks: u32) -> bool;
+    /// API 0.4.269: a player spins for `ticks` with what is in a hand, as `startAutoSpinAttack(ticks, damage,
+    /// stack)` of 1.21 has them do for a trident of Riptide: the first living thing they touch is struck for
+    /// `damage` (8 for a trident) and the enchantments of what spins, and they bounce off it. It does not
+    /// move them by that: give them a velocity before, and lift them off the ground with `move-by`, for the
+    /// ground would slow them. Every client sees the spin; `spin-attack` with 0 ends it. False for nobody
+    /// online, for no ticks and more than 1200, and for damage below zero; nothing on a client.
+    spin-attack-with: func(player: string, ticks: u32, damage: f32, off-hand: bool) -> bool;
     /// API 0.4.194: moves an entity by `delta` at once, as far as blocks let it (`Entity.move`): a
     /// player's client hears of it. Gives how far it went; none when it is not there, is further
     /// than 16 blocks, and on a client.
@@ -994,6 +1015,11 @@ interface projectiles {
     /// `fuse` of its entry says and even after water put it out (API 0.4.226). Not saved. False when it is
     /// gone or like an arrow, and on the client.
     set-fuse: func(projectile: string, ticks: u32) -> bool;
+    /// For so many ticks from now a flying projectile of `[[projectiles]]` goes through blocks, whatever the
+    /// `through_blocks` of its entry says (API 0.4.269); 0 makes it meet them from now on. For what comes back to its
+    /// thrower through walls after it struck something. It still hits whom it meets. Not saved. False when it is gone
+    /// or like an arrow, and on the client.
+    fly-through: func(projectile: string, ticks: u32) -> bool;
 
     /// What one flying projectile of `[[projectiles]]` does otherwise than its entry says, as
     /// the fields of the same names; what is absent stays as it was. Since 0.4.89.
@@ -1310,6 +1336,26 @@ interface riding {
     /// How far a minecart that shakes leans to its side now, in degrees, as clients draw it (API 0.4.244): for what a
     /// mod draws on it. 0 for one that stands straight and for what is no minecart.
     lean: func(cart: string) -> f32;
+
+    /// Where one rider sits (API 0.4.269).
+    record seat {
+        /// From the feet of what it rides, in blocks whatever its `scale`: to its left, up and forward. It turns with the
+        /// body. The rider comes there as to the `seat` of `[[entities]]`: a player's feet are 0.6 lower.
+        at: vec3,
+        /// This player steers it, when it is a mob with `steered = "code"`: its client moves the mob, as the mod's
+        /// `steer-handler` says there. Of several the first one does; without any nobody steers it, and the mob
+        /// goes by itself.
+        steers: bool,
+        /// Who gets off is where they sat, up on the mob, and falls from there: off the back of a dragon, out of its
+        /// jaws. With their eyes in a block there they are a block over its feet. False: beside it, as with a cow.
+        stays: bool,
+    }
+
+    /// Seats who rides `vehicle`, a mob or a player, somewhere else than its own seats are (API 0.4.269), and says who steers
+    /// it. It lasts until the rider gets off or the next call; none takes it back. Clients see a seat go to its new place
+    /// in 3 ticks, so it may move every tick. Not saved. False when the rider does not ride it, or a number is farther
+    /// than 64.
+    set-seat: func(vehicle: string, rider: string, seat: option<seat>) -> bool;
 }
 
 /// Optional, on the server (API 0.4.190): an arrow that a bow or a crossbow of the game shot, or a

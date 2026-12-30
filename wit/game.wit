@@ -574,6 +574,26 @@ interface game {
     /// looks at it; give it again when `equipment-changed` comes for a loaded mob
     /// (`living.watch-first-outfits`). On the server only.
     set-heavy-walk: func(uuid: string, walk: option<heavy-walk>) -> result<_, string>;
+    /// What the ground and water do to who walks (API 0.4.269).
+    record tread {
+        /// No block slows the player, lowers its jump, lets it slide or holds it as a cobweb does: soul sand,
+        /// honey, ice, slime and berry bushes are as stone and air to it.
+        free: bool,
+        /// Still water carries it, half a block above the bottom of its top block, as lava carries a strider: it
+        /// walks and jumps there as on land, and a fall ends there without harm. It sinks while it sneaks, and
+        /// from more than 0.4 blocks of water it comes up only by swimming. It sprints there only with `free`.
+        water: bool,
+    }
+    /// Changes what slows a player and what holds it, or with none lets it walk as in the game (API 0.4.269): the
+    /// boots of a mod nothing holds back, and those that walk on water. Only Tachyon's client walks so. One for
+    /// all mods: the last call counts. It lasts until a mod changes it or the player leaves, also in other
+    /// dimensions; it is not saved, so give it again when the player joins. On the server only.
+    set-tread: func(player: string, tread: option<tread>) -> result<_, string>;
+    /// How many times as much as in the game the ways and the jumps of a player tire it (API 0.4.269), 0 to 100: 0.5 for
+    /// one who gets twice as far on a meal, 1 as in the game. What it does besides, digging, fights and healing,
+    /// tires as ever. One for all mods: the last call counts. It lasts and ends as `set-tread`. On the server
+    /// only.
+    set-walk-tiring: func(player: string, times: f32) -> result<_, string>;
     /// What a key more gives a jetpack while the player holds it and there is fuel for it (API 0.4.226).
     record jetpack-boost {
         /// The key: a binding of this mod (`keys.register`), of another with its id (`ic2:boost`), or

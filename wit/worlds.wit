@@ -94,6 +94,12 @@ world click-guess-mod {
     export click-guess-handler;
 }
 
+/// A mod that moves its mobs itself while the player steers them (API 0.4.269).
+world steer-mod {
+    include game-mod;
+    export steer-handler;
+}
+
 /// A mod that lays the recipes of a viewer out in its menus itself (API 0.4.229).
 world transfer-mod {
     include client-mod;
@@ -194,6 +200,13 @@ world entity-menu-mod {
     include game-mod;
     import entity-menus;
     export entity-menu-handler;
+}
+
+/// A mod whose mobs trade with players as villagers do (API 0.4.269).
+world merchant-mod {
+    include game-mod;
+    import merchants;
+    export merchant-handler;
 }
 
 /// A server mod that lets players in: logins, its databases and dialogs. Since 0.4.39.
@@ -325,6 +338,12 @@ world assembly-mod {
     export assembly-handler;
 }
 
+/// A mod whose code says what grindstones and anvils make (API 0.4.269).
+world station-mod {
+    include game-mod;
+    export station-handler;
+}
+
 /// A mod whose code tests ingredients of recipes of the game's types (API 0.4.190).
 world ingredient-mod {
     include game-mod;
@@ -384,6 +403,12 @@ world carver-mod {
 world feature-mod {
     include game-mod;
     export feature-handler;
+}
+
+/// A mod whose code makes structures while the world is made (API 0.4.269).
+world layout-mod {
+    include game-mod;
+    export layout-handler;
 }
 
 /// A mod that hears of more than `events` has. Since 0.4.8.

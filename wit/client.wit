@@ -135,6 +135,10 @@ interface keys {
     /// room than the 17 pixels of a thing. One without things takes it too. For pictures laid out as some mod of
     /// Minecraft does. Outside that call, and on the server, it does nothing.
     room-in-tooltip: func(room: tooltip-room);
+    /// Called from `tooltip-things-handler.tooltip-things` (API 0.4.269): the things of the rows this mod answers with
+    /// lie as in the slots of a menu. An item without an `amount` has its count and its bars over it, and an
+    /// empty stack leaves its place in the row empty. Outside that call, and on the server, it does nothing.
+    slots-in-tooltip: func();
     /// In pixels, each 256 at most.
     record tooltip-room {
         /// Of a row; words that are wider make the tooltip wider, things that are do not.
@@ -511,6 +515,15 @@ interface view {
     /// otherwise. A mod that reads them shows them itself, as Jade does: for 150 ms after each call
     /// the engine leaves out its own box. Empty on the server.
     probe-lines: func() -> list<probe-line>;
+    /// What your mod says of somebody this client sees, by the uuid, for a mod that tells players what they look at
+    /// (API 0.4.269): Jade puts these lines under the name and the hearts, as those of a mod's own plugin for it. At
+    /// most 8; an empty list takes yours away. Each mod says it for itself. The lines go with whom they are about: say
+    /// them again when somebody comes back into sight, and when something of them changed. False, and nothing is kept,
+    /// for who is not seen here and on the server.
+    set-entity-lines: func(entity: string, lines: list<text>) -> bool;
+    /// What all mods say of somebody (API 0.4.269, `set-entity-lines`), a mod's lines together, by the ids of the mods.
+    /// The engine shows these lines nowhere itself. Empty on the server.
+    entity-lines: func(entity: string) -> list<text>;
     /// Whether the block looked at has its outline (API 0.4.232): with `false` it does not show, until the
     /// next call or until the player leaves the world. For a mod that draws what its tool would do in
     /// place of the outline, as with `RenderHighlightEvent.setCanceled` of Forge. Each mod says it for
@@ -1466,6 +1479,12 @@ interface overlays {
         /// At most 64, drawn in this order.
         pieces: list<toast-piece>,
     }
+    /// A stack on a painted toast as a slot shows it, 16 by 16, without its count (API 0.4.269).
+    record toast-stack {
+        x: s32,
+        y: s32,
+        stack: item-stack,
+    }
 
     /// At most 64, drawn in this order.
     set-bar-layers: func(layers: list<bar-layer>) -> result<_, string>;
@@ -1496,6 +1515,8 @@ interface overlays {
     /// Shows the client's own player a toast the mod paints itself (API 0.4.244). Only on a client. It counts among
     /// the 16 toasts of mods that wait at most.
     show-painted-toast: func(toast: painted-toast) -> result<_, string>;
+    /// The same with at most 16 stacks over its pieces (API 0.4.269). One the client does not know is left out.
+    show-painted-toast-with: func(toast: painted-toast, stacks: list<toast-stack>) -> result<_, string>;
     /// Points a needle of this mod for a player (API 0.4.159), as `view.set-needle` does on the client: a
     /// mod on the server alone has a compass so. On the server it goes to the player's client if it
     /// is ours (clients of the game see nothing); on the client it is for the client's own player
@@ -2021,6 +2042,86 @@ interface click-guess-handler {
     /// world and the player are now, and change nothing. The block itself comes first, as on the server:
     /// at one that takes the click (a chest) the answer counts for nothing.
     guess: func(click: own-click) -> click-guess;
+}
+
+/// Optional, on the client (API 0.4.269): how a mob with `steered = "code"` goes while this player steers it,
+/// for mounts of mods with movement of their own: a dragon that glides, a horse that swims like a fish. The
+/// world `steer-mod`. Who steers it says the server half (`riding.set-seat`). The game moves a mount on the
+/// client of its rider, and so does this one: before every tick of the ride the mod says where the mob
+/// looks, how fast it is and whether it goes on its legs or flies, the engine moves it and tells the
+/// server where it came. Blocks stop it, it steps up its `step_height`, webs hold it and slime throws it
+/// as any mount.
+interface steer-handler {
+    use types.{identifier, vec3};
+
+    /// The mob before the tick.
+    record steered-mob {
+        uuid: string,
+        kind: identifier,
+        /// Its feet.
+        position: vec3,
+        /// What is left of its speed, in blocks a tick.
+        velocity: vec3,
+        /// Where it looks, in degrees.
+        yaw: f32,
+        pitch: f32,
+        on-ground: bool,
+        /// Something to its side stopped it in the last tick.
+        blocked: bool,
+        /// How deep its feet are in water and in lava, in blocks; 0 outside of them.
+        in-water: f64,
+        in-lava: f64,
+        /// Blocks it fell so far.
+        fall-distance: f64,
+        width: f32,
+        height: f32,
+        /// Its attributes, with what effects and items change of them.
+        movement-speed: f64,
+        flying-speed: f64,
+        /// Where the player looks.
+        look-yaw: f32,
+        look-pitch: f32,
+        /// The keys of the player, held in its last tick as the game's mounts have them: to the left (1)
+        /// or to the right (-1), and forward (1) or back (-1). Slower with both.
+        sideways: f32,
+        forward: f32,
+        jump: bool,
+        sneak: bool,
+        sprint: bool,
+    }
+
+    /// On its legs, as an animal walks.
+    record walk {
+        /// Where it pushes itself, turned with its yaw: to its left, up and forward, each -1 to 1.
+        input: vec3,
+        /// How hard: as `movement-speed`, the speed the attribute gives.
+        speed: f32,
+    }
+
+    variant going {
+        /// It walks, falls and steps up, and in fluids it swims, with the drag of the ground, the air or the
+        /// fluid.
+        walks(walk),
+        /// Nothing pulls it down and no current takes it: it moves by its velocity. The value is what of
+        /// the velocity is left on each axis after the tick, 0 to 1.
+        flies(vec3),
+    }
+
+    /// How it goes in the next tick.
+    record way {
+        yaw: f32,
+        pitch: f32,
+        /// The speed it sets off with in this tick, in blocks a tick.
+        velocity: vec3,
+        going: going,
+        /// Where the player sits on it from now on, as the seat of `riding.set-seat`: at once, without the way
+        /// to the server and back. The server goes on by its own seat. None: the seat the server gave.
+        seat: option<vec3>,
+    }
+
+    /// None: it stands where it is, and falls, as a mount without keys. So does one whose mod has no
+    /// time left, and a number that is none or too large is none of this.
+    steer: func(mob: steered-mob) -> option<way>;
 }
 
 /// An optional export, on the client: the mouse over the slots of menus, for mods that move items

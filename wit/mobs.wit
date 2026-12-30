@@ -4,7 +4,7 @@
 /// game's own. Everything else entities can do is in `entities`. What these calls set in motion
 /// (a path, a look, a jump) goes on in the mob's own ticks. Since 0.4.3.
 interface mobs {
-    use types.{identifier, vec3, rotation, entity, block-pos};
+    use types.{identifier, vec3, rotation, entity, block-pos, text};
 
     /// What a mod needs to know of a mob to decide, in one piece. A thing of a mod (since
     /// 0.4.68) has health 0, no target and never walks.
@@ -29,8 +29,10 @@ interface mobs {
         target: option<string>,
     }
 
+    /// On the client (API 0.4.269) a mob this player sees: `age` counts from then, and what only the server
+    /// knows, `walking` and `target`, is not there.
     get: func(uuid: string) -> option<mob>;
-    /// Loaded mobs of one kind, in every dimension.
+    /// Loaded mobs of one kind, in every dimension; on the client (API 0.4.269) those this player sees.
     loaded: func(kind: identifier) -> list<mob>;
     /// The nearest player in survival or adventure mode within `distance` blocks; with `seen`,
     /// only one nothing solid hides.
@@ -48,6 +50,11 @@ interface mobs {
     /// the place but goes through it and comes round again. `speed` is then 0 to 10 times the
     /// game's dragon's.
     head-for: func(uuid: string, position: vec3, speed: f64) -> bool;
+    /// Steps along its body without turning it, for one tick: forwards (back below zero) and to its left (to the
+    /// right below zero), each -1 to 1, at a quarter of its speed, as an archer of the game moves about whom it
+    /// shoots at. Over an edge it steps forwards. For mobs that walk; `turn-along` turns the body. Only on the
+    /// server. API 0.4.269.
+    strafe: func(uuid: string, forwards: f32, left: f32) -> bool;
     /// Forgets the path. A mod's dragon (API 0.4.172) slows down and hovers where it is.
     stop: func(uuid: string) -> bool;
     /// Turns the head to a place, as fast as the mob turns.
@@ -94,11 +101,177 @@ interface mobs {
     /// The UUID of the player a mob serves by `set-master` (API 0.4.266).
     master-of: func(uuid: string) -> option<string>;
 
+    /// Where a mob is turned to, in degrees (`turn-to`); what is not given stays. API 0.4.269.
+    record facing {
+        /// Where it walks (`setYRot`).
+        yaw: option<f32>,
+        /// Its body (`yBodyRot`).
+        body: option<f32>,
+        /// Its head (`yHeadRot`).
+        head: option<f32>,
+        /// Up below 0, down above it (`setXRot`), up to 90 either way.
+        pitch: option<f32>,
+    }
+    /// Turns a mob at once, as setting these fields does in a mod of Forge. What moves it goes on: in the
+    /// same tick its look levels the pitch and brings the head back to the body, and a step turns the
+    /// body to where it walks. False when there is no such mob or a number is none. API 0.4.269.
+    turn-to: func(uuid: string, facing: facing) -> bool;
+    /// How fast a mob turns by itself, in degrees (`set-turning`), from 0 to 180. API 0.4.269.
+    record turning {
+        /// In a tick towards the way it walks: 90 for the game's mobs (`MoveControl`). A big mob with
+        /// less goes round in an arc.
+        walk: f32,
+        /// How far its head turns from its body (`getMaxHeadYRot`): 75 for most mobs.
+        head: f32,
+        /// In a tick of looking at something, its head (`getHeadRotSpeed`): 10 for most mobs.
+        look: f32,
+    }
+    /// Gives a mob speeds of turning of its own, or its usual ones back with none. Not saved: set them again
+    /// when it appears. API 0.4.269.
+    set-turning: func(uuid: string, turning: option<turning>) -> bool;
+    /// How a mob stands after its last move (`stance-of`). API 0.4.269.
+    record stance {
+        /// Where its body points (`yBodyRot`). The `rotation` of `mob` is that of its head, the one of
+        /// `entities.get` where it walks.
+        body-yaw: f32,
+        /// It ran into something beside it (`horizontalCollision`)...
+        hit-side: bool,
+        /// ...or above or below it (`verticalCollision`).
+        hit-level: bool,
+        /// How deep it stands in water and in lava, in blocks (`getFluidHeight`).
+        water: f32,
+        lava: f32,
+    }
+    stance-of: func(uuid: string) -> option<stance>;
+    /// What a mob does in one fluid (`swimming`), or in the air (`set-flight`). API 0.4.269.
+    record swim {
+        /// What its walk pushes it with in a tick (`moveRelative`); none: its speed, as a dolphin. 0.01
+        /// for fish.
+        push: option<f32>,
+        /// What a tick leaves of its speed, from 0 to 1: 0.9 for fish and dolphins.
+        keeps: f32,
+        /// How much it sinks in a tick: 0.005 for a fish without a target; below 0 it rises.
+        sinks: f32,
+    }
+    /// What a mob does in water and lava (`set-swimming`). API 0.4.269.
+    record swimming {
+        /// Water this deep, in blocks, does not count yet: the mob goes on as on dry land, as an `isInWater`
+        /// of its own does in a mod of Forge.
+        wades: f32,
+        /// How it moves in deeper water and in lava; none: as its kind does.
+        water: option<swim>,
+        lava: option<swim>,
+        /// Currents do not carry it (`isPushedByFluid`).
+        steady: bool,
+        /// Bubble columns neither lift it nor pull it down.
+        bubbles-pass: bool,
+    }
+    /// Gives a mob its own way in fluids, or its usual one back with none. Not saved: set it again when it
+    /// appears. API 0.4.269.
+    set-swimming: func(uuid: string, ways: option<swimming>) -> bool;
+    /// Has a mob move without weight wherever `set-swimming` says nothing of a fluid it is in, on the ground too: its
+    /// walk pushes it through the air, up and down as well, as the `travel` of a flying mob of a mod of Forge does.
+    /// Its mover should be `flying` or `code` then (`set-mover`). None: it falls and walks again. Not saved: set it
+    /// again when the mob appears. API 0.4.269.
+    set-flight: func(uuid: string, ways: option<swim>) -> bool;
+    /// How big its paths take a mob for, as width and height in blocks (none: as big as it is): one that breaks
+    /// what is in its way, or squeezes through, finds ways its box has no room for. Not saved. API 0.4.269.
+    set-path-size: func(uuid: string, size: option<tuple<f32, f32>>) -> bool;
+    /// Has a mob sprint, as `setSprinting` of the game does: it is 30% faster, bits of the ground fly from under its
+    /// feet, and `entities.states` says so. Not saved. API 0.4.269.
+    set-sprinting: func(uuid: string, on: bool) -> bool;
+    /// How far the ways of a mob may lead, in blocks from where it stands, 16 to 256 (none: as far as its
+    /// `follow_range`, at least 16): for one that finds its way through a hive or a maze, as `getMaxPathLength`
+    /// of Minecraft and the search nodes of the navigations of Citadel. A far way costs the server more. Not
+    /// saved. API 0.4.269.
+    set-path-range: func(uuid: string, range: option<f32>) -> bool;
+    /// How high its ways may lead up at once, 1 to 16 blocks (none: a jump, or its `step_height`): for one that goes
+    /// up walls (`climbs` of its `[[entities]]`), so that its way leads over them and not only at them, as the
+    /// `CLIMBING` navigations of Citadel. It then climbs only where its way goes up, not whatever it runs into.
+    /// Down it goes as before: no deeper than it dares to drop. Not saved. API 0.4.269.
+    set-path-climb: func(uuid: string, blocks: option<f32>) -> bool;
+    /// How a mob looks for its ways (`set-navigation`): the navigations of the game. API 0.4.269.
+    enum navigation {
+        /// Along the ground (`GroundPathNavigation`).
+        ground,
+        /// Along the ground, and on towards what it finds no way to, as a spider (`WallClimberNavigation`).
+        walls,
+        /// Through the air (`FlyingPathNavigation`).
+        air,
+        /// Through water alone (`WaterBoundPathNavigation`).
+        water,
+        /// Through water and along the ground (`AmphibiousPathNavigation`).
+        amphibious,
+        /// Through water, and up out of it (`SwimNodeEvaluator(true)`): it follows its way in the air too, as a
+        /// dolphin that leaps. Made for big and fast ones: the faster it is, the farther from a place on its way it
+        /// passes, and it goes straight for the farthest of the next six it has a clear way to. What holds it in
+        /// one place for five seconds makes it give its way up.
+        breaching,
+        /// Through the air and through the blocks it passes (`passes` in `mod.toml`) alike, up and down as well, as a
+        /// worm in the sand. Its own code has to move it there, for nothing holds it up (`mover::code`).
+        burrowing,
+    }
+    /// Has a mob look for its ways otherwise from now on, as one that takes off or dives; another way than before
+    /// forgets its path. Not saved: set it again when the mob appears. API 0.4.269.
+    set-navigation: func(uuid: string, navigation: navigation) -> bool;
+    /// The mover `flying` (`FlyingMoveControl`). API 0.4.269.
+    record flying-mover {
+        /// How far its look goes up or down in a tick, in degrees, from 0 to 180.
+        turn: f32,
+        /// With nowhere to go it keeps its height (`hoversInPlace`) instead of falling.
+        hovers: bool,
+    }
+    /// What moves a mob along its way (`set-mover`). API 0.4.269.
+    variant mover {
+        /// What moves its kind.
+        usual,
+        /// Wings: through the air, at its attribute `flying_speed`.
+        flying(flying-mover),
+        /// The mod's code alone, a `MoveControl` of its own: each tick it asks `wanted-by` where to, and says by
+        /// `drive` or `entities.set-velocity` how.
+        code,
+    }
+    /// Gives a mob another mover. One that has flown on wings gets its weight back (`NoGravity`) with the next one.
+    /// Not saved: set it again when it appears. API 0.4.269.
+    set-mover: func(uuid: string, mover: mover) -> bool;
+    /// Where a mob is to go now (`wanted-by`): the next place of its path, or one a goal sends it straight to. API 0.4.269.
+    record wanted {
+        place: vec3,
+        /// 1 for its usual pace.
+        speed: f64,
+    }
+    /// Where the way of a mob with the mover `code` led it in its last tick; none when it had nowhere to go. API 0.4.269.
+    wanted-by: func(uuid: string) -> option<wanted>;
+    /// What a mob with the mover `code` does with its legs, fins or wings from now on, until it is told again: how it
+    /// pushes itself to its left, up and forward (`xxa`, `yya`, `zza`: the first and the last fade by 2% a tick), and
+    /// its speed (`setSpeed`). False when no such mob has that mover or a number is none. API 0.4.269.
+    drive: func(uuid: string, input: vec3, speed: f32) -> bool;
+    /// Whom the goal `melee` with `hits = false` of a mob would have hit since the last time this was asked: the mod's
+    /// code strikes when its animation gets that far. API 0.4.269.
+    reached: func(uuid: string) -> option<string>;
+    /// How far a mob that breeds is with growing up and with love (`AgeableMob`, `Animal`). API 0.4.269.
+    record growth {
+        /// Below 0 it is young, for so many more ticks; above 0 it has bred and rests for so many (`getAge`).
+        age: s32,
+        /// For how many more ticks it is in love (`getInLoveTime`); 0 when it is not.
+        love: s32,
+    }
+    /// None for a mob that does not breed. API 0.4.269.
+    growth-of: func(uuid: string) -> option<growth>;
+    /// It falls in love as when that player feeds it (`Animal.setInLove`): for 600 ticks, with hearts for everybody who
+    /// sees it, and what it breeds counts for the player. Its age is not asked. False for a mob that does not breed.
+    /// `entities.merge-data` with `{InLove:0}` ends it, and with `{Age:6000}` has it rest. API 0.4.269.
+    fall-in-love: func(uuid: string, player: option<string>) -> bool;
+
     /// Whom the mob's goals attack, or nobody.
     set-target: func(uuid: string, target: option<string>) -> bool;
     /// One hit with the mob's attack damage and what it holds, with the swing of the arm,
     /// however far the target is. Whether it hurt.
     attack: func(uuid: string, target: string) -> bool;
+    /// As `attack`, but the hit lands when the mods' part of the tick is over, as the blow of `entities.strike-soon`
+    /// does: the `hurt-handler`, the armour and the subscribers of this very mod hear of it too. Of what `attack` does
+    /// they hear nothing. Whether both are there now. API 0.4.269.
+    attack-soon: func(uuid: string, target: string) -> bool;
     /// Switches what the mob does by itself (its goals) off or on again; paths, looks and jumps
     /// a mod asked for go on. Saved with the mob.
     set-goals: func(uuid: string, on: bool) -> bool;
@@ -140,7 +313,7 @@ interface mobs {
 
     /// Starts an animation from its beginning for everyone who sees the mob: the input `name` of
     /// its model script holds the seconds since then. Loops and ends are the script's business.
-    /// At most 32 names per mob, of `a-z 0-9 _`. Since API 0.4.108 the UUID may be a player's too:
+    /// At most 128 names per mob (32 before API 0.4.269), of `a-z 0-9 _`. Since API 0.4.108 the UUID may be a player's too:
     /// the inputs are then those of the scripts of its layers and the models of what it wears
     /// in slots of mods (those without `part`), seen by everyone with Tachyon's client, the
     /// player too; a player's are not saved.
@@ -150,7 +323,16 @@ interface mobs {
     /// Sets an input of the mob's model script. Saved with the mob. Of a player (API 0.4.108): an
     /// input of its layers' and worn models' scripts, as with `play`; not saved. Of any minecart
     /// (API 0.4.260): what picks the pictures over it (`assets/minecraft/entity_layers/minecart.json`).
+    ///
+    /// On the client too (API 0.4.269), for this player alone: it goes before what the server told of the same
+    /// name, until the client loses sight of the mob. So a client half works out by itself what it can see, the
+    /// swing of a tail or how far a mob has sat down, as the client of a Forge mod does, and the server tells only
+    /// what the mob does. A variable in `smooth` of `[[entities]]` is drawn between game ticks. At most 256 of one mob.
     set-variable: func(uuid: string, name: string, value: f32) -> bool;
+    /// The same for several at once. False when one of them has no room or a wrong name; the others are set. API 0.4.269.
+    set-variables: func(uuid: string, values: list<tuple<string, f32>>) -> bool;
+    /// What an input was set to. On the client too (API 0.4.269): what the server told of an entity it sees, for the
+    /// client half of a mod, as a `steer-handler` that has to know whether its mob flies.
     variable: func(uuid: string, name: string) -> option<f32>;
 
     /// This mod's own data of an entity, saved with it: mobs of any kind and things without a
@@ -181,8 +363,33 @@ interface mobs {
     /// with the mob. False when there is no such mob, a colour or notches out of range or a
     /// progress outside 0 to 1. Only on the server. Since 0.4.86.
     set-boss-bar: func(uuid: string, bar: option<boss-bar>) -> bool;
+    /// Draws the boss bar of a mob in a colour of its own, `0xRRGGBB`: the white bar of the game times it, the
+    /// notches too. `none` — the `color` of the bar again. It stays when `set-boss-bar` changes the bar and is saved
+    /// with it. Clients of the game see the bar in its `color`. False when the mob has no bar of a mod or the number
+    /// is no colour. Only on the server. API 0.4.269.
+    tint-boss-bar: func(uuid: string, tint: option<u32>) -> bool;
+    /// Writes something else over the boss bar of a mob than its name: several that fight as one, a boss that only
+    /// passes for another. `none` — its name again. It stays when `set-boss-bar` changes the bar and is saved with
+    /// it. False when the mob has no bar of a mod. Only on the server. API 0.4.269.
+    name-boss-bar: func(uuid: string, name: option<text>) -> bool;
     /// The boss bar a mod gave the mob. Since 0.4.86.
     boss-bar-of: func(uuid: string) -> option<boss-bar>;
+
+    /// How big a mob is. API 0.4.269.
+    record mob-size {
+        /// Blocks, 0.05 to 32.
+        width: f32,
+        height: f32,
+        /// Where its eyes are, from 0 to its height; `none` — at 0.85 of it, as the game has it.
+        eye-height: option<f32>,
+    }
+
+    /// Gives a mob a box of another size, as `getDefaultDimensions` of a mob that grows, crouches or takes hold of
+    /// somebody; `none` gives it back its own. The box stays where its feet are, and one that grew is pushed out
+    /// of the walls as the game does it. The young are as big as told; the `scale` attribute still counts. Any mob, a
+    /// mod's too, but no player. Clients with Tachyon see and hit the new box, those of the game the old one. Not
+    /// saved. False when there is no such mob or a number is out of range. Only on the server. API 0.4.269.
+    set-size: func(uuid: string, size: option<mob-size>) -> bool;
 
     /// What the body of a mod's dragon does to what it touches. API 0.4.172.
     record dragon-ways {
@@ -296,7 +503,9 @@ interface mob-handler {
         done,
     }
 
-    /// Mobs that appeared or were loaded since the last tick, before the first `tick` with them.
+    /// Mobs that appeared or were loaded since the last tick, before the first `tick` with them. API 0.4.269:
+    /// that `tick` comes right after this, when it is due, and players see them from then on, with the
+    /// variables both set.
     appeared: func(mobs: list<arrival>);
     /// Every `tick` ticks of `mod.toml`: all loaded mobs of a kind in one call.
     tick: func(mobs: list<mob>);
@@ -375,4 +584,64 @@ interface entity-menu-handler {
     }
 
     pressed: func(press: menu-press);
+}
+
+/// Trading windows of mobs (API 0.4.269): the window of villagers, with deals the mod says, opened by its
+/// code at any mob, as a click on one of its own does in `mob-handler.interact`. The payment slots,
+/// picking a deal, Shift clicks and the way the client guesses ahead are those of the game. The mod keeps
+/// the deals and how often each was struck; the game counts only while the window is open. What a trade
+/// brings besides the thing (experience, a better name with its people) is up to the mod, which hears of
+/// it in `merchant-handler`. Only on the server.
+interface merchants {
+    use types.{item-stack};
+
+    /// One line of the window.
+    record deal {
+        /// The first price. A payment is the same item; components named here it has to carry with the
+        /// same values. An item of a mod is that item and no other.
+        wants: item-stack,
+        /// The second price.
+        also: option<item-stack>,
+        /// What the player gets.
+        gives: item-stack,
+        /// How often the deal was struck before.
+        used: u32,
+        /// After so many it is crossed out.
+        most: u32,
+    }
+
+    /// Opens the window for a player, under the name of the mob. It closes by itself when the mob dies,
+    /// is gone or is more than 7 blocks from the player's eyes, and when it opens for somebody else: a mob
+    /// has one customer. False for no such player or mob in the player's dimension, when it is that far
+    /// away, and when the player cannot open a menu now (dead, a spectator). An error for a stack that
+    /// cannot be, for no deals and for more than 256.
+    open: func(player: string, mob: string, deals: list<deal>) -> result<bool, string>;
+    /// The player who has the window of the mob open, by a mod.
+    customer: func(mob: string) -> option<string>;
+    /// Closes the window of the mob; whether one was open.
+    close: func(mob: string) -> bool;
+}
+
+/// An optional export: hears what players did in the trading windows the mod opened (API 0.4.269), once a
+/// tick, in order. A mod that exports it is built for the world `merchant-mod`.
+interface merchant-handler {
+    variant deed {
+        /// The player took what a deal gives, by its number in the list the window opened with; with a
+        /// Shift click once for every time.
+        struck(u32),
+        /// The player changed what lies in the payment slots or picked a deal: whether it pays for one.
+        /// Villagers say yes or no to that, at most once a second.
+        weighed(bool),
+        /// The window closed. Not told of a mob that is gone.
+        closed,
+    }
+    record bargain {
+        /// UUID of the player.
+        player: string,
+        /// UUID of the mob.
+        mob: string,
+        deed: deed,
+    }
+
+    heard: func(bargains: list<bargain>);
 }

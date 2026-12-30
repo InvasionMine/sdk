@@ -414,7 +414,7 @@ pub const AREAS: &[Area] = &[
             "net/fabricmc/fabric/api/biome/*",
             "net/minecraftforge/fml/common/IWorldGenerator",
         ],
-        ours: "files in `data/`: `worldgen/`, and `structure/` for templates, and `neoforge/biome_modifier/` to add ores, plants and spawns to biomes; structures, processors and carvers of code are `tachyon:code` (`structure-handler`). Own kinds of features in code are not there",
+        ours: "files in `data/`: `worldgen/`, and `structure/` for templates, and `neoforge/biome_modifier/` to add ores, plants and spawns to biomes; structures, processors, carvers and features of code are `tachyon:code` (`layout-handler`, `structure-handler`, `carver-handler`, `feature-handler`)",
         read: &[("mods", "Моды-данные")],
     },
     Area {

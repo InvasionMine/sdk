@@ -254,6 +254,143 @@ interface feature-handler {
     place: func(at: feature-place) -> option<list<block-change>>;
 }
 
+/// Structures whose places, boxes and blocks the mod's code makes while the world is made (API 0.4.269):
+/// `{"type": "tachyon:code", "layout": "<mod>:<name>"}` in `worldgen/structure` of its pack, and the
+/// placement `{"type": "tachyon:code", "placement": "<mod>:<name>", "spacing": 16}` of a
+/// `worldgen/structure_set`. What a mod for NeoForge or Fabric does in a `Structure`, a `StructurePiece` and a
+/// `StructurePlacement` of its own: a castle of many rooms, a maze, a tower that grows from the seed.
+///
+/// Unlike one of `builder` (`structure-handler`, which the game builds once a chunk comes in), such a structure is
+/// there with the land: it stands in its step, before the features of the biome, which see it, land seen
+/// from afar has it, `/locate` finds it before anybody was there, and its pieces are boxes of their own for
+/// `structures-at`, `spawn_overrides` and the `location_check` of advancements. `terrain_adaptation` bends
+/// the land as for the game's structures; a generator of code bends its own.
+///
+/// It runs on threads of the world's own, as `generator-handler` does, without `init`: the same request
+/// must give the same answer, whichever thread asks and however often. `get` and `all` of `settings` work, and
+/// `write` of `log`. While `lay` runs, `generated-height` and `generated-biome` of `world` tell of any place
+/// and all of `registries` answers. While `build` runs, the land around the chunk answers all that it answers
+/// to `place` of `feature-handler`. Every other call traps.
+interface layout-handler {
+    use types.{identifier, block-pos, vec3};
+
+    /// A cell of the grid of a placement of the mod.
+    record start-cell {
+        /// `placement` of the structure set: `<mod>:<name>`.
+        placement: string,
+        /// The placement's object as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The world's seed.
+        seed: s64,
+        /// Cells are `spacing` chunks wide. The one of 0 begins at the chunk `offset` of the placement says,
+        /// or at chunk 0.
+        x: s32,
+        z: s32,
+        /// The first chunk of the cell.
+        chunk-x: s32,
+        chunk-z: s32,
+    }
+
+    /// The chunk of the cell where a structure of the set may start, or none. A chunk outside the cell is
+    /// none. `frequency` and `exclusion_zone` of the placement are looked at afterwards, as of any. While it is
+    /// asked, `world.generated-height`, `generated-biome` and `world-spawn` answer, as for `lay`.
+    start-of: func(cell: start-cell) -> option<tuple<s32, s32>>;
+
+    /// A structure that may start in a chunk.
+    record layout-request {
+        /// Its id, as `/locate structure` takes it.
+        structure: identifier,
+        /// `layout` of its file: `<mod>:<name>`.
+        layout: string,
+        /// The structure's file as written (JSON), with fields of the mod's own.
+        settings: string,
+        dimension: identifier,
+        /// The world's seed.
+        seed: s64,
+        /// The chunk it starts in.
+        chunk-x: s32,
+        chunk-z: s32,
+        /// Whether it is put there whatever the biome, as `/place structure` does; else code that looks at the biome
+        /// itself gives no layout where the structure does not belong.
+        anywhere: bool,
+        /// The lowest y of the dimension and how many blocks it is high.
+        min-y: s32,
+        height: u32,
+    }
+
+    /// A piece of a structure: the blocks from one corner to the other, both among them.
+    record layout-piece {
+        low: block-pos,
+        high: block-pos,
+        /// Which list of `piece_spawns` of the structure's file the mobs that appear in this piece by themselves are
+        /// of, from 0; none for none of them. Where pieces lie over each other the greater number counts.
+        spawns: option<u32>,
+    }
+
+    record layout {
+        /// The place whose biome has to be one of `biomes` of the structure; without one the code has looked at the
+        /// biome itself.
+        at: option<block-pos>,
+        /// In the order they are built. The first one is what `structure-starts` calls the first.
+        pieces: list<layout-piece>,
+    }
+
+    /// The structure that starts in the chunk, or none when it cannot stand there. The game looks for the
+    /// structures that reach a chunk within eight chunks around it, so what lies farther than 128 blocks from
+    /// the chunk of the start is not built.
+    lay: func(request: layout-request) -> option<layout>;
+
+    /// One piece of a structure in one chunk.
+    record piece-request {
+        /// What `lay` was asked for the structure.
+        start: layout-request,
+        /// Which of its pieces, from 0.
+        piece: u32,
+        /// The chunk being built, which the piece reaches: what is outside it and is not said to be `beyond` it is
+        /// left out.
+        chunk-x: s32,
+        chunk-z: s32,
+        /// Drawn for this piece in this chunk from the random the game builds its structures from: the same
+        /// whenever it is asked for again.
+        random: s64,
+    }
+
+    record laid-block {
+        pos: block-pos,
+        /// Which of `palette`.
+        block: u32,
+        /// Whether the block takes its shape from those beside it once the chunk is whole, as a fence, a pane
+        /// or stairs do; else it stays as it is written.
+        fits: bool,
+        /// Whether it is placed outside the chunk too, up to 16 blocks from it, as what a feature puts: for what
+        /// hangs over the edge and the chunk beside it does not build itself.
+        beyond: bool,
+    }
+
+    record laid-entity {
+        pos: vec3,
+        /// Its type and what it is saved as: `minecraft:armor_stand{Rotation:[90f,0f]}`. A mob stays there for good
+        /// only with `PersistenceRequired:1b`.
+        entity: string,
+        /// Whether it is put outside the chunk too, as a block is: for a piece that is built whole in one chunk. A
+        /// piece that names its entities again in every chunk it reaches leaves it off, or there will be several.
+        beyond: bool,
+    }
+
+    record laid-piece {
+        /// The blocks, each written as for `world.set-block`, data of a block entity too.
+        palette: list<string>,
+        /// At most 131072. They stand in this order, the later one over the earlier one.
+        blocks: list<laid-block>,
+        entities: list<laid-entity>,
+    }
+
+    /// The blocks and the entities of a piece in a chunk. What the pieces before it have put there is there
+    /// to look at.
+    build: func(request: piece-request) -> laid-piece;
+}
+
 /// An optional export: hears when chunks come into the world and go out of it (API 0.4.232), as mods for
 /// NeoForge do from `ChunkEvent.Load` and `Unload` and mods for Fabric from `ServerChunkEvents`. Unlike the
 /// handlers above it is called on the game's own thread, with every call of the API there: `storage`

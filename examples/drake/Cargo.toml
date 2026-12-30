@@ -1,0 +1,13 @@
+[package]
+name = "drake"
+description = "Example tachyon mod (drake), a WebAssembly component: a mount that flies the mod's own way"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tachyon-sdk.workspace = true

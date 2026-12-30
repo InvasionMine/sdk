@@ -95,6 +95,12 @@ impl Styled {
         Self::of(format!("\"translate\":{key},\"with\":[{}]", with.join(",")))
     }
 
+    /// The key a binding is on now, by the name of the binding: `key.jump` of the game, or
+    /// `key.mod.<mod id>.<id>` of a mod (API 0.4.269). Each client writes its own.
+    pub fn keybind(name: &str) -> Self {
+        Self::of(format!("\"keybind\":{}", quoted(name)))
+    }
+
     /// The head of a player by its UUID, as high as the letters around it (API 0.4.174).
     pub fn head(uuid: &str) -> Self {
         let digits: String = uuid.chars().filter(|c| *c != '-').collect();

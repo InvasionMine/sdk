@@ -1,0 +1,42 @@
+# Drake: a mount that flies the mod's own way (API 0.4.269), as the dragons of Forge mods with a `travel` of their own.
+# The server half puts the player on it and says that this player steers it (`riding.set-seat`). The client half
+# moves it before every tick of the ride (`steer-handler`) and works out how far its wings are spread, which
+# the model draws between ticks (`smooth`).
+[mod]
+id = "drake"
+name = "Drake"
+version = "0.1.0"
+# steered = "code", smooth, steer-handler
+api = "^0.4.269"
+environment = "both"
+entry = "drake.wasm"
+description = "Дрейк: крылатый скакун, который летит туда, куда смотрит седок; полёт считает сам мод"
+authors = ["tachyon"]
+
+# The look is in assets/: models/entity/drake.mdl and textures/entity/drake.png.
+[[entities]]
+id = "drake"
+like = "minecraft:ravager"
+name = "Drake"
+size = [1.4, 1.3]
+eye_height = 1.1
+attributes = { max_health = 40, movement_speed = 0.3, flying_speed = 0.6, attack_damage = 4, step_height = 1.0 }
+sounds = { ambient = "entity.phantom.ambient", hurt = "entity.phantom.hurt", death = "entity.phantom.death", step = "entity.wolf.step" }
+drops = "none"
+experience = 5
+# It comes down on its wings, and the server counts any way down as a fall.
+fall_damage_immune = true
+# Its wings are wider than its box.
+drawn_around = 2.5
+goals = [
+    { do = "float" },
+    { do = "wander", speed = 0.7 },
+    { do = "look_at_player", distance = 8 },
+    { do = "look_around" },
+]
+# The code puts the player on it, says who steers it and how it goes then.
+steered = "code"
+# The client half sets these 20 times a second; the model has them in every frame.
+smooth = ["spread", "flap"]
+# The server half tells every other tick whether it flies.
+tick = 2

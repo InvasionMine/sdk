@@ -1,7 +1,8 @@
 # Jars: honey in jars, and recipes whose result the code of the mod makes (API 0.4.229). What a jar holds is a
 # number in the data of its stack. The recipes are files as any other, so the recipe book shows, unlocks
 # and lays them out and crafters make them; only what comes out says the code, with the grid in hand: a
-# jar with all the honey that lay there, or nothing when it does not fit.
+# jar with all the honey that lay there, or nothing when it does not fit. What grindstones and anvils
+# make of jars it says too (`station-handler`, API 0.4.269).
 [mod]
 id = "jars"
 name = "Jars"

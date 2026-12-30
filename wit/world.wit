@@ -16,6 +16,14 @@ interface %world {
         motion-blocking-no-leaves,
     }
 
+    /// Where a random of the game's features stands (API 0.4.269), see `feature-random`: the two halves of its
+    /// xoroshiro128++, and the second of the last two gaussians when nobody has taken it yet.
+    record random-state {
+        low: s64,
+        high: s64,
+        spare: option<f64>,
+    }
+
     record light-level {
         /// Light of torches, lava and the like, 0 to 15.
         block: u8,
@@ -323,7 +331,8 @@ interface %world {
     }
 
     /// The kinds of blocks in a box (API 0.4.226), up to 1024 blocks along each axis. Parts that are not
-    /// loaded are left out, and there may be some that stand just beside it or no longer.
+    /// loaded are left out, and there may be some that stand just beside it or no longer. On the client since
+    /// API 0.4.269, for the dimension it is in.
     block-kinds: func(dimension: identifier, %from: block-pos, to: block-pos) -> result<list<string>, string>;
 
     /// Finds out what an explosion breaks (API 0.4.226) and changes nothing yet: rays go from the middle
@@ -471,7 +480,7 @@ interface %world {
     /// item in `hand`; what comes of it costs the player what it costs in the game, and the arm
     /// swings. `face` and `point`, in world coordinates, are where they click. With `only-block` only the block
     /// itself answers, as a chest that opens or a bush that gives its berries: neither the event nor
-    /// the item, and the arm rests. The mod that asks is busy and hears nothing of it: what its own
+    /// the item, and the arm rests; since API 0.4.269 also for a player who sneaks with something in hand. The mod that asks is busy and hears nothing of it: what its own
     /// items and blocks do with the click it does itself, before or after it asks (before API 0.4.195 such a
     /// click was done again in the next tick). Whether something came of it. On the server only.
     click-as: func(player: string, hand: hand, pos: block-pos, face: direction, point: vec3, only-block: bool) -> bool;
@@ -696,6 +705,13 @@ interface %world {
     /// blocks of the feature, `biome` tells the old one until then, and only biomes the dimension's
     /// generator has are known there: those of its biome source and of `[[world_biomes]]`.
     set-biome: func(dimension: identifier, %from: block-pos, to: block-pos, biome: identifier, replaces: list<identifier>) -> result<u32, string>;
+    /// Leaves an entity in the land that `place` of `feature-handler` puts a feature on (API 0.4.269): the wraith of a
+    /// graveyard, the ravens of a monolith. `entity` is its type and what it is saved as,
+    /// `minecraft:armor_stand{Rotation:[90f,0f]}`; a mob stays there for good only with `PersistenceRequired:1b`. It comes
+    /// into the world with the chunk, and only if the feature puts blocks. At most 256 for one place, in the
+    /// nine chunks around it. One that grows from a sapling leaves none. Anywhere else it is refused:
+    /// `entities.spawn` is for that.
+    leave-entity: func(dimension: identifier, pos: vec3, entity: string) -> result<_, string>;
     /// The biome the world's generator puts into the cell of 4×4×4 blocks a place is in (API 0.4.232),
     /// whatever stands there now: what a land that was changed was before (`getBiomeGenAt` of 1.7.10,
     /// `BiomeSource.getNoiseBiome`). In a world made by another version it is what today's generator
@@ -709,6 +725,22 @@ interface %world {
     /// generator, and on the client. Works in `place` of `feature-handler` and in `carve` of
     /// `carver-handler` too, for any column of their dimension.
     generated-height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>;
+    /// The y above the highest block of a column as the land was before anything was put on it (API 0.4.269): with its
+    /// surface and its caves, without structures, trees and what else came later (`WORLD_SURFACE_WG` and
+    /// `OCEAN_FLOOR_WG` of the game). Only `world-surface` and `ocean-floor` are kept, and only code that puts
+    /// something on the land may ask: `place` of `feature-handler` and `build` of `layout-handler`, for the
+    /// chunks around them. None for the others and everywhere else: the game forgets it when a chunk is done.
+    terrain-height: func(dimension: identifier, x: s32, z: s32, heightmap: heightmap) -> option<s32>;
+    /// Where the random that the game draws the features of a chunk from stands (API 0.4.269), while `place` of
+    /// `feature-handler` runs; none everywhere else. A feature of the game goes on drawing from it, and its placement
+    /// draws the next place after that. A mod whose feature has to stand block for block where the one of the original
+    /// does, with everything after it, takes the state, draws as the original does (`WorldgenRandom`: every number of
+    /// the high bits of xoroshiro128++) and gives it back with `leave-feature-random`. For the rest `random` of
+    /// `feature-place` is enough.
+    feature-random: func() -> option<random-state>;
+    /// Gives the random back as the feature leaves it (API 0.4.269), also of a feature that puts nothing. Without it the
+    /// game goes on as if the feature had drawn one number. Does nothing outside `place` of `feature-handler`.
+    leave-feature-random: func(state: random-state);
     /// The seed of the world, one for all its dimensions (API 0.4.244): for code that has to find the same
     /// places as the generator of a mod did, as a structure's (`RandomSpreadStructurePlacement`) or an
     /// ore vein's. 0 on the client, which is not told.
@@ -970,7 +1002,8 @@ interface %world {
     /// The boxes of a block state wherever it stands (API 0.4.244), as at the place 0 0 0 with nothing
     /// around it: a block nobody has put down yet can be asked for its shape. What a machine makes of
     /// its own shape (`machines.set-part-boxes`) is not in it. None for a block nobody knows. The
-    /// state and the side as for `block-info`.
+    /// state and the side as for `block-info`. Works in `place` of `feature-handler` and in `build` of
+    /// `layout-handler` too (API 0.4.269).
     shape-of: func(state: string) -> option<state-shape>;
     /// The number of the colour a block state has on maps (`MapColor.id`, API 0.4.244), 0 to 63: 0 is none,
     /// 1 is grass. A colour of `map-colors` is this times 4 and a brightness. The state and the side as
@@ -1552,6 +1585,13 @@ interface %world {
     /// behalf all the same. The UUID of the bolt; an error for a dimension or a chunk that is not
     /// loaded, a place outside the world, or a `cause` that is no player online. On the server only.
     strike-lightning: func(dimension: identifier, position: vec3, cause: option<string>, visual-only: bool) -> result<string, string>;
+    /// Whom a bolt of lightning leaves alone (API 0.4.269), as a mod for NeoForge does by cancelling
+    /// `EntityStruckByLightningEvent`: entities with these UUIDs, players among them, neither burn nor get
+    /// hurt nor turn into others, and with `items` no item on the ground and no experience orb does. It takes
+    /// the place of what was asked for this bolt before. Call it right after `strike-lightning`, or from
+    /// `lightning-handler` for any other bolt: the bolt hits nobody before that. Its fires burn everybody.
+    /// False for a bolt that is not there, and on the client.
+    bolt-spares: func(bolt: string, who: list<string>, items: bool) -> bool;
     /// Applies `Entity.thunderHit` to selected living entities using a bolt before its first tick
     /// (API 0.4.264). Pass its UUID from `strike-lightning` or `lightning-spawn-handler`. Dead, absent
     /// and repeated targets are skipped. A visual-only bolt hits nobody. At most 1024 target UUIDs.
@@ -1700,6 +1740,38 @@ interface %world {
     /// marks and markers and when there is none to take away, and on the client. Fails for a size or an id
     /// that can not be.
     mark-map: func(map-id: s32, key: string, mark: option<map-mark>) -> result<bool, string>;
+    /// Puts the middle of a map at this very place (API 0.4.269): a new one has it on the grid of the game's maps.
+    /// What is drawn on it stays where it is on the paper. False for no such map and on the client.
+    center-map: func(map-id: s32, x: s32, z: s32) -> bool;
+    /// The heights a map shows, for `bound-map` (API 0.4.269).
+    record map-heights {
+        /// The lowest place that is on it.
+        low: f64,
+        /// The lowest above it.
+        high: f64,
+    }
+    /// Whose feet are out of these heights has the round mark of who is off the map, in place of the arrow
+    /// (API 0.4.269): a map of one floor of a maze. Saved with the map; `none` takes it back. False for no such map
+    /// and on the client.
+    bound-map: func(map-id: s32, heights: option<map-heights>) -> bool;
+    /// Whether only mods draw on a map (API 0.4.269): the land around who holds it stays off it, held as an item of
+    /// the game and by `hold-map` too. Saved with the map. False for no such map and on the client.
+    own-map: func(map-id: s32, only-mods: bool) -> bool;
+    /// What a map is of, for `map-info` (API 0.4.269).
+    record map-facts {
+        dimension: identifier,
+        /// The block in the middle.
+        x: s32,
+        z: s32,
+        /// A pixel is `1 << scale` blocks wide.
+        scale: u8,
+        /// Locked on a cartography table, or made so: it does not change any more.
+        locked: bool,
+        /// As `bound-map` set them.
+        heights: option<map-heights>,
+    }
+    /// What a map is of (API 0.4.269). None for no such map and on the client.
+    map-info: func(map-id: s32) -> option<map-facts>;
     /// The 128 by 128 colours of a map, row after row; none for no such map. Since 0.4.90.
     map-colors: func(map-id: s32) -> option<list<u8>>;
     /// The banners marked on a map (API 0.4.244), by their blocks. None for no such map and on the client.
@@ -1716,7 +1788,9 @@ interface %world {
     /// Which land a map shows, by its `minecraft:map_id` (API 0.4.260). None for no such map and on the client.
     map-land-of: func(map-id: s32) -> option<map-land>;
     /// Where the world sets new players down (API 0.4.244), as `/setworldspawn` sets it: the dimension and the block.
-    /// On the server; none on the client, whose compasses know it by themselves.
+    /// On the server; none on the client, whose compasses know it by themselves. Code that makes the land may
+    /// ask it too (API 0.4.269): `place` of `feature-handler`, `carve` of `carver-handler`, `lay` and `build` of
+    /// `layout-handler`. There it is 0, 0, 0 of the overworld while a new world has none yet, as in the game.
     world-spawn: func() -> option<tuple<identifier, block-pos>>;
 
     /// Climate facts of a biome definition (API 0.4.227).
@@ -1782,6 +1856,9 @@ interface %world {
     /// 262144 columns, and at most 32 maps and searches of a mod run at once; they share half of the server's cores
     /// with the biome searches. On the server only.
     start-biome-map: func(dimension: identifier, y: s32, xs: list<s32>, zs: list<s32>) -> result<u64, string>;
+    /// The same as `biome` has them for a place in a land that is there (API 0.4.269), with the ragged edges of the
+    /// biomes in place of the cells of four blocks: the magic map of the Twilight Forest.
+    start-ragged-biome-map: func(dimension: identifier, y: s32, xs: list<s32>, zs: list<s32>) -> result<u64, string>;
     /// The biomes once they are there, nothing before (API 0.4.244). The handle is gone after that. An error for a handle
     /// that is not there and for a dimension without a generator.
     poll-biome-map: func(handle: u64) -> result<option<biome-map>, string>;

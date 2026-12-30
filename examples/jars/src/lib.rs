@@ -1,7 +1,8 @@
 //! Jars: honey in jars, a number in the data of their stacks. Crafted into another jar they take all of
 //! it along. The recipes are files as any other (`data/jars/recipe`), and this code says what comes out of
 //! the grid (`Assembly`, API 0.4.229), as a recipe class with an `assemble` of its own and a handler of
-//! `ItemCraftedEvent` do in a Forge mod.
+//! `ItemCraftedEvent` do in a Forge mod. A grindstone pours the honey back into bottles, an anvil pours
+//! bottles in (`Stations`, API 0.4.269), as handlers of `GrindstoneEvent` and `AnvilUpdateEvent` do.
 //!
 //! Whose result is asked for says `mod.toml` with `assembled = true`: of the recipe type
 //! `jars:gathering`, and of the item `jars:big_jar`, whatever recipe makes it.
@@ -71,4 +72,49 @@ impl Assembly for Jars {
     }
 }
 
-tachyon_sdk::run!(Jars, assembly);
+impl Stations for Jars {
+    /// A grindstone empties a jar into bottles, which the player gets when taking it; what does not
+    /// fill a bottle is lost. Beside anything else a jar makes nothing.
+    fn grind(&mut self, what: Grinding) -> Grinds {
+        let jars = [&what.top, &what.bottom].map(|s| capacity(&s.item).is_some());
+        let (jar, other) = match jars {
+            [true, _] => (&what.top, &what.bottom),
+            [_, true] => (&what.bottom, &what.top),
+            _ => return Grinds::Pass,
+        };
+        let bottles = honey_of(jar) / BOTTLE;
+        if bottles == 0 || other.count > 0 {
+            return Grinds::Nothing;
+        }
+        Grinds::Made(Ground {
+            result: ItemStack::new(&jar.item, 1),
+            experience: Some(0),
+            gives: vec![ItemStack::new("minecraft:honey_bottle", bottles)],
+        })
+    }
+
+    /// An anvil pours bottles into a jar, a level each, as many as fit.
+    fn forge(&mut self, what: Forging) -> Forges {
+        let Some(most) = capacity(&what.left.item) else {
+            return Forges::Pass;
+        };
+        if what.right.item != "minecraft:honey_bottle" {
+            return Forges::Pass;
+        }
+        let honey = honey_of(&what.left);
+        let uses = (most.saturating_sub(honey) / BOTTLE).min(what.right.count);
+        if uses == 0 {
+            return Forges::Nothing;
+        }
+        match filled(what.left, honey + uses * BOTTLE, most) {
+            Some(result) => Forges::Made(Forged {
+                result,
+                cost: uses,
+                uses,
+            }),
+            None => Forges::Nothing,
+        }
+    }
+}
+
+tachyon_sdk::run!(Jars, assembly, stations);

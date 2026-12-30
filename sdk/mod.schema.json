@@ -638,10 +638,50 @@
       ],
       "type": "object"
     },
+    "BitsDef": {
+      "additionalProperties": false,
+      "description": "`[blocks.bits]` (API 0.4.269): what flies off the block when it is hit and broken, in place of pieces of its\npicture, as the puffs of the clouds of Twilight Forest.",
+      "properties": {
+        "hit_speed": {
+          "default": 0.0,
+          "description": "How fast one flies off a face that is hit, in blocks a tick, 0 to 10; 0 by default.",
+          "format": "float",
+          "type": "number"
+        },
+        "particle": {
+          "description": "`\"cloud_puff\"`, with options as in commands if it has some; `\"none\"`: the block gives off nothing at all,\nunder feet neither, as jars and fireflies (`noTerrainParticles`).",
+          "type": "string"
+        },
+        "skips": {
+          "default": 0.0,
+          "description": "A broken block gives off a grid of 4 by 4 by 4 of them. So often a row of it is left out, then a column of a\nrow, then one of a column, 0 to 1; 0 by default.",
+          "format": "float",
+          "type": "number"
+        },
+        "speed": {
+          "default": 1.0,
+          "description": "How fast they fly from the middle, in blocks a tick at a distance of a block from it, 0 to 10; 1 by default.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "particle"
+      ],
+      "type": "object"
+    },
     "BlockDef": {
       "additionalProperties": false,
       "description": "A block a mod declares, in one of two ways.\n\nWith `base` the world stores a block state of the game that every client can draw; the server\nremembers which positions hold the mod's block, gives it its own id in events and drops its\nitem when it breaks.\n\nWith `like` the block is an entry of the block registry with an id, states and properties of\nits own. It has the shapes and the behaviour of the game's block unless the other fields say\ndifferently. Only tachyon's own client can join a server with such entries.",
       "properties": {
+        "ambient": {
+          "default": null,
+          "description": "API 0.4.269: `false`: it does none of what the block it is `like` does by itself on the screen of a player near:\nno flame and smoke of a torch, no crackle of a fire, no falling leaves. Its own `sparks` stay.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "aside": {
           "anyOf": [
             {
@@ -696,6 +736,17 @@
           "description": "Its `shape` reaches out of its cell, up to a block, and a look finds it there too, in front of\nwhat is behind it (API 0.4.244).",
           "type": "boolean"
         },
+        "bits": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BitsDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.269: what flies off it when it is hit and broken in place of pieces of its picture: `[blocks.bits]`."
+        },
         "bone_meal": {
           "default": false,
           "description": "API 0.4.244: `true`: `bone-meal-handler` of this mod says what bone meal does to it, whoever puts it\nthere: players, dispensers, farmers, other mods.",
@@ -744,6 +795,14 @@
         "checker": {
           "default": null,
           "description": "A property of its own that is `true` where x + y + z is odd (API 0.4.16).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chest_picture": {
+          "default": null,
+          "description": "API 0.4.269: for a chest (a block like `minecraft:chest` or `minecraft:trapped_chest`), the picture\nit wears, `textures/entity/chest/<path>.png` of the id, and `<path>_left.png` and\n`<path>_right.png` for the halves of a double chest. By default those of the block's own id.",
           "type": [
             "string",
             "null"
@@ -1619,6 +1678,14 @@
           ],
           "description": "API 0.4.194: what it sticks to when a piston moves it, a block `like` slime or honey."
         },
+        "sticks_to": {
+          "default": [],
+          "description": "API 0.4.269: blocks it sticks to besides, whatever `sticks` says of them: `[\"mazestone\"]`. Not with `sticks = \"own\"`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "stops": {
           "anyOf": [
             {
@@ -1867,6 +1934,29 @@
       ],
       "description": "One block or several, by id or `#tag`."
     },
+    "BlowDef": {
+      "additionalProperties": false,
+      "description": "`[entities.blow]` (API 0.4.269): what a blow of a mob is, `doHurtTarget` with a damage source of its own.",
+      "properties": {
+        "damage_type": {
+          "default": null,
+          "description": "The type of its damage, the mod's own without a namespace, `minecraft:mob_attack` by default. The\nweapon in its hand may still say otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sound": {
+          "default": null,
+          "description": "What a blow that landed is heard as: an id of a sound of the game or, with its namespace, of a mod.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "BoatDef": {
       "additionalProperties": false,
       "description": "`[entities.boat]` (API 0.4.226): a boat of a mod with paddles, as those of IndustrialCraft 2. What is not\ngiven is as with the game's boats.",
@@ -2002,6 +2092,56 @@
       "required": [
         "slot",
         "field"
+      ],
+      "type": "object"
+    },
+    "BookDef": {
+      "additionalProperties": false,
+      "description": "A book in the menu that opens and turns its pages as that of the enchanting table does (API 0.4.269):\n`[machines.menu.book]`, as the lectern of Ice and Fire shows the bestiary. It turns when the stack in its\nslot becomes another one, and is open while one of its values is above 0. One menu has a `stand` or a `book`.",
+      "properties": {
+        "at": {
+          "description": "Where it is drawn from the menu's corner: x, y, width, height; that of the enchanting table is\n`[14, 14, 38, 31]`. The middle of the book is 17 pixels under the upper edge.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "opens": {
+          "default": [],
+          "description": "Values of the machine: the book is open while any of them is above 0. Without them it is while the\nslot holds something.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "size": {
+          "default": 40,
+          "description": "Pixels a block.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "slot": {
+          "default": 0,
+          "description": "The slot of the machine whose stack turns the pages.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "texture": {
+          "default": null,
+          "description": "`textures/entity/<name>.png` of the mod, laid out as `enchantment/enchanting_table_book` of the game,\nwhich is what a book without it wears. The name may have a namespace.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at"
       ],
       "type": "object"
     },
@@ -4176,6 +4316,32 @@
       },
       "type": "object"
     },
+    "DyingDef": {
+      "additionalProperties": false,
+      "description": "`[entities.dying]` (API 0.4.269): `tickDeath` and `getFlipDegrees` of a mob.",
+      "properties": {
+        "falls": {
+          "default": null,
+          "description": "How far it falls over in the first 20 of them, in degrees, 0 to 180; as with `like` by default, that is 90\nfor most.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ticks": {
+          "default": null,
+          "description": "Ticks from its death until its body is gone, 1 to 1200; 20 by default.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "EffectCategory": {
       "enum": [
         "beneficial",
@@ -4666,6 +4832,17 @@
           },
           "type": "array"
         },
+        "blow": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BlowDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.269: what its blows are (`[entities.blow]`): a kind of damage and a sound of their own. Only for living mobs."
+        },
         "boat": {
           "anyOf": [
             {
@@ -4734,9 +4911,28 @@
             "null"
           ]
         },
+        "centered_ways": {
+          "default": false,
+          "description": "API 0.4.269: true: it goes by its ways as the mobs of NeoForge do. A mob a block wide or wider gets to a step of\nits way with the middle of its body, not with its corner, which in the game cuts the corners of blocks and ends\nthe way about half its width early; one that climbs walls and is narrower than a block stops within a block of\nwhere it climbs. For ports of mods of Forge and NeoForge from Minecraft 1.14 on.",
+          "type": "boolean"
+        },
         "climbs": {
           "default": null,
           "description": "API 0.4.244: how fast it goes up a wall it has run into, in blocks a tick, 0 to 1. Only for living mobs.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "clings": {
+          "default": false,
+          "description": "API 0.4.269: a wall it has run into is a ladder to it, as to a spider (`onClimbable`): it goes up as fast as a\nplayer does there, and slides down slowly. With `mobs.set-path-climb` only where its way leads up. In place of\n`climbs`. Only for living mobs.",
+          "type": "boolean"
+        },
+        "cuts_ways": {
+          "default": null,
+          "description": "API 0.4.269: how near it gets to a step of its way, in blocks and not counting height, before it makes for the next\none, up to 16: it goes round in wide bends and its way is at an end as far before its last step. For big ones\nthat snake or swoop about.",
           "format": "float",
           "type": [
             "number",
@@ -4770,6 +4966,17 @@
             "string",
             "null"
           ]
+        },
+        "dying": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DyingDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.269: how it dies (`[entities.dying]`): for how long its body stays and how far it falls over. Only for\nliving mobs."
         },
         "egg": {
           "default": null,
@@ -4829,7 +5036,7 @@
         },
         "food": {
           "default": null,
-          "description": "Items that tempt it, breed it and make its young grow; those of `like` by default.",
+          "description": "Items that tempt it, breed it and make its young grow; those of `like` by default. Ids and, since API 0.4.269,\n`#tags`.",
           "items": {
             "type": "string"
           },
@@ -4858,6 +5065,30 @@
             "array",
             "null"
           ]
+        },
+        "head_pitch": {
+          "default": null,
+          "description": "API 0.4.269: how far up and down it turns its head to what it looks at, 0 to 180 degrees; as the mob it is like\nwithout it, which is 40 for most (`getMaxHeadXRot`). What it shoots where it looks goes no steeper either.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "herd": {
+          "default": null,
+          "description": "API 0.4.269: how many of them one attempt to spawn puts in a chunk at most, 1 to 64 (`getMaxSpawnClusterSize`);\nas many as with `like` by default, 4 for most.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "holds": {
+          "default": false,
+          "description": "API 0.4.269: true: a player who rides it does not get off by sneaking while it lives, unless in creative mode: it\nholds them. `riding.dismount` takes them off.",
+          "type": "boolean"
         },
         "id": {
           "description": "The path of the id; the namespace is the mod's id (`snail` in mod `snails` is\n`snails:snail`).",
@@ -4935,9 +5166,34 @@
           },
           "type": "array"
         },
+        "passes": {
+          "default": [],
+          "description": "API 0.4.269: blocks it moves through as through air, ids or `#tags` of blocks, up to 64: the sand of a worm\n(`ICustomCollisions` of Citadel). Its paths and its look still take them for blocks. `[\"*\"]` is everything, as\nfor a vex: then nobody pushes it either, and walls do not hurt it. Only for living mobs.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "path_costs": {
+          "additionalProperties": {
+            "format": "float",
+            "type": "number"
+          },
+          "default": {},
+          "description": "API 0.4.269: what it costs its paths to go through a place of that kind, in blocks more than one, 0 to 1000, or\n-1 for no way through (`setPathfindingMalus`), by the names of the game's `PathType` in small letters:\n`water`, `lava`, `fence`, `leaves`, `damaging`. The others cost what they do `like`. Only for living mobs.",
+          "type": "object"
+        },
         "persistent": {
           "default": null,
           "description": "True keeps it when no player is near, false lets it go.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "pickable": {
+          "default": null,
+          "description": "False lets crosshairs, blows and shots through its own box (API 0.4.269), so that only its `parts` are hit: for a\nmob of a big box that is mostly air. Blasts still reach it.",
           "type": [
             "boolean",
             "null"
@@ -4956,6 +5212,23 @@
           "description": "False keeps it in its place (API 0.4.169): neither players nor mobs push it by walking into it.",
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "rides": {
+          "default": null,
+          "description": "API 0.4.269: false: it gets onto nothing (`canRide`), neither a boat it touches nor by a command.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "riding_offset": {
+          "default": null,
+          "description": "API 0.4.269: how much higher than its seat its feet are when it rides, -8 to 8 blocks (`ridingOffset`); as with\n`like` by default, 0.6 lower for illagers and 0.7 lower for zombies and skeletons, but nothing for one like a\ngiant.",
+          "format": "float",
+          "type": [
+            "number",
             "null"
           ]
         },
@@ -4996,6 +5269,24 @@
             "null"
           ]
         },
+        "smooth": {
+          "default": [],
+          "description": "API 0.4.269: variables of its model (`mobs.set-variable`) that glide from one value to the next on the clients, as\nits body does when it moves, instead of jumping once in a tick: names, or their beginnings with a `*` at the\nend. Degrees glide as plain numbers: count on past 360. Pictures picked by a variable do not wait for it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "smooth_ticks": {
+          "default": null,
+          "description": "API 0.4.269: in how many ticks those of `smooth` get to a new value, 1 to 20; 3 by default, as entities move. 1 is\nfor what the code says anew in every tick, as a client of Forge draws a number it keeps with its old one. What\nthe client half of the mod sets (`mobs.set-variables`) is always reached by the next tick.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "solid": {
           "default": null,
           "description": "True makes it a wall to everybody, as a shulker (API 0.4.244): one runs into it and stands on it.",
@@ -5017,7 +5308,7 @@
         },
         "spawn_on": {
           "default": [],
-          "description": "API 0.4.179: blocks it also appears on by itself, whatever the rules of `spawn_like` say of\nthe floor and the light: ids (the mod's own without a namespace) or `#tags`.",
+          "description": "API 0.4.179: blocks it also appears on by itself, whatever the rules of `spawn_like` say of\nthe floor and the light: ids (the mod's own without a namespace) or `#tags`. `\"*\"` (API 0.4.269) is\nany block mobs may stand on when they appear (`Mob.checkMobSpawnRules`).",
           "items": {
             "type": "string"
           },
@@ -5036,9 +5327,12 @@
           "type": "array"
         },
         "steered": {
-          "default": false,
-          "description": "A player who clicks it gets on, and the one in front steers it, without a saddle, taming,\na harness or a stick (API 0.4.25). Only for mobs `like` a horse, donkey, mule, camel, pig,\nstrider, happy ghast or nautilus: it moves as that one does, with its own attributes.",
-          "type": "boolean"
+          "allOf": [
+            {
+              "$ref": "#/definitions/SteeredDef"
+            }
+          ],
+          "description": "A player who clicks it gets on, and the one in front steers it, without a saddle, taming,\na harness or a stick (API 0.4.25). Only for mobs `like` a horse, donkey, mule, camel, pig,\nstrider, happy ghast or nautilus: it moves as that one does, with its own attributes.\n\n`\"code\"` (API 0.4.269), for any mob: the code of the mod puts riders on it (`riding::ride`), says who\nof them steers it (`riding::set_seat`) and moves it on that player's client (`steer-handler`)."
         },
         "tick": {
           "default": 0,
@@ -5061,6 +5355,17 @@
           "default": false,
           "description": "The renderer of `like` neither turns nor sways its own model (API 0.4.244): no fish on its side out of water,\nno squid along its stroke. The script of the model does what there is to do.",
           "type": "boolean"
+        },
+        "voice": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/VoiceDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.269: how loud, how high and how often its voice is (`[entities.voice]`); as with `like` by default."
         },
         "wears_armor": {
           "default": false,
@@ -5174,6 +5479,13 @@
         "id": {
           "description": "The path of the id, as for items.",
           "type": "string"
+        },
+        "joins": {
+          "description": "Slots of other mods this one is the same as (API 0.4.269): `thaumcraft:amulet`. While the mod of\nthe first of them that is there runs, there is no slot of ours: that one takes what this one\n`accepts` too, so that a player has one slot for amulets and not one for each mod.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "name": {
           "description": "Shown for the empty slot.",
@@ -5500,6 +5812,14 @@
           "description": "The part of the fall damage it takes, 0 to 1: slime 0, hay 0.2. 1 by default.",
           "format": "float",
           "type": "number"
+        },
+        "puffs": {
+          "default": null,
+          "description": "API 0.4.269: the particle that flies in place of crumbs: one in two behind who sprints, at half\ntheir speed, and two for each block of a fall around who lands, 8 to 40.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "slows": {
           "default": false,
@@ -7136,6 +7456,14 @@
       "additionalProperties": false,
       "description": "Stacks at the end of one of the game's tabs (API 0.4.229), as a mod of Forge adds them in\n`BuildCreativeModeTabContentsEvent`. An item that some `[[game_tabs]]` names stands in the tabs of the\ngame only where they say, not beside the item it is `like`; the tabs of mods list what they list.",
       "properties": {
+        "after": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Those of `items` that stand right after an item of the tab instead (API 0.4.269), `{ hollow_oak_log =\n\"minecraft:oak_wood\" }`, as `insertAfter` of NeoForge puts them: of several after one item the\nlast listed is next to it. Where the tab has no such item they stand at the end.",
+          "type": "object"
+        },
         "items": {
           "description": "One stack each, in this order, after all the game has there and after what other mods add. An\nentry may have components as in `[[tabs]]`; an item with a charge is listed as it is.",
           "items": {
@@ -7305,6 +7633,15 @@
             "null"
           ]
         },
+        "astray": {
+          "default": null,
+          "description": "`wander`: how often, 0 to 1, it goes to any place and not only to firm ground, 0.001 by default\n(`probability` of `WaterAvoidingRandomStrollGoal`; API 0.4.269).",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "chance": {
           "default": null,
           "description": "`look_at`, `look_at_player`: how likely it begins in a tick, above 0 to 1, 0.02 by default (API 0.4.266).",
@@ -7327,7 +7664,7 @@
         },
         "distance": {
           "default": null,
-          "description": "How far it looks, in blocks (`look_at_player`, `avoid`), or shoots (`shoot`), or how far its owner\nhas to be (`follow_owner`). `melee` (API 0.4.244): how near its place has to be to that of the target\nfor a blow, in place of the touch of their boxes.",
+          "description": "How far it looks, in blocks (`look_at_player`, `look_at`, `avoid`), or shoots (`shoot`), or how far its owner\nhas to be (`follow_owner`). `melee` (API 0.4.244): how near its place has to be to that of the target\nfor a blow, in place of the touch of their boxes.",
           "format": "float",
           "type": [
             "number",
@@ -7344,6 +7681,14 @@
           "format": "float",
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "hits": {
+          "default": null,
+          "description": "`melee` with `false` (API 0.4.269): it walks up to its target and swings, but the blow is for the mod's code,\nwhich hears of it by `mobs::reached`: a `doHurtTarget` that only begins an animation.",
+          "type": [
+            "boolean",
             "null"
           ]
         },
@@ -7375,7 +7720,7 @@
         },
         "kinds": {
           "default": null,
-          "description": "`hunt`: a whole class of mobs in place of one kind, [`CLASSES`] (API 0.4.244).",
+          "description": "`hunt`: a whole class of mobs in place of one kind, [`CLASSES`] (API 0.4.244). `look_at` (API 0.4.269): `living`,\nmobs and players, or `mobs`.",
           "type": [
             "string",
             "null"
@@ -7408,7 +7753,7 @@
         },
         "of": {
           "default": null,
-          "description": "Whom it hunts or avoids: an entity id; players by default.",
+          "description": "Whom it hunts or avoids, or looks at (`look_at`, API 0.4.269: only a mob of the game): an entity id; players by\ndefault.",
           "type": [
             "string",
             "null"
@@ -7439,9 +7784,37 @@
             "null"
           ]
         },
+        "shy": {
+          "default": null,
+          "description": "`tempt`: it is scared off by a player who moves or turns (`canScare`; API 0.4.269).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "spares": {
+          "default": null,
+          "description": "`hurt_by`: entities it never answers for a hit, ids, the mod's own without a namespace (API 0.4.269).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "speed": {
           "default": null,
           "description": "How fast it walks meanwhile, 1 for its usual pace.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sprint": {
+          "default": null,
+          "description": "`avoid`: how fast it runs from one nearer than 7 blocks, 1.2 times `speed` by default (API 0.4.269).",
           "format": "double",
           "type": [
             "number",
@@ -7494,6 +7867,17 @@
           "description": "`hunt` (API 0.4.244): as a wolf hunts sheep: only while nobody tamed it, and through walls.",
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "with": {
+          "default": null,
+          "description": "`tempt`: what lures it, in place of its `food`: ids and `#tags` of items, the mod's own without a namespace\n(API 0.4.269).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         }
@@ -8440,6 +8824,11 @@
             "string",
             "null"
           ]
+        },
+        "bow_zoom": {
+          "default": false,
+          "description": "The view of its owner narrows while they draw it, as with the bow of the game (ours, API 0.4.269): by up to 15 %\nwithin a second. The game does so for `minecraft:bow` alone. Only while it is used with the pose of a bow.",
+          "type": "boolean"
         },
         "breaks": {
           "default": true,
@@ -11404,6 +11793,18 @@
           },
           "type": "array"
         },
+        "book": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BookDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The book of the enchanting table with a picture of the mod's own (API 0.4.269): `[machines.menu.book]`."
+        },
         "buttons": {
           "default": [],
           "items": {
@@ -11945,6 +12346,16 @@
           "description": "What the mod's code calls it: 1 to 32 of `a-z 0-9 _`, once in a mob.",
           "type": "string"
         },
+        "pushes": {
+          "default": false,
+          "description": "API 0.4.269: whoever it touches and its mob push each other apart, as those that touch the mob itself do.",
+          "type": "boolean"
+        },
+        "shield": {
+          "default": false,
+          "description": "API 0.4.269: arrows bounce off it, though the mod is asked of the hit as ever. An arrow that pierces goes through\nit as through somebody it hurt: it counts among those the arrow went through, and its mob feels nothing of it.",
+          "type": "boolean"
+        },
         "size": {
           "description": "Width and height in blocks, 0.05 to 32, of the grown mob; the young and the `scale`\nattribute grow and shrink it as they do the mob.",
           "items": {
@@ -11954,6 +12365,11 @@
           "maxItems": 2,
           "minItems": 2,
           "type": "array"
+        },
+        "trails": {
+          "default": false,
+          "description": "API 0.4.269: it comes a tick late, as the parts that follow slowly in some mods (`isSlowFollow`): it is where its\nmob was before its last step. What it pushes off throws a swimmer about where it would hang still otherwise.",
+          "type": "boolean"
         },
         "turn": {
           "default": null,
@@ -11983,6 +12399,11 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "blows_in_turn": {
+          "default": false,
+          "description": "`true` makes a blow (`entities.strike`, `strike-soon`, `living.strike-for`) from the mod's tick\npush a player as far as a hit of the game's own mobs (API 0.4.269). In Minecraft since 1.21 a mob\nhits after the clients were told of the motions, and the server slows the push for a tick before\nthe player's client hears of it: about half as far as the whole push, which it is without this and\nwas in older versions. `set-velocity` and `add-velocity` push in full either way.",
+          "type": "boolean"
         },
         "call_instructions": {
           "default": null,
@@ -12338,12 +12759,17 @@
         },
         "kin": {
           "default": true,
-          "description": "`false`: other mobs do not take it for the one it is like, as a class that only copies `Cat` or `Wolf`: creepers\nand phantoms do not fear it, foxes do not hunt it, villagers do not look at it. Nor is it as they are in the cold:\npowder snow freezes one like a polar bear, and one like a blaze takes no more harm from it than others.",
+          "description": "`false`: other mobs do not take it for the one it is like, as a class that only copies `Cat` or `Wolf`: creepers\nand phantoms do not fear it, foxes do not hunt it, villagers do not look at it. Nor is it as they are in the cold:\npowder snow freezes one like a polar bear, and one like a blaze takes no more harm from it than others.\nAPI 0.4.269: one like a giant walks in the dark as other monsters do, not in the light.",
           "type": "boolean"
         },
         "lays": {
           "default": true,
           "description": "`false`: one like a chicken lays no eggs, one like an armadillo sheds no scutes.",
+          "type": "boolean"
+        },
+        "milk": {
+          "default": true,
+          "description": "API 0.4.269: `false`: one like a cow, a mooshroom or a goat gives no milk and no stew.",
           "type": "boolean"
         },
         "remove": {
@@ -14211,6 +14637,12 @@
           "format": "float",
           "type": "number"
         },
+        "dwindles": {
+          "default": 0.0,
+          "description": "API 0.4.269: blocks of width for each tick it has left, in place of `size` and `end_size`: the longer it lives\nthe larger it begins, and in the end there is nothing left of it. 0 to 8.",
+          "format": "float",
+          "type": "number"
+        },
         "end_size": {
           "default": null,
           "description": "Its size at the end next to that at the start: 0 shrinks to nothing, 2 grows twice as big.",
@@ -14219,6 +14651,11 @@
             "number",
             "null"
           ]
+        },
+        "ends_in_blocks": {
+          "default": false,
+          "description": "API 0.4.269: it is gone at the end of the tick that takes it into a solid block, though nothing stops it there\n(`collides = false`): the breath of a dragon, which does not come out behind a wall.",
+          "type": "boolean"
         },
         "facing": {
           "anyOf": [
@@ -14240,6 +14677,11 @@
           "description": "API 0.4.251: its size is another one in each tick, by chance up to this part more or less than it would be. 0 to 1.",
           "format": "float",
           "type": "number"
+        },
+        "flung": {
+          "default": false,
+          "description": "API 0.4.269: it sets out as those of the game do by themselves: the way it is given and some chance make its\ndirection, its speed is 0.06 to 0.18 blocks a tick and 0.1 more upwards, and without `lifetime` it lives 4\nticks divided by a number from 0.1 to 1, so that most are gone soon and a few live ten times as long. Only\nwithout `like`.",
+          "type": "boolean"
         },
         "frame_time": {
           "default": null,
@@ -14393,6 +14835,17 @@
           ],
           "description": "API 0.4.222: near the place the option `to` of a spawn names it draws in to it and is gone, as\n`EnergyBeamParticle` of Draconic Evolution at the core: `settle = {}` takes its numbers."
         },
+        "shades": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SpanDef2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.269: each one is as bright as a number between the least and the most of these, by chance, which its\ncolour is multiplied by: `[0.4, 1.0]`, as the grey the game draws for the letters of an enchanting table."
+        },
         "shrink": {
           "default": 0.0,
           "description": "API 0.4.218: blocks of width it loses each tick, down to nothing.",
@@ -14418,6 +14871,17 @@
             "type": "number"
           },
           "type": "array"
+        },
+        "sky": {
+          "default": null,
+          "description": "API 0.4.269: it is gone at the end of a tick in which less light of the sky than this falls on its place,\n1 to 15: fireflies of a forest that stay out of the caves below it.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "slides": {
           "default": null,
@@ -16051,7 +16515,7 @@
         },
         "sound": {
           "default": null,
-          "description": "What is heard when it is launched and when it hits.",
+          "description": "What is heard when it is launched and when it hits. `\"none\"`: nothing; an arrow's own sound of a hit isn't\nheard with a `hit_sound` (API 0.4.269).",
           "type": [
             "string",
             "null"
@@ -16088,6 +16552,17 @@
           "default": false,
           "description": "Its hit is a blow without any `damage` too (API 0.4.244), as that of the game's snowball: who is struck\nflinches, is pushed away and grows angry, and advancements hear of it. Not for arrows.",
           "type": "boolean"
+        },
+        "struck": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StruckDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a blow does to it, and a shot that hits it (API 0.4.269). Without this nothing: a player hits\nwhat is behind it. With it the crosshair finds it a block farther than its `size`. Not for arrows."
         },
         "through_blocks": {
           "default": null,
@@ -16258,7 +16733,7 @@
       "description": "`[blocks.comparator]` (API 0.4.244): the level a comparator reads, `from + step * property`, 0 to 15. For\nblocks that show in their state how much is left of them; a machine has `[machines.comparator]`.",
       "properties": {
         "by": {
-          "description": "The property of the block, whose values are whole numbers.",
+          "description": "The property of the block, whose values are whole numbers. `tachyon:light` (API 0.4.269) reads instead the\nlight, 0 to 15, of the brightest of the six places beside it, as the game's mechanics see it now.",
           "type": "string"
         },
         "from": {
@@ -17153,6 +17628,11 @@
           "const": "flat",
           "description": "Lying flat, spinning.",
           "type": "string"
+        },
+        {
+          "const": "block",
+          "description": "A block, upright, as a falling one (API 0.4.269): with `scale = 1` as big as in the world.",
+          "type": "string"
         }
       ]
     },
@@ -17947,6 +18427,14 @@
             "null"
           ]
         },
+        "mimic": {
+          "default": null,
+          "description": "What parrots nearby say to mimic it (API 0.4.269), as they mimic the monsters of the game; without it they\ndo not.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "no": {
           "default": null,
           "type": [
@@ -17960,6 +18448,36 @@
           "format": "float",
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "small_death": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "small_hurt": {
+          "default": null,
+          "description": "The same three of one of the smallest size; as those of the larger without (API 0.4.269).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "small_squish": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "squish": {
+          "default": null,
+          "description": "One like a slime or a magma cube: when it jumps and when it lands (API 0.4.269).",
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -18726,6 +19244,27 @@
       ],
       "type": "object"
     },
+    "SteeredBy": {
+      "oneOf": [
+        {
+          "const": "code",
+          "description": "Whom the mod's code says, the way the mod's code moves it.",
+          "type": "string"
+        }
+      ]
+    },
+    "SteeredDef": {
+      "anyOf": [
+        {
+          "description": "The player in front, who got on by a click, as the mount it is like.",
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/definitions/SteeredBy"
+        }
+      ],
+      "description": "Who steers a mob (`steered`): `true`, or `\"code\"` (API 0.4.269)."
+    },
     "StickersDef": {
       "additionalProperties": false,
       "properties": {
@@ -18998,6 +19537,21 @@
         "plain"
       ],
       "type": "object"
+    },
+    "StruckDef": {
+      "description": "What a blow does to a projectile (API 0.4.269).",
+      "oneOf": [
+        {
+          "const": "turns",
+          "description": "It flies where the striker looks, a block a tick, and is the striker's from now on, as the fireball of\na ghast.",
+          "type": "string"
+        },
+        {
+          "const": "goes_off",
+          "description": "It goes off where it is, as if it hit.",
+          "type": "string"
+        }
+      ]
     },
     "StructureDef": {
       "additionalProperties": false,
@@ -20209,6 +20763,12 @@
     "TrailDef": {
       "additionalProperties": false,
       "properties": {
+        "along": {
+          "default": 1.0,
+          "description": "Where on the way (API 0.4.269): 1 along the way it just flew, 0 all where it is now, -1 along the way it\nflies next.",
+          "format": "float",
+          "type": "number"
+        },
         "count": {
           "default": 1,
           "description": "Along the way of one tick.",
@@ -20668,6 +21228,59 @@
         }
       ],
       "description": "`uses` of a block."
+    },
+    "VoiceDef": {
+      "additionalProperties": false,
+      "description": "`[entities.voice]` (API 0.4.269): the voice of a mob, that is its `ambient`, `hurt` and `death`.",
+      "properties": {
+        "every": {
+          "default": null,
+          "description": "`getAmbientSoundInterval`, 1 to 72000: ticks it is quiet for after it spoke or was hurt; then it speaks\nthe more likely the longer it has been quiet.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "pitch": {
+          "default": null,
+          "description": "The middle of its pitch, 0.1 to 2 (`getVoicePitch`): it wobbles by 0.2 around it, the young are half\nan octave (0.5) higher.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "step_pitch": {
+          "default": null,
+          "description": "The pitch of those steps, 0.1 to 2: 1 by default.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "step_volume": {
+          "default": null,
+          "description": "How loud its steps with a sound of their own (`sounds.step`) are, 0 to 64: 0.15 of most mobs of the game\nby default, 1 of an iron golem.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "volume": {
+          "default": null,
+          "description": "`getSoundVolume`, 0 to 64: above 1 it is heard from farther away. One like a slime or a magma cube is as\nmany times louder as it is large.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     },
     "WaitsDef": {
       "description": "Leaves that do not look for a log until a log within four blocks of them or leaves beside them went.\nThey have the property `untouched`, `true` while they wait.",
@@ -21408,6 +22021,11 @@
             "null"
           ]
         },
+        "arm_over": {
+          "default": false,
+          "description": "With `arm_model`: its arm is over the wearer's own rather than in its place, and turned as that one is, as\ngloves are (API 0.4.269).",
+          "type": "boolean"
+        },
         "armor": {
           "default": false,
           "description": "The armour of its `equippable` asset is worn under it (API 0.4.244); without this the look here\nstands in its place.",
@@ -21535,6 +22153,14 @@
             "null"
           ]
         },
+        "trim": {
+          "default": null,
+          "description": "The model of the mod the armour trim of the stack (`minecraft:trim`) is drawn on over `model`, in the armour\nslots (API 0.4.269). Its boxes lie on the pattern's picture, 64 by 32 pixels as the game's armour. Without it\nno trim is seen on a model of its own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "values": {
           "additionalProperties": {
             "format": "float",
@@ -21651,6 +22277,14 @@
       "description": "What players are who crouch in a whole suit (API 0.4.244): `[[disguises]]`.",
       "items": {
         "$ref": "#/definitions/DisguiseDef"
+      },
+      "type": "array"
+    },
+    "dispenses": {
+      "default": [],
+      "description": "Items of the game or of other mods, by id or `#tag`, about which dispensers ask this mod's `dispense-handler`\nbefore they do what they do with them (API 0.4.269), as a mod for `NeoForge` registers a behaviour\nfor an item of the game: `[\"#minecraft:candles\"]`. `thrown` leaves it to the game.",
+      "items": {
+        "type": "string"
       },
       "type": "array"
     },

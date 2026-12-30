@@ -14,22 +14,23 @@ use crate::api::moving::BodyId;
 use crate::api::types::{BlockPos, ItemStack, Text, Vec3};
 use crate::api::world::BlockChange;
 use crate::events::{
-    Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, BedAnswer, Bedtime, BiomeRequest,
+    Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, Bargain, BedAnswer, Bedtime, BiomeRequest,
     BlockClick, BlockHit, BlockKnock, BlockLift, BlockPick, BlockSurface, BlowAnswer, BodyClick,
     BodyImpact, BodyPassage, Bolt, BoltSpawn, BookChange, BrokenBlock, Carried, CarveRequest,
     ChunkArrival, ChunkRequest, Click, ClickGuess, Contact, CraftingGrid, DamageBlow, DealtHit,
     Death, Deed, DigChange, DigStart, Dispensed, Dispensing, EffectMoment, Ending, EntityHit,
-    EntityLift, ExperienceDrop, FeaturePlace, Feeding, FluidOffer, FluidStore, Frame, GridCraft,
-    GuiEvent, HandUse, Happening, Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems,
-    ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump, KeyboardEvent, Keyframe, Kill, Landing,
-    LaunchedShot, LiftedLoad, LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing,
-    MachineEvent, MantleBook, MapEvent, MenuPress, MobLoot, MovingThing, OldEntity, OldItem,
-    OldMachine, OwnClick, Pickup, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass,
-    RandomTick, Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake,
-    ShownTaken, SlotAnswer, SlotEvent, SparedHit, StackClick, Stacked, Step, StoreMove, StoreTanks,
-    Strike, StructureBlock, StructureBuild, Suggestion, SuggestionAsk, TeleportAnswer, Teleporting,
-    ThingsRow, TickedShot, Tooltip, Touch, Transfer, TreeGrowth, UseResult, Verdict, Waking,
-    Wearing, WorldInput,
+    EntityLift, ExperienceDrop, FeaturePlace, Feeding, FluidOffer, FluidStore, Forges, Forging,
+    Frame, GridCraft, Grinding, Grinds, GuiEvent, HandUse, Happening, Harvest, Hit, Holder,
+    HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump,
+    KeyboardEvent, Keyframe, Kill, LaidPiece, Landing, LaunchedShot, Layout, LayoutRequest,
+    LiftedLoad, LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook,
+    MapEvent, MenuPress, MobLoot, MovingThing, OldEntity, OldItem, OldMachine, OwnClick, Pickup,
+    PieceRequest, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick,
+    Reaction, SchematicEvent, Settled, ShotAnswer, ShotHit, ShotImpact, ShownTake, ShownTaken,
+    SlotAnswer, SlotEvent, SparedHit, StackClick, Stacked, StartCell, SteerWay, SteeredMob, Step,
+    StoreMove, StoreTanks, Strike, StructureBlock, StructureBuild, Suggestion, SuggestionAsk,
+    TeleportAnswer, Teleporting, ThingsRow, TickedShot, Tooltip, Touch, Transfer, TreeGrowth,
+    UseResult, Verdict, Waking, Wearing, WorldInput,
 };
 use crate::slots::MenuSlot;
 
@@ -204,6 +205,15 @@ pub trait ClickGuesses: Mod {
     /// Asked before the player clicks, over and over: only look, and change nothing. The server decides
     /// all the same; [`ClickGuess::Done`] swings the arm without waiting for it.
     fn guess(&mut self, click: OwnClick) -> ClickGuess;
+}
+
+/// Moves the mobs of the mod with `steered = "code"` while the player steers them, on the client:
+/// `run!(MyMod, steers)` (API 0.4.269). The mod's world is `steer-mod`. Who steers which one the server half
+/// says with [`riding::set_seat`](crate::api::riding::set_seat).
+pub trait Steers: Mod {
+    /// How it goes in the next tick; `None` for one that stands. Called every tick of the ride, so answer
+    /// from what the mob is and what the server half told of it (`mobs::variable`).
+    fn steer(&mut self, mob: SteeredMob) -> Option<SteerWay>;
 }
 
 /// Lays out in the mod's menus what a recipe viewer wants there, on the client:
@@ -812,6 +822,13 @@ pub trait EntityMenus: Mod {
     fn menu_pressed(&mut self, press: MenuPress);
 }
 
+/// Hears what players did in the trading windows of mobs the mod opened (`merchants::open`), on the
+/// server: `run!(MyMod, mobs, merchants)`. The mod's world is `merchant-mod` (API 0.4.269).
+pub trait Merchants: Mod {
+    /// What happened since the last tick, in order.
+    fn bargained(&mut self, bargains: Vec<Bargain>);
+}
+
 /// Keeps the containers of the mod's machines with `inventory = true`, on the server:
 /// `run!(MyMod, inventories)`. The mod's world is `inventory-mod` (API 0.4.134), as a NeoForge or
 /// Fabric mod gives its block an item handler of its own. Hoppers, pipes, droppers, the faces of
@@ -1152,6 +1169,33 @@ pub trait Features: Mod {
     fn place(at: FeaturePlace) -> Option<Vec<BlockChange>>;
 }
 
+/// Makes the structures of `{"type": "tachyon:code", "layout": "<mod>:<name>"}` in `worldgen/structure` of the
+/// mod's pack while the world is made, and says where those of a structure set with the placement
+/// `{"type": "tachyon:code", "placement": "<mod>:<name>", "spacing": ...}` start, on the server:
+/// `run!(MyMod, layouts)`. The mod exports `layout-handler` (the world `layout-mod`), with [`Generators`] and
+/// the others beside it if it has them (API 0.4.269).
+///
+/// It runs on the world's threads as [`Generators`] does, without `start` and the mod's value. In [`Layouts::lay`]
+/// `world::generated_height`, `generated_biome` and `world_spawn` tell of any place, and in [`Layouts::build`] the land around
+/// the chunk answers as it does to [`Features`]; all of `registries`, `settings::get`, `settings::all` and the log
+/// work in both. The other functions of the game stop the call. The same request must give the same answer.
+pub trait Layouts: Mod {
+    /// The chunk of the cell where a structure of the set may start. Without code of its own a set has a
+    /// placement of the game's, and nobody asks.
+    fn start_of(cell: StartCell) -> Option<(i32, i32)> {
+        let _ = cell;
+        None
+    }
+
+    /// The structure that starts in a chunk: the boxes of its pieces in the order they are built, not farther
+    /// than 128 blocks from the chunk. `None` when it cannot stand there.
+    fn lay(request: LayoutRequest) -> Option<Layout>;
+
+    /// The blocks and the entities of one piece in one chunk. What lies outside the chunk is left out, so the
+    /// code may as well give the whole piece each time.
+    fn build(request: PieceRequest) -> LaidPiece;
+}
+
 /// The blocks a carver of code cuts into one chunk, for [`Carvers::carve`]: mark them by place
 /// and the runs come out as the game takes them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1372,6 +1416,30 @@ impl<M: Mod> State<M> {
         M::place(at)
     }
 
+    /// Asks where structures start; the mod's value is not needed.
+    pub fn start_of(&self, cell: StartCell) -> Option<(i32, i32)>
+    where
+        M: Layouts,
+    {
+        M::start_of(cell)
+    }
+
+    /// Asks for the pieces of a structure; the mod's value is not needed.
+    pub fn lay(&self, request: LayoutRequest) -> Option<Layout>
+    where
+        M: Layouts,
+    {
+        M::lay(request)
+    }
+
+    /// Asks for the blocks of a piece; the mod's value is not needed.
+    pub fn build(&self, request: PieceRequest) -> LaidPiece
+    where
+        M: Layouts,
+    {
+        M::build(request)
+    }
+
     /// Asks what a thing of an old world becomes; the mod's value is not needed.
     pub fn renew_item(&self, old: crate::events::OldItem) -> Option<crate::api::types::ItemStack>
     where
@@ -1399,6 +1467,23 @@ impl<M: Mod> State<M> {
 
 /// Makes the component of a type that implements [`Mod`](crate::Mod). The handlers it has besides
 /// follow: `machines`, `mobs`, `items`, `happenings`, `effects`, `gui`, `settings`, `tooltips`,
+/// Says what grindstones and anvils make: `run!(MyMod, stations)`. The mod's world is `station-mod`
+/// (API 0.4.269), as handlers of `GrindstoneEvent` and `AnvilUpdateEvent` of a NeoForge mod. Asked when
+/// the window shows what comes out, before anybody takes it, so the answer comes from `what` alone;
+/// it runs without the world, so what it asks of the game gets nothing back.
+pub trait Stations: Mod {
+    /// What a grindstone makes of its two slots; `Grinds::Pass` leaves it to the game.
+    fn grind(&mut self, what: Grinding) -> Grinds {
+        let _ = what;
+        Grinds::Pass
+    }
+    /// What an anvil makes of its two slots and the name; `Forges::Pass` leaves it to the game.
+    fn forge(&mut self, what: Forging) -> Forges {
+        let _ = what;
+        Forges::Pass
+    }
+}
+
 /// `tooltip_things`, `aims` (API 0.4.194, `aim-mod`), `attacks`, `click_guesses` and `transfers` (API 0.4.229), `slots`, `schematics`, `maps`, `input`, `keyboard` (API 0.4.244), `logins`, `structures`, `generators`, `biomes`,
 /// `carvers`, `features`, `blocks`, `dig`, `loot`, `blows`, `hurts`, `harvests` and `launches` (API 0.4.190), `impacts`, `shots`, `teleports`, `portals`, `dig_progress`, `pickups`, `hands` (API 0.4.230), `dig_speed`, `picks`, `block_hits`, `use_on`, `stacking`,
 /// `clicks` and `lootings` (API 0.4.194), `carries` (API 0.4.225, `carry-mod`), `bodies` (API 0.4.244, `moving-mod`),
@@ -1407,10 +1492,10 @@ impl<M: Mod> State<M> {
 /// `data_reload`, `resource_reload`, `menus`, `menu_slots`, `menu_text`, `background`,
 /// `crafting_windows`, `lying`, `tnt`, `touches`, `rails`, `trees`, `fluid_offers`, `fluid_stores` (API 0.4.244), `suggestions`,
 /// `old_data`, `old_entities`, `motion`, `animations`, `books` (API 0.4.190, `book-mod`), `ingredients`,
-/// `item_predicates` (API 0.4.190), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229),
+/// `item_predicates` (API 0.4.190), `steers` (API 0.4.269, `steer-mod`), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229),
 /// `expiry`, `old_items` and `chunks` (API 0.4.232), `spared_hits` (API 0.4.239), `bone_meals`,
-/// `entity_hits`, `lightning`, `lying_ticks`, `web` and `window_ticks` (API 0.4.244), `frames` (API 0.4.259).
-/// `sleep` (API 0.4.266).
+/// `entity_hits`, `lightning`, `lying_ticks`, `web` and `window_ticks` (API 0.4.244), `frames` (API 0.4.259),
+/// `sleep` (API 0.4.266), `layouts`, `stations` and `merchants` (API 0.4.269).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1648,6 +1733,17 @@ macro_rules! __part {
         $crate::exports::click_guesses::export_click_guesses!(
             $component with_types_in $crate::exports::click_guesses
         );
+    };
+    (steers, $component:ident, $state:ident) => {
+        impl $crate::exports::steers::exports::tachyon::api::steer_handler::Guest for $component {
+            fn steer(
+                mob: $crate::events::SteeredMob,
+            ) -> ::std::option::Option<$crate::events::SteerWay> {
+                $state.with(|m| m.call(|m| $crate::Steers::steer(m, mob), || None))
+            }
+        }
+
+        $crate::exports::steers::export_steers!($component with_types_in $crate::exports::steers);
     };
     (transfers, $component:ident, $state:ident) => {
         impl $crate::exports::transfers::exports::tachyon::api::transfer_handler::Guest
@@ -2330,6 +2426,33 @@ macro_rules! __part {
             $component with_types_in $crate::exports::assembly
         );
     };
+    (stations, $component:ident, $state:ident) => {
+        impl $crate::exports::stations::exports::tachyon::api::station_handler::Guest
+            for $component
+        {
+            fn grind(what: $crate::events::Grinding) -> $crate::events::Grinds {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Stations::grind(m, what),
+                        || $crate::events::Grinds::Pass,
+                    )
+                })
+            }
+
+            fn forge(what: $crate::events::Forging) -> $crate::events::Forges {
+                $state.with(|m| {
+                    m.call(
+                        |m| $crate::Stations::forge(m, what),
+                        || $crate::events::Forges::Pass,
+                    )
+                })
+            }
+        }
+
+        $crate::exports::stations::export_stations!(
+            $component with_types_in $crate::exports::stations
+        );
+    };
     (ingredients, $component:ident, $state:ident) => {
         impl $crate::exports::ingredients::exports::tachyon::api::ingredient_handler::Guest
             for $component
@@ -2914,6 +3037,19 @@ macro_rules! __part {
             $component with_types_in $crate::exports::entity_menus
         );
     };
+    (merchants, $component:ident, $state:ident) => {
+        impl $crate::exports::merchants::exports::tachyon::api::merchant_handler::Guest
+            for $component
+        {
+            fn heard(bargains: ::std::vec::Vec<$crate::events::Bargain>) {
+                $state.with(|m| m.call(|m| $crate::Merchants::bargained(m, bargains), || ()))
+            }
+        }
+
+        $crate::exports::merchants::export_merchants!(
+            $component with_types_in $crate::exports::merchants
+        );
+    };
     (picks, $component:ident, $state:ident) => {
         impl $crate::exports::picks::exports::tachyon::api::pick_handler::Guest for $component {
             fn picked(pick: $crate::events::BlockPick) -> Option<$crate::api::types::ItemStack> {
@@ -3003,6 +3139,27 @@ macro_rules! __part {
 
         $crate::exports::features::export_features!(
             $component with_types_in $crate::exports::features
+        );
+    };
+    (layouts, $component:ident, $state:ident) => {
+        impl $crate::exports::layouts::exports::tachyon::api::layout_handler::Guest for $component {
+            fn start_of(cell: $crate::events::StartCell) -> ::std::option::Option<(i32, i32)> {
+                $state.with(|m| m.start_of(cell))
+            }
+
+            fn lay(
+                request: $crate::events::LayoutRequest,
+            ) -> ::std::option::Option<$crate::events::Layout> {
+                $state.with(|m| m.lay(request))
+            }
+
+            fn build(request: $crate::events::PieceRequest) -> $crate::events::LaidPiece {
+                $state.with(|m| m.build(request))
+            }
+        }
+
+        $crate::exports::layouts::export_layouts!(
+            $component with_types_in $crate::exports::layouts
         );
     };
     (books, $component:ident, $state:ident) => {

@@ -10362,6 +10362,11 @@
           "description": "Its container is kept by the mod's code, not by the engine (API 0.4.134): hoppers, pipes,\ndroppers, the faces of machines and `inventory` ask the mod's `inventory-handler` what its\nslots hold, what goes in and what comes out. Since API 0.4.229 also with `slots`: these the engine\nkeeps, for the menu, the save, comparators and `/item`, and the mod alone says what goes\nthrough the sides of the block, as with an `IItemHandler` over the slots of a block of a\nNeoForge mod. Not with `runs`, `gates` or `drawer`.",
           "type": "boolean"
         },
+        "item_tints": {
+          "default": false,
+          "description": "The block a player places stands at once in the colours the model of its item has in the hand, by\ntheir `tintindex` (API 0.4.267), and its mod hears of it before the block goes out to players, so\nthat `machines.set-tints` called then goes with the block.",
+          "type": "boolean"
+        },
         "keep": {
           "default": false,
           "description": "Slots, numbers and the mod's data stay in the block's item when the block is broken, as\nin a shulker box, and come back when it is placed (API 0.4.24).",

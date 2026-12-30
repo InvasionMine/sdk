@@ -587,6 +587,12 @@ world lightning-mod {
     export lightning-handler;
 }
 
+/// A mod that hears lightning bolts enter the world (API 0.4.264).
+world lightning-spawn-mod {
+    include game-mod;
+    export lightning-spawn-handler;
+}
+
 /// A mod that hears the arrows the game's bows, crossbows and dispensers shoot (API 0.4.190).
 world launch-mod {
     include game-mod;

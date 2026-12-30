@@ -586,9 +586,11 @@ claude mcp add tachyon -- C:\tachyon\cargo-tachyon.exe mcp
 | `Explosion.BlockInteraction.DESTROY` модов до 1.21.2 (блоки роняют весь лут), `CustomExplosion` со своим уроном | `world::explode_with` с `whole_loot`, `hurt` и `quiet` (API 0.4.191) | MODS, функции `world` |
 | взрыв, лут которого собирается в одну кучу (`NovaExplosion` ProjectE) | `world::explode_gathering` (API 0.4.229): лут блоков возвращается списком, мод роняет его `world::drop_item` в одном месте или кладёт в инвентарь | MODS, функции `world` |
 | `ItemStack.isPrimaryItemFor`, `supportsEnchantment`, `isEnchantable`, `getEnchantmentValue`, `Enchantment.getMinCost` и `getMaxCost` | `items::enchanting_of` и файлы папки `enchantment` через `pack_files` (API 0.4.244) | MODS, функции `items` |
-| миксин в `LightningBolt.tick` или `powerLightningRod`, `EntityJoinLevelEvent` с `LightningBolt` | `lightning-handler` (мир `lightning-mod`, API 0.4.244) | MODS, «Куда бьют молнии» |
+| миксин в `LightningBolt.tick` или `powerLightningRod` | `lightning-handler` (мир `lightning-mod`, API 0.4.244) | MODS, «Куда бьют молнии» |
+| `EntityJoinLevelEvent` с `LightningBolt` | `lightning-spawn-handler` (мир `lightning-spawn-mod`, API 0.4.264), с точной позицией сущности | MODS, «Появление молнии» |
 | `ServerLevel.findLightningRod`, `PoiManager.findClosest` с громоотводами | `world::lightning_rod_near` (API 0.4.244) | MODS, функции `world` |
 | `EntityType.LIGHTNING_BOLT.create`, `LightningBolt.setCause`, `setVisualOnly` | `world::strike_lightning` (API 0.4.229) | MODS, функции `world` |
+| Прямой вызов `Entity.thunderHit` для живых сущностей | `world::apply_lightning` (API 0.4.264). Вызовите до первого тика молнии с её UUID и списком до 1024 UUID целей | Только сервер |
 | `ServerLevelData.setClearWeatherTime`, `setRainTime`, `setThunderTime`, `setRaining`, `setThundering` и их геттеры | `world::weather_clock_of`, `set_weather_clock` (API 0.4.229); включить дождь или грозу, не трогая времени, — `set_weather` (API 0.4.222) | MODS, функции `world` |
 | `Player.experienceLevel`, `experienceProgress`, `totalExperience`; `giveExperiencePoints` с отрицательным числом, чтобы забрать опыт за работу | `game::experience_of` (API 0.4.227), `game::set_experience` (API 0.4.229), `game::add_experience` | MODS, функции `game` |
 | `DifficultyInstance` в `finalizeSpawn` и `populateDefaultEquipmentSlots` (`getSpecialMultiplier`), `Mob.enchantSpawnedArmor` | `world::local_difficulty` и `items::enchant_by_provider` с `minecraft:mob_spawn_equipment` (API 0.4.191) | MODS, функции `world` и `items` |

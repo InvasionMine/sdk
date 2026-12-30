@@ -60,6 +60,10 @@ interface entities {
     /// what lies around them; `in-box` finds it, and `machines.watch-items` says when to look. On
     /// the server only.
     take-item: func(uuid: string, count: u32, simulate: bool) -> option<item-stack>;
+    /// API 0.4.264: replaces a dropped item's stack, preserving the entity, position, motion, age and pickup delay.
+    /// The new stack must be nonempty and fit in one stack. Refused if the entity is gone or is not a dropped item.
+    /// On the server only.
+    replace-item: func(uuid: string, item: item-stack) -> result<_, string>;
     /// Which of those a machine struck go for it (API 0.4.244), as for a player who stands there: those of the game
     /// that strike back do, and call their like. They come as near as they can, cannot hurt it, and forget it as
     /// they do a player they lost, or when the block it struck from is gone.

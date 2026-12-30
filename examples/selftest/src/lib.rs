@@ -14,7 +14,8 @@
 //! where to: `Anchor` goes through none, `Homing` comes out three blocks east of where it went in,
 //! and the rest go where the portal leads. With API 0.4.239 it says which hits did nothing to a player
 //! only because they are in creative mode (`spared-handler`). It says in chat which block lightning
-//! strikes (`lightning-handler`, API 0.4.244).
+//! strikes (`lightning-handler`, API 0.4.244) and where the bolt spawned
+//! (`lightning-spawn-handler`, API 0.4.264).
 
 wit_bindgen::generate!({
     path: "../../wit",
@@ -30,6 +31,7 @@ wit_bindgen::generate!({
             include tachyon:api/teleport-mod@0.4.0;
             include tachyon:api/portal-mod@0.4.0;
             include tachyon:api/lightning-mod@0.4.0;
+            include tachyon:api/lightning-spawn-mod@0.4.0;
             include tachyon:api/spared-mod@0.4.0;
             import tachyon:api/items@0.4.0;
         }
@@ -42,6 +44,7 @@ use exports::tachyon::api::dig_progress_handler::{self, DigChange};
 use exports::tachyon::api::handler::Guest;
 use exports::tachyon::api::happening_handler;
 use exports::tachyon::api::lightning_handler::{self, Bolt};
+use exports::tachyon::api::lightning_spawn_handler::{self, BoltSpawn};
 use exports::tachyon::api::loot_handler::{self, LootCall, MobLoot};
 use exports::tachyon::api::machine_handler::{self, MachineEvent};
 use exports::tachyon::api::mob_handler::{self, Arrival, Click, Death, Hit, Reaction};
@@ -2108,6 +2111,13 @@ impl lightning_handler::Guest for Selftest {
         let BlockPos { x, y, z } = bolt.struck;
         let kind = if bolt.visual_only { "harmless " } else { "" };
         saw(format!("{kind}lightning strike {x} {y} {z}"));
+    }
+}
+
+impl lightning_spawn_handler::Guest for Selftest {
+    fn spawned(bolt: BoltSpawn) {
+        let at = bolt.position;
+        saw(format!("lightning spawn {} {} {}", at.x, at.y, at.z));
     }
 }
 

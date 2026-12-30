@@ -2197,6 +2197,10 @@ Whether rain falls on a block now (`isRainingAt`, API 0.4.190): it rains, nothin
 
 A bolt of lightning at a place, as `/summon minecraft:lightning_bolt` (API 0.4.229), where the game would not draw it to a lightning rod: it lights fires on normal and hard, burns and hurts what is near, which may turn into another mob, strikes the block under it (a rod there is powered, copper gets clean), and players within 256 blocks see and hear it. With `visual-only` it lights nothing and hurts nobody (`setVisualOnly`). `cause` is an online player as `setCause` makes it: whatever the bolt strikes counts for its advancement trigger `channeled_lightning`, while the player is in the bolt's dimension; the bolt hurts on nobody's behalf all the same. The UUID of the bolt; an error for a dimension or a chunk that is not loaded, a place outside the world, or a `cause` that is no player online. On the server only.
 
+### `apply-lightning: func(dimension: identifier, bolt: string, targets: list<string>) -> result<u32, string>`
+
+Applies `Entity.thunderHit` to selected living entities using a bolt before its first tick (API 0.4.264). Pass its UUID from `strike-lightning` or `lightning-spawn-handler`. Dead, absent and repeated targets are skipped. A visual-only bolt hits nobody. At most 1024 target UUIDs. Returns how many entities the call reached. On the server only.
+
 ### `lightning-rod-near: func(dimension: identifier, pos: block-pos) -> option<block-pos>`
 
 The place above the lightning rod that would draw a bolt of the game coming down at `pos` (API 0.4.244), `ServerLevel.findLightningRod`: the nearest within 128 blocks with nothing on top of it. `strike-lightning` there powers it. None where there is none, and on the client.
@@ -2380,6 +2384,21 @@ A bolt that came down: of a thunderstorm, a trident, a command or `world.strike-
 
 Once for each bolt, in its first tick, before it burns and hurts what is near.
 
+## Интерфейс `lightning-spawn-handler`
+
+Optional, on the server (API 0.4.264): hears when a lightning bolt enters the world, like `EntityJoinLevelEvent` for `LightningBolt`. The world is `lightning-spawn-mod`.
+
+### record `bolt-spawn`
+
+- `uuid: string` — The same UUID as in `lightning-handler` and the result of `world.strike-lightning`.
+- `dimension: identifier`
+- `position: vec3` — The entity's position. Floor each coordinate to get the block containing its foot.
+- `visual-only: bool`
+
+### `spawned: func(bolt: bolt-spawn)`
+
+Once when a bolt is added, before its first tick. It cannot be cancelled here. As with other synchronous events, mods already in a call skip this notification.
+
 ## Интерфейс `entities`
 
 Entities by UUID; players are entities too.
@@ -2431,6 +2450,10 @@ Takes an entity out of the world without a death. Players refuse.
 ### `take-item: func(uuid: string, count: u32, simulate: bool) -> option<item-stack>`
 
 Takes things out of a stack that lies in the world (API 0.4.149), `count` of them at most: the stack with as many as there were. When none are left the entity goes. With `simulate` all stay there. None for what is no item or is not there any more. For machines that gather what lies around them; `in-box` finds it, and `machines.watch-items` says when to look. On the server only.
+
+### `replace-item: func(uuid: string, item: item-stack) -> result<_, string>`
+
+API 0.4.264: replaces a dropped item's stack, preserving the entity, position, motion, age and pickup delay. The new stack must be nonempty and fit in one stack. Refused if the entity is gone or is not a dropped item. On the server only.
 
 ### variant `anger`
 
@@ -11279,7 +11302,7 @@ A GUI sprite that fills up over the ticks the recipe takes (two seconds when it 
 How recipe viewers draw every recipe of a kind, in place of their own way: the recipe category of a mod. Since 0.4.66.
 
 - `kind: string` — The kind, a line of `recipe-table.kinds`: `mymod:grinding`.
-- `width: s32` — The size of one recipe, from 1 by 1 to 240 by 200 (API 0.4.231), 160 by 120 before.
+- `width: s32` — The size of one recipe, from 1 by 1 to 262 by 200 (API 0.4.264). API 0.4.231 allowed 240 by 200, and earlier versions allowed 160 by 120.
 - `height: s32`
 - `ops: list<u32>` — What is under the items: operations of `gui.draw` from the top left corner of the recipe and their texts. Without areas, buttons, fields, maps and the operations 18 and 19, items and groups only with area 0, every clip closed again. At most 4096 numbers and 16 KiB of text.
 - `text: string`
@@ -13915,6 +13938,12 @@ A mod that hears where lightning strikes (API 0.4.244).
 
 - include `game-mod`
 - export `lightning-handler`
+## Мир `lightning-spawn-mod`
+
+A mod that hears lightning bolts enter the world (API 0.4.264).
+
+- include `game-mod`
+- export `lightning-spawn-handler`
 ## Мир `launch-mod`
 
 A mod that hears the arrows the game's bows, crossbows and dispensers shoot (API 0.4.190).

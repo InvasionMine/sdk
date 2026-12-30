@@ -69,11 +69,11 @@ pub use handlers::{
     CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, EachFrame, Effects,
     EntityHits, EntityMenus, Expiry, Features, FluidOffers, FluidStores, Generators, Gui, Hands,
     Happenings, Harvests, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items,
-    Keyboard, Launches, Lightning, LivingBodies, Logins, Loot, Lootings, Lying, LyingTicks,
-    MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlots, MenuText, Menus, Mobs,
-    Mod, Motion, Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals, Rails,
-    ResourceReload, Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps,
-    Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches,
+    Keyboard, Launches, Lightning, LightningSpawns, LivingBodies, Logins, Loot, Lootings, Lying,
+    LyingTicks, MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlots, MenuText,
+    Menus, Mobs, Mod, Motion, Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals,
+    Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking,
+    Steps, Structures, Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches,
     Transfers, Trees, UseOn, Web, WindowTicks,
 };
 pub use slots::MenuSlot;
@@ -908,6 +908,18 @@ pub mod exports {
             export_macro_name: "export_lightning",
         });
     }
+    /// API 0.4.264.
+    pub mod lightning_spawn {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-lightning-spawn; world lightning-spawn { export tachyon:api/lightning-spawn-handler@0.4.0; }",
+            world: "tachyon:sdk-lightning-spawn/lightning-spawn",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_lightning_spawn",
+        });
+    }
     /// API 0.4.190.
     pub mod launch {
         wit_bindgen::generate!({
@@ -1375,6 +1387,7 @@ pub mod events {
     };
     pub use crate::exports::launch::exports::tachyon::api::launch_handler::LaunchedShot;
     pub use crate::exports::lightning::exports::tachyon::api::lightning_handler::Bolt;
+    pub use crate::exports::lightning_spawn::exports::tachyon::api::lightning_spawn_handler::BoltSpawn;
     pub use crate::exports::logins::exports::tachyon::api::login_handler::{
         Attempt as LoginAttempt, Verdict as LoginVerdict,
     };
@@ -1473,13 +1486,13 @@ pub mod prelude {
         Drawing, EachFrame, Effects, EntityHits, EntityMenus, Expiry, Features, FluidOffers,
         FluidStores, Frames, Generators, Gui, Hands, Happenings, Harvests, Hook, Hurts, Impacts,
         Ingredients, Input, Inventories, ItemPredicates, Items, Keyboard, Launches, Lightning,
-        LivingBodies, Logins, Loot, Lootings, Lying, LyingTicks, MachineLife, MachineSettle,
-        MachineWorld, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs, Mod, Motion,
-        Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals, Rails, ResourceReload,
-        Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps, StripPoint,
-        Structures, Styled, Suggestions, Teleports, Terminals, Tiles, Tnt, TooltipThings, Tooltips,
-        Touches, Transfers, Trees, UseOn, Web, WindowTicks, argument, flags, identifier,
-        item_or_tag, literal, long_argument, number_argument, snbt_argument,
+        LightningSpawns, LivingBodies, Logins, Loot, Lootings, Lying, LyingTicks, MachineLife,
+        MachineSettle, MachineWorld, Machines, Maps, MenuSlot, MenuSlots, MenuText, Menus, Mobs,
+        Mod, Motion, Notes, OldData, OldEntities, OldItems, Picks, Pickups, Portals, Rails,
+        ResourceReload, Schematics, Settings, ShotTicks, Shots, Slots, SparedHits, Stacking, Steps,
+        StripPoint, Structures, Styled, Suggestions, Teleports, Terminals, Tiles, Tnt,
+        TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn, Web, WindowTicks, argument,
+        flags, identifier, item_or_tag, literal, long_argument, number_argument, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

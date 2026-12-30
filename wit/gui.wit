@@ -286,7 +286,8 @@ interface catalog {
     record kind-look {
         /// The kind, a line of `recipe-table.kinds`: `mymod:grinding`.
         kind: string,
-        /// The size of one recipe, from 1 by 1 to 240 by 200 (API 0.4.231), 160 by 120 before.
+        /// The size of one recipe, from 1 by 1 to 262 by 200 (API 0.4.264).
+        /// API 0.4.231 allowed 240 by 200, and earlier versions allowed 160 by 120.
         width: s32,
         height: s32,
         /// What is under the items: operations of `gui.draw` from the top left corner of the

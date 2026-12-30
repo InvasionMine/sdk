@@ -1536,6 +1536,11 @@ interface %world {
     /// behalf all the same. The UUID of the bolt; an error for a dimension or a chunk that is not
     /// loaded, a place outside the world, or a `cause` that is no player online. On the server only.
     strike-lightning: func(dimension: identifier, position: vec3, cause: option<string>, visual-only: bool) -> result<string, string>;
+    /// Applies `Entity.thunderHit` to selected living entities using a bolt before its first tick
+    /// (API 0.4.264). Pass its UUID from `strike-lightning` or `lightning-spawn-handler`. Dead, absent
+    /// and repeated targets are skipped. A visual-only bolt hits nobody. At most 1024 target UUIDs.
+    /// Returns how many entities the call reached. On the server only.
+    apply-lightning: func(dimension: identifier, bolt: string, targets: list<string>) -> result<u32, string>;
     /// The place above the lightning rod that would draw a bolt of the game coming down at `pos`
     /// (API 0.4.244), `ServerLevel.findLightningRod`: the nearest within 128 blocks with nothing on top of it.
     /// `strike-lightning` there powers it. None where there is none, and on the client.
@@ -1739,4 +1744,23 @@ interface lightning-handler {
 
     /// Once for each bolt, in its first tick, before it burns and hurts what is near.
     struck: func(bolt: bolt);
+}
+
+/// Optional, on the server (API 0.4.264): hears when a lightning bolt enters the world, like
+/// `EntityJoinLevelEvent` for `LightningBolt`. The world is `lightning-spawn-mod`.
+interface lightning-spawn-handler {
+    use types.{identifier, vec3};
+
+    record bolt-spawn {
+        /// The same UUID as in `lightning-handler` and the result of `world.strike-lightning`.
+        uuid: string,
+        dimension: identifier,
+        /// The entity's position. Floor each coordinate to get the block containing its foot.
+        position: vec3,
+        visual-only: bool,
+    }
+
+    /// Once when a bolt is added, before its first tick. It cannot be cancelled here.
+    /// As with other synchronous events, mods already in a call skip this notification.
+    spawned: func(bolt: bolt-spawn);
 }

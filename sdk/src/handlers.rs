@@ -16,9 +16,9 @@ use crate::api::world::BlockChange;
 use crate::events::{
     Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, BiomeRequest, BlockClick, BlockHit,
     BlockKnock, BlockLift, BlockPick, BlockSurface, BlowAnswer, BodyClick, BodyImpact, BodyPassage,
-    Bolt, BookChange, BrokenBlock, Carried, CarveRequest, ChunkArrival, ChunkRequest, Click,
-    ClickGuess, Contact, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange, DigStart,
-    Dispensed, Dispensing, EffectMoment, Ending, EntityHit, EntityLift, ExperienceDrop,
+    Bolt, BoltSpawn, BookChange, BrokenBlock, Carried, CarveRequest, ChunkArrival, ChunkRequest,
+    Click, ClickGuess, Contact, CraftingGrid, DamageBlow, DealtHit, Death, Deed, DigChange,
+    DigStart, Dispensed, Dispensing, EffectMoment, Ending, EntityHit, EntityLift, ExperienceDrop,
     FeaturePlace, Feeding, FluidOffer, FluidStore, Frame, GridCraft, GuiEvent, HandUse, Happening,
     Harvest, Hit, Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress,
     ItemReaction, ItemUse, Jump, KeyboardEvent, Keyframe, Kill, Landing, LaunchedShot, LiftedLoad,
@@ -328,6 +328,12 @@ pub trait Steps: Mod {
 pub trait Lightning: Mod {
     /// Once for each bolt, in its first tick. One of `world::strike_lightning` has the UUID that gave.
     fn struck(&mut self, bolt: Bolt);
+}
+
+/// Hears bolts entering a server level: `run!(MyMod, lightning_spawns)` (API 0.4.264).
+pub trait LightningSpawns: Mod {
+    /// Before the first tick of the bolt. The server skips notifications while this mod is in a call.
+    fn spawned(&mut self, bolt: BoltSpawn);
 }
 
 /// Hears the arrows the bows, crossbows and dispensers of the game shoot, on the server:
@@ -1788,6 +1794,19 @@ macro_rules! __part {
 
         $crate::exports::lightning::export_lightning!(
             $component with_types_in $crate::exports::lightning
+        );
+    };
+    (lightning_spawns, $component:ident, $state:ident) => {
+        impl $crate::exports::lightning_spawn::exports::tachyon::api::lightning_spawn_handler::Guest
+            for $component
+        {
+            fn spawned(bolt: $crate::events::BoltSpawn) {
+                $state.with(|m| m.call(|m| $crate::LightningSpawns::spawned(m, bolt), || ()))
+            }
+        }
+
+        $crate::exports::lightning_spawn::export_lightning_spawn!(
+            $component with_types_in $crate::exports::lightning_spawn
         );
     };
     (launches, $component:ident, $state:ident) => {

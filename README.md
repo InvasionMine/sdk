@@ -19,6 +19,8 @@ Tachyon — независимые клиент и сервер на Rust, со�
 - [`MODDING.md`](docs/MODDING.md) — что появилось в каждой версии API, обещания совместимости и чего пока нет.
 - [`PORTING.md`](docs/PORTING.md) — как перенести мод с Minecraft.
 
+В API 0.4.264 пример `selftest` показывает оба события молнии: появление сущности (`lightning-spawn-handler`) и удар в первом тике (`lightning-handler`).
+
 В них часто встречается `cargo tachyon` — программа из набора разработчика, которая создаёт мод из шаблона, пакует его и проверяет в игре. Здесь лежит её открытая часть, `new` и `build` ([`libs/cargo-tachyon`](libs/cargo-tachyon)); собрать мод можно и без неё.
 
 ## Свой мод
@@ -41,7 +43,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-tachyon-sdk = "0.4.263"
+tachyon-sdk = "0.4.264"
 
 [profile.release]
 opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
@@ -53,7 +55,7 @@ strip = "debuginfo"      # имена функций остаются: с ним
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.263/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.264/sdk/mod.schema.json
 
 [mod]
 id = "greeter"

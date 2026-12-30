@@ -18911,6 +18911,11 @@
           "type": "string"
         },
         {
+          "const": "axis_click",
+          "description": "`axis` is the axis of the face clicked during placement (API 0.4.264).",
+          "type": "string"
+        },
+        {
           "const": "across",
           "description": "`axis` (`x`, `z`) is the one the player looks along (API 0.4.244).",
           "type": "string"

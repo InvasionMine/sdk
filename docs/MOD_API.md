@@ -5919,7 +5919,7 @@ Adds to the charge, or takes from it when `amount` is negative, as far as it goe
 
 ### `distribute-charge: func(player: string, source: s32, targets: list<s32>, limit: u32) -> u32`
 
-API 0.4.204: move up to limit in total from one carried item to others, in order, in one server call. Inventory slots 0..35, 98 (selected), 99 (off hand), 100..103 (armour). At most 64 targets. Counts each physical slot once. Skips the source, stacked items and receivers with portable=false. Each pair obeys extract and receive. Returns the amount actually moved (zero for a bad source, an oversized request or no player).
+API 0.4.204: move up to limit in total from one carried item to others, in order, in one server call. Inventory slots 0..35, 98 (selected), 99 (off hand), 100..103 (armour). API 0.4.263: the source and targets may also be extra equipment slots named by `inventory.slot-index`. At most 64 targets. Counts each physical slot once. Skips the source, stacked items and receivers with portable=false. Each pair obeys extract and receive. Returns the amount actually moved (zero for a bad source, an oversized request or no player).
 
 ### `distribute-charge-wide: func(player: string, source: s32, targets: list<s32>, limit: u64) -> u64`
 

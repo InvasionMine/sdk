@@ -13661,6 +13661,14 @@
       "additionalProperties": false,
       "description": "A layer over the player's model: ears, a tail, wings, a costume. Nobody has it until the\nmod's code gives it to a player (`game::show-layer`); then everyone with tachyon's client sees\nit.",
       "properties": {
+        "armor_asset": {
+          "default": null,
+          "description": "API 0.4.263: an equipment asset that replaces the appearance of all four humanoid armour slots.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "at": {
           "default": [
             0.0,
@@ -13680,8 +13688,12 @@
           "type": "string"
         },
         "model": {
+          "default": null,
           "description": "A model of the mod's `assets/<mod>/models/entity/*.mdl`; parts named like the player's move\nwith them.",
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "part": {
           "default": null,
@@ -13720,8 +13732,7 @@
         }
       },
       "required": [
-        "id",
-        "model"
+        "id"
       ],
       "type": "object"
     },

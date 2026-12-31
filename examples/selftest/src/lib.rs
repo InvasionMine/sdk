@@ -39,6 +39,11 @@ wit_bindgen::generate!({
             include tachyon:api/sleep-mod@0.4.0;
             include tachyon:api/block-hit-mod@0.4.0;
             include tachyon:api/events-next-mod@0.4.0;
+            include tachyon:api/effect-check-mod@0.4.0;
+            include tachyon:api/lightning-flash-mod@0.4.0;
+            include tachyon:api/hurt-mod@0.4.0;
+            include tachyon:api/ground-jump-mod@0.4.0;
+            include tachyon:api/falling-placement-mod@0.4.0;
             import tachyon:api/items@0.4.0;
         }
     ",
@@ -63,8 +68,8 @@ use exports::tachyon::api::sleep_handler::{self, BedAnswer, BedWays, Bedtime, Wa
 use exports::tachyon::api::spared_handler::{self, SparedHit};
 use exports::tachyon::api::teleport_handler::{self, TeleportAnswer, TeleportCause, Teleporting};
 use tachyon::api::commands::{
-    ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation, accept_item_or_tag,
-    accept_long, accept_number, blame, register, reply, require_permission,
+    Argument, ArgumentKind, ArgumentValue, CommandNode, CommandSpec, Invocation,
+    accept_item_or_tag, accept_long, accept_number, blame, register, reply, require_permission,
 };
 use tachyon::api::entities::ModifierOperation;
 use tachyon::api::events::{Event, EventKind, Filter, Outcome, subscribe, subscribe_filtered};
@@ -1904,9 +1909,21 @@ impl Guest for Selftest {
                 node(Some(0), "who", None, false),
                 node(Some(1), "entities", Some(ArgumentKind::Entities), true),
                 node(Some(0), "crash", None, true),
+                node(Some(0), "profile", None, false),
+                node(Some(4), "who", Some(ArgumentKind::Word), true),
+                node(Some(0), "creative", None, true),
             ],
             description: "Checks the mod API".into(),
         })?;
+        tachyon::api::commands::accept_profile(&[
+            "selftest".into(),
+            "profile".into(),
+            "who".into(),
+        ])?;
+        tachyon::api::commands::require_game_mode(
+            &["selftest".into(), "creative".into()],
+            GameMode::Creative,
+        )?;
         rules(&mut Checks(0))?;
         subscribe(&[
             EventKind::EntityInteract,
@@ -1980,6 +1997,17 @@ impl Guest for Selftest {
     }
 
     fn command(invocation: Invocation) -> Result<i32, String> {
+        if invocation.path.get(1).is_some_and(|name| name == "profile") {
+            if let Some(Argument {
+                value: ArgumentValue::Text(found),
+                ..
+            }) = invocation.arguments.first()
+            {
+                reply(&Text::Plain(found.clone()));
+                return Ok(1);
+            }
+            return Err("Missing profile".into());
+        }
         for argument in &invocation.arguments {
             if let ArgumentValue::Entities(found) = &argument.value {
                 let names: Vec<&str> = found.iter().map(|e| e.kind.as_str()).collect();
@@ -1987,6 +2015,13 @@ impl Guest for Selftest {
                 reply(&Text::Formatted(text));
                 return Ok(i32::try_from(found.len()).unwrap_or(i32::MAX));
             }
+        }
+        if invocation
+            .path
+            .get(1)
+            .is_some_and(|name| name == "creative")
+        {
+            return Ok(1);
         }
         if invocation.path.last().is_some_and(|name| name == "crash") {
             panic!("as asked");
@@ -2050,6 +2085,51 @@ impl exports::tachyon::api::event_next_handler::Guest for Selftest {
             Event::MobGrief(event) if event.entity.name == "NoGrief" => Outcome::Cancel,
             _ => Outcome::Pass,
         }
+    }
+}
+
+impl exports::tachyon::api::lightning_flash_handler::Guest for Selftest {
+    fn targets(
+        flash: exports::tachyon::api::lightning_flash_handler::Flash,
+    ) -> Option<Vec<(String, f32)>> {
+        (flash.index == 1).then(Vec::new)
+    }
+}
+
+impl exports::tachyon::api::falling_placement_handler::Guest for Selftest {
+    fn placed(event: tachyon::api::events::FallingBlockLanding) {
+        if event.pos.y == 42
+            && event.block.starts_with("minecraft:chest")
+            && world::block_data(&event.dimension, event.pos, "CustomName").is_none()
+        {
+            let _ = world::set_block(&event.dimension, event.pos, "minecraft:air");
+        }
+    }
+}
+
+impl exports::tachyon::api::ground_jump_handler::Guest for Selftest {
+    fn jumped(who: tachyon::api::types::Player) {
+        if who.position.y > 9.0 && who.position.y < 10.0 {
+            let _ = game::set_flight(&who.uuid, true, 0.05);
+        }
+    }
+}
+
+impl exports::tachyon::api::hurt_handler::Guest for Selftest {
+    fn hurt(hit: exports::tachyon::api::hurt_handler::HurtHit) -> f32 {
+        if hit.cause == "minecraft:lightning_bolt" && hit.victim.name == "FlashTarget" {
+            hit.amount * 0.5
+        } else {
+            hit.amount
+        }
+    }
+
+    fn dealt(_hit: exports::tachyon::api::hurt_handler::DealtHit) {}
+}
+
+impl exports::tachyon::api::effect_check_handler::Guest for Selftest {
+    fn allow(_player: String, effect: String, duration: i32, _amplifier: i32) -> bool {
+        effect != "minecraft:wither" || duration != 1234
     }
 }
 
@@ -2142,8 +2222,25 @@ impl lightning_spawn_handler::Guest for Selftest {
 }
 
 impl loot_handler::Guest for Selftest {
-    fn function(_call: LootCall, stack: ItemStack) -> ItemStack {
-        stack
+    fn function(call: LootCall, input: ItemStack) -> ItemStack {
+        if call.code == "queue_structure_test" {
+            let query = world::StructureIdSearch {
+                dimension: call.context.dimension,
+                targets: vec![
+                    "minecraft:village_plains".into(),
+                    "minecraft:desert_pyramid".into(),
+                ],
+                origin: tachyon::api::types::BlockPos { x: 0, y: 64, z: 0 },
+                radius: 5,
+                skip_existing: false,
+            };
+            return if world::request_structure_search_ids("loot-test", &query).is_ok() {
+                stack("minecraft:coal", 1)
+            } else {
+                stack("minecraft:stick", 1)
+            };
+        }
+        input
     }
 
     fn condition(_call: LootCall) -> bool {

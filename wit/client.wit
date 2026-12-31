@@ -109,6 +109,9 @@ interface keys {
     /// `key-pressed` the keys that went down just before are in it too (API 0.4.229; those of the last
     /// frame before).
     held: func() -> list<string>;
+
+    /// Client's semantic Control or Command modifier (API 0.4.271). Returns the left and right key IDs used by held, followed by the localized label for the left key. None on the server.
+    primary-modifier: func() -> option<tuple<string, string, string>>;
     /// Called from `tooltip-handler.tooltip-lines` (API 0.4.190): the game's lines of these components
     /// of the stack are left out of the tooltip it is asked for, as `tooltip_display` leaves them
     /// out, while the same keys are held: `minecraft:attribute_modifiers`, `minecraft:enchantments`.
@@ -225,6 +228,10 @@ interface keys {
     /// lines: `gui.text-width` tells how wide the words are. Several calls put one under the other. Outside that call,
     /// and on the server, it does nothing.
     draw-in-tooltip: func(what: tooltip-drawing);
+    /// API 0.4.271: from `frame-handler`, draws next to the active item tooltip after it is placed.
+    /// Applies to the same stack only, until the next frame. Tries the right side, then the left.
+    /// One drawing per mod per frame. None clears it. Client only.
+    draw-beside-tooltip: func(what: option<tooltip-drawing>);
 
     /// The buttons and the axes of a gamepad under the names all of them share (API 0.4.244): the buttons A, B, X, Y,
     /// the bumpers left and right, back, start, guide, the sticks pressed left and right, the cross up, right,
@@ -380,6 +387,9 @@ interface view {
     /// Before presentation transforms such as third-person reversal. None outside that
     /// key-pressed callback, when the watched entity is absent, or on the server.
     key-rotation: func() -> option<rotation>;
+
+    /// The camera entity's yaw and pitch at the start of this GUI input event (API 0.4.271). Available during key, mouse button, drag and scroll callbacks, including callbacks in a mod window. None outside those callbacks.
+    gui-rotation: func() -> option<rotation>;
     /// The rendered item tooltip of the most recent frame (API 0.4.270).
     /// None when the pointer leaves it, another kind of tooltip replaces it, or on the server.
     active-item-tooltip: func() -> option<item-tooltip>;
@@ -466,6 +476,13 @@ interface view {
     debug-shown: func(entry: string) -> bool;
     /// Whether the local reducedDebugInfo option is enabled (API 0.4.270). False outside a world and on the server.
     reduced-debug-option: func() -> bool;
+    enum particle-quality {
+        all,
+        decreased,
+        minimal,
+    }
+    /// API 0.4.271: the current client particle video setting. None outside a world or on the server.
+    particles: func() -> option<particle-quality>;
     /// Whether the player hid the HUD with F1 (API 0.4.229). The game shows no outline of a block then, and
     /// the engine no `hud` layers; what a mod draws in the world (`scene`) stays, and a mod that means it
     /// as a part of the HUD asks here. A lens that hides the HUD does not count. False on the server.
@@ -532,6 +549,10 @@ interface view {
     /// stands there also for a player who hides the messages of the system. A server half has
     /// `game.send-message`; ignored on the server.
     say: func(text: text);
+    /// API 0.4.271: adds a local system chat message under this mod's key, or replaces it in place.
+    /// Replacing a message refreshes its age. The key is 1 to 128 ASCII letters, digits, dots, underscores or hyphens.
+    /// Other mods and ordinary chat have separate messages. Client only.
+    say-keyed: func(key: string, text: text) -> bool;
     /// Shows a line above the hotbar as the game shows which song a jukebox plays (API 0.4.251): its color runs
     /// through the rainbow and it fades away after three seconds. The words are the mod's own, the translation
     /// `record.nowPlaying` with the name of the song among them. Ignored on the server.
@@ -640,6 +661,10 @@ interface view {
     /// go from the one pose to the other. It does not swing by itself (`swinging`). One for all mods: the last call counts. An
     /// error for numbers that make no sense. Ignored on the server.
     pose-hand: func(off-hand: bool, pose: option<hand-pose>) -> result<_, string>;
+    /// API 0.4.271: adds a vertical offset in camera-relative first-person units to the normal item pose.
+    /// Positive lifts the item. Finite, from -2 to 2. None clears this mod's offset. Last setting wins.
+    /// Custom hand poses and models that take over the hand do not use this offset. Client only.
+    offset-hand-item: func(off-hand: bool, height: option<f32>) -> result<_, string>;
     /// Whether the model of a stack has sides, as those of most blocks, and is not a flat picture (API 0.4.244): what
     /// decides between `place` and `solid-place` of a `held-thing`. False on the server and for no stack.
     has-sides: func(item: item-stack) -> bool;

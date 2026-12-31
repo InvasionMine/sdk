@@ -71,6 +71,9 @@ interface game {
     /// for a UUID it does not know: the server never asks Mojang. On the client only players online.
     known-name: func(uuid: string) -> option<string>;
 
+    /// Looks up a name case-insensitively among online players and the server's unexpired profile cache (API 0.4.271). Returns canonical name and UUID. No network lookup. Server only. Use with a word argument for cached offline names.
+    known-profile: func(name: string) -> option<tuple<string, string>>;
+
     /// A system chat line for one player.
     send-message: func(player: string, text: text);
     /// A system chat line for everyone.

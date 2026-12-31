@@ -41,6 +41,36 @@ world events-next-mod {
     export event-next-handler;
 }
 
+/// A mod that receives opted-in destruction and expiry of falling blocks (API 0.4.271).
+world falling-end-mod {
+    include game-mod;
+    export falling-end-handler;
+}
+
+/// A server mod that observes a fallen block before its carried data is restored (API 0.4.271).
+world falling-placement-mod {
+    include game-mod;
+    export falling-placement-handler;
+}
+
+/// A mod that can veto incoming timed player effects (API 0.4.271).
+world effect-check-mod {
+    include game-mod;
+    export effect-check-handler;
+}
+
+/// A server mod that hears a player's ground jump after movement validation (API 0.4.271).
+world ground-jump-mod {
+    include game-mod;
+    export ground-jump-handler;
+}
+
+/// A mod that can choose controlled lightning targets at each flash (API 0.4.271).
+world lightning-flash-mod {
+    include game-mod;
+    export lightning-flash-handler;
+}
+
 /// A mod with machines.
 world machine-mod {
     include game-mod;

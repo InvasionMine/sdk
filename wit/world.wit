@@ -146,6 +146,10 @@ interface %world {
     air-at: func(dimension: identifier, points: list<vec3>) -> list<place-air>;
 
     is-loaded: func(dimension: identifier, pos: block-pos) -> bool;
+    /// API 0.4.271: starts or polls an asynchronous load of a previously saved chunk without generating a missing one.
+    /// Some(true) means it is loaded now; some(false) means it is absent from the save. None means wait and poll again.
+    /// Once loaded, read or write its live blocks during the same call. The load does not add a persistent ticket. Server only.
+    load-saved-chunk: func(dimension: identifier, x: s32, z: s32) -> result<option<bool>, string>;
     /// Whether the chunk is loaded and near enough to a player, or held by a chunk loader, for its
     /// entities to have their ticks (API 0.4.244), as `isPositionEntityTicking`. What a mod moves by
     /// itself across the world is put there as an entity or a body when this is true, and taken away
@@ -379,6 +383,9 @@ interface %world {
     /// Rolls a loot table for a freshly constructed living entity killed by a simulated player with an empty hand (API 0.4.270).
     /// With no table, uses the type's default. No entity is added to the world and no items are dropped. None for an unknown or non-creatable living type or dimension, an unloaded position, or on the client.
     roll-mob-loot: func(dimension: identifier, position: vec3, kind: identifier, table: option<identifier>) -> option<list<item-stack>>;
+
+    /// Rolls a temporary living entity's loot like roll-mob-loot, with the supplied weapon in the simulated player's main hand (API 0.4.271). Weapon predicates and enchantments can read it. The weapon is not used up. A stack of count zero means an empty hand. Accepts an unloaded position without loading it. Location predicates still see only loaded world data. Server only.
+    roll-mob-loot-with: func(dimension: identifier, position: vec3, kind: identifier, table: option<identifier>, weapon: item-stack) -> option<list<item-stack>>;
     /// What `rod` would catch with its bobber at a place (API 0.4.244), for a net or a machine that fishes by
     /// itself: one roll of the game's fishing table, which knows the place, the rod and its Luck of the Sea, and
     /// no angler. Whether there is water at all is for the mod to look at. With `treasure` there may be some,
@@ -488,6 +495,11 @@ interface %world {
     /// `place-item` for somebody who clicks and looks as `look` says (API 0.4.244), as the hand of a machine
     /// that has a player of its own in Minecraft for Java. On the server only.
     place-item-looking: func(dimension: identifier, pos: block-pos, look: placing-look, item: item-stack, simulate: bool) -> result<bool, string>;
+    /// API 0.4.271: a temporary player places a BlockItem with a prescribed state of its own block.
+    /// `clicked` is the block hit by `look`. Checks support, collision and protection, and lets other mods veto or replace the state.
+    /// The explicit state takes precedence over the stack's block_state component. Other placement data is applied normally.
+    /// Returns the placed position, or none if refused. The supplied item is a copy. Server only.
+    place-item-state-as: func(dimension: identifier, who: stand-in, clicked: block-pos, look: placing-look, item: item-stack, state: string) -> result<option<block-pos>, string>;
     /// A right click of a player on a block (API 0.4.194), as if their client had sent it, at any distance
     /// and in the player's dimension: the event `block-interact` for other mods, the block, then the
     /// item in `hand`; what comes of it costs the player what it costs in the game, and the arm
@@ -497,6 +509,9 @@ interface %world {
     /// items and blocks do with the click it does itself, before or after it asks (before API 0.4.195 such a
     /// click was done again in the next tick). Whether something came of it. On the server only.
     click-as: func(player: string, hand: hand, pos: block-pos, face: direction, point: vec3, only-block: bool) -> bool;
+    /// API 0.4.271: `click-as` with an explicit click part and an optional sneaking override for this call.
+    /// A player keeps their original sneaking state after any outcome. Server only.
+    click-as-with: func(player: string, hand: hand, click: stand-in-click, sneaking: option<bool>) -> bool;
     /// Somebody who is not there (API 0.4.244).
     record stand-in {
         /// Of the player the machine belongs to, or one of your own: mods that guard places see it.
@@ -564,6 +579,22 @@ interface %world {
     /// doings. The mod that asks is busy and hears nothing of it, as with `click-as`. Refused for a
     /// dimension not loaded, an item nobody knows, a wrong UUID and more than 36 slots. On the server only.
     act-as: func(dimension: identifier, who: stand-in, items: list<item-stack>, deeds: list<stand-in-deed>) -> result<stand-in-done, string>;
+    record stand-in-hands {
+        off-hand: item-stack,
+        acting-hand: hand,
+        /// Whether an entity deed tries the held item's native living-target action before the entity responds.
+        entity-item-first: bool,
+    }
+
+    record stand-in-hands-done {
+        done: option<u32>,
+        items: list<item-stack>,
+        off-hand: item-stack,
+    }
+    /// API 0.4.271: as `act-as`, with a real off-hand stack, and a choice of which hand performs every deed.
+    /// Returns the off-hand slot separately from `items`. The first item is still in the main hand.
+    act-as-with-hand: func(dimension: identifier, who: stand-in, items: list<item-stack>, hands: stand-in-hands, deeds: list<stand-in-deed>) -> result<stand-in-hands-done, string>;
+
     /// One direct mob interaction from the eyes of a temporary player (API 0.4.270).
     record stand-in-mob-deed {
         position: vec3,
@@ -596,6 +627,9 @@ interface %world {
     /// Shears a pumpkin, hive or nest with this stack in a temporary player's hand (API 0.4.270).
     /// Drops are spawned using the supplied shears. No wear or statistics. Server only.
     shear-block-as-stand-in: func(dimension: identifier, who: stand-in, pos: block-pos, face: direction, tool: item-stack) -> result<bool, string>;
+    /// API 0.4.271: a temporary player's `player_attack` with explicit base damage, from `origin` in the mob's dimension.
+    /// The UUID supplies damage credit. It must not belong to an online player. Players cannot be targets. Server only.
+    damage-as-stand-in: func(who: stand-in, origin: vec3, target: string, amount: f32) -> result<bool, string>;
     /// Presses a block with nobody behind it (API 0.4.232), as an empty hand would: a lever, a button, a
     /// repeater, a comparator or a note block answers, a door, a trapdoor or a fence gate that
     /// opens by hand swings, a jukebox lets its record out. Blocks that open a menu or need a player,
@@ -736,6 +770,9 @@ interface %world {
     /// Sets the custom title of a nameable vanilla container, or clears it with none (API 0.4.270).
     /// The title is used when the container next opens. Server only.
     set-container-name: func(dimension: identifier, pos: block-pos, name: option<text>) -> bool;
+    /// API 0.4.271: clears the stored profile of a skull block entity and updates its viewers.
+    /// Keeps the other block entity data. False if no profile was removed. Server only.
+    clear-head-profile: func(dimension: identifier, pos: block-pos) -> bool;
     /// Applies a dye colour directly to the side of a sign facing `viewer` (API 0.4.270).
     /// Uses the sign's rotation and a dye name such as `light_blue`. Plays the dye sound if
     /// the colour changed. Server only.
@@ -916,6 +953,9 @@ interface %world {
     /// to it (API 0.4.158): that of stone, of the lower side of a bottom slab, not that of a fence. None where
     /// nothing is loaded. On the server only.
     is-sturdy: func(dimension: identifier, pos: block-pos, face: direction) -> option<bool>;
+    /// Whether the block at this loaded position conducts redstone (`isRedstoneConductor`, API 0.4.271). Returns none for an unloaded position or on the client.
+    is-redstone-conductor: func(dimension: identifier, pos: block-pos) -> option<bool>;
+
     /// Whether the middle of a face of the block at a place holds something small, as the top of a fence
     /// holds a torch (`Block.canSupportCenter`, API 0.4.244). None where nothing is loaded. On the server only.
     holds-middle: func(dimension: identifier, pos: block-pos, face: direction) -> option<bool>;
@@ -1157,6 +1197,9 @@ interface %world {
     /// a number from the level's random, as the spawner does. Refused for a kind nobody knows and a
     /// chunk not loaded. On the server only.
     may-spawn: func(dimension: identifier, position: vec3, kind: identifier) -> result<bool, string>;
+    /// API 0.4.271: whether the type's spawner collision box fits at these feet without touching blocks or solid entities.
+    /// Ignores light, surface, liquid and all spawn rules. Errors for unknown types or unloaded positions. Server only.
+    spawn-box-free: func(dimension: identifier, position: vec3, kind: identifier) -> result<bool, string>;
 
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
@@ -1164,6 +1207,8 @@ interface %world {
     /// A sound only this player hears, where they stand (API 0.4.197), as that of a thing done in a menu.
     /// `player` is a UUID. False when there is no such player. On the server only.
     play-sound-to: func(player: string, sound: identifier, category: string, volume: f32, pitch: f32) -> bool;
+    /// Plays a positional sound for one player in the specified dimension (API 0.4.271). Sends no packet when the player is offline, in another dimension or the arguments are invalid. Server only.
+    play-sound-at-to: func(player: string, dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32) -> bool;
     /// What clients show and play at a block by one of the game's own numbers (API 0.4.194), as
     /// `Level.levelEvent`: 2001 a broken block, 3003 wax, 3005 an axe that scrapes. `data` is what the
     /// number takes, 0 for most. Players within 64 blocks get it. False where nothing is loaded. On
@@ -1292,6 +1337,9 @@ interface %world {
     /// Uses the normal blast damage, truncated to whole points and capped (API 0.4.270).
     /// The cap is finite and nonnegative. It does not change block damage or knockback. Server only.
     explode-capped: func(blast: blast, max-damage: f32) -> result<_, string>;
+
+    /// Like explode-capped, with an explicit block loot decay policy (API 0.4.271). True uses the normal probability of 1 / radius; false gives full block loot. The interaction still determines whether blocks are destroyed. Server only.
+    explode-capped-with-loot: func(blast: blast, max-damage: f32, decay: bool) -> result<_, string>;
 
     /// Rocket motion under a mod's control (API 0.4.270).
     variant firework-motion {
@@ -1462,7 +1510,7 @@ interface %world {
     /// A chunk stays held until all of its tickets and ordinary holds are released. Persistent;
     /// the mod uses the same ticket again to release it, such as a player UUID. Ticket names have
     /// 1–128 ASCII letters, digits, underscores, hyphens, dots, slashes or colons. At most 4096
-    /// ticket–dimension–chunk entries per mod. Chunk coordinates must be within ±1,875,000.
+    /// ticket–dimension–chunk entries per mod by default. The operator can change the quota (API 0.4.271). Chunk coordinates must be within ±1,875,000.
     /// Returns whether the ticket changed. Server only.
     force-chunk-ticket: func(dimension: identifier, x: s32, z: s32, ticket: string, keep: bool) -> result<bool, string>;
     /// Holds or releases a named loading ticket without enabling simulation by itself (API 0.4.270).
@@ -1470,6 +1518,13 @@ interface %world {
     /// `force-chunk-ticket`, with a shared quota. The two kinds of ticket are independent.
     /// Returns whether this ticket changed. Server only.
     keep-chunk-ticket: func(dimension: identifier, x: s32, z: s32, ticket: string, keep: bool) -> result<bool, string>;
+    /// Lists the calling mod's persisted named tickets in dimension and chunk order (API 0.4.271). Each entry is dimension, chunk X, chunk Z, ticket name and whether it enables simulation. Ordinary force-chunk holds are excluded. Server only.
+    chunk-tickets: func() -> list<tuple<identifier, s32, s32, string, bool>>;
+
+    /// API 0.4.271: UUIDs of players in this dimension who have been sent this chunk and still track it.
+    /// From the normal chunk stream, using each player's view distance. Empty on the client or for an unloaded dimension.
+    chunk-watchers: func(dimension: identifier, x: s32, z: s32) -> list<string>;
+
     /// The chunks of a dimension the mod keeps loaded. Since 0.4.19.
     forced-chunks: func(dimension: identifier) -> list<tuple<s32, s32>>;
     /// Has mobs spawn by themselves in a chunk this mod keeps loaded also while no player is near
@@ -1684,6 +1739,11 @@ interface %world {
     /// behalf all the same. The UUID of the bolt; an error for a dimension or a chunk that is not
     /// loaded, a place outside the world, or a `cause` that is no player online. On the server only.
     strike-lightning: func(dimension: identifier, position: vec3, cause: option<string>, visual-only: bool) -> result<string, string>;
+    /// API 0.4.271: a bolt that calls thunderHit for its listed living targets once per flash, including the first.
+    /// Each pair gives a UUID and nonnegative base damage. At most 1024 pairs. Later repeats of a UUID are ignored.
+    /// No automatic area strikes, block fires, lightning rod activation or copper cleaning. Target reactions and hurt hooks run normally.
+    /// The caller can export `lightning-flash-handler` to select targets at the flash itself. Server only. Returns the bolt UUID.
+    strike-controlled-lightning: func(dimension: identifier, position: vec3, targets: list<tuple<string, f32>>) -> result<string, string>;
     /// Whom a bolt of lightning leaves alone (API 0.4.269), as a mod for NeoForge does by cancelling
     /// `EntityStruckByLightningEvent`: entities with these UUIDs, players among them, neither burn nor get
     /// hurt nor turn into others, and with `items` no item on the ground and no experience orb does. It takes
@@ -1802,7 +1862,7 @@ interface %world {
 
     /// Like locate-structure with skipExisting (API 0.4.270). Polls a background search that skips referenced starts. The server loads and marks the selected start before making the result available. Server only.
     locate-unreferenced-structure: func(dimension: identifier, target: identifier, tag: bool, origin: block-pos, radius: u32) -> option<tuple<identifier, block-pos>>;
-    /// A background search, with the same radius and target as `locate-structure` (API 0.4.270).
+    /// A background search with a structure ID or tag and a radius in placement grid cells (API 0.4.270).
     record structure-search {
         dimension: identifier,
         target: identifier,
@@ -1812,8 +1872,33 @@ interface %world {
         skip-existing: bool,
     }
 
-    /// Queues a structure search on a worker (API 0.4.270). The server sends `structure-search-finished` only to the requesting mod. The request ID must be unique among that mod's pending searches. With `skip-existing`, the server marks the found start before replying.
+    /// Queues a structure search on a worker (API 0.4.270). API 0.4.271 allows up to 256 placement grid cells for this explicit request. The server sends `structure-search-finished` only to the requesting mod. The request ID must be unique among that mod's pending searches. With `skip-existing`, the server marks the found start before replying.
     request-structure-search: func(request: string, search: structure-search) -> result<_, string>;
+
+    /// API 0.4.271: searches all the supplied structure IDs in one background request.
+    record structure-id-search {
+        dimension: identifier,
+        targets: list<identifier>,
+        origin: block-pos,
+        radius: u32,
+        skip-existing: bool,
+    }
+
+    /// API 0.4.271: like request-structure-search for 1 to 64 structure IDs. Uses the same event and request ID space. No data-pack tag is needed.
+    request-structure-search-ids: func(request: string, search: structure-id-search) -> result<_, string>;
+
+    /// API 0.4.271: a retained reply, including a completed search with no match.
+    record retained-structure-result {
+        dimension: identifier,
+        found: option<tuple<identifier, block-pos>>,
+    }
+    /// API 0.4.271: queues the same search and keeps its result with the world save, alongside any skip-existing mark.
+    /// On a writable world only. Use a stable request ID; a pending or retained ID cannot be submitted again.
+    /// After restart, check the retained result first. A search interrupted before completion may be requested again.
+    request-retained-structure-search: func(request: string, search: structure-search) -> result<_, string>;
+    /// API 0.4.271: retrieves this mod's retained result. With acknowledge, removes it in the next world save.
+    /// Acknowledge only after recording or delivering the result in that same save. None for no retained result.
+    retained-structure-search-result: func(request: string, acknowledge: bool) -> result<option<retained-structure-result>, string>;
 
     /// The centre of the structure start in the chunk of a map location (API 0.4.270). Uses the inclusive bounds of all pieces. Returns the map location if the loaded chunk has no matching start. None if unloaded, the inputs are invalid, or called on the client.
     structure-center: func(dimension: identifier, kind: identifier, map-location: block-pos) -> option<block-pos>;

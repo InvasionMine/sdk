@@ -598,10 +598,10 @@ interface resource-reload-handler {
 /// as they are written. Any other unknown type is an error, and the table is not loaded, as in the
 /// game. Where the mod has no loot code, a function leaves the stack, a condition fails, an entry
 /// and a modifier give nothing more.
-/// `function`, `condition`, `entry` and `modify` run in the middle of the roll: calls of the API find
-/// nothing and change nothing there, all they need comes with the call; only `registries` answer
-/// (API 0.4.191), so that the code can look up tags. `mob-drops` hears the mods
-/// one after another in load order, each with what the one before left, and may call the API.
+/// `function`, `condition`, `entry` and `modify` run in the middle of the roll with a limited host.
+/// They can look up tags (`registries`, API 0.4.191) and schedule background structure lookups (`world.request-structure-search` and `world.request-structure-search-ids`, API 0.4.271).
+/// The search begins after the roll.
+/// `mob-drops` hears the mods one after another in load order, each with what the one before left, and may call the API.
 interface loot-handler {
     use types.{identifier, vec3, entity, item-stack};
 

@@ -2,7 +2,7 @@
 
 /// Commands built from Brigadier-style nodes: literals and typed arguments.
 interface commands {
-    use types.{identifier, block-pos, vec3, player, entity, item-stack, text};
+    use types.{identifier, block-pos, vec3, player, entity, item-stack, text, game-mode};
 
     enum argument-kind {
         /// `true` or `false`.
@@ -144,6 +144,10 @@ interface commands {
     /// replaces what was said before. Refused for a path that leads nowhere and for a permission
     /// the mod did not declare.
     require-permission: func(path: list<string>, name: string) -> result<_, string>;
+    /// API 0.4.271: a node is visible and usable only by a player who typed the command in this mode.
+    /// A redirect does not change who typed it. This also applies any normal permission or level requirement.
+    /// Valid during init after registration, as with `require-permission`.
+    require-game-mode: func(path: list<string>, mode: game-mode) -> result<_, string>;
     /// Makes an argument of one of this mod's commands a whole number of 64 bits (API 0.4.229), from
     /// `least` to `most`, without a bound where there is none: `brigadier:long`, with the words of
     /// the game for what is no such number. Its value is a `text`, the number in decimal digits
@@ -164,6 +168,10 @@ interface commands {
     /// `minecraft:item_predicate`; what else that takes (`*`, tests of components) is an error
     /// here. Valid as `accept-long` is.
     accept-item-or-tag: func(path: list<string>) -> result<_, string>;
+    /// API 0.4.271: a vanilla GameProfile argument. Accepts an offline name or a player selector.
+    /// Its text value is a JSON array of [canonical name, UUID] pairs after resolution.
+    /// Normal player and selector suggestions apply. Valid as `accept-long` is.
+    accept-profile: func(path: list<string>) -> result<_, string>;
     /// The SNBT compound supplied with a block argument in the current command (API 0.4.270). Read the state from the invocation's `block` value. None outside the command or when no compound was supplied.
     block-argument-data: func(argument: string) -> option<string>;
 

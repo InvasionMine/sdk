@@ -80,3 +80,59 @@ interface event-next-handler {
     use events-next.{event, outcome};
     handle: func(event: event) -> outcome;
 }
+
+/// Watches the unsuccessful end of selected falling blocks (API 0.4.271).
+interface falling-end-handler {
+    use types.{identifier, vec3};
+
+    record falling-block-end {
+        uuid: string,
+        dimension: identifier,
+        at: vec3,
+        expired: bool,
+    }
+
+    /// The watched block vanished without placing. Expired distinguishes a timeout or leaving the build height.
+    ended: func(event: falling-block-end);
+}
+
+/// Observes successful falling-block placement before the carried block-entity data is restored (API 0.4.271).
+interface falling-placement-handler {
+    use events.{falling-block-landing};
+
+    /// The block has been placed. The game skips restoring its carried data if a handler changes the block state. Runs on the server.
+    placed: func(event: falling-block-landing);
+}
+
+/// Can refuse a player's incoming timed effect before it merges with active effects (API 0.4.271).
+interface effect-check-handler {
+    use types.{identifier};
+
+    /// True allows the game to merge the effect. False vetoes it and leaves the active effect intact.
+    /// Invoked only for applicable timed effects, on the server. An already-running handler is skipped.
+    allow: func(player: string, effect: identifier, duration: s32, amplifier: s32) -> bool;
+}
+
+/// Reports a player's accepted movement after the server's ground-jump branch (API 0.4.271).
+interface ground-jump-handler {
+    use types.{player};
+
+    /// The server applied a ground jump and accepted the player's upward move.
+    jumped: func(who: player);
+}
+
+/// Optional target selection for a mod's controlled lightning (API 0.4.271).
+interface lightning-flash-handler {
+    use types.{identifier, vec3};
+
+    record flash {
+        bolt: string,
+        dimension: identifier,
+        position: vec3,
+        index: u32,
+    }
+
+    /// Replaces the cast's target list for this flash, or keeps it with none. The first flash has index 0.
+    /// A valid target list has at most 1024 UUID and damage pairs. Strikes run after this callback returns.
+    targets: func(flash: flash) -> option<list<tuple<string, f32>>>;
+}

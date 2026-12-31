@@ -42,9 +42,18 @@ interface living {
     /// Starts or stops Elytra movement for an airborne non-player living entity (API 0.4.270).
     /// Does not require equipped items. Ends on landing, mounting, while climbing or touching a liquid, or with Levitation. Returns false if the target or initial conditions are invalid. Server only.
     set-mob-gliding: func(uuid: string, flying: bool) -> bool;
+    /// API 0.4.271: grants or revokes the calling mod's permission to glide for a player or living mob.
+    /// Players can start by jumping in the air as usual. A mob's controller can read the grant and start gliding separately.
+    /// Assigning or removing a grant does not directly start or stop flight. Server only.
+    set-glide-grant: func(uuid: string, on: bool) -> bool;
+    /// API 0.4.271: whether the calling mod currently grants this entity permission to glide.
+    glide-granted: func(uuid: string) -> bool;
     /// The UUID of the living thing that hurt an entity or a player last (`getLastHurtByMob`); the
     /// game forgets it after 100 ticks or with its death.
     last-hurt-by: func(uuid: string) -> option<string>;
+
+    /// The UUID credited with a living entity's kill (API 0.4.271). Recent player credit, including from a tame mob, takes precedence over the last living attacker. None when no credited entity is present. Server only.
+    kill-credit: func(uuid: string) -> option<string>;
     /// Sets it (`setLastHurtByMob`), as after a blow of `by`: wolves, golems and mobs that strike back
     /// go after it. With a player as `by` a death within 100 ticks counts as its kill too. With none
     /// it is forgotten. False when one of them is not there or does not live.

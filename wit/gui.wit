@@ -742,6 +742,8 @@ interface gui {
     ///   and fitted to the box. One preview per frame, shared with 55 and 56. The type must exist
     ///   on the client; it need not have an entity in the world. Not where 55 may not be.
     ///
+    /// - 74 screen particle: x, y, vx, vy, size, age, lifetime, color, text, length (API 0.4.271). Uses a GUI sprite, a center in GUI pixels and velocity in pixels per tick. The first seven numbers are f32 bits. Age is in whole ticks plus any initial offset. The client adds its partial tick and fades the ARGB alpha to zero at lifetime. Refresh the draw list each tick with the updated age. Existing GUI clips apply.
+    ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.
     draw: func(layer: layer, ops: list<u32>, text: string) -> result<_, string>;
@@ -771,6 +773,9 @@ interface gui {
     /// this one gets `window-tick-handler.window-ticked` in their place, if it exports it. It ends with the window.
     /// Nothing without a window of this mod.
     pause-game: func(pauses: bool);
+    /// API 0.4.271: lets held keyboard bindings for walking, jumping and sneaking act through this mod's window.
+    /// Only while it is the sole screen, has no focused text field and does not pause the game. Clears when it closes.
+    pass-movement: func(on: bool);
 
     /// Text fields belong to the client: it draws them and handles typing, selecting, copying
     /// and pasting, and tells `gui-event.typed`. Makes a field or changes its text; texts are

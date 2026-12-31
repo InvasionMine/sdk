@@ -54,6 +54,10 @@ interface entities {
     spawn: func(dimension: identifier, kind: identifier, position: vec3, data: string) -> result<entity, string>;
     /// Takes an entity out of the world without a death. Players refuse.
     remove: func(uuid: string) -> bool;
+    /// API 0.4.271: takes a living mob out of the level after its caller saved it elsewhere.
+    /// No death, drops or chunk save for the removed mob. Detach riders and leads first.
+    /// False for players, dead entities, and mobs that still carry or ride another entity.
+    remove-stored-mob: func(uuid: string) -> bool;
     /// Takes things out of a stack that lies in the world (API 0.4.149), `count` of them at most: the
     /// stack with as many as there were. When none are left the entity goes. With `simulate` all
     /// stay there. None for what is no item or is not there any more. For machines that gather
@@ -151,6 +155,8 @@ interface entities {
     /// item does with the click it does itself (before API 0.4.195 such a click was done again in the next
     /// tick). Whether something came of it. On the server only.
     interact-as: func(player: string, target: string, hand: hand, point: vec3) -> bool;
+    /// API 0.4.271: as interact-as, but tries the held item's native living-target action before the entity responds. Protection and entity-interact handlers still run first.
+    interact-as-item-first: func(player: string, target: string, hand: hand, point: vec3) -> bool;
     /// Kills an entity, as `/kill` does.
     kill: func(uuid: string) -> bool;
     /// Moves an entity. Players go to another dimension after the current event's work; other
@@ -170,12 +176,19 @@ interface entities {
     /// Starts or stops reporting targets crossed by a falling block, including before landing (API 0.4.270).
     /// Reports at most one new target each tick, through `falling-block-hit`. The optional source in the same dimension is excluded. Each target is reported once until reporting is restarted. The setting is transient. Server only.
     watch-falling-block-hits: func(uuid: string, enabled: bool, source: option<string>) -> bool;
+    /// Enables a terminal callback for this falling block and this mod (API 0.4.271). Export falling-end-handler. Watches are transient. Successful placement uses falling-block-landed. Removal through entities.remove queues a callback with expired: false.
+    watch-falling-block-end: func(uuid: string, on: bool) -> bool;
     /// Overrides the item a falling block drops if it cannot be placed (API 0.4.270). Use none to restore its normal drop. The entity's custom data keeps the stack and components across vanilla saves. The drop still obeys DropItem and the entity-drops game rule. Server only.
     set-falling-block-drop: func(uuid: string, stack: option<item-stack>) -> bool;
     /// Whether a present entity belongs to the Enemy class, including rules of its mod type (API 0.4.270). False for players, missing entities and on the client.
     is-enemy: func(uuid: string) -> bool;
+
+    /// Returns the category of the current mob instance, including custom types (API 0.4.271). Uses the game's category names, such as monster and creature. None for players, absent entities, non-mobs or on the client.
+    mob-category: func(uuid: string) -> option<string>;
     /// Whether a present entity is a projectile (API 0.4.270). False for a missing entity or on the client.
     is-projectile: func(uuid: string) -> bool;
+    /// Suppresses movement and gravity of a living entity for up to 1200 ticks (API 0.4.271). Zero releases it. Server teleports still work, so a mod may replay positions. For players this requires a Tachyon client and the player must be off vehicles. Transient. Server only.
+    hold-motion: func(uuid: string, ticks: u32) -> bool;
     /// Sets the velocity in blocks per tick. A player's own client moves it, and takes the velocity
     /// when the server's message comes, a moment after the call: a jump in the air feels smooth
     /// with `game.set-air-jumps`, which Tachyon's client does at once by itself.
@@ -233,6 +246,10 @@ interface entities {
     /// refuse. `DeathLootTable` and `DeathLootTableSeed` name the loot of a living mob since
     /// API 0.4.269.
     merge-data: func(uuid: string, data: string) -> result<_, string>;
+    /// API 0.4.271: sets an entity's custom name or clears it with none, preserving its other saved data.
+    /// A player's custom display name lasts for this connection. The profile name stays the same.
+    /// Server only. False for missing entities.
+    set-custom-name: func(uuid: string, name: option<text>) -> bool;
     /// What an entity of a mod was given that the game has no name for, as an SNBT compound: the other keys of
     /// `/summon`, `/data merge entity`, a spawner, a spawn egg, a structure or a world an original of the mod
     /// saved (`{AgeTicks:240000,Gender:1b}`), for the mod to read under the names it knows. Told once: what was
@@ -270,6 +287,9 @@ interface entities {
     /// dead and what does not live refuse. Clients of players see it at once. On the server
     /// only. Since 0.4.77.
     set-health: func(uuid: string, health: f32) -> result<_, string>;
+
+    /// Heals a living entity directly, limited by its maximum health (API 0.4.271). Uses the same healing notification as regeneration, including attempts at full health. Returns false for a nonpositive or nonfinite amount, an absent or dead target, or on the client.
+    heal: func(uuid: string, amount: f32) -> bool;
     /// Current absorption in health points of a living entity or player (API 0.4.270).
     /// None for a missing entity, a non-living entity, or on the client.
     absorption: func(uuid: string) -> option<f32>;
@@ -308,6 +328,15 @@ interface entities {
     owner-of: func(uuid: string) -> option<string>;
     /// Puts a living adult animal in love for 600 ticks if it can breed now (API 0.4.270). Sends hearts and attributes the breeding to no player. Returns false for a missing or ineligible animal and on the client.
     start-breeding: func(uuid: string) -> bool;
+
+    /// Advances the growth of a baby animal using its native age logic (API 0.4.271). With forced, records the gained age and shows growth particles on the native forty-tick timer. False if the entity is absent, ineligible or on the client.
+    age-up: func(uuid: string, seconds: u32, forced: bool) -> bool;
+
+    /// Plays the vanilla totem entity event for everyone tracking this entity, including the affected player (API 0.4.271). Does not consume an item, change health or add effects. False for an absent entity or on the client.
+    show-totem: func(uuid: string) -> bool;
+    /// API 0.4.271: plays the mob's standard spawn particles (entity event 20) for its trackers.
+    /// Queued until the next tracking pass when just spawned. False for non-mobs or missing entities. Server only.
+    show-spawn-particles: func(uuid: string) -> bool;
     /// The UUID of the entity or player that holds `uuid` on a lead (API 0.4.227); none when it is not
     /// leashed, is not there, or on the client.
     leash-holder: func(uuid: string) -> option<string>;
@@ -315,6 +344,9 @@ interface entities {
     /// none (API 0.4.227). Both must exist in the same dimension; false when `uuid` cannot be leashed
     /// or either entity is missing, and on the client.
     set-leash: func(uuid: string, holder: option<string>) -> bool;
+
+    /// Releases an existing leash and drops one lead at the leashed entity (API 0.4.271). Returns false if nothing was attached, the entity is absent, or called on the client.
+    drop-leash: func(uuid: string) -> bool;
 
     /// One blow of `strike` (API 0.4.179).
     record blow {
@@ -941,6 +973,9 @@ interface lying {
     /// did not decrease or the remaining stack changed into a different item. A successful report
     /// consumes the preparation. Server only.
     report-item-pickup: func(who: pickup-actor, before: thing) -> result<bool, string>;
+
+    /// Finishes a successful pickup preparation once, even if the full stack remains in the world (API 0.4.271). Pass the exact snapshot and actor in the same server tick. Notifies item-pickup-completed with the actual remaining count.
+    finish-item-pickup: func(who: pickup-actor, before: thing) -> result<bool, string>;
 
     /// Queues collection of up to 1024 experience orbs by UUID in the player's dimension (API 0.4.270).
     /// Each grants its value once, even if merged, and is consumed without moving it. No contact

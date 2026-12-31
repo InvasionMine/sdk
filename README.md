@@ -43,7 +43,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-tachyon-sdk = "0.4.269"
+tachyon-sdk = "0.4.270"
 
 [profile.release]
 opt-level = 3            # для скорости: с "s" мод медленнее на 3–10 % и меньше на 2–9 %
@@ -55,7 +55,7 @@ strip = "debuginfo"      # имена функций остаются: с ним
 `mod.toml`:
 
 ```toml
-#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.269/sdk/mod.schema.json
+#:schema https://gitlab.com/invasion-mc/sdk/-/raw/v0.4.270/sdk/mod.schema.json
 
 [mod]
 id = "greeter"
@@ -124,6 +124,8 @@ API 0.4.205 добавляет `lying::attract(&uuid, 8, 4, &[])` для сбо�
 Проще всего начать с готового инструмента: `cargo install cargo-tachyon`, затем `cargo tachyon new my_mod` и `cargo tachyon build my_mod` ([`libs/cargo-tachyon`](libs/cargo-tachyon)). Он создаёт мод из шаблона и собирает его в один файл.
 
 SDK не обязателен: подойдёт любой язык, который собирается в компонент `wasm32-wasip2` для мира `game-mod` из пакета в `wit/`.
+
+Для дополнительных событий (API 0.4.270) реализуйте `tachyon_sdk::EventsNext::event_next` и добавьте `events_next` в `run!(MyMod, events_next)`. Подписка в `start` идёт через `api::events_next::subscribe` или `subscribe_filtered`. Для прямых привязок WIT подключите мир `events-next-mod` или импорт `events-next` и экспорт `event-next-handler` в своём мире.
 
 ## Примеры
 

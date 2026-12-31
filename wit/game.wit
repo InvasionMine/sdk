@@ -856,6 +856,7 @@ interface registries {
     use types.{identifier};
 
     exists: func(registry: identifier, id: identifier) -> bool;
+    /// Includes named data-pack tables under `minecraft:loot_table` on the server (API 0.4.270).
     ids: func(registry: identifier) -> list<identifier>;
     /// The ids of `ids` that have one of these texts in them, in the same order (API 0.4.253): `_log` for whatever
     /// is called a log. With many mods `ids` copies ten thousand names of items, which is felt in a tick.

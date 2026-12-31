@@ -201,6 +201,14 @@ interface storage {
     /// The file stays there, so the mod notes whom it has read. None where there is no such file or it is
     /// no NBT, for the game's own `dat`, in every other world and on the client.
     old-player-file: func(name: string, extension: string) -> option<string>;
+    /// Writes UTF-8 text to this mod's folder `exports/<mod id>` under the configuration directory
+    /// on the running side (API 0.4.270). Returns the absolute file path. Relative paths may contain
+    /// lower-case letters, digits, underscores, hyphens, dots and slashes. Each file is replaced
+    /// once the new text is whole. At most 64 MiB per file.
+    write-export: func(path: string, body: string) -> result<string, string>;
+    /// Removes a subdirectory and its contents from the caller's export folder (API 0.4.270).
+    /// Uses the path syntax of `write-export`. An absent subdirectory returns false.
+    clear-export-folder: func(path: string) -> result<bool, string>;
 }
 
 /// Delayed work. Tasks live in the engine, not in the instance.

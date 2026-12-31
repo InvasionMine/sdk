@@ -25,12 +25,20 @@ world game-mod {
     import textures;
     import scene;
     import pulses;
+    import emitters;
     import food;
     import overlays;
     import lenses;
     import networks;
     import pack-files;
     export handler;
+}
+
+/// A mod that receives additional event hooks (API 0.4.270).
+world events-next-mod {
+    include game-mod;
+    import events-next;
+    export event-next-handler;
 }
 
 /// A mod with machines.

@@ -59,6 +59,10 @@ interface logins {
     /// blocks briefly: call it from a command, never for every join (store what it returns).
     /// Since 0.4.76.
     fetch-skin: func(name: string) -> option<skin>;
+    /// Looks up a player profile by name in the background (API 0.4.270). Sends `profile-resolved`
+    /// to the requesting mod with its `request` string. `request` is 1–128 bytes and unique among
+    /// that mod's pending requests. Server only.
+    resolve-profile: func(name: string, request: string) -> result<_, string>;
 }
 
 /// SQLite databases of a mod on the server, for data that other programs read too (an AuthMe

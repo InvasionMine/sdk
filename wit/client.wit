@@ -305,6 +305,19 @@ interface view {
         first-person: bool,
     }
 
+    /// What an item tooltip displayed and where it appeared (API 0.4.270).
+    record item-tooltip {
+        item: item-stack,
+        /// GUI units from the upper left of the window, excluding the decorative frame.
+        x: s32,
+        y: s32,
+        width: s32,
+        height: s32,
+        /// The point the tooltip was placed by, usually the pointer.
+        anchor-x: s32,
+        anchor-y: s32,
+    }
+
     record block-target {
         pos: block-pos,
         /// `minecraft:oak_log[axis=y]`.
@@ -360,6 +373,21 @@ interface view {
     /// The player of this client; `none` before the world is there.
     own-player: func() -> option<player>;
     get-camera: func() -> option<camera>;
+    /// The other entity this client is seeing through (API 0.4.270). None for the ordinary
+    /// player view, when the entity is out of sight, or on the server.
+    camera-entity: func() -> option<entity>;
+    /// The camera entity's yaw and pitch when a bound key or button was pressed (API 0.4.270).
+    /// Before presentation transforms such as third-person reversal. None outside that
+    /// key-pressed callback, when the watched entity is absent, or on the server.
+    key-rotation: func() -> option<rotation>;
+    /// The rendered item tooltip of the most recent frame (API 0.4.270).
+    /// None when the pointer leaves it, another kind of tooltip replaces it, or on the server.
+    active-item-tooltip: func() -> option<item-tooltip>;
+    /// Sets this mod's outline for a tracked entity on this client (API 0.4.270).
+    /// `0xRRGGBB` draws through blocks, `none` removes this mod's colour. The greatest mod id in
+    /// lexical order wins if several set one. It lasts until removed, the entity leaves the client
+    /// or the mod is reloaded. Returns whether the client knows this entity. Client only.
+    set-entity-outline: func(uuid: string, colour: option<u32>) -> bool;
     /// What the crosshair is on, as far as the player can reach.
     looked-at: func() -> option<target>;
     /// A map of at most 65536 columns, from its north-western corner on. With `below`, the
@@ -436,6 +464,8 @@ interface view {
     /// boxes of its own together with the game's. False for a name there is no entry of, while the
     /// server wants reduced debug info, and on the server.
     debug-shown: func(entry: string) -> bool;
+    /// Whether the local reducedDebugInfo option is enabled (API 0.4.270). False outside a world and on the server.
+    reduced-debug-option: func() -> bool;
     /// Whether the player hid the HUD with F1 (API 0.4.229). The game shows no outline of a block then, and
     /// the engine no `hud` layers; what a mod draws in the world (`scene`) stays, and a mod that means it
     /// as a part of the HUD asks here. A lens that hides the HUD does not count. False on the server.

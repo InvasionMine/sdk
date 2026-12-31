@@ -737,6 +737,10 @@ interface gui {
     /// - 72 scaled field: x, y, width, height, field, color, scale, text, length (API 0.4.260). As 43, with letters
     ///   `scale` times as large, 0.1 to 8, the bits of `f32`: the text starts at `x` as before and shrinks to the
     ///   middle of its line, and as much more of it fits. Not where 43 may not be.
+    /// - 73 creature type: x, y, width, height, text, length (API 0.4.270). Preview an entity by its
+    ///   type identifier, for example `minecraft:zombie`, using a fresh model posed toward the mouse
+    ///   and fitted to the box. One preview per frame, shared with 55 and 56. The type must exist
+    ///   on the client; it need not have an entity in the world. Not where 55 may not be.
     ///
     /// At most 65536 numbers and 1 MiB of text. Fails, and changes nothing, when the numbers
     /// make no sense.

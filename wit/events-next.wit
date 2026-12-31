@@ -1,0 +1,82 @@
+// Part of the package tachyon:api: event hooks added after the original handler.
+
+/// Additional event hooks (API 0.4.270). Export `event-next-handler` to receive them.
+interface events-next {
+    use types.{player};
+    use view.{item-tooltip};
+    use events.{filter, landing-event, healing-event, mob-grief-event, siege-event, orb-pickup-event, natural-spawn-event, profile-reply, item-pickup-result, falling-block-landing, falling-block-hit-event, masked-gaze-event, snow-walk-check, structure-search-reply};
+
+    variant event {
+        /// Before fall damage. Cancel to suppress the landing's damage (API 0.4.270).
+        entity-landed(landing-event),
+        /// Reports a positive healing attempt, including at full health. Server only (API 0.4.270).
+        entity-healed(healing-event),
+        /// Server player tick before effects tick and hunger updates (API 0.4.270).
+        player-tick-pre(player),
+        /// Sent by `world.may-mob-grief`. Cancel to deny (API 0.4.270).
+        mob-grief(mob-grief-event),
+        /// Before a zombie siege starts. Cancel to deny this setup attempt (API 0.4.270).
+        village-siege(siege-event),
+        /// Before the pickup cooldown, Mending and experience gain. Cancel to leave the orb (API 0.4.270).
+        experience-orb-pickup(orb-pickup-event),
+        /// The last item tooltip disappeared or now describes a different stack. Client only (API 0.4.270).
+        item-tooltip-left(item-tooltip),
+        /// Natural spawning only, excluding spawners, patrols, raids and sieges. Cancel to leave the
+        /// candidate out of the world (API 0.4.270). Use the event data and mod state. Live world calls
+        /// are unavailable during this decision. Deferred actions run after the pass.
+        natural-spawn(natural-spawn-event),
+        /// The background `logins.resolve-profile` request finished (API 0.4.270).
+        /// Always delivered to its requesting server mod only.
+        profile-resolved(profile-reply),
+        /// A mod finished moving a drop using `lying.report-item-pickup`. Server only (API 0.4.270).
+        item-pickup-completed(item-pickup-result),
+        /// A falling block was placed and its block-entity data was applied. Server only (API 0.4.270).
+        falling-block-landed(falling-block-landing),
+        /// An opted-in falling block crossed a new target. For spell or impact logic (API 0.4.270).
+        falling-block-hit(falling-block-hit-event),
+        /// An active `enderman_mask` effect hid a direct stare tested by the enderman's AI. Server only (API 0.4.270).
+        enderman-gaze-masked(masked-gaze-event),
+        /// Server collision testing asked for an active `snow_walk` effect at a powder snow block (API 0.4.270).
+        snow-walk-checked(snow-walk-check),
+        /// A background `world.request-structure-search` finished. Always delivered to its requesting server mod only (API 0.4.270).
+        structure-search-finished(structure-search-reply),
+    }
+
+    enum event-kind {
+        entity-landed,
+        entity-healed,
+        player-tick-pre,
+        mob-grief,
+        village-siege,
+        experience-orb-pickup,
+        item-tooltip-left,
+        natural-spawn,
+        item-pickup-completed,
+        falling-block-landed,
+        falling-block-hit,
+        enderman-gaze-masked,
+        snow-walk-checked,
+    }
+
+    variant outcome {
+        /// Let the game continue as usual.
+        pass,
+        /// Stop the action for an event documented as cancellable.
+        cancel,
+        /// `mob-grief`: override the current answer. Later mods see the new answer (API 0.4.270).
+        set-griefing(bool),
+    }
+
+    /// Subscribes during init. Replies to requests arrive without a subscription.
+    subscribe: func(kinds: list<event-kind>);
+    /// Subscribes to events matching these filters. Valid only during init.
+    subscribe-filtered: func(kind: event-kind, filter: filter);
+    /// Replaces the filters for an event with an existing filtered subscription.
+    refilter: func(kind: event-kind, filters: list<filter>) -> bool;
+}
+
+/// Receives the events of `events-next` (API 0.4.270).
+interface event-next-handler {
+    use events-next.{event, outcome};
+    handle: func(event: event) -> outcome;
+}

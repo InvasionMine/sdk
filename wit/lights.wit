@@ -34,4 +34,7 @@ interface lights {
     /// All the lamps of this mod from now on, in place of those before; an empty list ends them. At most 1024. They
     /// stay until the next call, or until this mod or the world is gone: say them again only when they are others.
     set: func(lamps: list<lamp>) -> result<_, string>;
+    /// Enables or disables the caller's `assets/<mod id>/lights.json` in this client world
+    /// (API 0.4.270). The underlying game lighting and lamps from `set` are separate.
+    set-declared-enabled: func(enabled: bool) -> result<_, string>;
 }

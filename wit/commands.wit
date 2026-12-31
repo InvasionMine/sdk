@@ -164,6 +164,9 @@ interface commands {
     /// `minecraft:item_predicate`; what else that takes (`*`, tests of components) is an error
     /// here. Valid as `accept-long` is.
     accept-item-or-tag: func(path: list<string>) -> result<_, string>;
+    /// The SNBT compound supplied with a block argument in the current command (API 0.4.270). Read the state from the invocation's `block` value. None outside the command or when no compound was supplied.
+    block-argument-data: func(argument: string) -> option<string>;
+
     /// Says where the command that runs now is wrong (API 0.4.229): when `command` then answers with
     /// an error, the player sees under it what they typed, the ten characters before that place in
     /// grey, what follows in red and underlined, and `<--[HERE]`, as for a command the game cannot

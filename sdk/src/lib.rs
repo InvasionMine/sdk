@@ -67,14 +67,15 @@ pub use handlers::{
     Aims, Animations, Assembly, Attacks, Background, Biomes, BlockHits, Blocks, Blows, Bodies,
     BoneMeals, Books, Carries, Carvers, Chunks, ClickGuesses, Clicks, Column, Crafting,
     CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers, EachFrame, Effects,
-    EntityHits, EntityMenus, Expiry, Features, FluidOffers, FluidStores, Generators, Gui, Hands,
-    Happenings, Harvests, Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items,
-    Keyboard, Launches, Layouts, Lightning, LightningSpawns, LivingBodies, Logins, Loot, Lootings,
-    Lying, LyingTicks, MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlots,
-    MenuText, Menus, Merchants, Mobs, Mod, Motion, Notes, OldData, OldEntities, OldItems, Picks,
-    Pickups, Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots, Sleep, Slots,
-    SparedHits, Stacking, Stations, Steers, Steps, Structures, Suggestions, Teleports, Terminals,
-    Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn, Web, WindowTicks,
+    EntityHits, EntityMenus, EventsNext, Expiry, Features, FluidOffers, FluidStores, Generators,
+    Gui, Hands, Happenings, Harvests, Hurts, Impacts, Ingredients, Input, Inventories,
+    ItemPredicates, Items, Keyboard, Launches, Layouts, Lightning, LightningSpawns, LivingBodies,
+    Logins, Loot, Lootings, Lying, LyingTicks, MachineLife, MachineSettle, MachineWorld, Machines,
+    Maps, MenuSlots, MenuText, Menus, Merchants, Mobs, Mod, Motion, Notes, OldData, OldEntities,
+    OldItems, Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks,
+    Shots, Sleep, Slots, SparedHits, Stacking, Stations, Steers, Steps, Structures, Suggestions,
+    Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn, Web,
+    WindowTicks,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -100,6 +101,7 @@ pub mod api {
                 import tachyon:api/registries@0.4.0;
                 import tachyon:api/commands@0.4.0;
                 import tachyon:api/events@0.4.0;
+                import tachyon:api/events-next@0.4.0;
                 import tachyon:api/hud@0.4.0;
                 import tachyon:api/mods@0.4.0;
                 import tachyon:api/permissions@0.4.0;
@@ -139,6 +141,7 @@ pub mod api {
                 import tachyon:api/sound-streams@0.4.0;
                 import tachyon:api/scene@0.4.0;
                 import tachyon:api/pulses@0.4.0;
+                import tachyon:api/emitters@0.4.0;
                 import tachyon:api/food@0.4.0;
                 import tachyon:api/overlays@0.4.0;
                 import tachyon:api/lenses@0.4.0;
@@ -220,6 +223,22 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_items",
+        });
+    }
+    pub mod events_next {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-events-next; world events-next { export tachyon:api/event-next-handler@0.4.0; }",
+            world: "tachyon:sdk-events-next/events-next",
+            with: {
+                "tachyon:api/types@0.4.0": crate::api::types,
+                "tachyon:api/events@0.4.0": crate::api::events,
+                "tachyon:api/events-next@0.4.0": crate::api::events_next,
+                "tachyon:api/view@0.4.0": crate::api::view,
+            },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_events_next",
         });
     }
     pub mod happenings {
@@ -1366,6 +1385,9 @@ pub mod exports {
 /// What the handlers get beside the types of [`api`].
 pub mod events {
     pub use crate::api::effects::{Moment as EffectMoment, Stage as EffectStage};
+    pub use crate::api::events_next::{
+        Event as EventNext, EventKind as EventKindNext, Outcome as OutcomeNext,
+    };
     pub use crate::api::happenings::{Happening, HappeningKind, Verdict};
     pub use crate::api::lying::MovingThing;
     pub use crate::api::lying::Thing as LyingThing;
@@ -1544,29 +1566,29 @@ pub mod prelude {
     };
     pub use crate::api::{
         background, builds, carrying, catalog, channel, commands, crafting_windows, database,
-        effects, entities, entity_menus, files, food, forms, game, gui, happenings, held_looks,
-        held_models, hud, inventory, items, keyboard, keys, lenses, lights, living, logins,
-        look_parts, lying, machines, maps, menus, merchants, mobs, mods, moving, networks,
-        overlays, pack_files, permissions, physics, projectiles, pulses, recipes, registries,
-        resource_files, riding, scene, scheduler, schematics, screens, settings, sheets,
-        sound_streams, storage, terminals, text_grids, textures, view, web, world,
+        effects, emitters, entities, entity_menus, events_next, files, food, forms, game, gui,
+        happenings, held_looks, held_models, hud, inventory, items, keyboard, keys, lenses, lights,
+        living, logins, look_parts, lying, machines, maps, menus, merchants, mobs, mods, moving,
+        networks, overlays, pack_files, permissions, physics, projectiles, pulses, recipes,
+        registries, resource_files, riding, scene, scheduler, schematics, screens, settings,
+        sheets, sound_streams, storage, terminals, text_grids, textures, view, web, world,
     };
     pub use crate::events::*;
     pub use crate::{
         Aims, Assembly, Attacks, Background, BeamLook, Biomes, BlockHits, Blocks, Blows, Bodies,
         BoneMeals, Carries, Carvers, Chunks, ClickGuesses, Clicks, Column, Command, Config,
         Crafting, CraftingWindows, Cuts, DataReload, Dig, DigProgress, DigSpeed, Dispensers,
-        Drawing, EachFrame, Effects, EntityHits, EntityMenus, Expiry, Features, FluidOffers,
-        FluidStores, Frames, Generators, Gui, Hands, Happenings, Harvests, Hook, Hurts, Impacts,
-        Ingredients, Input, Inventories, ItemPredicates, Items, Keyboard, Launches, Layouts,
-        Lightning, LightningSpawns, LivingBodies, Logins, Loot, Lootings, Lying, LyingTicks,
-        MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlot, MenuSlots, MenuText,
-        Menus, Merchants, Mobs, Mod, Motion, Notes, OldData, OldEntities, OldItems, Picks, Pickups,
-        Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots, Slots, SparedHits,
-        Stacking, Stations, Steers, Steps, StripPoint, Structures, Styled, Suggestions, Teleports,
-        Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn, Web,
-        WindowTicks, argument, flags, identifier, item_or_tag, literal, long_argument,
-        number_argument, snbt_argument,
+        Drawing, EachFrame, Effects, EntityHits, EntityMenus, EventsNext, Expiry, Features,
+        FluidOffers, FluidStores, Frames, Generators, Gui, Hands, Happenings, Harvests, Hook,
+        Hurts, Impacts, Ingredients, Input, Inventories, ItemPredicates, Items, Keyboard, Launches,
+        Layouts, Lightning, LightningSpawns, LivingBodies, Logins, Loot, Lootings, Lying,
+        LyingTicks, MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlot, MenuSlots,
+        MenuText, Menus, Merchants, Mobs, Mod, Motion, Notes, OldData, OldEntities, OldItems,
+        Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots,
+        Slots, SparedHits, Stacking, Stations, Steers, Steps, StripPoint, Structures, Styled,
+        Suggestions, Teleports, Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches, Transfers,
+        Trees, UseOn, Web, WindowTicks, argument, flags, identifier, item_or_tag, literal,
+        long_argument, number_argument, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

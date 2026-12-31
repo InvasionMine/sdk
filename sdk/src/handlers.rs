@@ -134,6 +134,11 @@ pub trait Items: Mod {
     }
 }
 
+/// Receives additional events and private replies (API 0.4.270): `run!(MyMod, events_next)`.
+pub trait EventsNext: Mod {
+    fn event_next(&mut self, event: crate::events::EventNext) -> crate::events::OutcomeNext;
+}
+
 /// Hears what the mod watches with `happenings::watch`: `run!(MyMod, happenings)`.
 pub trait Happenings: Mod {
     fn happened(&mut self, happening: Happening) -> Verdict;
@@ -1495,7 +1500,7 @@ pub trait Stations: Mod {
 /// `item_predicates` (API 0.4.190), `steers` (API 0.4.269, `steer-mod`), `steps` (API 0.4.194), `shot_ticks` and `assembly` (API 0.4.229),
 /// `expiry`, `old_items` and `chunks` (API 0.4.232), `spared_hits` (API 0.4.239), `bone_meals`,
 /// `entity_hits`, `lightning`, `lying_ticks`, `web` and `window_ticks` (API 0.4.244), `frames` (API 0.4.259),
-/// `sleep` (API 0.4.266), `layouts`, `stations` and `merchants` (API 0.4.269).
+/// `sleep` (API 0.4.266), `layouts`, `stations` and `merchants` (API 0.4.269), and `events_next` (API 0.4.270).
 #[macro_export]
 macro_rules! run {
     ($mod:ty $(, $part:ident)* $(,)?) => {
@@ -1618,6 +1623,20 @@ macro_rules! __part {
         }
 
         $crate::exports::items::export_items!($component with_types_in $crate::exports::items);
+    };
+    (events_next, $component:ident, $state:ident) => {
+        impl $crate::exports::events_next::exports::tachyon::api::event_next_handler::Guest
+            for $component
+        {
+            fn handle(event: $crate::events::EventNext) -> $crate::events::OutcomeNext {
+                let pass = || $crate::events::OutcomeNext::Pass;
+                $state.with(|m| m.call(|m| $crate::EventsNext::event_next(m, event), pass))
+            }
+        }
+
+        $crate::exports::events_next::export_events_next!(
+            $component with_types_in $crate::exports::events_next
+        );
     };
     (happenings, $component:ident, $state:ident) => {
         impl $crate::exports::happenings::exports::tachyon::api::happening_handler::Guest

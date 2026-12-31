@@ -38,6 +38,7 @@ wit_bindgen::generate!({
             include tachyon:api/spared-mod@0.4.0;
             include tachyon:api/sleep-mod@0.4.0;
             include tachyon:api/block-hit-mod@0.4.0;
+            include tachyon:api/events-next-mod@0.4.0;
             import tachyon:api/items@0.4.0;
         }
     ",
@@ -1895,6 +1896,7 @@ impl Guest for Selftest {
         std::panic::set_hook(Box::new(|panic| {
             write(Level::Error, &panic.to_string().replace('\n', " "));
         }));
+        tachyon::api::events_next::subscribe(&[tachyon::api::events_next::EventKind::MobGrief]);
         world::hear_all_block_hits();
         register(&CommandSpec {
             nodes: vec![
@@ -2039,6 +2041,16 @@ impl mob_handler::Guest for Selftest {
     }
 
     fn died(_death: Death) {}
+}
+
+impl exports::tachyon::api::event_next_handler::Guest for Selftest {
+    fn handle(event: tachyon::api::events_next::Event) -> tachyon::api::events_next::Outcome {
+        use tachyon::api::events_next::{Event, Outcome};
+        match event {
+            Event::MobGrief(event) if event.entity.name == "NoGrief" => Outcome::Cancel,
+            _ => Outcome::Pass,
+        }
+    }
 }
 
 impl happening_handler::Guest for Selftest {

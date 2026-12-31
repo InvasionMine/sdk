@@ -107,6 +107,8 @@ interface entities {
     /// animals, and anybody while the game rule `mob_drops` is off. None also for a player, for what does not
     /// live, and on the client.
     slain-loot: func(uuid: string) -> option<list<item-stack>>;
+    /// Rolls slain-loot with the supplied weapon in the simulated player's main hand (API 0.4.270). The entity and weapon are left intact. None for an unknown weapon or when slain-loot would be unavailable. Server only.
+    slain-loot-with: func(uuid: string, weapon: item-stack) -> option<list<item-stack>>;
     /// Uses an item on an entity with nobody behind it (API 0.4.166), for a mob that works with what
     /// it holds: what `machines.use-on-entity` does with the item of a slot, as a player's right
     /// click. It feeds animals, which then breed, heal or grow up, milks, shears, saddles, dyes and
@@ -139,6 +141,9 @@ interface entities {
     /// comes off. An error when the entity is not there or is a player, has nothing to shear
     /// (`shearable`), or `by` is no player online. On the server only.
     shear: func(entity: string, by: option<string>) -> result<list<item-stack>, string>;
+    /// Like `shear`, but rolls the loot using these shears and their components (API 0.4.270).
+    /// The caller keeps the tool and decides where the drops go. Server only.
+    shear-with: func(entity: string, by: option<string>, tool: item-stack) -> result<list<item-stack>, string>;
     /// A right click of a player on an entity (API 0.4.194), as if their client had sent it, at any distance:
     /// the event `entity-interact` for other mods, then the entity with what is in `hand`, or with an
     /// empty hand; it costs the player what it costs in the game, and the arm swings. `point` is where
@@ -154,6 +159,23 @@ interface entities {
     /// within its dimension stay on it and see it there at once, and it is false, with everybody where
     /// they were, when the other dimension cannot be loaded.
     teleport: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool;
+    /// As `teleport` with a fixed destination (API 0.4.270). The `teleport-handler` may veto a
+    /// living entity's move; any replacement destination it suggests is disregarded. Other
+    /// entities use the given destination directly. Server only.
+    teleport-fixed: func(uuid: string, dimension: identifier, position: vec3, rotation: option<rotation>) -> bool;
+    /// Makes a falling block land now, including over air (API 0.4.270).
+    /// Uses the current cell, placement rules and the carried block entity data.
+    /// Returns the placed cell or none if the block did not land. Server only.
+    ground-falling-block: func(uuid: string) -> option<block-pos>;
+    /// Starts or stops reporting targets crossed by a falling block, including before landing (API 0.4.270).
+    /// Reports at most one new target each tick, through `falling-block-hit`. The optional source in the same dimension is excluded. Each target is reported once until reporting is restarted. The setting is transient. Server only.
+    watch-falling-block-hits: func(uuid: string, enabled: bool, source: option<string>) -> bool;
+    /// Overrides the item a falling block drops if it cannot be placed (API 0.4.270). Use none to restore its normal drop. The entity's custom data keeps the stack and components across vanilla saves. The drop still obeys DropItem and the entity-drops game rule. Server only.
+    set-falling-block-drop: func(uuid: string, stack: option<item-stack>) -> bool;
+    /// Whether a present entity belongs to the Enemy class, including rules of its mod type (API 0.4.270). False for players, missing entities and on the client.
+    is-enemy: func(uuid: string) -> bool;
+    /// Whether a present entity is a projectile (API 0.4.270). False for a missing entity or on the client.
+    is-projectile: func(uuid: string) -> bool;
     /// Sets the velocity in blocks per tick. A player's own client moves it, and takes the velocity
     /// when the server's message comes, a moment after the call: a jump in the air feels smooth
     /// with `game.set-air-jumps`, which Tachyon's client does at once by itself.
@@ -248,6 +270,12 @@ interface entities {
     /// dead and what does not live refuse. Clients of players see it at once. On the server
     /// only. Since 0.4.77.
     set-health: func(uuid: string, health: f32) -> result<_, string>;
+    /// Current absorption in health points of a living entity or player (API 0.4.270).
+    /// None for a missing entity, a non-living entity, or on the client.
+    absorption: func(uuid: string) -> option<f32>;
+    /// Sets absorption in health points (API 0.4.270), capped by minecraft:max_absorption.
+    /// Requires a finite nonnegative amount and a living, alive target on the server.
+    set-absorption: func(uuid: string, amount: f32) -> bool;
     /// Sets the air of a living entity or a player, in ticks: 0 to 300, as much as a full row of
     /// bubbles. Under water it runs out from there, as in the game. On the server only. Since
     /// 0.4.77.
@@ -278,6 +306,8 @@ interface entities {
     /// not there (API 0.4.102). A tame horse without an owner says none as well. Nothing on a
     /// client.
     owner-of: func(uuid: string) -> option<string>;
+    /// Puts a living adult animal in love for 600 ticks if it can breed now (API 0.4.270). Sends hearts and attributes the breeding to no player. Returns false for a missing or ineligible animal and on the client.
+    start-breeding: func(uuid: string) -> bool;
     /// The UUID of the entity or player that holds `uuid` on a lead (API 0.4.227); none when it is not
     /// leashed, is not there, or on the client.
     leash-holder: func(uuid: string) -> option<string>;
@@ -835,6 +865,7 @@ interface effect-handler {
 /// of them. On the server; a mod with this is built for the world `lying-mod`.
 interface lying {
     use types.{identifier, vec3, item-stack};
+    use %world.{stand-in};
 
     /// A thing that lies there.
     record thing {
@@ -891,6 +922,31 @@ interface lying {
     /// thing whose pickup delay runs, or that is another player's, stays. How many things there were,
     /// at most 1024. A magnet that moves nothing: `in-box` says what is near.
     touch: func(player: string, things: list<string>) -> u32;
+
+    /// A player acting in the dimension, or a temporary player for a caster (API 0.4.270).
+    variant pickup-actor {
+        player(string),
+        temporary(stand-in),
+    }
+
+    /// Checks the `happenings.item-picked-up` veto before a mod transfers a dropped stack (API 0.4.270).
+    /// A mod supplies the destination later, so this check does not require room in the player's
+    /// inventory or check the drop's owner. `clear-delay` removes the pickup delay before the check.
+    /// Returns the live stack after listeners, or none if refused or absent. Server only.
+    prepare-item-pickup: func(dimension: identifier, who: pickup-actor, uuid: string, clear-delay: bool) -> result<option<thing>, string>;
+
+    /// Reports an item pickup to listeners after the mod moved part or all of `before` (API 0.4.270).
+    /// Pass the exact snapshot and the same actor from this mod's successful `prepare-item-pickup`
+    /// in the same server tick. Reads the remaining count from the world. Returns false if the count
+    /// did not decrease or the remaining stack changed into a different item. A successful report
+    /// consumes the preparation. Server only.
+    report-item-pickup: func(who: pickup-actor, before: thing) -> result<bool, string>;
+
+    /// Queues collection of up to 1024 experience orbs by UUID in the player's dimension (API 0.4.270).
+    /// Each grants its value once, even if merged, and is consumed without moving it. No contact
+    /// cooldown or Mending. Both experience hooks can veto. Returns how many eligible orbs were
+    /// queued, not how many are granted. Server only.
+    collect-orbs: func(player: string, orbs: list<string>) -> u32;
 
     /// For `pickup-handler.take` alone (API 0.4.230): when the mod takes all of the stack it hears of
     /// now, the thing just goes away. Without this it flies to the player with the sound of picking
@@ -1293,6 +1349,9 @@ interface riding {
     /// sees it there at once. False when it cannot: the rider itself, what already rides the
     /// rider, one of them gone.
     ride: func(rider: string, vehicle: string) -> bool;
+    /// Attempts normal boarding with the rider and vehicle eligibility checks (API 0.4.270).
+    /// With `reset-cooldown`, forgives a recent dismount for this attempt only, restoring the cooldown if boarding fails. Server only.
+    board: func(rider: string, vehicle: string, reset-cooldown: bool) -> bool;
     /// Takes the rider off its vehicle, to the side, as the game does; false when it rode nothing.
     dismount: func(rider: string) -> bool;
     /// What it rides.

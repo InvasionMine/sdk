@@ -30,6 +30,18 @@ interface living {
     /// stronger one does not count.
     takes-effect: func(uuid: string, effect: identifier) -> bool;
 
+    /// Whether instant health harms this living entity and instant damage heals it (API 0.4.270).
+    /// Uses the dimension's entity type tag. None when the entity is absent, is not living or on the client.
+    inverted-healing: func(uuid: string) -> option<bool>;
+    /// Whether this player's eyes meet an enderman's gaze with a clear line of sight (API 0.4.270).
+    /// Ignores disguises and masking effects. None unless both are in the same loaded dimension and have the expected types.
+    enderman-gaze: func(enderman: string, player: string) -> option<bool>;
+    /// The number of freezing ticks needed to freeze this living entity through (API 0.4.270).
+    /// Pass this value to `entities.set-frozen`, optionally adding extra ticks. None for missing or non-living entities, or on the client.
+    freeze-threshold: func(uuid: string) -> option<u32>;
+    /// Starts or stops Elytra movement for an airborne non-player living entity (API 0.4.270).
+    /// Does not require equipped items. Ends on landing, mounting, while climbing or touching a liquid, or with Levitation. Returns false if the target or initial conditions are invalid. Server only.
+    set-mob-gliding: func(uuid: string, flying: bool) -> bool;
     /// The UUID of the living thing that hurt an entity or a player last (`getLastHurtByMob`); the
     /// game forgets it after 100 ticks or with its death.
     last-hurt-by: func(uuid: string) -> option<string>;
@@ -37,6 +49,16 @@ interface living {
     /// go after it. With a player as `by` a death within 100 ticks counts as its kill too. With none
     /// it is forgotten. False when one of them is not there or does not live.
     set-last-hurt-by: func(uuid: string, by: option<string>) -> bool;
+    /// Releases and forgets a villager's home, job and meeting points (API 0.4.270).
+    /// Call before serializing a captured villager. True if it held any such memories. Server only.
+    release-villager-pois: func(uuid: string) -> bool;
+    /// Removes a living raider from its raid before capture (API 0.4.270).
+    /// Updates the wave, captain and boss bar without crediting a kill. Server only.
+    leave-raid: func(uuid: string) -> bool;
+    /// Starts curing a living zombie villager without a golden apple (API 0.4.270).
+    /// Zero ticks completes on its next entity tick. Starter is a player UUID for cure credit.
+    /// False for an invalid UUID, missing target, or a cure already in progress. Server only.
+    cure-zombie-villager: func(uuid: string, starter: option<string>, ticks: u32) -> bool;
     /// Somebody asleep in a bed (API 0.4.266).
     record asleep {
         /// The head of the bed.
@@ -78,6 +100,9 @@ interface living {
     /// bell of a village (`HEARD_BELL_TIME`). One that does not think of bells is not moved by it. False
     /// when there is no such mob, and for a player. `entities.add-effect` gives the glow raiders have then.
     hear-bell: func(uuid: string) -> bool;
+    /// UUID of the living target the entity or player last hurt (API 0.4.270).
+    /// None when the combat memory is empty or the target is gone. Server only.
+    last-hurt: func(uuid: string) -> option<string>;
     /// Sets whom an entity or a player hurt last (`setLastHurtMob`, API 0.4.244), as after a blow of its own:
     /// tamed wolves go after what their owner hurt. With none it is forgotten. False when one of them
     /// is not there or does not live.

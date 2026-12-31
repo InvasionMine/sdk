@@ -4387,6 +4387,20 @@
           "description": "Whoever has it can eat with a full hunger bar, a cake too (API 0.4.244).",
           "type": "boolean"
         },
+        "enderman_mask": {
+          "default": false,
+          "description": "Endermen ignore the holder's gaze (API 0.4.270).",
+          "type": "boolean"
+        },
+        "explosion_damage_reduction": {
+          "default": null,
+          "description": "Fraction of explosion damage removed per level, before absorption (API 0.4.270).",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "icon": {
           "default": true,
           "description": "Its icon shows in the HUD and its line beside the inventory (API 0.4.179); `false` hides both,\nfor timers and cooldowns of the mod's code.",
@@ -4479,6 +4493,11 @@
             "null"
           ]
         },
+        "piglin_safe": {
+          "default": false,
+          "description": "Piglins treat the holder as wearing safe armour (API 0.4.270).",
+          "type": "boolean"
+        },
         "projectiles": {
           "anyOf": [
             {
@@ -4523,6 +4542,11 @@
           ],
           "description": "How large whoever has it is, by level: `[effects.size]` (API 0.4.266)."
         },
+        "snow_walk": {
+          "default": false,
+          "description": "The holder can stand on powder snow as with leather boots (API 0.4.270).",
+          "type": "boolean"
+        },
         "sound": {
           "default": null,
           "description": "What is heard when a player gets it.",
@@ -4537,6 +4561,11 @@
             "$ref": "#/definitions/EffectSpareDef"
           },
           "type": "array"
+        },
+        "stops_jumps": {
+          "default": false,
+          "description": "Clears velocity when the holder jumps from the ground (API 0.4.270).",
+          "type": "boolean"
         },
         "stops_teleports": {
           "default": false,
@@ -12733,6 +12762,66 @@
       ],
       "type": "string"
     },
+    "MovesDef": {
+      "description": "A ready-made way to fly (API 0.4.270).",
+      "oneOf": [
+        {
+          "const": "ember",
+          "description": "A spark that shrinks and pales from its first tick on, twice as fast as it is sent, and gets older by fits and\nstarts: half a block wide, 18 ticks.",
+          "type": "string"
+        },
+        {
+          "const": "coil",
+          "description": "The same, wound up around its place by `coil`.",
+          "type": "string"
+        },
+        {
+          "const": "glide",
+          "description": "It goes evenly to where the option `to` says, shrinks and pales on its way and is gone there.",
+          "type": "string"
+        },
+        {
+          "const": "glitter",
+          "description": "It sinks slowly from its place and pales.",
+          "type": "string"
+        },
+        {
+          "const": "bubble",
+          "description": "It is slowed much and passes through everything: 35 ticks.",
+          "type": "string"
+        },
+        {
+          "const": "foam",
+          "description": "It hardly moves and is soon gone.",
+          "type": "string"
+        },
+        {
+          "const": "fume",
+          "description": "Smoke that rises where it is sent and pales all its life.",
+          "type": "string"
+        },
+        {
+          "const": "flake",
+          "description": "Snow: it spins, and thaws in the second half of its life or where it touches something.",
+          "type": "string"
+        },
+        {
+          "const": "leaf",
+          "description": "It sways and rolls on its way down and lies where it falls.",
+          "type": "string"
+        },
+        {
+          "const": "drop",
+          "description": "It falls until it lands or meets water. An emitter can give it the sound it lands with.",
+          "type": "string"
+        },
+        {
+          "const": "ring",
+          "description": "It stands still for six ticks and turns its pictures.",
+          "type": "string"
+        }
+      ]
+    },
     "NatureDef": {
       "additionalProperties": false,
       "description": "`[entities.nature]` (API 0.4.244): a mob that lives as the one it is like, but for a few things, as a\nclass of a Minecraft mod that copies `Wolf`, `Cat` or `Chicken` and leaves something out.",
@@ -14604,6 +14693,20 @@
           ],
           "description": "API 0.4.218: over its last ticks it swells and fades away."
         },
+        "coil": {
+          "default": null,
+          "description": "API 0.4.270: with `moves = \"coil\"`: `[0.2, 0.1, 0.2]` is its radius in blocks, how much more it rises each tick and the\nradians it turns in one. The option `angle` of a spawn is where it begins.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "collides": {
           "default": null,
           "description": "Blocks stop it.",
@@ -14626,6 +14729,15 @@
           },
           "type": "array"
         },
+        "colors_at": {
+          "default": [],
+          "description": "API 0.4.270: when each of `colors` is, from 0 to 1 and ever later: `[0, 0.2, 1]`. Without it they are spread evenly.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "type": "array"
+        },
         "dark": {
           "default": false,
           "description": "API 0.4.244: it is gone at the end of the tick in which any light of blocks falls on its place, as the souls\nover dark ground of Create's haunted bell.",
@@ -14642,6 +14754,11 @@
           "description": "API 0.4.269: blocks of width for each tick it has left, in place of `size` and `end_size`: the longer it lives\nthe larger it begins, and in the end there is nothing left of it. 0 to 8.",
           "format": "float",
           "type": "number"
+        },
+        "dyed": {
+          "default": false,
+          "description": "API 0.4.270: with `like`, the option `color` of a spawn is in place of the colour that type has, not over it.",
+          "type": "boolean"
         },
         "end_size": {
           "default": null,
@@ -14781,6 +14898,17 @@
           "default": false,
           "description": "API 0.4.244: every other one, by chance, has its pictures the other way round, left for right.",
           "type": "boolean"
+        },
+        "moves": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MovesDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.270: it flies in one of the ready-made ways, which say its life, size, speed and end where nothing else\nhere does. Not with `like`."
         },
         "over": {
           "default": false,
@@ -14933,6 +15061,11 @@
             "string",
             "null"
           ]
+        },
+        "through": {
+          "default": false,
+          "description": "API 0.4.270: with `adds`, it is seen through everything that is before it.",
+          "type": "boolean"
         },
         "trail": {
           "default": null,

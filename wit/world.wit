@@ -175,6 +175,10 @@ interface %world {
     /// (before API 0.4.229 what was inside was gone, and the half became what the other half is). Whether
     /// the world changed; on the server only.
     change-block: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
+    /// Replaces a block and retains its saved data when both blocks have the same block entity
+    /// type (API 0.4.270). Uses the requested state. Other replacements work as `change-block`.
+    /// Accepts a state without inline NBT. Server only.
+    change-block-keeping-data: func(dimension: identifier, pos: block-pos, block: string) -> result<bool, string>;
     /// The same without what the new block does on being put there (API 0.4.226): water and lava stand
     /// where they are until a block beside them changes, as the still ones of Minecraft before 1.13,
     /// and lava does not harden of the water beside it.
@@ -370,6 +374,11 @@ interface %world {
     /// nor luck nor who asks. Nothing is dropped. `none` for a table no pack has, where nothing is
     /// loaded and on the client.
     roll-loot: func(dimension: identifier, position: vec3, table: identifier) -> option<list<item-stack>>;
+    /// The number of pools in the loaded loot table (API 0.4.270). An empty table has zero pools. None for a missing table or on the client.
+    loot-pool-count: func(table: identifier) -> option<u32>;
+    /// Rolls a loot table for a freshly constructed living entity killed by a simulated player with an empty hand (API 0.4.270).
+    /// With no table, uses the type's default. No entity is added to the world and no items are dropped. None for an unknown or non-creatable living type or dimension, an unloaded position, or on the client.
+    roll-mob-loot: func(dimension: identifier, position: vec3, kind: identifier, table: option<identifier>) -> option<list<item-stack>>;
     /// What `rod` would catch with its bobber at a place (API 0.4.244), for a net or a machine that fishes by
     /// itself: one roll of the game's fishing table, which knows the place, the rod and its Luck of the Sea, and
     /// no angler. Whether there is water at all is for the mod to look at. With `treasure` there may be some,
@@ -444,6 +453,10 @@ interface %world {
     /// come with it. No item is used up: what it costs the mod takes itself. Whether a block was
     /// placed; refused for a block nobody knows. On the server only.
     place-as: func(player: string, pos: block-pos, block: string) -> result<bool, string>;
+    /// Checks the same placement rules and mod vetoes as place-as (API 0.4.270).
+    /// Does not place a block. Returns the accepted state, including any replacement from a mod.
+    /// The listener runs on each call, including any later place-as. Server only.
+    may-place-as: func(player: string, pos: block-pos, block: string) -> result<option<string>, string>;
     /// Changes a block for a player (API 0.4.229), as a tool does that turns one block into another: as
     /// `change-block`, in the player's dimension and at any distance, if the player may build there
     /// (`may-build`) and no other mod keeps it from happening. Those hear `block-place`, and one may
@@ -551,11 +564,38 @@ interface %world {
     /// doings. The mod that asks is busy and hears nothing of it, as with `click-as`. Refused for a
     /// dimension not loaded, an item nobody knows, a wrong UUID and more than 36 slots. On the server only.
     act-as: func(dimension: identifier, who: stand-in, items: list<item-stack>, deeds: list<stand-in-deed>) -> result<stand-in-done, string>;
+    /// One direct mob interaction from the eyes of a temporary player (API 0.4.270).
+    record stand-in-mob-deed {
+        position: vec3,
+        yaw: f32,
+        pitch: f32,
+        target: string,
+    }
+
+    /// Runs a mob's own interaction with a temporary player's first held stack (API 0.4.270). Uses the same inventory and eye coordinates as act-as. Bypasses the outer click, name tags, spawn eggs and item-side fallback. Server only.
+    act-as-mob: func(dimension: identifier, who: stand-in, items: list<item-stack>, deed: stand-in-mob-deed) -> result<stand-in-done, string>;
+
+    /// Runs may-break for a temporary player holding tool (API 0.4.270).
+    /// Other mods can veto the break. Nothing is broken. Server only.
+    may-break-as-stand-in: func(dimension: identifier, who: stand-in, pos: block-pos, tool: item-stack) -> result<bool, string>;
+    /// Checks the mob griefing game rule and sends `mob-grief` to other mods (API 0.4.270).
+    /// False for players, missing entities and on the client. Changes no blocks.
+    may-mob-grief: func(uuid: string) -> bool;
+    /// Quietly breaks a block as a temporary player holding tool (API 0.4.270).
+    /// Checks protection and other mods once. Returns the drops instead of spawning them.
+    /// No break sound, particles or experience. None if refused. Server only.
+    break-quietly-as-stand-in: func(dimension: identifier, who: stand-in, pos: block-pos, tool: item-stack) -> result<option<list<item-stack>>, string>;
+    /// Runs may-place-as for a temporary player (API 0.4.270).
+    /// Returns the accepted state after mod vetoes and replacements. Nothing is placed. Server only.
+    may-place-as-stand-in: func(dimension: identifier, who: stand-in, pos: block-pos, block: string) -> result<option<string>, string>;
     /// What shears do to a block (API 0.4.194), as if the player clicked the side `face` of it with them,
     /// whatever it holds: a pumpkin is carved and gives its seeds, a full hive or nest its honeycombs,
     /// and its bees come out angry unless a campfire smokes below. No item wears and no statistic counts;
     /// the tool is the asking mod's. Whether there was something to shear. On the server only.
     shear-block: func(player: string, pos: block-pos, face: direction) -> bool;
+    /// Shears a pumpkin, hive or nest with this stack in a temporary player's hand (API 0.4.270).
+    /// Drops are spawned using the supplied shears. No wear or statistics. Server only.
+    shear-block-as-stand-in: func(dimension: identifier, who: stand-in, pos: block-pos, face: direction, tool: item-stack) -> result<bool, string>;
     /// Presses a block with nobody behind it (API 0.4.232), as an empty hand would: a lever, a button, a
     /// repeater, a comparator or a note block answers, a door, a trapdoor or a fence gate that
     /// opens by hand swings, a jukebox lets its record out. Blocks that open a menu or need a player,
@@ -693,6 +733,13 @@ interface %world {
     block-data: func(dimension: identifier, pos: block-pos, path: string) -> option<string>;
     /// Merges an SNBT compound into the block entity's data, as `/data merge block` does.
     merge-block-data: func(dimension: identifier, pos: block-pos, data: string) -> result<_, string>;
+    /// Sets the custom title of a nameable vanilla container, or clears it with none (API 0.4.270).
+    /// The title is used when the container next opens. Server only.
+    set-container-name: func(dimension: identifier, pos: block-pos, name: option<text>) -> bool;
+    /// Applies a dye colour directly to the side of a sign facing `viewer` (API 0.4.270).
+    /// Uses the sign's rotation and a dye name such as `light_blue`. Plays the dye sound if
+    /// the colour changed. Server only.
+    dye-sign: func(dimension: identifier, pos: block-pos, viewer: vec3, colour: string) -> bool;
 
     biome: func(dimension: identifier, pos: block-pos) -> option<identifier>;
     /// Makes the land from one corner to the other another biome (API 0.4.166), as `/fillbiome` does:
@@ -962,6 +1009,14 @@ interface %world {
     /// API 0.4.204. Enchanting power as an enchanting table here sees it, in whole bookshelves,
     /// including mod blocks and obstructed lines of sight. None without a loaded position.
     bookshelves: func(dimension: identifier, pos: block-pos) -> option<s32>;
+    /// Whether `state` can stay at `pos` by the game's support rules (API 0.4.270).
+    /// Nothing is placed. None for an unknown state, an unloaded position or dimension,
+    /// or on the client.
+    can-survive: func(dimension: identifier, pos: block-pos, state: string) -> option<bool>;
+    /// Current age and ripe age of a crop state (API 0.4.270). None for other states and on the client.
+    crop-age: func(state: string) -> option<tuple<u32, u32>>;
+    /// The named crop state with its age changed (API 0.4.270). None for an invalid age or state.
+    crop-state-at-age: func(state: string, age: u32) -> option<string>;
     /// Whether a block state stops what moves and what flows (API 0.4.194), as stone, a slab and a fence do, and
     /// a torch, a flower, a rail and cobweb do not (`BlockState.blocksMotion`): water washes the others
     /// away. The state and the side as for `block-info`.
@@ -1234,6 +1289,27 @@ interface %world {
     /// As `explode`, with its own damage, push and damage type (API 0.4.190), as the `CustomExplosion`
     /// of Tinkers' Construct. With `blocks` a mod breaks a sphere or any shape it reckons.
     explode-hurting: func(blast: blast, hurt: blast-hurt) -> result<_, string>;
+    /// Uses the normal blast damage, truncated to whole points and capped (API 0.4.270).
+    /// The cap is finite and nonnegative. It does not change block damage or knockback. Server only.
+    explode-capped: func(blast: blast, max-damage: f32) -> result<_, string>;
+
+    /// Rocket motion under a mod's control (API 0.4.270).
+    variant firework-motion {
+        rise(vec3),
+        shot(tuple<vec3, vec3, f32, f32>),
+        attached(string),
+    }
+    /// Launches a firework from an item stack without consuming it (API 0.4.270).
+    /// Shot fields are position, direction, speed and spread. Attached follows a living target UUID.
+    /// Owner is an optional local entity UUID. Returns the new rocket UUID. Server only.
+    launch-firework: func(dimension: identifier, rocket: item-stack, motion: firework-motion, owner: option<string>) -> result<string, string>;
+
+    /// A wind charge burst without damage or block destruction (API 0.4.270).
+    /// Uses wind-charge resistance, trigger reactions, gust particles and the wind charge sound.
+    /// Radius is positive and at most 128, knockback is finite from 0 to 16.
+    /// Source is a local entity excluded from the push, or none. With charge, items and
+    /// attachments are spared as by a wind charge. Server only.
+    wind-burst: func(dimension: identifier, center: vec3, radius: f32, knockback: f32, source: option<string>, charge: bool) -> result<_, string>;
 
     /// How a blast of `explode-with` goes off (API 0.4.191).
     record blast-ways {
@@ -1382,6 +1458,18 @@ interface %world {
     /// server; while any mod or `/forceload` holds it, it stays. A mod holds at most 4096.
     /// Whether that changed anything. Ignored on the client. Since 0.4.19.
     force-chunk: func(dimension: identifier, x: s32, z: s32, keep: bool) -> result<bool, string>;
+    /// Keeps a chunk loaded and ticking on behalf of a named ticket of this mod (API 0.4.270).
+    /// A chunk stays held until all of its tickets and ordinary holds are released. Persistent;
+    /// the mod uses the same ticket again to release it, such as a player UUID. Ticket names have
+    /// 1–128 ASCII letters, digits, underscores, hyphens, dots, slashes or colons. At most 4096
+    /// ticket–dimension–chunk entries per mod. Chunk coordinates must be within ±1,875,000.
+    /// Returns whether the ticket changed. Server only.
+    force-chunk-ticket: func(dimension: identifier, x: s32, z: s32, ticket: string, keep: bool) -> result<bool, string>;
+    /// Holds or releases a named loading ticket without enabling simulation by itself (API 0.4.270).
+    /// A player or a ticking ticket can still make it tick. Names and persistence are as in
+    /// `force-chunk-ticket`, with a shared quota. The two kinds of ticket are independent.
+    /// Returns whether this ticket changed. Server only.
+    keep-chunk-ticket: func(dimension: identifier, x: s32, z: s32, ticket: string, keep: bool) -> result<bool, string>;
     /// The chunks of a dimension the mod keeps loaded. Since 0.4.19.
     forced-chunks: func(dimension: identifier) -> list<tuple<s32, s32>>;
     /// Has mobs spawn by themselves in a chunk this mod keeps loaded also while no player is near
@@ -1482,6 +1570,13 @@ interface %world {
     /// level event 1505 itself (`level-event`). A block of a mod goes by the block it is `like`.
     /// None on the client.
     bone-meal: func(dimension: identifier, pos: block-pos, simulate: bool) -> option<bool>;
+    /// Applies bone meal as `BoneMealItem.growCrop` (API 0.4.270), including the game's chance.
+    /// True for a valid target even when the roll fails. False for an invalid target, an unloaded
+    /// position or dimension, and on the client. No items are consumed and no particles are sent.
+    /// Use `bone-meal` with `simulate` to check the target without changing it.
+    apply-bone-meal: func(dimension: identifier, pos: block-pos) -> bool;
+    /// Advances a sapling one stage or attempts its configured tree (API 0.4.270). Returns whether it changed. False for other blocks, unloaded positions and on the client.
+    advance-sapling: func(dimension: identifier, pos: block-pos) -> bool;
     /// The blocks of the tree the sapling at a place would become if nothing stood in its way, with what is
     /// below it as the ground (API 0.4.244), as Create's tree fertilizer asks: saplings like it beside it
     /// make a big one, places of saplings are `minecraft:air` unless the trunk stands there, and nothing
@@ -1498,6 +1593,10 @@ interface %world {
     /// mod's to send. False where nothing is loaded, for water that is not a whole source, and
     /// on the client.
     grow-water-plants: func(dimension: identifier, pos: block-pos, side: option<direction>) -> bool;
+    /// Applies bone meal as `BoneMealItem.growWaterPlant` (API 0.4.270). True for a whole water
+    /// source even where no plant can take root. False for other blocks, unloaded positions or
+    /// dimensions, and on the client. No items are consumed and no particles are sent.
+    apply-bone-meal-in-water: func(dimension: identifier, pos: block-pos, side: option<direction>) -> bool;
     /// Has the block at a place tick after `delay` ticks (1 to 72000), as the game's scheduled ticks
     /// (`scheduleTick`), API 0.4.190: frosted ice melts by them, observers pulse. A block of a mod
     /// with `random_ticks` or `neighbors` is told in `block-handler` like a random tick (since API
@@ -1597,6 +1696,9 @@ interface %world {
     /// and repeated targets are skipped. A visual-only bolt hits nobody. At most 1024 target UUIDs.
     /// Returns how many entities the call reached. On the server only.
     apply-lightning: func(dimension: identifier, bolt: string, targets: list<string>) -> result<u32, string>;
+    /// Like apply-lightning with custom base damage (API 0.4.270). Special reactions such as
+    /// transformation or a turtle's death still follow the entity type. Server only.
+    apply-lightning-with-damage: func(dimension: identifier, bolt: string, targets: list<string>, damage: f32) -> result<u32, string>;
     /// The place above the lightning rod that would draw a bolt of the game coming down at `pos`
     /// (API 0.4.244), `ServerLevel.findLightningRod`: the nearest within 128 blocks with nothing on top of it.
     /// `strike-lightning` there powers it. None where there is none, and on the client.
@@ -1607,6 +1709,23 @@ interface %world {
     /// How wet the biome at a block is (`Biome.getRainfall` of old versions, `downfall` in its file,
     /// API 0.4.226): 0 to 1, the same at any height. None where nothing is loaded.
     downfall: func(dimension: identifier, pos: block-pos) -> option<f32>;
+
+    /// The configured game difficulty (API 0.4.270).
+    enum difficulty {
+        peaceful,
+        easy,
+        normal,
+        hard,
+    }
+
+    /// The difficulty of a loaded dimension (API 0.4.270). None on the client.
+    difficulty-of: func(dimension: identifier) -> option<difficulty>;
+
+    /// Creates or extends a raid at `pos` in the player's dimension (API 0.4.270).
+    /// Uses the player's Raid Omen if present. `waves` sets 1 to 7 base waves; none keeps the
+    /// raid's count. A count below the number already spawned is ignored. Returns the raid ID,
+    /// or none if refused, the player is absent or on the client.
+    create-or-extend-raid: func(player: string, pos: block-pos, waves: option<u32>) -> option<s32>;
 
     /// How hard a place is (`DifficultyInstance`, API 0.4.191): by it the game dresses and arms the mobs
     /// that appear there.
@@ -1677,6 +1796,27 @@ interface %world {
     /// `feature-handler` for the nine chunks there are, whose structures of earlier steps
     /// stand already.
     structure-starts: func(dimension: identifier, chunk-x: s32, chunk-z: s32) -> list<structure-start>;
+
+    /// Polls a background search for a structure by ID or tag (API 0.4.270). Returns the ID and map location once ready. Repeat with the same arguments on a later tick; none can also mean no match. Radius is in placement grid cells, up to 100. Includes referenced starts. Use request-structure-search to receive one explicit reply. Server only.
+    locate-structure: func(dimension: identifier, target: identifier, tag: bool, origin: block-pos, radius: u32) -> option<tuple<identifier, block-pos>>;
+
+    /// Like locate-structure with skipExisting (API 0.4.270). Polls a background search that skips referenced starts. The server loads and marks the selected start before making the result available. Server only.
+    locate-unreferenced-structure: func(dimension: identifier, target: identifier, tag: bool, origin: block-pos, radius: u32) -> option<tuple<identifier, block-pos>>;
+    /// A background search, with the same radius and target as `locate-structure` (API 0.4.270).
+    record structure-search {
+        dimension: identifier,
+        target: identifier,
+        tag: bool,
+        origin: block-pos,
+        radius: u32,
+        skip-existing: bool,
+    }
+
+    /// Queues a structure search on a worker (API 0.4.270). The server sends `structure-search-finished` only to the requesting mod. The request ID must be unique among that mod's pending searches. With `skip-existing`, the server marks the found start before replying.
+    request-structure-search: func(request: string, search: structure-search) -> result<_, string>;
+
+    /// The centre of the structure start in the chunk of a map location (API 0.4.270). Uses the inclusive bounds of all pieces. Returns the map location if the loaded chunk has no matching start. None if unloaded, the inputs are invalid, or called on the client.
+    structure-center: func(dimension: identifier, kind: identifier, map-location: block-pos) -> option<block-pos>;
 
     /// A piece of a structure (API 0.4.266).
     record structure-piece {
@@ -1829,6 +1969,16 @@ interface %world {
 
     /// Climate facts of a biome by id; none for one nobody knows (API 0.4.227).
     biome-info: func(biome: identifier) -> option<biome-facts>;
+    /// One weighted entry of a biome's creature spawn list (API 0.4.270).
+    record biome-creature {
+        kind: identifier,
+        weight: s32,
+    }
+
+    /// The biome's CREATURE list at this position, before structure overrides (API 0.4.270).
+    /// Empty for unloaded chunks, unknown dimensions and on the client.
+    biome-creatures: func(dimension: identifier, pos: block-pos) -> list<biome-creature>;
+
     /// Every biome that `dimension`'s generator can produce, sorted (API 0.4.227). Empty on the client.
     dimension-biomes: func(dimension: identifier) -> list<identifier>;
     /// Finds a safe standing height at `(x, z)` in `dimension` by searching outward from sea level

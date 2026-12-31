@@ -1,0 +1,67 @@
+// Part of the package tachyon:api (its description is in api.wit): particles that clients make by a description.
+
+/// Emitters (API 0.4.270): what makes particles tick after tick in a shape, along the way of a projectile, over a field,
+/// around a lamp. A mod says once what an emitter is and what it goes with; every client of ours makes the particles
+/// itself, so that a hundred spells in flight cost no message for their light. Clients of the game see nothing.
+///
+/// An emitter is JSON: `{"shape": "trail", "particle": {"id": "magic:spark", "color": "#ff19b4"}, "density": 100,
+/// "radius": 0.1, "far": true}`. What it may have is told in the guide, «Излучатели». The same text is the same emitter,
+/// so make it once and keep it.
+///
+/// On the server for the players near by; on the client for its own player alone.
+interface emitters {
+    use types.{block-pos, identifier, vec3};
+
+    /// A place where an emitter is, and how it is turned: degrees, as an entity has them.
+    record spot {
+        at: vec3,
+        pitch: f32,
+        yaw: f32,
+    }
+
+    /// How an emitter on an entity is turned.
+    enum facing {
+        /// It is not: it looks south.
+        south,
+        /// As the entity looks.
+        looks,
+        /// The way it goes, as projectiles are turned.
+        flies,
+    }
+
+    /// An emitter that goes with something.
+    record carried {
+        emitter: string,
+        /// Blocks from the feet of an entity, or from the middle of a block; at most 64 each way.
+        offset: vec3,
+        /// Each tick it is up to so far from there along each axis, by chance; 0 to 16.
+        strays: vec3,
+        /// Ticks before it begins, up to 72000.
+        delay: u32,
+        /// It works for one tick only.
+        once: bool,
+        facing: facing,
+    }
+
+    /// Lets an emitter work for one tick at each of these places, up to 4096: a burst where a spell strikes. How many
+    /// players were told; those who have the place loaded are.
+    puff: func(dimension: identifier, emitter: string, at: list<spot>) -> result<u32, string>;
+
+    /// These go with an entity from now on, up to 16, in place of those said before by this mod under the same name; none
+    /// of them ends it. Whoever comes to see the entity later is told too. The same again is nothing new and costs nothing,
+    /// so it may be said every tick. They go with the entity, are not saved, and are forgotten when it changes its
+    /// dimension or the mod stops. False when it is not there or the entity's snapshot would exceed 1 MiB.
+    with-entity: func(entity: string, name: string, emitters: list<carried>) -> result<bool, string>;
+
+    /// At a block, whatever block it is: a lamp, a brazier. Each mod owns a separate set at that position.
+    /// An empty list clears that mod's set. The set disappears when the chunk unloads or the mod stops.
+    /// False when the chunk is not loaded or this position's snapshot would exceed 1 MiB.
+    at-block: func(dimension: identifier, pos: block-pos, emitters: list<carried>) -> result<bool, string>;
+
+    /// One tick of an emitter that the mod moves itself, known by its name: between two calls it leaves its trail. Client
+    /// only, for windows with a stage (`tachyon:stage` as the dimension) and for what only this player sees. Another
+    /// emitter under the name begins anew.
+    go: func(name: string, dimension: identifier, emitter: string, at: spot) -> result<_, string>;
+    /// Forgets one that was moved with `go`.
+    stop: func(name: string);
+}

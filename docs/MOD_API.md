@@ -471,6 +471,8 @@ A system chat line for everyone.
 
 ### `send-action-bar: func(player: string, text: text)`
 
+API 0.4.272: on the client this displays the text locally for its own player only.
+
 ### `give-item: func(player: string, item: item-stack) -> result<_, string>`
 
 Puts items into the player's inventory; what does not fit drops at their feet. At most 6400 at once: with more nobody gets anything, and the answer is an error (before API 0.4.229 the rest was lost without a word).
@@ -719,6 +721,17 @@ How a player bounces off the ground (API 0.4.179), as on the slime boots of Tink
 ### `set-bounce: func(player: string, bounce: option<bounce>) -> result<_, string>`
 
 Lets a player bounce off the ground, or with none lands it as in the game (API 0.4.179): a landing at 0.3 blocks a tick or faster, or after a fall of 3 blocks or more, sends it back up on the next tick, unless it sneaks. The fall still hurts as it would: `motion-handler.landed` spares it. Only Tachyon's client bounces so: the game's own lands as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
+
+### record `rebound`
+
+How a fall sends a player back up (API 0.4.272).
+
+- `up: f32` — The part of the speed of the fall it goes back up with, 0 to 1.
+- `least: f32` — It takes a fall of more blocks than this, 0 to 1024: with 1.5 a jump on the spot lands as ever.
+
+### `set-rebound: func(player: string, rebound: option<rebound>) -> result<_, string>`
+
+Sends a player back up on the tick after a fall of more than `least` blocks, unless it sneaks or may fly. With none it lands it as in the game (API 0.4.272). Unlike `set-bounce` it takes a height and not a speed, and sideways the player moves as after any landing. The fall still hurts as it would: `motion-handler.landed` spares it. Of both, `set-bounce` counts for a landing it bounces from. Only Tachyon's client does it: the game's own lands as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give it again when the player joins. On the server only.
 
 ### `set-speed-cap: func(player: string, cap: option<f32>) -> result<_, string>`
 
@@ -2076,7 +2089,7 @@ API 0.4.271: whether the type's spawner collision box fits at these feet without
 
 ### `play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32)`
 
-Plays a sound for the players near enough to hear it. `category` is one of the game's sound sources: `master`, `block`, `hostile`, `player`, ...
+Plays a sound for the players near enough to hear it. `category` is one of the game's sound sources: `master`, `block`, `hostile`, `player`, ... The packet carries the requested finite, nonnegative pitch. The client limits the playback rate.
 
 ### `play-sound-to: func(player: string, sound: identifier, category: string, volume: f32, pitch: f32) -> bool`
 
@@ -2085,6 +2098,10 @@ A sound only this player hears, where they stand (API 0.4.197), as that of a thi
 ### `play-sound-at-to: func(player: string, dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32) -> bool`
 
 Plays a positional sound for one player in the specified dimension (API 0.4.271). Sends no packet when the player is offline, in another dimension or the arguments are invalid. Server only.
+
+### `play-sound-except: func(player: string, dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32)`
+
+Plays a positional sound to nearby players except the given player UUID (API 0.4.272).
 
 ### `level-event: func(dimension: identifier, pos: block-pos, event: s32, data: s32) -> bool`
 
@@ -2288,6 +2305,19 @@ Drops a stack as an item entity, which hops off some way and lets nobody pick it
 ### `put-item: func(dimension: identifier, position: vec3, item: item-stack, motion: option<vec3>, delay: u32) -> result<u32, string>`
 
 Puts a stack into the world as `new ItemEntity(...)` of a mod does (API 0.4.229): it flies with `motion`, in blocks a tick, or hops off as from `drop-item` without one, and may be picked up after `delay` ticks, with 0 at once (from 32767 on never, as `PickupDelay` of the game). A stack larger than the item allows lies as several. Works above and below the heights of the world too, where `drop-item` refuses; the chunk must be loaded. The answer is how many items it put, at most 6400 a call: the rest stays with the mod. On the server only.
+
+### record `linked-item-drop`
+
+One entity spawned from the stack at `stack-index` in this batch (API 0.4.272).
+
+- `stack-index: u32`
+- `position: vec3`
+- `motion: option<vec3>`
+- `delay: u32`
+
+### `put-linked-items: func(dimension: identifier, stacks: list<item-stack>, drops: list<linked-item-drop>) -> result<u32, string>`
+
+Puts several items into the world as `put-item` does (API 0.4.272). Entities from the same stack index share its count. A merge detaches the receiver and shrinks the donor's stack. A partial player pickup shrinks the shared stack, a full pickup removes only that entity. A save keeps each entity's current stack separately. All chunks must be loaded and every stack that is used must fit in one entity. At most 6400 items counting each spawn. The entire batch is checked before spawning. The answer is the total spawned count. On the server only.
 
 ### `dispense-item: func(dimension: identifier, pos: block-pos, facing: direction, item: item-stack) -> result<_, string>`
 
@@ -3602,7 +3632,7 @@ API 0.4.205. Pull nearby item stacks and experience orbs to a player in one serv
 
 ### `touch: func(player: string, things: list<string>) -> u32`
 
-A player touches things wherever they lie (API 0.4.230), as if they stood on them: those of the UUIDs that may be picked up now go into the inventory, by way of `pickup-handler`, at the end of the tick. A thing whose pickup delay runs, or that is another player's, stays. How many things there were, at most 1024. A magnet that moves nothing: `in-box` says what is near.
+A player touches things wherever they lie (API 0.4.230), as if they stood on them: those of the UUIDs that may be picked up now go into the inventory, by way of `pickup-handler`, at the end of the tick. A thing whose pickup delay runs, or that is another player's, stays. How many things there were, at most 1024. A magnet that moves nothing: `in-box` says what is near. Experience orbs also accept contact (API 0.4.272), including the normal two-tick pickup delay and Mending.
 
 ### variant `pickup-actor`
 
@@ -6842,7 +6872,7 @@ Lit TNT whose fuse is burnt down. It is gone after the call.
 
 ## Интерфейс `touch-handler`
 
-Hears of living things, players among them, that are in the mod's blocks and fluids or stand on them (API 0.4.168): those with `touch = true` in `[[blocks]]` and `[[fluids]]`. Optional: a mod that exports it is built for the world `touch-mod`. On the server: those of one tick in one call for each dimension, at most 1024 at once. Each comes when it touches the first block of a kind, and again every 10 ticks while it stays with that kind; `entered` tells one from the other. A mod that is over its time for the tick misses them. Spectators touch nothing. For things that lie there see `lying` and `machines.watch-items`.
+Hears of living things, players among them, that are in the mod's blocks and fluids or stand on them (API 0.4.168): those with `touch = true` in `[[blocks]]` and `[[fluids]]`. Optional: a mod that exports it is built for the world `touch-mod`. On the server: those of one tick in one call for each dimension, at most 1024 at once. Each comes when it touches the first block of a kind, and again every 10 ticks while it stays with that kind; `entered` tells one from the other. A mod that is over its time for the tick misses them. Spectators touch nothing. For things that lie there see `lying` and `machines.watch-items`.  With `touch_client = true` beside `touch` (API 0.4.272) each client calls it too, for its own player and the blocks it knows, in every tick after they moved: a player's client moves them, so a block that throws or carries whoever is in it moves them there at once with `view.move-player` and everybody else on the server. `host.current-side` tells the two apart. Without the key a mod hears nothing on clients, as before.
 
 ### record `touch`
 
@@ -7071,7 +7101,11 @@ Sets what `config` slots inside an item ask for, or empties them with none (API 
 
 ### `worn: func(player: string) -> list<slot>`
 
-What a player wears in the extra equipment slots that mods declared (`[[equipment_slots]]`); empty on the client. `inventory` reaches these slots by the same indexes, and `inventory.slot-index` knows them as `worn.<mod>:<slot>.<number>`, counted from 0.
+What a player wears in the extra equipment slots that mods declared (`[[equipment_slots]]`); on the client only what its own player wears (API 0.4.272, before that nothing). `inventory` reaches these slots by the same indexes, and `inventory.slot-index` knows them as `worn.<mod>:<slot>.<number>`, counted from 0; both on the client too for its own player (API 0.4.272).
+
+### `set-worn-slots: func(player: string, slot: identifier, count: u32) -> result<_, string>`
+
+How many of the equal slots of an entry of `[[equipment_slots]]`, of any mod, a player has now (API 0.4.272): the first ones, 0 to its `count`. The others are not in the window, take nothing and hold nothing: what lay in them goes into the inventory, or falls when that is full. For slots that come with something worn, as an upgrade of an armour gives them (`addTransientModifier` of Curios). One for all mods: the last call counts; without one a player has them all. It lasts until the player leaves and is not saved: what lies in the slots waits for the mod to say it again when the player joins. An error for an entry there is not. On the server only.
 
 ### `cooldown: func(player: string, item: identifier) -> u32`
 
@@ -7096,6 +7130,14 @@ The player uses what is in a hand, as with a right click in the air (API 0.4.194
 ### `pass-on: func(player: string) -> bool`
 
 API 0.4.191: called while the mod answers `item-handler.used` of its item in a player's main hand, the click goes on to the off hand when the answer is `refuse`, as when the main hand holds nothing that reacts: `InteractionResultHolder.pass` of Forge, without the item doing what the one it is `like` does (the Sinistral of the crossbow of Tinkers' Construct gives the click to what is in the off hand). The off hand has its turn right after the answer, in the same click, once, also when the player's client thinks the main hand used the click (a charged crossbow). Without it `refuse` uses the click up. False, and nothing happens, at any other time and on the client.
+
+### `use-sequence: func(player: string) -> option<s32>`
+
+API 0.4.272: the sequence of the real UseItem packet during item-handler.used for this player. None for a synthetic use or another callback. The sequence is not permission to use the item.
+
+### `mark-use-effects: func(player: string, sound: bool, motion: bool) -> bool`
+
+API 0.4.272: mark the next positional sound and/or velocity set in this item-handler.used call as effects of its actual UseItem packet.
 
 ### `fail-dispense: func() -> bool`
 
@@ -7444,6 +7486,25 @@ A thing 1.7.10 saved.
 ### `renew: func(old: old-item) -> option<item-stack>`
 
 The thing it is now: another item, another count, other components. None leaves it as the table has it, and so does what is no item here.
+
+## Интерфейс `fuel-handler`
+
+Stack-dependent furnace fuel (API 0.4.272). The stack declares its base cooking-fuel component.
+
+### record `burning-fuel`
+
+- `dimension: identifier`
+- `pos: block-pos`
+- `item: item-stack`
+- `ticks: u32`
+
+### `burns: func(fuel: burning-fuel) -> u32`
+
+Burn time for an ordinary furnace. Zero refuses the fuel.
+
+### `burned: func(fuel: burning-fuel) -> option<item-stack>`
+
+What remains of one successfully consumed fuel; none uses its crafting remainder.
 
 ## Интерфейс `machines`
 
@@ -7843,6 +7904,10 @@ Sets the stickers of a machine of a mod with `[machines.stickers]`, all of them 
 ### `set-tints: func(block: block-ref, colors: list<option<u32>>) -> result<_, string>`
 
 Gives the faces of a machine's block other colours, `0xrrggbb`, as paint does (API 0.4.174): the first those with `tintindex` 0, the second those with 1, and so on, up to 16. Only faces that have a colour `#rrggbb` in `tachyon:tints` of their model take another one, and those this list has none for keep it; an empty list takes all colours back. Players near see it at once, and it is saved with the machine, but not in the item of the block. Refused: more than 16, a part on a bus, no machine in a loaded chunk. On the server only.
+
+### `show: func(block: block-ref, shown: list<u8>) -> result<_, string>`
+
+Shows bytes of a machine to the clients (API 0.4.272): what the client half of this mod draws of it or writes on the HUD and `values` of its look have no room for, as the links of a node or what lies in a circle. Every client of ours that has the chunk gets them, with the chunk or at the end of this tick, and only when they are others than before; the client half reads them with `view.machines-shown` and `view.machine-shown`. Nobody else looks into them. A machine without `[machines.look]` shows them as well. They are not saved: say them in `placed` and `loaded` and again when they change. An empty list takes them away, and so does the end of the machine. At most 8192 bytes. Refused: more than that, a part on a bus, no machine in a loaded chunk. On the server only.
 
 ### record `slot-bar`
 
@@ -9250,6 +9315,10 @@ Whether nothing solid is between the eyes of the two.
 Finds a path and follows it; `speed` multiplies the mob's own speed. False when there is no way.
 
 ### `walk-to-entity: func(uuid: string, target: string, speed: f64) -> bool`
+
+### `walk-to-entity-with-reach: func(uuid: string, target: string, speed: f64, reach: u32, input-scale: f32) -> bool`
+
+Like `walk-to-entity`, with the acceptable distance in blocks from the target cell. Zero requests its exact cell, as at the start of a melee goal. API 0.4.272. `input-scale` multiplies the walking control's forward input (0 to 1) independently of speed.
 
 ### `head-for: func(uuid: string, position: vec3, speed: f64) -> bool`
 
@@ -10791,7 +10860,7 @@ None before the world is there and on the server.
 
 ### `move-player: func(steps: list<vec3>, velocity: option<vec3>) -> option<vec3>`
 
-Moves this client's player by `steps`, one after another, against what stands in the way (API 0.4.244), as `Entity.move` does: what carries it along besides its own walk, a conveyor or a chain. Then its velocity is `velocity`, in blocks a tick, unless that is none. The server learns of it as of any walk. At most 8 steps of up to 8 blocks a call. Answers where the player is then; none while it rides, is dead or its chunk is not there, for a step that is no number and on the server.
+Moves this client's player by `steps`, one after another, against what stands in the way (API 0.4.244), as `Entity.move` does: what carries it along besides its own walk, a conveyor or a chain. Then its velocity is `velocity`, in blocks a tick, unless that is none. The server learns of it as of any walk. At most 8 steps of up to 8 blocks a call. Answers where the player is then; none while it rides, is dead or its chunk is not there, for a step that is no number and on the server. API 0.4.272: during a client block touch, a velocity with no steps replaces the velocity before the walking step's gravity and drag. Other calls set the final velocity.
 
 ### `pass-through: func(block: option<block-pos>, slows: option<vec3>) -> bool`
 
@@ -10969,6 +11038,10 @@ A thing on many heads (API 0.4.244), besides what they wear there: goggles over 
 
 Shows a thing on the heads of players and of the mobs with a body like theirs, unless they sleep (API 0.4.244): zombies, skeletons, piglins, endermen, armor stands. Only this client sees it, until the next call or until it leaves the world or this mod ends; of each mod there is one. The client looks who has it by itself: say it once. An error for an item that is not there or numbers that make no sense. Ignored on the server.
 
+### `set-glowing: func(entities: list<tuple<string, option<u32>>>) -> result<_, string>`
+
+Shows entities as if they glowed (API 0.4.272), as the effect Glowing does and on this client only: their outline, through walls too, in the colour `0xrrggbb` or without one in that of their team, white if they have none. For what one player sees of others by a spell or a device. These are all of this mod: the next call takes the place of this one, and an empty list ends it. It counts for those who come into sight later too, until this mod ends or the player leaves; this player itself has none. Say it when the list changes, it costs nothing in between. By UUID, 8192 at most; what is no UUID is left out. An error for more, ignored on the server.
+
 ### record `machine-numbers`
 
 The machines of one kind on one kind of block, each with the number asked for (API 0.4.244).
@@ -10999,6 +11072,31 @@ The same machines not one by one but together (API 0.4.244): how many of each ki
 ### `machines-told: func(numbers: list<string>) -> list<u64>`
 
 For each of the `numbers` a greater one whenever `machines-near` or `machines-around` may answer otherwise about it (API 0.4.250): the server told another value of it for a machine of this mod, or such a machine came or went. While it stays, an answer still holds, and who looks for machines in every tick asks this once for all names instead. They say nothing by themselves; at most 256 names, each 0 on the server.
+
+### record `shown-machine`
+
+A machine of this mod with what `machines.show` says of it (API 0.4.272).
+
+- `pos: block-pos`
+- `machine: identifier` — `mymod:altar`.
+- `shown: list<u8>`
+
+### record `shown-news`
+
+What the server told of such machines since somebody asked (API 0.4.272).
+
+- `now: u64` — For the next call.
+- `anew: bool` — Forget all you knew: the machines are all there are. So answers the first call, one after the player went to another world, and one after a very long time.
+- `machines: list<shown-machine>` — Those that came or show other bytes, each once.
+- `gone: list<block-pos>` — Those that show nothing any more: the machine went, or its chunk.
+
+### `machines-shown: func(since: u64) -> shown-news`
+
+The machines of this mod that show bytes (`machines.show`) and changed since the call that answered `now`, or all of them with 0 (API 0.4.272). A call in every tick is cheap: nothing comes while nothing changes. The dimension is that of `own-player`. Nothing on the server.
+
+### `machine-shown: func(pos: block-pos) -> option<list<u8>>`
+
+The bytes a machine of this mod shows (API 0.4.272). None for a block this client knows no such machine at, for one that shows none and on the server.
 
 ### record `thing-holder`
 
@@ -11664,6 +11762,20 @@ An optional export, on the client (API 0.4.229): what a click with an item of th
 ### `guess: func(click: own-click) -> click-guess`
 
 Asked for both hands before the player clicks: when the block looked at, its state or side, what is in a hand or the sneaking changes, and otherwise twice a second. So answer from what the world and the player are now, and change nothing. The block itself comes first, as on the server: at one that takes the click (a chest) the answer counts for nothing.
+
+## Интерфейс `own-use-handler`
+
+API 0.4.272: an actual item use in the air, including after a block passed the click.
+
+### record `air-use`
+
+- `hand: hand`
+- `item: item-stack`
+- `sequence: s32`
+
+### `used-in-air: func(used: air-use) -> u8`
+
+The client has sent this UseItem packet. Only the item's mod is called. The server still handles the use and may reject it. Return bit 0 for sound and bit 1 for motion actually applied locally.
 
 ## Интерфейс `steer-handler`
 
@@ -15052,6 +15164,12 @@ A mod that hears of every attack of the player on the client (API 0.4.229).
 
 - include `game-mod`
 - export `attack-handler`
+## Мир `own-use-mod`
+
+API 0.4.272: an observed use in the air on the client.
+
+- include `client-mod`
+- export `own-use-handler`
 ## Мир `click-guess-mod`
 
 A mod whose items swing the arm of the player at once (API 0.4.229).
@@ -15670,3 +15788,9 @@ A mod that makes pages of books of Mantle by its code, as the original's transfo
 
 - include `game-mod`
 - export `book-handler`
+## Мир `fuel-mod`
+
+Stack-dependent furnace fuel (API 0.4.272).
+
+- include `game-mod`
+- export `fuel-handler`

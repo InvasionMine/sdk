@@ -953,6 +953,7 @@ interface lying {
     /// be picked up now go into the inventory, by way of `pickup-handler`, at the end of the tick. A
     /// thing whose pickup delay runs, or that is another player's, stays. How many things there were,
     /// at most 1024. A magnet that moves nothing: `in-box` says what is near.
+    /// Experience orbs also accept contact (API 0.4.272), including the normal two-tick pickup delay and Mending.
     touch: func(player: string, things: list<string>) -> u32;
 
     /// A player acting in the dimension, or a temporary player for a caster (API 0.4.270).

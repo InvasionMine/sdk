@@ -755,6 +755,8 @@ interface view {
     /// `velocity`, in blocks a tick, unless that is none. The server learns of it as of any walk. At most 8
     /// steps of up to 8 blocks a call. Answers where the player is then; none while it rides, is dead or its
     /// chunk is not there, for a step that is no number and on the server.
+    /// API 0.4.272: during a client block touch, a velocity with no steps replaces the velocity before
+    /// the walking step's gravity and drag. Other calls set the final velocity.
     move-player: func(steps: list<vec3>, velocity: option<vec3>) -> option<vec3>;
     /// A block this client's player goes through from now on (API 0.4.244), whatever its boxes, as a block of the game
     /// answers `getCollisionShape` by who asks: what a crusher has caught. It takes the place of the one named before,
@@ -979,6 +981,15 @@ interface view {
     /// An error for an item that is not there or numbers that make no sense. Ignored on the server.
     show-on-heads: func(thing: option<head-thing>) -> result<_, string>;
 
+    /// Shows entities as if they glowed (API 0.4.272), as the effect Glowing does and on this client only: their
+    /// outline, through walls too, in the colour `0xrrggbb` or without one in that of their team, white if they have
+    /// none. For what one player sees of others by a spell or a device. These are all of this mod: the next call takes
+    /// the place of this one, and an empty list ends it. It counts for those who come into sight later too, until
+    /// this mod ends or the player leaves; this player itself has none. Say it when the list changes, it costs
+    /// nothing in between. By UUID, 8192 at most; what is no UUID is left out. An error for more, ignored on the
+    /// server.
+    set-glowing: func(entities: list<tuple<string, option<u32>>>) -> result<_, string>;
+
     /// The machines of one kind on one kind of block, each with the number asked for (API 0.4.244).
     record machine-numbers {
         /// `mymod:press`.
@@ -1015,6 +1026,33 @@ interface view {
     /// went. While it stays, an answer still holds, and who looks for machines in every tick asks this once for all
     /// names instead. They say nothing by themselves; at most 256 names, each 0 on the server.
     machines-told: func(numbers: list<string>) -> list<u64>;
+
+    /// A machine of this mod with what `machines.show` says of it (API 0.4.272).
+    record shown-machine {
+        pos: block-pos,
+        /// `mymod:altar`.
+        machine: identifier,
+        shown: list<u8>,
+    }
+    /// What the server told of such machines since somebody asked (API 0.4.272).
+    record shown-news {
+        /// For the next call.
+        now: u64,
+        /// Forget all you knew: the machines are all there are. So answers the first call, one after the player
+        /// went to another world, and one after a very long time.
+        anew: bool,
+        /// Those that came or show other bytes, each once.
+        machines: list<shown-machine>,
+        /// Those that show nothing any more: the machine went, or its chunk.
+        gone: list<block-pos>,
+    }
+    /// The machines of this mod that show bytes (`machines.show`) and changed since the call that answered
+    /// `now`, or all of them with 0 (API 0.4.272). A call in every tick is cheap: nothing comes while nothing changes.
+    /// The dimension is that of `own-player`. Nothing on the server.
+    machines-shown: func(since: u64) -> shown-news;
+    /// The bytes a machine of this mod shows (API 0.4.272). None for a block this client knows no such machine at, for
+    /// one that shows none and on the server.
+    machine-shown: func(pos: block-pos) -> option<list<u8>>;
 
     /// Somebody with a thing in their hands, as this client sees them.
     record thing-holder {
@@ -2097,6 +2135,22 @@ interface click-guess-handler {
     /// world and the player are now, and change nothing. The block itself comes first, as on the server:
     /// at one that takes the click (a chest) the answer counts for nothing.
     guess: func(click: own-click) -> click-guess;
+}
+
+/// API 0.4.272: an actual item use in the air, including after a block passed the click.
+interface own-use-handler {
+    use types.{hand, item-stack};
+
+    record air-use {
+        hand: hand,
+        item: item-stack,
+        sequence: s32,
+    }
+
+    /// The client has sent this UseItem packet. Only the item's mod is called.
+    /// The server still handles the use and may reject it.
+    /// Return bit 0 for sound and bit 1 for motion actually applied locally.
+    used-in-air: func(used: air-use) -> u8;
 }
 
 /// Optional, on the client (API 0.4.269): how a mob with `steered = "code"` goes while this player steers it,

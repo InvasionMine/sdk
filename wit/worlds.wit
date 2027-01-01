@@ -126,6 +126,12 @@ world attack-mod {
     export attack-handler;
 }
 
+/// API 0.4.272: an observed use in the air on the client.
+world own-use-mod {
+    include client-mod;
+    export own-use-handler;
+}
+
 /// A mod whose items swing the arm of the player at once (API 0.4.229).
 world click-guess-mod {
     include game-mod;
@@ -747,4 +753,10 @@ world animation-mod {
 world book-mod {
     include game-mod;
     export book-handler;
+}
+
+/// Stack-dependent furnace fuel (API 0.4.272).
+world fuel-mod {
+    include game-mod;
+    export fuel-handler;
 }

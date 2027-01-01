@@ -14,15 +14,15 @@ use crate::api::moving::BodyId;
 use crate::api::types::{BlockPos, ItemStack, Text, Vec3};
 use crate::api::world::BlockChange;
 use crate::events::{
-    Aim, AimedBlocks, Arrival, Ask, Assembling, Attack, Bargain, BedAnswer, Bedtime, BiomeRequest,
-    BlockClick, BlockHit, BlockKnock, BlockLift, BlockPick, BlockSurface, BlowAnswer, BodyClick,
-    BodyImpact, BodyPassage, Bolt, BoltSpawn, BookChange, BrokenBlock, Carried, CarveRequest,
-    ChunkArrival, ChunkRequest, Click, ClickGuess, Contact, CraftingGrid, DamageBlow, DealtHit,
-    Death, Deed, DigChange, DigStart, Dispensed, Dispensing, EffectMoment, Ending, EntityHit,
-    EntityLift, ExperienceDrop, FeaturePlace, Feeding, FluidOffer, FluidStore, Forges, Forging,
-    Frame, GridCraft, Grinding, Grinds, GuiEvent, HandUse, Happening, Harvest, Hit, Holder,
-    HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse, Jump,
-    KeyboardEvent, Keyframe, Kill, LaidPiece, Landing, LaunchedShot, Layout, LayoutRequest,
+    Aim, AimedBlocks, AirUse, Arrival, Ask, Assembling, Attack, Bargain, BedAnswer, Bedtime,
+    BiomeRequest, BlockClick, BlockHit, BlockKnock, BlockLift, BlockPick, BlockSurface, BlowAnswer,
+    BodyClick, BodyImpact, BodyPassage, Bolt, BoltSpawn, BookChange, BrokenBlock, Carried,
+    CarveRequest, ChunkArrival, ChunkRequest, Click, ClickGuess, Contact, CraftingGrid, DamageBlow,
+    DealtHit, Death, Deed, DigChange, DigStart, Dispensed, Dispensing, EffectMoment, Ending,
+    EntityHit, EntityLift, ExperienceDrop, FeaturePlace, Feeding, FluidOffer, FluidStore, Forges,
+    Forging, Frame, GridCraft, Grinding, Grinds, GuiEvent, HandUse, Happening, Harvest, Hit,
+    Holder, HurtHit, ImpactAnswer, IngredientItems, ItemOnBlock, ItemPress, ItemReaction, ItemUse,
+    Jump, KeyboardEvent, Keyframe, Kill, LaidPiece, Landing, LaunchedShot, Layout, LayoutRequest,
     LiftedLoad, LitTnt, LoginAttempt, LoginVerdict, LootCall, LyingThing, MachineEvent, MantleBook,
     MapEvent, MenuPress, MobLoot, MovingThing, OldEntity, OldItem, OldMachine, OwnClick, Pickup,
     PieceRequest, PlayedNote, PortalAnswer, PortalTrip, ProcessorRun, RailPass, RandomTick,
@@ -204,6 +204,11 @@ pub trait Attacks: Mod {
     fn attacked(&mut self, attack: Attack);
 }
 
+/// Actual use of an item in the air on the client (API 0.4.272).
+pub trait OwnUses: Mod {
+    fn used_in_air(&mut self, used: AirUse) -> u8;
+}
+
 /// Says at once what a click with an item of the mod comes to, on the client:
 /// `run!(MyMod, click_guesses)` (API 0.4.229). The mod's world is `click-guess-mod`.
 pub trait ClickGuesses: Mod {
@@ -366,6 +371,12 @@ pub trait Launches: Mod {
 pub trait ShotTicks: Mod {
     /// Those of the last tick in one dimension, at most 1024 at once.
     fn ticked(&mut self, shots: Vec<TickedShot>);
+}
+
+/// Stack-dependent furnace fuel (API 0.4.272).
+pub trait Fuels: Mod {
+    fn burns(&mut self, fuel: crate::BurningFuel) -> u32;
+    fn burned(&mut self, fuel: crate::BurningFuel) -> Option<crate::api::types::ItemStack>;
 }
 
 /// Lends tools enchantments for the loot of blocks and changes the experience players get, on the
@@ -730,7 +741,8 @@ pub trait Suggestions: Mod {
 
 /// Hears who is in the mod's blocks and fluids with `touch = true` or stands on them, on the server:
 /// `run!(MyMod, touches)`. The mod's world is `touch-mod` (API 0.4.168), as `entityInside` and `stepOn`
-/// of a block of a NeoForge or Fabric mod.
+/// of a block of a NeoForge or Fabric mod. Each client calls it too, for its own player and the blocks with
+/// `touch_client = true` (API 0.4.272).
 pub trait Touches: Mod {
     /// Those who came in this tick, and every 10 ticks those who stay, of one dimension.
     fn blocks_touched(&mut self, touches: Vec<Touch>);
@@ -1739,6 +1751,19 @@ macro_rules! __part {
 
         $crate::exports::attacks::export_attacks!($component with_types_in $crate::exports::attacks);
     };
+    (own_uses, $component:ident, $state:ident) => {
+        impl $crate::exports::own_uses::exports::tachyon::api::own_use_handler::Guest
+            for $component
+        {
+            fn used_in_air(used: $crate::events::AirUse) -> u8 {
+                $state.with(|m| m.call(|m| $crate::OwnUses::used_in_air(m, used), || 0))
+            }
+        }
+
+        $crate::exports::own_uses::export_own_uses!(
+            $component with_types_in $crate::exports::own_uses
+        );
+    };
     (click_guesses, $component:ident, $state:ident) => {
         impl $crate::exports::click_guesses::exports::tachyon::api::click_guess_handler::Guest
             for $component
@@ -1961,6 +1986,17 @@ macro_rules! __part {
         $crate::exports::shot_tick::export_shot_tick!(
             $component with_types_in $crate::exports::shot_tick
         );
+    };
+    (fuels, $component:ident, $state:ident) => {
+        impl $crate::exports::fuel::exports::tachyon::api::fuel_handler::Guest for $component {
+            fn burns(fuel: $crate::BurningFuel) -> u32 {
+                $state.with(|m| m.call(|m| $crate::Fuels::burns(m, fuel), || 0))
+            }
+            fn burned(fuel: $crate::BurningFuel) -> Option<$crate::api::types::ItemStack> {
+                $state.with(|m| m.call(|m| $crate::Fuels::burned(m, fuel), || None))
+            }
+        }
+        $crate::exports::fuel::export_fuel!($component with_types_in $crate::exports::fuel);
     };
     (harvests, $component:ident, $state:ident) => {
         impl $crate::exports::harvest::exports::tachyon::api::harvest_handler::Guest for $component {

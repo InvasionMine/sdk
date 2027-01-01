@@ -1721,6 +1721,11 @@
           "description": "The mod hears of living things that are in it or stand on it in `touch-handler` (API 0.4.168).",
           "type": "boolean"
         },
+        "touch_client": {
+          "default": false,
+          "description": "API 0.4.272: the mod hears of the own player of each client on that client too, as `entityInside` of a mod\nfor Java runs there: for blocks that throw or carry whoever is in them, which `view.move-player` does\nat once.",
+          "type": "boolean"
+        },
         "touch_every": {
           "default": null,
           "description": "API 0.4.197: after how many ticks the mod hears again of who stays, 1 to 1200; without it after 10. With\nit the mod hears of every block of the kind one is in, not of one of them. For blocks that hurt\neach tick as the game's cactus does: who was just hurt is spared by the game itself.",
@@ -4508,6 +4513,21 @@
             }
           ],
           "description": "What it does to arrows and to what is thrown near whoever has it (API 0.4.266): `[effects.projectiles]`."
+        },
+        "push": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "API 0.4.272: how much faster whoever has it gets in every tick, along x, y and z in blocks a tick, -1 to 1 each;\nso many times as much at level II and higher as the level says. `[0.0, -0.03, 0.0]` pulls down, whatever\nelse moves it. A player's own client does it, and that of a rider for a mount.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
         },
         "row": {
           "anyOf": [
@@ -8113,6 +8133,11 @@
             "array",
             "null"
           ]
+        },
+        "sided": {
+          "default": false,
+          "description": "Whether the machine's item slot rules also apply to this hatch's queried face (API 0.4.272).",
+          "type": "boolean"
         },
         "sides": {
           "default": [],
@@ -12657,13 +12682,27 @@
             "null"
           ]
         },
+        "stuck": {
+          "default": null,
+          "description": "Holds who is in it as a cobweb and a berry bush do (`makeStuckInBlock`, API 0.4.272): the parts left of the\nnext move along the ground and up, 0 to 4; the speed and the distance fallen are gone after it. It goes\nwith `state` and `who` alone.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "who": {
           "allOf": [
             {
               "$ref": "#/definitions/MoversDef"
             }
           ],
-          "description": "`\"all\"` (by default), `\"living\"` or `\"players\"`."
+          "description": "`\"all\"` (by default), `\"living\"`, `\"players\"` or `\"no_items\"`: all but dropped items (API 0.4.272)."
         }
       },
       "type": "object"
@@ -12758,7 +12797,8 @@
       "enum": [
         "all",
         "living",
-        "players"
+        "players",
+        "no_items"
       ],
       "type": "string"
     },
@@ -18286,6 +18326,14 @@
           "default": false,
           "description": "The same for a slot whose thing the code of the mod answers (API 0.4.231): an empty one takes the thing\nof the mouse, and then only Shift clears it. Goes without `amounts` and `toggles`.",
           "type": "boolean"
+        },
+        "shift_out_reverse": {
+          "default": null,
+          "description": "Overrides the menu's `shift_out` for a regular slot (API 0.4.272): true starts at\nthe end of the hotbar, false at the first row of the inventory.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "shift_takes": {
           "default": [],

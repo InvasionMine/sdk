@@ -374,6 +374,11 @@ interface tnt-handler {
 /// again every 10 ticks while it stays with that kind; `entered` tells one from the other. A mod that
 /// is over its time for the tick misses them. Spectators touch nothing. For things that lie there
 /// see `lying` and `machines.watch-items`.
+///
+/// With `touch_client = true` beside `touch` (API 0.4.272) each client calls it too, for its own player and the blocks it
+/// knows, in every tick after they moved: a player's client moves them, so a block that throws or
+/// carries whoever is in it moves them there at once with `view.move-player` and everybody else on the
+/// server. `host.current-side` tells the two apart. Without the key a mod hears nothing on clients, as before.
 interface touch-handler {
     use types.{block-pos, entity};
 

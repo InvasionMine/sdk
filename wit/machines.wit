@@ -550,6 +550,16 @@ interface machines {
     /// a bus, no machine in a loaded chunk. On the server only.
     set-tints: func(block: block-ref, colors: list<option<u32>>) -> result<_, string>;
 
+    /// Shows bytes of a machine to the clients (API 0.4.272): what the client half of this mod draws of it or
+    /// writes on the HUD and `values` of its look have no room for, as the links of a node or what lies in a
+    /// circle. Every client of ours that has the chunk gets them, with the chunk or at the end of this tick,
+    /// and only when they are others than before; the client half reads them with `view.machines-shown` and
+    /// `view.machine-shown`. Nobody else looks into them. A machine without `[machines.look]` shows them as well.
+    /// They are not saved: say them in `placed` and `loaded` and again when they change. An empty list takes
+    /// them away, and so does the end of the machine. At most 8192 bytes. Refused: more than that, a part on
+    /// a bus, no machine in a loaded chunk. On the server only.
+    show: func(block: block-ref, shown: list<u8>) -> result<_, string>;
+
     /// A bar beside a slot of a machine's menu (API 0.4.190): how far the thing in the slot has come,
     /// as the heat of what melts in Tinkers' smeltery.
     record slot-bar {

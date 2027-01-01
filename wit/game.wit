@@ -79,6 +79,7 @@ interface game {
     /// A system chat line for everyone.
     broadcast: func(text: text);
     send-title: func(player: string, title: title);
+    /// API 0.4.272: on the client this displays the text locally for its own player only.
     send-action-bar: func(player: string, text: text);
     /// Puts items into the player's inventory; what does not fit drops at their feet. At most 6400 at
     /// once: with more nobody gets anything, and the answer is an error (before API 0.4.229 the rest was
@@ -431,6 +432,20 @@ interface game {
     /// last call counts. It lasts until a mod changes it or the player leaves; it is not saved, so give
     /// it again when the player joins. On the server only.
     set-bounce: func(player: string, bounce: option<bounce>) -> result<_, string>;
+    /// How a fall sends a player back up (API 0.4.272).
+    record rebound {
+        /// The part of the speed of the fall it goes back up with, 0 to 1.
+        up: f32,
+        /// It takes a fall of more blocks than this, 0 to 1024: with 1.5 a jump on the spot lands as ever.
+        least: f32,
+    }
+    /// Sends a player back up on the tick after a fall of more than `least` blocks, unless it sneaks or may fly. With none it
+    /// lands it as in the game (API 0.4.272). Unlike `set-bounce` it takes a height and not a speed, and sideways the
+    /// player moves as after any landing. The fall still hurts as it would: `motion-handler.landed` spares it. Of
+    /// both, `set-bounce` counts for a landing it bounces from. Only Tachyon's client does it: the game's own lands
+    /// as ever. One for all mods: the last call counts. It lasts until a mod changes it or the player leaves; it is
+    /// not saved, so give it again when the player joins. On the server only.
+    set-rebound: func(player: string, rebound: option<rebound>) -> result<_, string>;
     /// Caps the speed of a player sideways, in blocks a tick, 0 to 100, or with none lets it be as in
     /// the game (API 0.4.223), as the `Player speed cap` of Draconic Evolution for 1.7.10: at the start of
     /// each tick, on the ground or in flight, a speed `s` above the cap loses `s - cap` times itself.

@@ -44,6 +44,10 @@ interface mobs {
     /// is no way.
     walk-to: func(uuid: string, position: vec3, speed: f64) -> bool;
     walk-to-entity: func(uuid: string, target: string, speed: f64) -> bool;
+    /// Like `walk-to-entity`, with the acceptable distance in blocks from the target cell.
+    /// Zero requests its exact cell, as at the start of a melee goal. API 0.4.272.
+    /// `input-scale` multiplies the walking control's forward input (0 to 1) independently of speed.
+    walk-to-entity-with-reach: func(uuid: string, target: string, speed: f64, reach: u32, input-scale: f32) -> bool;
     /// Heads straight for a place without a path, for one tick: for mobs that fly or swim, or
     /// for the last step. A mod's dragon (`like = "minecraft:ender_dragon"`, API 0.4.172) flies there
     /// until it is sent elsewhere: it banks and turns as the game's dragon, so it does not stop at

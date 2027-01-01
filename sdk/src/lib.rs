@@ -61,6 +61,8 @@ pub use draw::{
     BeamLook, Drawing, Frames, Hook, ItemShown, Jet, JetShape, StripPoint, Tiles, WakeLook,
     WakePoint, flags,
 };
+pub use exports::fuel::exports::tachyon::api::fuel_handler::BurningFuel;
+pub use handlers::Fuels;
 #[doc(hidden)]
 pub use handlers::State;
 pub use handlers::{
@@ -72,10 +74,10 @@ pub use handlers::{
     ItemPredicates, Items, Keyboard, Launches, Layouts, Lightning, LightningSpawns, LivingBodies,
     Logins, Loot, Lootings, Lying, LyingTicks, MachineLife, MachineSettle, MachineWorld, Machines,
     Maps, MenuSlots, MenuText, Menus, Merchants, Mobs, Mod, Motion, Notes, OldData, OldEntities,
-    OldItems, Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks,
-    Shots, Sleep, Slots, SparedHits, Stacking, Stations, Steers, Steps, Structures, Suggestions,
-    Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees, UseOn, Web,
-    WindowTicks,
+    OldItems, OwnUses, Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings,
+    ShotTicks, Shots, Sleep, Slots, SparedHits, Stacking, Stations, Steers, Steps, Structures,
+    Suggestions, Teleports, Terminals, Tnt, TooltipThings, Tooltips, Touches, Transfers, Trees,
+    UseOn, Web, WindowTicks,
 };
 pub use slots::MenuSlot;
 pub use text::Styled;
@@ -340,6 +342,18 @@ pub mod exports {
             generate_all,
             pub_export_macro: true,
             export_macro_name: "export_attacks",
+        });
+    }
+    /// API 0.4.272.
+    pub mod own_uses {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-own-uses; world own-uses { export tachyon:api/own-use-handler@0.4.0; }",
+            world: "tachyon:sdk-own-uses/own-uses",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_own_uses",
         });
     }
     /// API 0.4.229.
@@ -1009,6 +1023,18 @@ pub mod exports {
             export_macro_name: "export_shot_tick",
         });
     }
+    /// Stack-dependent furnace fuel (API 0.4.272).
+    pub mod fuel {
+        wit_bindgen::generate!({
+            path: "../wit",
+            inline: "package tachyon:sdk-fuel; world fuel { export tachyon:api/fuel-handler@0.4.0; }",
+            world: "tachyon:sdk-fuel/fuel",
+            with: { "tachyon:api/types@0.4.0": crate::api::types },
+            generate_all,
+            pub_export_macro: true,
+            export_macro_name: "export_fuel",
+        });
+    }
     /// API 0.4.194.
     pub mod click {
         wit_bindgen::generate!({
@@ -1497,6 +1523,7 @@ pub mod events {
     pub use crate::exports::old_data::exports::tachyon::api::old_data_handler::OldMachine;
     pub use crate::exports::old_entities::exports::tachyon::api::old_entity_handler::OldEntity;
     pub use crate::exports::old_items::exports::tachyon::api::old_item_handler::OldItem;
+    pub use crate::exports::own_uses::exports::tachyon::api::own_use_handler::AirUse;
     pub use crate::exports::physics::exports::tachyon::api::physics_handler::{
         Impact as BodyImpact, Knock as BlockKnock, Passage as BodyPassage, Surface as BlockSurface,
     };
@@ -1584,11 +1611,11 @@ pub mod prelude {
         Layouts, Lightning, LightningSpawns, LivingBodies, Logins, Loot, Lootings, Lying,
         LyingTicks, MachineLife, MachineSettle, MachineWorld, Machines, Maps, MenuSlot, MenuSlots,
         MenuText, Menus, Merchants, Mobs, Mod, Motion, Notes, OldData, OldEntities, OldItems,
-        Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks, Shots,
-        Slots, SparedHits, Stacking, Stations, Steers, Steps, StripPoint, Structures, Styled,
-        Suggestions, Teleports, Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches, Transfers,
-        Trees, UseOn, Web, WindowTicks, argument, flags, identifier, item_or_tag, literal,
-        long_argument, number_argument, snbt_argument,
+        OwnUses, Picks, Pickups, Portals, Rails, ResourceReload, Schematics, Settings, ShotTicks,
+        Shots, Slots, SparedHits, Stacking, Stations, Steers, Steps, StripPoint, Structures,
+        Styled, Suggestions, Teleports, Terminals, Tiles, Tnt, TooltipThings, Tooltips, Touches,
+        Transfers, Trees, UseOn, Web, WindowTicks, argument, flags, identifier, item_or_tag,
+        literal, long_argument, number_argument, snbt_argument,
     };
     pub use crate::{debug, error, info, warn};
 }

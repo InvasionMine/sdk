@@ -1203,12 +1203,16 @@ interface %world {
 
     /// Plays a sound for the players near enough to hear it. `category` is one of the game's
     /// sound sources: `master`, `block`, `hostile`, `player`, ...
+    /// The packet carries the requested finite, nonnegative pitch. The client limits the playback rate.
     play-sound: func(dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
     /// A sound only this player hears, where they stand (API 0.4.197), as that of a thing done in a menu.
     /// `player` is a UUID. False when there is no such player. On the server only.
     play-sound-to: func(player: string, sound: identifier, category: string, volume: f32, pitch: f32) -> bool;
     /// Plays a positional sound for one player in the specified dimension (API 0.4.271). Sends no packet when the player is offline, in another dimension or the arguments are invalid. Server only.
     play-sound-at-to: func(player: string, dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32) -> bool;
+
+    /// Plays a positional sound to nearby players except the given player UUID (API 0.4.272).
+    play-sound-except: func(player: string, dimension: identifier, position: vec3, sound: identifier, category: string, volume: f32, pitch: f32);
     /// What clients show and play at a block by one of the game's own numbers (API 0.4.194), as
     /// `Level.levelEvent`: 2001 a broken block, 3003 wax, 3005 an axe that scrapes. `data` is what the
     /// number takes, 0 for most. Players within 64 blocks get it. False where nothing is loaded. On
@@ -1487,6 +1491,20 @@ interface %world {
     /// refuses; the chunk must be loaded. The answer is how many items it put, at most 6400 a call: the
     /// rest stays with the mod. On the server only.
     put-item: func(dimension: identifier, position: vec3, item: item-stack, motion: option<vec3>, delay: u32) -> result<u32, string>;
+    /// One entity spawned from the stack at `stack-index` in this batch (API 0.4.272).
+    record linked-item-drop {
+        stack-index: u32,
+        position: vec3,
+        motion: option<vec3>,
+        delay: u32,
+    }
+    /// Puts several items into the world as `put-item` does (API 0.4.272). Entities from the same
+    /// stack index share its count. A merge detaches the receiver and shrinks the donor's stack.
+    /// A partial player pickup shrinks the shared stack, a full pickup removes only that entity.
+    /// A save keeps each entity's current stack separately. All chunks must be loaded and every stack
+    /// that is used must fit in one entity. At most 6400 items counting each spawn. The entire batch
+    /// is checked before spawning. The answer is the total spawned count. On the server only.
+    put-linked-items: func(dimension: identifier, stacks: list<item-stack>, drops: list<linked-item-drop>) -> result<u32, string>;
     /// A stack flies out of the front of a dispenser at `pos` that faces `facing`, as one that no
     /// behaviour takes (`DefaultDispenseItemBehavior.spawnItem`, API 0.4.226): for a `dispense-handler`
     /// that throws something else than its item. The block need not be a dispenser. An error in a place

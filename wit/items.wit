@@ -213,9 +213,18 @@ interface items {
     /// `machines.set-pictures` does in a machine: all of them or, when one does not fit, none.
     set-pictures: func(owner: owner, index: s32, pictures: list<tuple<u32, option<picture>>>) -> result<_, string>;
     /// What a player wears in the extra equipment slots that mods declared
-    /// (`[[equipment_slots]]`); empty on the client. `inventory` reaches these slots by the same indexes, and
-    /// `inventory.slot-index` knows them as `worn.<mod>:<slot>.<number>`, counted from 0.
+    /// (`[[equipment_slots]]`); on the client only what its own player wears (API 0.4.272, before that nothing).
+    /// `inventory` reaches these slots by the same indexes, and `inventory.slot-index` knows them as
+    /// `worn.<mod>:<slot>.<number>`, counted from 0; both on the client too for its own player (API 0.4.272).
     worn: func(player: string) -> list<slot>;
+    /// How many of the equal slots of an entry of `[[equipment_slots]]`, of any mod, a player has now (API 0.4.272):
+    /// the first ones, 0 to its `count`. The others are not in the window, take nothing and hold nothing: what
+    /// lay in them goes into the inventory, or falls when that is full. For slots that come with something
+    /// worn, as an upgrade of an armour gives them (`addTransientModifier` of Curios). One for all mods: the last
+    /// call counts; without one a player has them all. It lasts until the player leaves and is not saved: what
+    /// lies in the slots waits for the mod to say it again when the player joins. An error for an entry there
+    /// is not. On the server only.
+    set-worn-slots: func(player: string, slot: identifier, count: u32) -> result<_, string>;
     /// How many ticks an item (and the ones that share its cooldown group) still cannot be used.
     cooldown: func(player: string, item: identifier) -> u32;
     /// Makes an item wait before its next use, as ender pearls do; 0 ends the wait.
@@ -237,6 +246,14 @@ interface items {
     /// charged crossbow). Without it `refuse` uses the click up. False, and
     /// nothing happens, at any other time and on the client.
     pass-on: func(player: string) -> bool;
+
+    /// API 0.4.272: the sequence of the real UseItem packet during item-handler.used for this player.
+    /// None for a synthetic use or another callback. The sequence is not permission to use the item.
+    use-sequence: func(player: string) -> option<s32>;
+
+    /// API 0.4.272: mark the next positional sound and/or velocity set in this
+    /// item-handler.used call as effects of its actual UseItem packet.
+    mark-use-effects: func(player: string, sound: bool, motion: bool) -> bool;
     /// Called while the mod answers `dispense-handler.dispense` (API 0.4.229): the dispenser clicks as it
     /// fails, whatever the answer is, as after `setSuccess(false)` of an `OptionalDispenseItemBehavior`
     /// that lets one of the item fly out all the same. The smoke stays. False, and nothing happens,
@@ -723,4 +740,21 @@ interface old-item-handler {
     /// The thing it is now: another item, another count, other components. None leaves it as the table has
     /// it, and so does what is no item here.
     renew: func(old: old-item) -> option<item-stack>;
+}
+
+/// Stack-dependent furnace fuel (API 0.4.272). The stack declares its base cooking-fuel component.
+interface fuel-handler {
+    use types.{identifier, block-pos, item-stack};
+
+    record burning-fuel {
+        dimension: identifier,
+        pos: block-pos,
+        item: item-stack,
+        ticks: u32,
+    }
+
+    /// Burn time for an ordinary furnace. Zero refuses the fuel.
+    burns: func(fuel: burning-fuel) -> u32;
+    /// What remains of one successfully consumed fuel; none uses its crafting remainder.
+    burned: func(fuel: burning-fuel) -> option<item-stack>;
 }

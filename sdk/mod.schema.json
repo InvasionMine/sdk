@@ -36,10 +36,28 @@
       ],
       "type": "object"
     },
+    "ActClockDef": {
+      "enum": [
+        "day_time",
+        "game_time"
+      ],
+      "type": "string"
+    },
     "ActDef": {
       "additionalProperties": false,
       "description": "What an effect does each time it acts.",
       "properties": {
+        "clock": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ActClockDef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "API 0.4.273: use a world clock instead of effect duration and report actions in the entity phase."
+        },
         "damage": {
           "default": 0.0,
           "format": "float",
@@ -99,6 +117,13 @@
             }
           ],
           "description": "`faster` by default, `stronger` for instant effects."
+        },
+        "phase": {
+          "default": 0,
+          "description": "API 0.4.273: remainder of the countdown when the effect acts (default 0).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
         },
         "rests": {
           "default": false,
@@ -4979,6 +5004,14 @@
           "description": "API 0.4.269: a wall it has run into is a ladder to it, as to a spider (`onClimbable`): it goes up as fast as a\nplayer does there, and slides down slowly. With `mobs.set-path-climb` only where its way leads up. In place of\n`climbs`. Only for living mobs.",
           "type": "boolean"
         },
+        "cobweb_immune": {
+          "default": null,
+          "description": "A cobweb does not slow this entity (API 0.4.273).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "cuts_ways": {
           "default": null,
           "description": "API 0.4.269: how near it gets to a step of its way, in blocks and not counting height, before it makes for the next\none, up to 16: it goes round in wide bends and its way is at an end as far before its last step. For big ones\nthat snake or swoop about.",
@@ -5124,6 +5157,14 @@
             "null"
           ]
         },
+        "health_based_path_drop": {
+          "default": null,
+          "description": "Allows falls of up to 3 plus current health minus 1 while chasing (API 0.4.273).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "herd": {
           "default": null,
           "description": "API 0.4.269: how many of them one attempt to spawn puts in a chunk at most, 1 to 64 (`getMaxSpawnClusterSize`);\nas many as with `like` by default, 4 for most.",
@@ -5154,6 +5195,35 @@
         "leashable": {
           "default": null,
           "description": "API 0.4.266: whether a lead takes it (`canBeLeashed`), whatever `like` is: villagers, fish and monsters of the\ngame refuse one, animals do not.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "legacy_armor": {
+          "default": false,
+          "description": "API 0.4.273: each armor point blocks a fixed 4% (up to 80%), as in Minecraft 1.7.10.",
+          "type": "boolean"
+        },
+        "legacy_armor_adjustments": {
+          "additionalProperties": {
+            "format": "int8",
+            "maximum": 127,
+            "minimum": -128,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "API 0.4.273: signed adjustments to legacy armor points for equipped items, by item id.",
+          "type": "object"
+        },
+        "legacy_magic_resistance": {
+          "default": false,
+          "description": "API 0.4.273: takes 15% of magic and indirect magic, and ignores self-inflicted damage.",
+          "type": "boolean"
+        },
+        "legacy_melee_reach": {
+          "default": null,
+          "description": "Uses the legacy width-based melee reach (API 0.4.273).",
           "type": [
             "boolean",
             "null"
@@ -5259,6 +5329,14 @@
         "pushable": {
           "default": null,
           "description": "False keeps it in its place (API 0.4.169): neither players nor mobs push it by walking into it.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "pushes_entities": {
+          "default": null,
+          "description": "False disables contact pushes from this entity (API 0.4.273).",
           "type": [
             "boolean",
             "null"
@@ -7759,7 +7837,7 @@
         },
         "interval": {
           "default": null,
-          "description": "`shoot`: ticks between shots (40). `fly_about`: average ticks between destinations (20).\n`hunt`: random search interval in ticks (10), as in NearestAttackableTargetGoal (API 0.4.266).",
+          "description": "`shoot`: ticks between shots (40). `fly_about`: average ticks between destinations (20).\n`hunt`: random search interval in ticks (10), as in NearestAttackableTargetGoal (API 0.4.266).\n`melee` (API 0.4.273): ticks between attempts to start chasing (20).",
           "format": "uint32",
           "minimum": 0,
           "type": [
@@ -7825,6 +7903,14 @@
             "null"
           ]
         },
+        "reachable": {
+          "default": null,
+          "description": "`hunt` (API 0.4.273): only chooses prey it can find a path to.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "seen": {
           "default": null,
           "description": "`melee`: it goes only after a target it sees (`followingTargetEvenIfNotSeen` false; API 0.4.244).",
@@ -7875,6 +7961,15 @@
           "description": "`look_at`, `look_at_player`: it stands still meanwhile (`InteractGoal`, `EntityAIWatchClosest2`; API 0.4.266).",
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "strike_interval": {
+          "default": null,
+          "description": "`melee` (API 0.4.273): ticks between strikes (20).",
+          "format": "int32",
+          "type": [
+            "integer",
             "null"
           ]
         },
@@ -16477,6 +16572,13 @@
           },
           "type": "array"
         },
+        "entity_hit_delay": {
+          "default": 0,
+          "description": "API 0.4.273: initial ticks without entity collisions for a thrown projectile.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "explosion": {
           "anyOf": [
             {
@@ -16543,6 +16645,11 @@
         "hits_breezes": {
           "default": false,
           "description": "A breeze does not send it back but is hit by it, as by a wind charge (API 0.4.260).",
+          "type": "boolean"
+        },
+        "hits_on_exit": {
+          "default": false,
+          "description": "API 0.4.273: a thrown projectile hits the first face of an entity's box, including on exit.",
           "type": "boolean"
         },
         "homing": {

@@ -326,7 +326,8 @@ interface events {
     /// those with `base` by their id only.
     record filter {
         /// `block-break`, `block-place`, `block-interact`: the block, whatever its properties.
-        /// For `falling-block-landed`, the newly placed block.
+        /// For `falling-block-landed`, the newly placed block. For `blast`, those the mod hears of
+        /// (API 0.4.273).
         blocks: list<string>,
         /// `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item. For
         /// `block-break` what the player has in the main hand (API 0.4.194).
@@ -430,7 +431,8 @@ interface happenings {
 
     record blast {
         explosion: explosion,
-        /// The blocks it is about to break.
+        /// The blocks it is about to break. A mod that watches them with a filter gets those of its
+        /// `blocks` alone (API 0.4.273).
         blocks: list<block-pos>,
     }
 
@@ -511,7 +513,10 @@ interface happenings {
     watch: func(kinds: list<happening-kind>);
     /// Adds a kind the mod hears of only when the filter matches: `items` is the item (for
     /// `equipment-changed` the one before or after), `entities` is the wearer, the source of the
-    /// explosion or the projectile, `blocks` never matches. Valid only during `init`.
+    /// explosion or the projectile. `blocks` is for `blast` alone: the mod hears only of these blocks,
+    /// and of no blast without them (API 0.4.273). Without it a mod that minds a few kinds of blocks is
+    /// sent every stone of a big explosion, and has to ask what stands in each place. Valid only
+    /// during `init`.
     watch-filtered: func(kind: happening-kind, filter: filter);
     /// After it (API 0.4.191) `equipment-changed`, as the mod watches it, also comes when a slot holds
     /// another stack of the same item: other components or another count, as the game compares the

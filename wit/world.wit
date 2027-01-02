@@ -1817,7 +1817,7 @@ interface %world {
     }
 
     /// The difficulty at a block (API 0.4.191), as a mob that appears there gets it. None where nothing
-    /// is loaded, and on the client.
+    /// is loaded, and on the client. During a loot roll it answers for the level of that roll (API 0.4.273).
     local-difficulty: func(dimension: identifier, pos: block-pos) -> option<place-difficulty>;
     /// Lets only these players walk through the blocks at `places` as if they were not there, up to 32768 in a call;
     /// with none of `players` nobody does any more (API 0.4.266). As `getCollisionShape` of a mod that asks who comes: the

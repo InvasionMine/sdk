@@ -965,9 +965,9 @@ interface food {
     /// Since 0.4.75.
     value-for: func(item: item-stack, player: string) -> option<food-value>;
 
-    /// Sets a player's food (0 to 20), saturation (0 to the food) and exhaustion (0 to 40, as the
-    /// game counts it); what lies beyond is cut to the edge. The bar shows it at once; health
-    /// then comes back or goes as the game rules say. On the server only. Since 0.4.77.
+    /// Sets a player's food (0 to 20), saturation (at most the food) and exhaustion (0 to 40).
+    /// API 0.4.273: a finite negative saturation is accepted for legacy food penalties.
+    /// The bar shows it at once. On the server only. Since 0.4.77.
     set-hunger: func(player: string, food: s32, saturation: f32, exhaustion: f32) -> result<_, string>;
 }
 

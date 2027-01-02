@@ -1102,7 +1102,7 @@ Changes what eating `item` gives: for the player of that UUID while it is online
 
 ### `set-hunger: func(player: string, food: s32, saturation: f32, exhaustion: f32) -> result<_, string>`
 
-Sets a player's food (0 to 20), saturation (0 to the food) and exhaustion (0 to 40, as the game counts it); what lies beyond is cut to the edge. The bar shows it at once; health then comes back or goes as the game rules say. On the server only. Since 0.4.77.
+Sets a player's food (0 to 20), saturation (at most the food) and exhaustion (0 to 40). API 0.4.273: a finite negative saturation is accepted for legacy food penalties. The bar shows it at once. On the server only. Since 0.4.77.
 
 ## Интерфейс `item-predicate-handler`
 
@@ -2529,7 +2529,7 @@ How hard a place is (`DifficultyInstance`, API 0.4.191): by it the game dresses 
 
 ### `local-difficulty: func(dimension: identifier, pos: block-pos) -> option<place-difficulty>`
 
-The difficulty at a block (API 0.4.191), as a mob that appears there gets it. None where nothing is loaded, and on the client.
+The difficulty at a block (API 0.4.191), as a mob that appears there gets it. None where nothing is loaded, and on the client. During a loot roll it answers for the level of that roll (API 0.4.273).
 
 ### `set-passers: func(dimension: identifier, places: list<block-pos>, players: option<list<string>>) -> result<u32, string>`
 
@@ -3182,7 +3182,11 @@ Hurts an entity or a player with one blow (API 0.4.179): as `damage`, with who s
 
 ### `strike-soon: func(uuid: string, blow: blow) -> result<_, string>`
 
-As `strike`, but the blow lands when the mods' part of the tick is over: at the end of this one when the mod is asked in its tick, else of the next (API 0.4.232). A mod is not asked anything while a call of its own runs, so its `hurt-handler`, its armour and its subscribers of `event.entity-damage` hear nothing of its own `strike` and `damage`; of this blow they hear as of any other. The ids are checked at once. Nothing lands when the victim is gone by then; an attacker or `direct` that is gone is left out. On the server only.
+As `strike`, but the blow lands when the mods' part of the tick is over: at the end of this one when the mod is asked in its tick, else of the next (API 0.4.232). API 0.4.273: from mob arrival and tick handlers it lands after those handlers, before entities move. A mod is not asked anything while a call of its own runs, so its `hurt-handler`, its armour and its subscribers of `event.entity-damage` hear nothing of its own `strike` and `damage`; of this blow they hear as of any other. The ids are checked at once. Nothing lands when the victim is gone by then; an attacker or `direct` that is gone is left out. On the server only.
+
+### `strike-this-tick: func(uuid: string, blow: blow) -> result<_, string>`
+
+API 0.4.273. Like `strike-soon`, with damage handlers, but drains after projectile events in this server tick. A blow queued by a handler during that drain lands on the next tick.
 
 ### `hurt-cooldown: func(uuid: string) -> option<u32>`
 
@@ -3302,6 +3306,10 @@ What an entity or a player is doing now (API 0.4.190), as the game knows it ever
 ### `states: func(uuid: string) -> option<entity-states>`
 
 The states of an entity or a player (API 0.4.190) in one cheap call: what `data` would tell of `OnGround`, `Fire`, `FallFlying` and the like without making its whole saved data (that of a player holds the whole inventory), and what saved data does not hold: sprinting, swimming, the fluids it is in, an item in use. None for what is not there, and on the client.
+
+### `airborne-impulse: func(uuid: string) -> option<bool>`
+
+Whether the entity jumped or received an impulse since its last tracking update (API 0.4.273). None for a missing entity or on the client.
 
 ### `known-movement: func(uuid: string) -> option<vec3>`
 
@@ -3725,7 +3733,7 @@ Projectiles of `[[projectiles]]` in `mod.toml`, shot by code, on the server. The
 
 ### `shoot: func(shot: shot) -> result<entity, string>`
 
-Shoots one. An error says what is wrong: an id nobody declared, a place that is not loaded. The sound of the launch is heard where it starts.
+Shoots one. With zero speed, moves_first and thrust, it stays still on its first step and then accelerates along the launch direction (API 0.4.273). An error says what is wrong: an id nobody declared, a place that is not loaded. The sound of the launch is heard where it starts.
 
 ### `shoot-from: func(shooter: string, projectile: identifier, speed: option<f32>, spread: option<f32>) -> result<entity, string>`
 
@@ -3860,6 +3868,10 @@ API 0.4.194: `reel-in` whose advancement waits for the mod: with `keep-catch` an
 ### `shooter-of: func(projectile: string) -> option<string>`
 
 API 0.4.194: the UUID of who shot or threw a projectile, or cast a bobber, when they are in its dimension or online; `entities.owner-of` names the owners of tamed mobs. None for no projectile, for one of nobody, and on the client.
+
+### `previous-position: func(projectile: string) -> option<vec3>`
+
+Where the projectile started its latest simulation tick (API 0.4.273). In `shot-handler` this gives the origin of the flight segment, before the engine moved the projectile to the impact point. None for a missing entity, an entity that is not a projectile, or on the client.
 
 ### `set-shooter: func(projectile: string, shooter: option<string>) -> bool`
 
@@ -4182,7 +4194,7 @@ Whether the collision shape of a block reaches into a box.
 
 ### `sky-darken: func(dimension: identifier) -> option<u8>`
 
-How much the time of day and the weather take off the light of the sky, 0 to 11 (`getSkyDarken`). None for a dimension that is not loaded.
+How much the time of day and the weather take off the light of the sky, 0 to 11 (`getSkyDarken`). None for a dimension that is not loaded. During a loot roll it answers for the level of that roll (API 0.4.273).
 
 ### `watch-steps: func(uuid: string, on: bool) -> bool`
 
@@ -5966,7 +5978,7 @@ The stack and actual remainder after a mod transferred a drop (API 0.4.270).
 
 Which events of a kind a mod wants. Every list that is not empty must match; a list holds ids and `#tags`. Blocks and items that mods declared with `like` match by their tags too, those with `base` by their id only.
 
-- `blocks: list<string>` — `block-break`, `block-place`, `block-interact`: the block, whatever its properties. For `falling-block-landed`, the newly placed block.
+- `blocks: list<string>` — `block-break`, `block-place`, `block-interact`: the block, whatever its properties. For `falling-block-landed`, the newly placed block. For `blast`, those the mod hears of (API 0.4.273).
 - `items: list<string>` — `block-interact`, `entity-interact`, `item-use`, `inventory-click`: the item. For `block-break` what the player has in the main hand (API 0.4.194). For `entity-damage` what the victim wears on its head, chest, legs and feet, any of them (API 0.4.214). For `item-tooltip-left`, the stack it used to show. For `item-pickup-completed`, the original item type.
 - `entities: list<string>` — `entity-damage`, `entity-death`, `entity-spawn`, `entity-interact`: the kind of the victim, the new entity or the target. For `mob-grief`, the entity making the change. For `experience-orb-pickup`, the orb. For `natural-spawn`, the candidate type. For `falling-block-hit`, the target type. For `enderman-gaze-masked`, the enderman type. For `snow-walk-checked`, the wearer type.
 
@@ -6037,7 +6049,7 @@ More that happens in the world, for a handler of its own (`happening-handler`). 
 ### record `blast`
 
 - `explosion: explosion`
-- `blocks: list<block-pos>` — The blocks it is about to break.
+- `blocks: list<block-pos>` — The blocks it is about to break. A mod that watches them with a filter gets those of its `blocks` alone (API 0.4.273).
 
 ### record `projectile-hit`
 
@@ -6096,7 +6108,7 @@ Adds kinds the mod hears of. Valid only during `init`.
 
 ### `watch-filtered: func(kind: happening-kind, filter: filter)`
 
-Adds a kind the mod hears of only when the filter matches: `items` is the item (for `equipment-changed` the one before or after), `entities` is the wearer, the source of the explosion or the projectile, `blocks` never matches. Valid only during `init`.
+Adds a kind the mod hears of only when the filter matches: `items` is the item (for `equipment-changed` the one before or after), `entities` is the wearer, the source of the explosion or the projectile. `blocks` is for `blast` alone: the mod hears only of these blocks, and of no blast without them (API 0.4.273). Without it a mod that minds a few kinds of blocks is sent every stone of a big explosion, and has to ask what stands in each place. Valid only during `init`.
 
 ### `watch-equipment-stacks: func(wear: bool)`
 
@@ -9310,6 +9322,10 @@ The nearest player in survival or adventure mode within `distance` blocks; with 
 
 Whether nothing solid is between the eyes of the two.
 
+### `can-reach: func(uuid: string, other: string) -> bool`
+
+API 0.4.273. Whether a living target in the same dimension has a path whose end lies within 1.5 blocks horizontally, as for a reachable hunt goal. Does not assign a path or a target.
+
 ### `walk-to: func(uuid: string, position: vec3, speed: f64) -> bool`
 
 Finds a path and follows it; `speed` multiplies the mob's own speed. False when there is no way.
@@ -9523,6 +9539,10 @@ It falls in love as when that player feeds it (`Animal.setInLove`): for 600 tick
 
 Whom the mob's goals attack, or nobody.
 
+### `direct-target: func(uuid: string, target: option<string>, revenge: bool, hold-ticks: u32, melee: bool) -> bool`
+
+Sets or clears the mob's attack target. With revenge it also sets or clears the hurt-by target, without dealing damage or assigning kill credit. Positive hold-ticks suspend automatic target selection while the target remains valid, until the hold expires or set-target is called. With melee, adds a priority-2 melee goal for targets of this kind, speed 1, without continuing once the path is finished. Repeated orders add at most one goal per target kind. The hold and goal are transient. API 0.4.273.
+
 ### `attack: func(uuid: string, target: string) -> bool`
 
 One hit with the mob's attack damage and what it holds, with the swing of the arm, however far the target is. Whether it hurt.
@@ -9611,6 +9631,10 @@ Draws the boss bar of a mob in a colour of its own, `0xRRGGBB`: the white bar of
 ### `name-boss-bar: func(uuid: string, name: option<text>) -> bool`
 
 Writes something else over the boss bar of a mob than its name: several that fight as one, a boss that only passes for another. `none` — its name again. It stays when `set-boss-bar` changes the bar and is saved with it. False when the mob has no bar of a mod. Only on the server. API 0.4.269.
+
+### `set-fallback-name: func(uuid: string, name: option<text>) -> bool`
+
+Sets the mob's fallback name after its custom name and before its type name (API 0.4.273). Saved with the mob.
 
 ### `boss-bar-of: func(uuid: string) -> option<boss-bar>`
 

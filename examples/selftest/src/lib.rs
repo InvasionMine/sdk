@@ -1334,6 +1334,19 @@ fn creatures(c: &mut Checks, dim: &str, at: BlockPos) -> Result<(), String> {
 /// What eating a golden apple gives, changed for one player and for everyone (API 0.4.75).
 /// Hunger, health and air of the player, set and given back (0.4.77).
 fn body(c: &mut Checks, uuid: &str) -> Result<(), String> {
+    c.is(
+        "legacy entity states are available",
+        entities::states(uuid).is_some(),
+    )?;
+    c.is(
+        "airborne impulse is available for a player",
+        entities::airborne_impulse(uuid).is_some(),
+    )?;
+    c.same(
+        "airborne impulse of nobody",
+        entities::airborne_impulse("nobody"),
+        None,
+    )?;
     let before = food::hunger_of(uuid).ok_or("failed: the player has hunger")?;
     let health = game::get_player(uuid)
         .map(|p| p.health)
@@ -1343,7 +1356,11 @@ fn body(c: &mut Checks, uuid: &str) -> Result<(), String> {
     c.same("hunger set, saturation cut", now, Some((7, 7.0, 1.5)))?;
     food::set_hunger(uuid, 99, -1.0, 99.0)?;
     let now = food::hunger_of(uuid).map(|h| (h.food, h.saturation, h.exhaustion));
-    c.same("all cut to the edges", now, Some((20, 0.0, 40.0)))?;
+    c.same(
+        "food and exhaustion clamped, legacy saturation kept",
+        now,
+        Some((20, -1.0, 40.0)),
+    )?;
     c.is(
         "hunger of nobody",
         food::set_hunger("nobody", 1, 1.0, 1.0).is_err(),

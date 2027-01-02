@@ -39,6 +39,9 @@ interface mobs {
     nearest-player: func(uuid: string, distance: f64, seen: bool) -> option<entity>;
     /// Whether nothing solid is between the eyes of the two.
     can-see: func(uuid: string, other: string) -> bool;
+    /// API 0.4.273. Whether a living target in the same dimension has a path whose end lies within
+    /// 1.5 blocks horizontally, as for a reachable hunt goal. Does not assign a path or a target.
+    can-reach: func(uuid: string, other: string) -> bool;
 
     /// Finds a path and follows it; `speed` multiplies the mob's own speed. False when there
     /// is no way.
@@ -269,6 +272,13 @@ interface mobs {
 
     /// Whom the mob's goals attack, or nobody.
     set-target: func(uuid: string, target: option<string>) -> bool;
+    /// Sets or clears the mob's attack target. With revenge it also sets or clears the hurt-by target,
+    /// without dealing damage or assigning kill credit. Positive hold-ticks suspend automatic target
+    /// selection while the target remains valid, until the hold expires or set-target is called.
+    /// With melee, adds a priority-2 melee goal for targets of this kind, speed 1, without
+    /// continuing once the path is finished. Repeated orders add at most one goal per target kind.
+    /// The hold and goal are transient. API 0.4.273.
+    direct-target: func(uuid: string, target: option<string>, revenge: bool, hold-ticks: u32, melee: bool) -> bool;
     /// One hit with the mob's attack damage and what it holds, with the swing of the arm,
     /// however far the target is. Whether it hurt.
     attack: func(uuid: string, target: string) -> bool;
@@ -376,6 +386,8 @@ interface mobs {
     /// passes for another. `none` — its name again. It stays when `set-boss-bar` changes the bar and is saved with
     /// it. False when the mob has no bar of a mod. Only on the server. API 0.4.269.
     name-boss-bar: func(uuid: string, name: option<text>) -> bool;
+    /// Sets the mob's fallback name after its custom name and before its type name (API 0.4.273). Saved with the mob.
+    set-fallback-name: func(uuid: string, name: option<text>) -> bool;
     /// The boss bar a mod gave the mob. Since 0.4.86.
     boss-bar-of: func(uuid: string) -> option<boss-bar>;
 

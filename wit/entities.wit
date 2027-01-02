@@ -376,12 +376,16 @@ interface entities {
     /// `direct`). Whether it landed. On the server only.
     strike: func(uuid: string, blow: blow) -> result<bool, string>;
     /// As `strike`, but the blow lands when the mods' part of the tick is over: at the end of this
-    /// one when the mod is asked in its tick, else of the next (API 0.4.232). A mod is not asked
+    /// one when the mod is asked in its tick, else of the next (API 0.4.232). API 0.4.273: from mob
+    /// arrival and tick handlers it lands after those handlers, before entities move. A mod is not asked
     /// anything while a call of its own runs, so its `hurt-handler`, its armour and its subscribers
     /// of `event.entity-damage` hear nothing of its own `strike` and `damage`; of this blow they
     /// hear as of any other. The ids are checked at once. Nothing lands when the victim is gone by
     /// then; an attacker or `direct` that is gone is left out. On the server only.
     strike-soon: func(uuid: string, blow: blow) -> result<_, string>;
+    /// API 0.4.273. Like `strike-soon`, with damage handlers, but drains after projectile events in
+    /// this server tick. A blow queued by a handler during that drain lands on the next tick.
+    strike-this-tick: func(uuid: string, blow: blow) -> result<_, string>;
     /// The ticks an entity or a player is still spared after its last hit (`invulnerableTime`,
     /// API 0.4.179): 20 just after one; while more than 10 are left another hit lands only for what it
     /// has above the last one. None for what is not there or does not live, and on the client.
@@ -543,6 +547,9 @@ interface entities {
     /// player holds the whole inventory), and what saved data does not hold: sprinting, swimming,
     /// the fluids it is in, an item in use. None for what is not there, and on the client.
     states: func(uuid: string) -> option<entity-states>;
+    /// Whether the entity jumped or received an impulse since its last tracking update (API 0.4.273).
+    /// None for a missing entity or on the client.
+    airborne-impulse: func(uuid: string) -> option<bool>;
     /// API 0.4.191: what a shot takes along of the motion of whoever shoots it, in blocks a tick, as
     /// `getKnownMovement` of the game gives it to `shootFromRotation`: of a player the step its
     /// client made in the last tick (the server's velocity of a player is not its walk), of a
@@ -1085,7 +1092,9 @@ interface projectiles {
         shooter: option<string>,
     }
 
-    /// Shoots one. An error says what is wrong: an id nobody declared, a place that is not loaded.
+    /// Shoots one. With zero speed, moves_first and thrust, it stays still on its first step
+    /// and then accelerates along the launch direction (API 0.4.273).
+    /// An error says what is wrong: an id nobody declared, a place that is not loaded.
     /// The sound of the launch is heard where it starts.
     shoot: func(shot: shot) -> result<entity, string>;
     /// Shoots one from before the eyes of a player or a mob to where they look, with their own
@@ -1281,6 +1290,10 @@ interface projectiles {
     /// dimension or online; `entities.owner-of` names the owners of tamed mobs. None for no
     /// projectile, for one of nobody, and on the client.
     shooter-of: func(projectile: string) -> option<string>;
+    /// Where the projectile started its latest simulation tick (API 0.4.273). In `shot-handler` this
+    /// gives the origin of the flight segment, before the engine moved the projectile to the impact
+    /// point. None for a missing entity, an entity that is not a projectile, or on the client.
+    previous-position: func(projectile: string) -> option<vec3>;
     /// API 0.4.194: gives a flying projectile to somebody else, as a shield that sends it back does
     /// (`Projectile.setOwner`): they are to blame for what it does from now on. Who may pick an
     /// arrow up stays. It may hit anybody at once, its new owner too; `none` leaves it without

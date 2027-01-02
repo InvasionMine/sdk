@@ -160,7 +160,8 @@ interface living {
     /// Whether the collision shape of a block reaches into a box.
     hits-blocks: func(dimension: identifier, min: vec3, max: vec3) -> bool;
     /// How much the time of day and the weather take off the light of the sky, 0 to 11
-    /// (`getSkyDarken`). None for a dimension that is not loaded.
+    /// (`getSkyDarken`). None for a dimension that is not loaded. During a loot roll it
+    /// answers for the level of that roll (API 0.4.273).
     sky-darken: func(dimension: identifier) -> option<u8>;
 
     /// `step-handler` hears from now on when this entity or player comes to another block, or with
